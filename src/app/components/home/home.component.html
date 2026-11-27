@@ -214,15 +214,9 @@
                 decoding="async"
                 (error)="handleCommunityImageError($event)"
               />
-              <div *ngIf="item.image" class="community-card__media-fallback hidden" aria-hidden="true">
-                <span class="material-symbols-outlined">lightbulb</span>
-                <strong>{{ communityInitials(item) }}</strong>
-              </div>
+              <div *ngIf="item.image" class="community-card__media-fallback hidden" aria-hidden="true"></div>
               <ng-template #communityImageFallback>
-                <div class="community-card__media-fallback" aria-hidden="true">
-                  <span class="material-symbols-outlined">lightbulb</span>
-                  <strong>{{ communityInitials(item) }}</strong>
-                </div>
+                <div class="community-card__media-fallback" aria-hidden="true"></div>
               </ng-template>
             </figure>
 

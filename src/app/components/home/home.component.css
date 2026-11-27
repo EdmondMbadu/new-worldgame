@@ -452,29 +452,11 @@
 .community-card__media-fallback {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.7rem;
-  background:
-    radial-gradient(circle at 20% 10%, rgba(45, 212, 191, 0.38), transparent 32%),
-    radial-gradient(circle at 90% 90%, rgba(14, 116, 144, 0.26), transparent 42%),
-    linear-gradient(145deg, #ecfeff, #f0fdfa 55%, #f8fafc);
-  color: #0f766e;
+  background: #eee4d1 url('/assets/img/landing-alternative/solution-cover-fallback.jpg') center / cover no-repeat;
 }
 
 .community-card__media-fallback.hidden {
   display: none;
-}
-
-.community-card__media-fallback .material-symbols-outlined {
-  font-size: 1.45rem;
-}
-
-.community-card__media-fallback strong {
-  font-size: 1rem;
-  font-weight: 850;
-  letter-spacing: 0.08em;
 }
 
 .community-card:hover,
@@ -829,13 +811,6 @@
 :host-context(.dark) .community-card__media {
   border-color: #334155;
   background: #1e293b;
-}
-:host-context(.dark) .community-card__media-fallback {
-  background:
-    radial-gradient(circle at 20% 10%, rgba(20, 184, 166, 0.24), transparent 32%),
-    radial-gradient(circle at 90% 90%, rgba(8, 145, 178, 0.2), transparent 42%),
-    linear-gradient(145deg, #13232d, #152b2b 55%, #172033);
-  color: #5eead4;
 }
 :host-context(.dark) .community-card:hover,
 :host-context(.dark) .community-card:focus-visible { border-color: #2dd4bf; }

@@ -1,3 +1,5 @@
+import { GSL_2027_DATES, GSL_2027_DATES_FR } from 'src/app/utils/gsl-workshop-dates';
+
 export interface VideoCard {
   id: string;
   src: string;
@@ -165,18 +167,18 @@ const aiProfiles: Pick<TeamProfile, 'profilePicPath' | 'name'>[] = [
 export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
   en: {
     hero: {
-      title: 'Global Solutions Lab 2026',
+      title: 'Global Solutions Lab 2027',
       subtitle: 'Research and development for the world and your community',
-      dates: 'June 15-24, 2026',
+      dates: GSL_2027_DATES,
       host: 'Hosted by the Charles D. Close School of Entrepreneurship at Drexel University',
       impactLine: 'Real Problems | Real Solutions | Real Impact',
       intro:
-        'The 2026 Global Solutions Lab will be both in-person and online. Discover how we combine human ingenuity and custom-trained AIs to develop innovative, affordable, and immediately implementable solutions to your community or regional and global problems for achieving the UN SDGs.',
+        'The 2027 Global Solutions Lab will be both in-person and online. Discover how we combine human ingenuity and custom-trained AIs to develop innovative, affordable, and immediately implementable solutions to your community or regional and global problems for achieving the UN SDGs.',
       registerCta: 'Register Here',
     },
     focus: {
       title: 'Focus Areas',
-      lead: '2026 Lab Main Focus Areas include:',
+      lead: '2027 Lab Main Focus Areas include:',
       areas: [
         'Climate Resilience: for your community or globally',
         'Clean Energy and Electrification',
@@ -195,7 +197,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
       ],
       aiTitle: 'AI For Good . . . For Real',
       aiParagraphs: [
-        "The 2026 Global Solutions Lab will use the latest version of the extraordinary AI-empowered research, problem-solving/solution development and implementation platform, the Global Solutions Lab. This platform combines the Lab's problem-solving methodology with our set of unique custom-trained AIs. There's also over 100 global statistical databases, 600+ state-of-the-world reports from every UN agency and many international research organizations, as well as a dozen+ libraries of global solutions that add additional real-world depth to any problem solving.",
+        "The 2027 Global Solutions Lab will use the latest version of the extraordinary AI-empowered research, problem-solving/solution development and implementation platform, the Global Solutions Lab. This platform combines the Lab's problem-solving methodology with our set of unique custom-trained AIs. There's also over 100 global statistical databases, 600+ state-of-the-world reports from every UN agency and many international research organizations, as well as a dozen+ libraries of global solutions that add additional real-world depth to any problem solving.",
         "With your perspective, knowledge, values, and experience, the process of researching and developing new, innovative, affordable, regenerative, and immediately implementable strategies for achieving one or more of the UN SDGs will be faster, more thorough, and more creative. Plus, there's the Global Solutions Lab Tournament where the Lab's best strategies compete for prizes, adding yet another level to the Lab's work.",
       ],
       featureTitle: 'Everyone in the World',
@@ -209,7 +211,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
       badge: 'Video Series',
       title: 'Global Solutions Lab in Action',
       subtitle:
-        'Explore our video series and discover how you can make an impact at the 2026 Global Solutions Lab.',
+        'Explore our video series and discover how you can make an impact at the 2027 Global Solutions Lab.',
       playLabelPrefix: 'Play',
       cards: [
         {
@@ -224,7 +226,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
           ...videoSources[1],
           title: 'Global Solutions Lab Promo',
           label: 'Lab Promo',
-          heading: 'An Introduction to 2026',
+          heading: 'An Introduction to 2027',
           description:
             "Get an overview of the Lab's vision, community, and what you will take away from the experience.",
         },
@@ -355,9 +357,9 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
     summary: {
       title: 'SUMMARY',
       intro:
-        'Students and young professionals from around the world will be coming to the 2026 Lab. You are invited.',
+        'Students and young professionals from around the world will be coming to the 2027 Lab. You are invited.',
       whenWhereLabel: 'When & Where:',
-      whenWhere: 'June 15-24, 2026, in-person and online.',
+      whenWhere: `${GSL_2027_DATES}, in-person and online.`,
       pastParticipantsTitle: 'Past Participants',
       pastParticipants:
         'Previous Lab participants have come from Spain, France, Germany, England, Ireland, Poland, Georgia, Lithuania, Ukraine, Tanzania, Nigeria, Ghana, Cameroon, Sudan, South Sudan, Ivory Coast, Kenya, Uganda, Zimbabwe, DR Congo, Haiti, Canada, Mexico, Honduras, Venezuela, China, Hong Kong, Vietnam, Singapore, Thailand, Japan, New Zealand, Australia, India, Pakistan, Bangladesh, Palestine, Saudi Arabia, Nepal, Turkey, and all over the U.S.',
@@ -420,18 +422,18 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
   },
   fr: {
     hero: {
-      title: 'Global Solutions Lab 2026',
+      title: 'Global Solutions Lab 2027',
       subtitle: 'Recherche et développement pour le monde et votre communauté',
-      dates: '15-24 juin 2026',
+      dates: GSL_2027_DATES_FR,
       host: "Organisé par la Charles D. Close School of Entrepreneurship de l'université Drexel",
       impactLine: 'De vrais problèmes | De vraies solutions | Un vrai impact',
       intro:
-        "Le Global Solutions Lab 2026 se déroulera à la fois en présentiel et en ligne. Découvrez comment nous combinons l’ingéniosité humaine et des IA entraînées sur mesure pour développer des solutions innovantes, abordables et immédiatement applicables aux défis de votre communauté, de votre région et du monde, en vue d’atteindre les ODD de l’ONU.",
+        "Le Global Solutions Lab 2027 se déroulera à la fois en présentiel et en ligne. Découvrez comment nous combinons l’ingéniosité humaine et des IA entraînées sur mesure pour développer des solutions innovantes, abordables et immédiatement applicables aux défis de votre communauté, de votre région et du monde, en vue d’atteindre les ODD de l’ONU.",
       registerCta: "S'inscrire ici",
     },
     focus: {
       title: "Domaines d'action",
-      lead: 'Les principaux axes du laboratoire 2026 comprennent :',
+      lead: 'Les principaux axes du laboratoire 2027 comprennent :',
       areas: [
         'Résilience climatique : pour votre communauté ou à l’échelle mondiale',
         'Énergie propre et électrification',
@@ -450,7 +452,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
       ],
       aiTitle: "L'IA au service du bien commun... pour de vrai",
       aiParagraphs: [
-        "Le Global Solutions Lab 2026 utilisera la dernière version de l’extraordinaire plateforme de recherche, de résolution de problèmes, de développement de solutions et de mise en œuvre assistée par l’IA : le Global Solutions Lab. Cette plateforme combine la méthodologie du laboratoire avec notre ensemble d’IA uniques entraînées sur mesure. Elle donne aussi accès à plus de 100 bases de données statistiques mondiales, à plus de 600 rapports sur l’état du monde provenant de chaque agence de l’ONU et de nombreuses organisations internationales de recherche, ainsi qu’à plus d’une douzaine de bibliothèques de solutions mondiales qui donnent encore plus de profondeur concrète à tout travail de résolution de problème.",
+        "Le Global Solutions Lab 2027 utilisera la dernière version de l’extraordinaire plateforme de recherche, de résolution de problèmes, de développement de solutions et de mise en œuvre assistée par l’IA : le Global Solutions Lab. Cette plateforme combine la méthodologie du laboratoire avec notre ensemble d’IA uniques entraînées sur mesure. Elle donne aussi accès à plus de 100 bases de données statistiques mondiales, à plus de 600 rapports sur l’état du monde provenant de chaque agence de l’ONU et de nombreuses organisations internationales de recherche, ainsi qu’à plus d’une douzaine de bibliothèques de solutions mondiales qui donnent encore plus de profondeur concrète à tout travail de résolution de problème.",
         "Avec votre point de vue, vos connaissances, vos valeurs et votre expérience, le processus de recherche et de développement de stratégies nouvelles, innovantes, abordables, régénératives et immédiatement applicables pour atteindre un ou plusieurs ODD de l’ONU sera plus rapide, plus approfondi et plus créatif. Et il y a aussi le tournoi Global Solutions Lab, où les meilleures stratégies du laboratoire concourent pour des prix, ajoutant un niveau supplémentaire à l’expérience.",
       ],
       featureTitle: 'Pour tout le monde',
@@ -464,7 +466,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
       badge: 'Série vidéo',
       title: 'Le laboratoire en action',
       subtitle:
-        'Explorez notre série vidéo et découvrez comment vous pouvez avoir un impact lors du Global Solutions Lab 2026.',
+        'Explorez notre série vidéo et découvrez comment vous pouvez avoir un impact lors du Global Solutions Lab 2027.',
       playLabelPrefix: 'Lire',
       cards: [
         {
@@ -479,7 +481,7 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
           ...videoSources[1],
           title: 'Présentation du Global Solutions Lab',
           label: 'Présentation',
-          heading: 'Une introduction à 2026',
+          heading: 'Une introduction à 2027',
           description:
             'Obtenez une vue d’ensemble de la vision du laboratoire, de sa communauté et de ce que vous retirerez de cette expérience.',
         },
@@ -611,9 +613,9 @@ export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
     summary: {
       title: 'RÉSUMÉ',
       intro:
-        'Des étudiants et de jeunes professionnels du monde entier participeront au laboratoire 2026. Vous êtes invité.',
+        'Des étudiants et de jeunes professionnels du monde entier participeront au laboratoire 2027. Vous êtes invité.',
       whenWhereLabel: 'Quand et où :',
-      whenWhere: 'Du 15 au 24 juin 2026, en présentiel et en ligne.',
+      whenWhere: `Du ${GSL_2027_DATES_FR}, en présentiel et en ligne.`,
       pastParticipantsTitle: 'Participants précédents',
       pastParticipants:
         'Les précédents participants venaient notamment d’Espagne, de France, d’Allemagne, d’Angleterre, d’Irlande, de Pologne, de Géorgie, de Lituanie, d’Ukraine, de Tanzanie, du Nigeria, du Ghana, du Cameroun, du Soudan, du Soudan du Sud, de Côte d’Ivoire, du Kenya, de l’Ouganda, du Zimbabwe, de la RDC, d’Haïti, du Canada, du Mexique, du Honduras, du Venezuela, de Chine, de Hong Kong, du Vietnam, de Singapour, de Thaïlande, du Japon, de Nouvelle-Zélande, d’Australie, d’Inde, du Pakistan, du Bangladesh, de Palestine, d’Arabie saoudite, du Népal, de Turquie et de tout le territoire des États-Unis.',
