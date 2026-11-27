@@ -6,6 +6,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { LanguageService } from 'src/app/services/language.service';
 import { TimeService } from 'src/app/services/time.service';
+import { GSL_2027_STARTS_AT } from 'src/app/utils/gsl-workshop-dates';
 import {
   GLOBAL_REGISTER_CONTENT,
   GlobalRegisterContent,
@@ -402,7 +403,7 @@ export class GlobalRegisterComponent implements OnInit, OnDestroy {
             email: this.email,
             firstName: this.firstName,
             lastName: this.lastName,
-            subject: 'Thanks for registering for the Global Solutions Lab 2026',
+            subject: 'Thanks for registering for the Global Solutions Lab 2027',
           })
           .subscribe(() => {
             console.log('User email sent');
@@ -422,8 +423,8 @@ export class GlobalRegisterComponent implements OnInit, OnDestroy {
             .httpsCallable('gslAdminNotificationEmail')({
               emailAdmin: email, // Dynamically assign the email
               subject: this.isDrexelOnly
-                ? 'New GSL 2026 Drexel Registration'
-                : 'New GSL 2026 Registration (Pay Later)',
+                ? 'New GSL 2027 Drexel Registration'
+                : 'New GSL 2027 Registration (Pay Later)',
               ...registrationData, // Ensure this object contains the needed fields
             })
             .subscribe({
@@ -515,7 +516,7 @@ export class GlobalRegisterComponent implements OnInit, OnDestroy {
   }
 
   private initializeCountdown(): void {
-    const eventDate = new Date('June 15, 2026 12:00:00 EST').getTime();
+    const eventDate = new Date(GSL_2027_STARTS_AT).getTime();
     const daysElement = document.getElementById('days');
     const hoursElement = document.getElementById('hours');
     const minutesElement = document.getElementById('minutes');

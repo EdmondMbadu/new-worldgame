@@ -1,3 +1,5 @@
+import { GSL_2027_DATES, GSL_2027_DATES_FR } from 'src/app/utils/gsl-workshop-dates';
+
 export interface RegisterBenefit {
   icon: string;
   title: string;
@@ -15,6 +17,7 @@ export interface GlobalRegisterContent {
     drexelTitle: string;
     standardSubtitle: string;
     drexelSubtitle: string;
+    dates: string;
     countdownTitle: string;
     countdownLabels: {
       days: string;
@@ -138,10 +141,11 @@ export interface GlobalRegisterContent {
 export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent> = {
   en: {
     hero: {
-      standardTitle: '2026 Global Solutions Lab Registration',
-      drexelTitle: '2026 Global Solutions Lab Drexel Student Registration',
+      standardTitle: '2027 Global Solutions Lab Registration',
+      drexelTitle: '2027 Global Solutions Lab Drexel Student Registration',
       standardSubtitle: 'Secure your spot today!',
       drexelSubtitle: 'Register for free today!',
+      dates: GSL_2027_DATES,
       countdownTitle: 'Let the countdown begin',
       countdownLabels: {
         days: 'Days',
@@ -150,7 +154,7 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
         seconds: 'Seconds',
       },
       deadlineNotice:
-        'Important: The deadline for In-Person registration and payment is June 1st. For Online, it is June 9th.',
+        'Important: The deadline for In-Person registration and payment is June 1, 2027. For Online, it is June 9, 2027.',
       inPersonLabel: 'In-Person',
       onlineLabel: 'Online',
     },
@@ -161,11 +165,11 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
     online: {
       processTitle: 'REGISTRATION PROCESS (Online)',
       intro:
-        'It is simple to sign up for the 2026 Global Solutions Lab (Online):',
+        'It is simple to sign up for the 2027 Global Solutions Lab (Online):',
       steps: [
         'Fill out the registration form on this page.',
-        'We will send you a response. Tuition is due by June 1, 2026.',
-        'You will receive further information about program specifics starting in April 2026.',
+        'We will send you a response. Tuition is due by June 1, 2027.',
+        'You will receive further information about program specifics starting in April 2027.',
       ],
       tuitionTitle: 'TUITION (Online)',
       drexelTuitionTitle: 'DREXEL STUDENT REGISTRATION (Online)',
@@ -181,8 +185,8 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
       footerNote:
         'EarthGame is a 501(c)(3) nonprofit organization. Donations are tax-deductible. ©2025 EarthGame. All rights reserved.',
       donateCta: 'Donate To EarthGame',
-      formTitle: '2026 GSL (Online) Registration Form',
-      drexelFormTitle: '2026 GSL Drexel Student (Online) Registration Form',
+      formTitle: '2027 GSL (Online) Registration Form',
+      drexelFormTitle: '2027 GSL Drexel Student (Online) Registration Form',
     },
     inPerson: {
       processTitle: 'REGISTRATION PROCESS (In-Person)',
@@ -202,8 +206,8 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
       footerNote:
         'EarthGame is a 501(c)(3) nonprofit organization. Donations are tax-deductible. ©2025 EarthGame. All rights reserved.',
       donateCta: 'Donate To EarthGame',
-      formTitle: '2026 GSL (In-Person) Registration Form',
-      drexelFormTitle: '2026 GSL Drexel Student (In-Person) Registration Form',
+      formTitle: '2027 GSL (In-Person) Registration Form',
+      drexelFormTitle: '2027 GSL Drexel Student (In-Person) Registration Form',
     },
     form: {
       nameLabel: 'Name (Required)',
@@ -366,11 +370,12 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
   },
   fr: {
     hero: {
-      standardTitle: "Inscription au Global Solutions Lab 2026",
+      standardTitle: "Inscription au Global Solutions Lab 2027",
       drexelTitle:
-        "Inscription des étudiants de Drexel au Global Solutions Lab 2026",
+        "Inscription des étudiants de Drexel au Global Solutions Lab 2027",
       standardSubtitle: 'Réservez votre place dès aujourd’hui !',
       drexelSubtitle: 'Inscrivez-vous gratuitement dès aujourd’hui !',
+      dates: GSL_2027_DATES_FR,
       countdownTitle: 'Le compte à rebours commence',
       countdownLabels: {
         days: 'Jours',
@@ -379,7 +384,7 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
         seconds: 'Secondes',
       },
       deadlineNotice:
-        "Important : la date limite d'inscription et de paiement pour la participation en présentiel est le 1er juin. Pour la participation en ligne, c’est le 9 juin.",
+        "Important : la date limite d'inscription et de paiement pour la participation en présentiel est le 1er juin 2027. Pour la participation en ligne, c’est le 9 juin 2027.",
       inPersonLabel: 'Présentiel',
       onlineLabel: 'En ligne',
     },
@@ -390,11 +395,11 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
     online: {
       processTitle: "PROCESSUS D'INSCRIPTION (En ligne)",
       intro:
-        "Il est simple de s'inscrire au Global Solutions Lab 2026 (en ligne) :",
+        "Il est simple de s'inscrire au Global Solutions Lab 2027 (en ligne) :",
       steps: [
         "Remplissez le formulaire d'inscription sur cette page.",
-        "Nous vous enverrons une réponse. Les frais doivent être réglés avant le 1er juin 2026.",
-        "Vous recevrez des informations complémentaires sur le programme à partir d'avril 2026.",
+        "Nous vous enverrons une réponse. Les frais doivent être réglés avant le 1er juin 2027.",
+        "Vous recevrez des informations complémentaires sur le programme à partir d'avril 2027.",
       ],
       tuitionTitle: 'FRAIS DE PARTICIPATION (En ligne)',
       drexelTuitionTitle: "INSCRIPTION DES ÉTUDIANTS DE DREXEL (En ligne)",
@@ -410,9 +415,9 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
       footerNote:
         "EarthGame est une organisation à but non lucratif 501(c)(3). Les dons sont déductibles d'impôt. ©2025 EarthGame. Tous droits réservés.",
       donateCta: 'Faire un don à EarthGame',
-      formTitle: "Formulaire d'inscription GSL 2026 (En ligne)",
+      formTitle: "Formulaire d'inscription GSL 2027 (En ligne)",
       drexelFormTitle:
-        "Formulaire d'inscription GSL 2026 pour les étudiants Drexel (En ligne)",
+        "Formulaire d'inscription GSL 2027 pour les étudiants Drexel (En ligne)",
     },
     inPerson: {
       processTitle: "PROCESSUS D'INSCRIPTION (Présentiel)",
@@ -432,9 +437,9 @@ export const GLOBAL_REGISTER_CONTENT: Record<'en' | 'fr', GlobalRegisterContent>
       footerNote:
         "EarthGame est une organisation à but non lucratif 501(c)(3). Les dons sont déductibles d'impôt. ©2025 EarthGame. Tous droits réservés.",
       donateCta: 'Faire un don à EarthGame',
-      formTitle: "Formulaire d'inscription GSL 2026 (Présentiel)",
+      formTitle: "Formulaire d'inscription GSL 2027 (Présentiel)",
       drexelFormTitle:
-        "Formulaire d'inscription GSL 2026 pour les étudiants Drexel (Présentiel)",
+        "Formulaire d'inscription GSL 2027 pour les étudiants Drexel (Présentiel)",
     },
     form: {
       nameLabel: 'Nom (obligatoire)',
