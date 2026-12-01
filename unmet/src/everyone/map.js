@@ -16,25 +16,34 @@ const NEUTRAL = 0, LIT = 1, DARK = 2, EMBER = 3, NODATA = 4, PEER = 5, FLASH = 6
 
 export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
   const ctx = canvas.getContext('2d', { alpha: false });
+  // Every colour comes from the page's CSS (see styles.css), so the map
+  // follows the page between the light and dark themes.
   const css = getComputedStyle(document.documentElement);
   const rgb = (name, fallback) => (css.getPropertyValue(name).trim() || fallback).split(',').map((v) => +v);
-  const GOLD = rgb('--accent-rgb', '245, 184, 62');
-  const GROUND = rgb('--ground-rgb', '14, 18, 24');
-  const SEA = rgb('--sea-rgb', '9, 24, 48');
-  const SEA_LIT = rgb('--sea-lit-rgb', '26, 62, 112');
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const str = (c, alpha = 1) => `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
-  const SEA_DEEP = mix(SEA, [2, 5, 12], 0.6);
-  const ACCENT = `${GOLD[0]},${GOLD[1]},${GOLD[2]}`;
-
+  let GOLD, GROUND, SEA, SEA_LIT, SEA_DEEP, ACCENT, BG, NET, LIGHT = false;
   const COLORS = [];
-  COLORS[NEUTRAL] = [[238, 224, 190], 0.78];
-  COLORS[LIT] = [[246, 232, 196], 1];
-  COLORS[DARK] = [[64, 72, 86], 0.42];
-  COLORS[EMBER] = [[236, 104, 54], 1];
-  COLORS[NODATA] = [[110, 118, 130], 0.32];
-  COLORS[PEER] = [GOLD, 1];
-  COLORS[FLASH] = [[255, 244, 210], 1];
+  function readTheme() {
+    LIGHT = document.documentElement.dataset.theme === 'light';
+    GOLD = rgb('--accent-rgb', '245, 184, 62');
+    GROUND = rgb('--ground-rgb', '14, 18, 24');
+    SEA = rgb('--sea-rgb', '9, 24, 48');
+    SEA_LIT = rgb('--sea-lit-rgb', '26, 62, 112');
+    SEA_DEEP = mix(SEA, rgb('--sea-deep-rgb', '2, 5, 12'), 0.6);
+    BG = rgb('--bg-rgb', '6, 7, 9');
+    NET = rgb('--net-rgb', '150, 198, 255');
+    ACCENT = `${GOLD[0]},${GOLD[1]},${GOLD[2]}`;
+    // [colour, base opacity]. On paper the lights that are out fade further back.
+    COLORS[NEUTRAL] = [rgb('--neutral-rgb', '238, 224, 190'), LIGHT ? 0.7 : 0.78];
+    COLORS[LIT] = [rgb('--lit-rgb', '246, 232, 196'), 1];
+    COLORS[DARK] = [rgb('--out-rgb', '64, 72, 86'), LIGHT ? 0.85 : 0.42];
+    COLORS[EMBER] = [rgb('--ember-rgb', '236, 104, 54'), 1];
+    COLORS[NODATA] = [rgb('--nodata-rgb', '110, 118, 130'), LIGHT ? 0.5 : 0.32];
+    COLORS[PEER] = [GOLD, 1];
+    COLORS[FLASH] = [rgb('--flash-rgb', '255, 244, 210'), 1];
+  }
+  readTheme();
 
   let dpr = 1, width = 0, height = 0;
   let geo = null;
@@ -71,11 +80,22 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
     net = new Path2D(json.net);
     folds = new Path2D(json.folds);
     view.cy = json.h / 2;
-    seaLayer = layer(256, Math.round((256 * json.h) / json.w), (g, w, h) => {
+    paintSea();
+  }
+  function paintSea() {
+    seaLayer = layer(256, Math.round((256 * geo.h) / geo.w), (g, w, h) => {
       const sea = g.createRadialGradient(w * 0.52, h * 0.5, w * 0.03, w * 0.52, h * 0.5, w * 0.6);
       sea.addColorStop(0, str(mix(SEA, SEA_LIT, 0.3))); sea.addColorStop(0.55, str(SEA)); sea.addColorStop(1, str(mix(SEA, SEA_DEEP, 0.75)));
       g.fillStyle = sea; g.fillRect(0, 0, w, h);
     });
+  }
+  /** Re-reads the colours after the page switches between light and dark. */
+  function retheme() {
+    readTheme();
+    if (geo) paintSea();
+    if (hasXY) paintGround();
+    globeLayer = null;
+    start();
   }
   function layer(w, h, paint) {
     const c = document.createElement('canvas');
@@ -103,7 +123,7 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
       const sea = g.createRadialGradient(-R * 0.38, -R * 0.42, R * 0.06, -R * 0.1, -R * 0.1, R * 1.12);
       sea.addColorStop(0, str(SEA_LIT)); sea.addColorStop(0.5, str(SEA)); sea.addColorStop(1, str(SEA_DEEP));
       g.fillStyle = sea; g.beginPath(); g.arc(0, 0, R, 0, 6.2832); g.fill();
-      g.strokeStyle = str(mix(SEA_LIT, [255, 255, 255], 0.3), 0.45); g.lineWidth = 1; g.stroke();
+      g.strokeStyle = LIGHT ? str(NET, 0.35) : str(mix(SEA_LIT, [255, 255, 255], 0.3), 0.45); g.lineWidth = 1; g.stroke();
     });
     return (globeLayer = { canvas: c, R, dpr, half });
   }
@@ -304,7 +324,7 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
     if (peers.size && peerT < 1) busy = true;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#060709';
+    ctx.fillStyle = str(BG);
     ctx.fillRect(0, 0, width, height);
     if (!geo) return;
 
@@ -317,8 +337,8 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
       ctx.globalAlpha = mapAlpha;
       ctx.save(); ctx.clip(net); ctx.drawImage(seaLayer, 0, 0, geo.w, geo.h); ctx.restore();
       if (groundLayer) ctx.drawImage(groundLayer, 0, 0, geo.w, geo.h);
-      ctx.lineWidth = 0.7 / k; ctx.strokeStyle = 'rgba(170,208,255,0.07)'; ctx.stroke(folds);
-      ctx.lineWidth = 1 / k; ctx.strokeStyle = 'rgba(150,198,255,0.3)'; ctx.stroke(net);
+      ctx.lineWidth = 0.7 / k; ctx.strokeStyle = str(NET, LIGHT ? 0.12 : 0.07); ctx.stroke(folds);
+      ctx.lineWidth = 1 / k; ctx.strokeStyle = str(NET, LIGHT ? 0.4 : 0.3); ctx.stroke(net);
       ctx.restore();
     }
 
@@ -371,7 +391,7 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
     for (const pts of buckets.values()) shown += pts.length;
     const round = shown < 12000;
     // Lit dots carry a faint halo when they are few and large enough to show it.
-    const halo = mode === 'map' && zoom > 2.2 && shown < 9000;
+    const halo = !LIGHT && mode === 'map' && zoom > 2.2 && shown < 9000;
     for (const [key, pts] of buckets) {
       const cls = key >> 4, level = (key >> 1) & 3, big = key & 1;
       const [c, base] = COLORS[cls];
@@ -486,7 +506,7 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
   resize();
   return {
     setGeo, setLand, setXY, setStage, resize, select, setOutline, unfold, showMap, nearestDot, toScreen,
-    setDark, lights, setPeers,
+    setDark, lights, setPeers, retheme,
     recentre: () => { userMoved = false; flyTo(targetView(), 1100); },
     get mode() { return mode; },
     get ready() { return hasXY; },

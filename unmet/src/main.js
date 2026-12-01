@@ -6,6 +6,7 @@ import { summarize, assess, lens, world, needsIn } from './model.js';
 import { needById } from './needs.js';
 import { LANGS, countryName, lackParts } from './i18n.js';
 import { countryPanel, needPanel, paceStrip, aboutHtml, esc, pickPanel, comparePanel, compareNeedPanel, comparePace } from './panel.js';
+import { themeToggle } from './theme.js';
 
 const cfg = window.UNMET;
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,9 @@ const map = createMap($('map'), {
   onHover: hover,
   onView: () => { placePin(); if (pending && map.mode === 'map') { const p = pending; pending = null; selectCountry(p.id, p); } },
 });
+
+const THEME_WORDS = { en: { light: 'Light', dark: 'Dark' }, fr: { light: 'Clair', dark: 'Sombre' } };
+const theme = themeToggle($('theme'), { labels: THEME_WORDS[state.lang], onChange: () => map.retheme() });
 
 // ---------- loading ----------
 const get = (path, as) => fetch(`${cfg.s}/${path}`).then((r) => { if (!r.ok) throw new Error(path); return r[as](); });
@@ -494,6 +498,7 @@ function openAbout(open, section) {
 function setLang(lang) {
   if (lang === state.lang) return;
   state.lang = lang; t = LANGS[lang]; store.set('unmet.lang', lang);
+  theme.relabel(THEME_WORDS[lang]);
   buildPlaces(); renderStatic(); render();
   if (data) tickWorld();
   if (!$('about').hidden) openAbout(true);

@@ -13,6 +13,7 @@ import { esc } from '../panel.js';
 import { ranked, feel, darkness, future, targetRange, shareLacking } from './story.js';
 import { STRATEGIES } from './strategies.js';
 import { buildBrief } from './brief.js';
+import { themeToggle } from '../theme.js';
 import { t, STEPS, meaning, WITNESS, headline, perLine, paceLine, goalSentence, measureLine, fmt, baseOf, cap } from './words.js';
 
 const cfg = window.EVERYONE;
@@ -60,6 +61,7 @@ const pickable = () => state.step === 'place' || state.step === 'problem';
 const onPick = (who) => { if (who && pickable() && data) setPlace(geo.countries[who - 1].id, null); };
 onPick.enabled = pickable;
 const map = createMap($('map'), { reducedMotion: reduced, onPick, onHover: hover, onView: placePin });
+themeToggle($('theme'), { onChange: () => map.retheme() });
 
 // ---------- loading ----------
 const get = (path, as) => fetch(`${cfg.s}/${path}`).then((r) => { if (!r.ok) throw new Error(path); return r[as](); });

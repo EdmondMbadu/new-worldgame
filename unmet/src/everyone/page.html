@@ -8,6 +8,7 @@
 <!-- Hidden from search engines until you are ready to launch: delete the next line. -->
 <meta name="robots" content="noindex, follow">
 <meta name="theme-color" content="#060709">
+<script>try{var t=localStorage.getItem('gsl.theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Everyone · Make the world work for everyone">
 <meta property="og:description" content="One place. One need. Feel the gap, set the goal, choose a way in.">
@@ -33,6 +34,7 @@
   <button class="brand" data-act="restart" aria-label="Everyone, start again">Everyone<i>.</i></button>
   <nav class="rail" id="rail" aria-label="Steps"></nav>
   <div class="links mono">
+    <button class="theme mono" id="theme" type="button"></button>
     <a href="/unmet/">Unmet ↗</a>
     <a class="gsl-home" href="/" aria-label="Global Solutions Lab"><img src="%S%/gsl-logo.png" width="24" height="24" alt=""><span>Global Solutions Lab</span></a>
   </div>

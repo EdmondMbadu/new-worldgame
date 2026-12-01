@@ -98,11 +98,11 @@ function chart({ t, lang, need, thisYear, series }) {
   const latest = Math.max(...lines.map((l) => l.ly));
   const years = [x0, SDG_YEAR, x1].filter((y, i, all) => all.indexOf(y) === i);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t.needs[need.id].name)}: ${lines.map((l) => `${percent(l.lv, lang)} (${l.ly})`).join(', ')}">
-    <line x1="${L}" x2="${W - R}" y1="${f(Y(goal))}" y2="${f(Y(goal))}" stroke="rgba(233,229,219,.3)" stroke-dasharray="1 4"/>
+    <line x1="${L}" x2="${W - R}" y1="${f(Y(goal))}" y2="${f(Y(goal))}" style="stroke:rgba(var(--ink-rgb),.3)" stroke-dasharray="1 4"/>
     <text x="${L + 3}" y="${f(Y(goal) - 5)}">${esc(t.goal.toUpperCase())} ${percent(goal, lang)}</text>
-    <line x1="${f(X(SDG_YEAR))}" x2="${f(X(SDG_YEAR))}" y1="${T}" y2="${H - B}" stroke="rgba(233,229,219,.16)" stroke-dasharray="2 4"/>
-    ${thisYear > latest && thisYear < x1 ? `<line x1="${f(X(thisYear))}" x2="${f(X(thisYear))}" y1="${H - B - 5}" y2="${H - B}" stroke="rgba(233,229,219,.5)"/>` : ''}
-    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="rgba(233,229,219,.26)"/>
+    <line x1="${f(X(SDG_YEAR))}" x2="${f(X(SDG_YEAR))}" y1="${T}" y2="${H - B}" style="stroke:rgba(var(--ink-rgb),.16)" stroke-dasharray="2 4"/>
+    ${thisYear > latest && thisYear < x1 ? `<line x1="${f(X(thisYear))}" x2="${f(X(thisYear))}" y1="${H - B - 5}" y2="${H - B}" style="stroke:rgba(var(--ink-rgb),.5)"/>` : ''}
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" style="stroke:rgba(var(--ink-rgb),.26)"/>
     <text x="${L - 6}" y="${f(Y(y0) + 3)}" text-anchor="end">${y0}</text>
     <text x="${L - 6}" y="${f(Y(y1) + 3)}" text-anchor="end">100</text>
     ${years.map((y) => `<text x="${f(X(y))}" y="${H - 8}" text-anchor="${y === x0 ? 'start' : y === x1 ? 'end' : 'middle'}">${y}</text>`).join('')}
