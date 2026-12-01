@@ -317,6 +317,7 @@ function placeHtml() {
     <div id="search"></div>
     <div class="label mono" style="margin-top:26px"><span>Or start with</span><span class="mut">or click the map</span></div>
     <div class="chips" id="chips">${chipsHtml()}</div>
+    <button class="why-link mono" data-act="why-map">Why this map? →</button>
   </section>`;
 }
 
@@ -542,6 +543,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   const act = el.dataset.act;
+  if (act === 'why-map') return openWhy(true);
+  if (act === 'close-why') return openWhy(false);
   if (act === 'commit') return commitGoal();
   if (act === 'develop') return develop();
   if (act === 'copy') { try { await navigator.clipboard.writeText(currentBrief().text); toast('Brief copied'); } catch { toast('Copy did not work in this browser'); } return; }
@@ -581,6 +584,32 @@ async function commitGoal() {
   c.querySelector('button').focus({ preventScroll: true });
 }
 
+// ---------- why this map ----------
+function whyHtml() {
+  const pairs = [
+    ['True sizes', 'The globe is projected onto an icosahedron, twenty triangles, and then unfolded. Each triangle is barely distorted, so land keeps its real size and shape. Africa is as large as it really is, and Greenland is not inflated the way it is on the familiar Mercator map.'],
+    ['One island, one ocean', 'Unfolded this way, the continents form a single island in a single ocean. No continent is cut in two, and there is no top, centre or edge that ranks one place above another.'],
+    ['Made for the World Game', 'Fuller built his World Game around this map, starting in the 1960s: see the whole planet’s needs and resources at once, and work out how to make the world work for 100% of humanity. This page asks the same question of one place.'],
+    ['How the lights work', 'Each dot covers the same area of land. When you choose a need, a country’s lights go out in proportion to the share of its people who lack it, and come back on when you set the goal.'],
+  ];
+  return `<div class="about-card">
+    <button class="close mono" data-act="close-why" aria-label="Close">Close ✕</button>
+    <div class="eyebrow mono"><span>The map</span></div>
+    <h2 id="about-h">Why <em>this</em> map.</h2>
+    <p>Buckminster Fuller first published this projection in Life magazine on 1 March 1943. In 1954, with Shoji Sadao, he finished the version drawn here, the Dymaxion Airocean World.</p>
+    <dl>${pairs.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <p><a class="out" href="https://www.bfi.org/dymaxion-map/" target="_blank" rel="noopener">The Buckminster Fuller Institute on the Dymaxion map ↗</a></p>
+    <p class="fine mut">The Fuller Projection Map design is a trademark of the Buckminster Fuller Institute.</p>
+  </div>`;
+}
+let whyFrom = null;
+function openWhy(open) {
+  const el = $('about');
+  if (open) { whyFrom = document.activeElement; el.innerHTML = whyHtml(); el.hidden = false; el.querySelector('.close').focus(); }
+  else { el.hidden = true; el.innerHTML = ''; whyFrom?.focus?.(); }
+}
+$('about').addEventListener('click', (e) => { if (e.target.id === 'about') openWhy(false); });
+
 function develop() {
   const b = currentBrief();
   const payload = JSON.stringify({ version: 1, at: Date.now(), from: 'everyone', title: b.title, answers: b.answers });
@@ -589,6 +618,7 @@ function develop() {
 }
 
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('about').hidden) return openWhy(false);
   const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range';
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === '/' && state.step === 'place') { e.preventDefault(); document.querySelector('#search input')?.focus(); }

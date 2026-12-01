@@ -233,6 +233,7 @@ function renderStatic() {
   $('h1').innerHTML = `${esc(a)} <em>${esc(b)}</em>${c.startsWith('-') ? '' : ' '}${esc(c)}`;
   $('lede').textContent = t.lede;
   $('how').firstElementChild.textContent = t.how;
+  $('why-map').firstElementChild.textContent = t.whyMap;
   $('l-place').textContent = t.place; $('l-try').textContent = t.orTry; $('l-click').textContent = t.orClick;
   $('credit').textContent = t.credit;
   $('back').textContent = `← ${t.world}`;
@@ -477,11 +478,17 @@ async function share() {
   try { await navigator.clipboard.writeText(url); toast(t.copied); } catch { toast(url); }
 }
 
-function openAbout(open) {
+function openAbout(open, section) {
   const el = $('about');
   el.hidden = !open;
   document.body.style.overflow = open ? 'hidden' : '';
-  if (open) { el.innerHTML = aboutHtml({ t, lang: state.lang, data }); el.scrollTop = 0; el.querySelector('button').focus(); } else $('how').focus();
+  if (open) {
+    el.innerHTML = aboutHtml({ t, lang: state.lang, data });
+    el.scrollTop = 0;
+    el.querySelector('button').focus();
+    // "Why this map" opens the same page at its map section.
+    if (section) el.querySelector(`#${section}`)?.scrollIntoView({ block: 'start' });
+  } else $('how').focus();
 }
 
 function setLang(lang) {
@@ -494,9 +501,10 @@ function setLang(lang) {
 }
 
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-country],[data-need],[data-vs],[data-solo],[data-act],[data-lang],#how,#back,#brand');
+  const el = e.target.closest('[data-country],[data-need],[data-vs],[data-solo],[data-act],[data-lang],#how,#why-map,#back,#brand');
   if (!el || el.closest('.search')) return;
   if (el.id === 'how') return openAbout(true);
+  if (el.id === 'why-map') return openAbout(true, 'about-map');
   if (el.id === 'back') return goWorld();
   if (el.id === 'brand' || el.matches('.about .brand')) { e.preventDefault(); openAbout(false); return goWorld(); }
   if (el.dataset.lang) return setLang(el.dataset.lang);

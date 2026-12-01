@@ -8,8 +8,8 @@
 :root {
   --bg: #08090b;
   --ink: #e9e5db;
-  --soft: rgba(233, 229, 219, 0.66);
-  --mut: rgba(233, 229, 219, 0.44);
+  --soft: rgba(233, 229, 219, 0.8);
+  --mut: rgba(233, 229, 219, 0.64);
   --line: rgba(233, 229, 219, 0.13);
   --line-strong: rgba(233, 229, 219, 0.26);
   /* The one accent: gold, from the Global Solutions Lab palette. It marks what is unmet. */
@@ -38,7 +38,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; text-align: i
 a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-.mono { font: 400 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.mono { font: 400 12px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
 .mut { color: var(--mut); }
 em, .accent { font-family: var(--serif); font-style: italic; color: var(--accent); font-weight: 400; }
 
@@ -68,7 +68,11 @@ em, .accent { font-family: var(--serif); font-style: italic; color: var(--accent
 .brand i { color: var(--accent); font-style: normal; }
 .how { margin-top: 7px; display: inline-flex; align-items: center; gap: 9px; color: var(--mut); transition: color 0.2s; }
 .how:hover { color: var(--ink); }
-kbd { font: 400 10px/1 var(--mono); border: 1px solid var(--line-strong); padding: 3px 5px; min-width: 18px; text-align: center; }
+.how.why { margin-left: 18px; }
+@media (max-width: 899px) { .how.why { margin-left: 0; display: flex; margin-top: 10px; } }
+.about .out { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(var(--accent-rgb), 0.4); }
+.about .out:hover { border-color: var(--accent); }
+kbd { font: 400 11px/1 var(--mono); border: 1px solid var(--line-strong); padding: 3px 5px; min-width: 18px; text-align: center; }
 .top nav { display: flex; align-items: center; gap: 22px; padding-top: 6px; }
 .gsl-home { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--soft); transition: color 0.2s; }
 .gsl-home:hover { color: var(--ink); }
@@ -164,7 +168,7 @@ h1 em { letter-spacing: -0.02em; }
 .bar u { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--accent); }
 .s-none .bar { background: repeating-linear-gradient(90deg, rgba(233, 229, 219, 0.16) 0 3px, transparent 3px 7px); }
 @keyframes grow { from { transform: scaleX(0); } }
-.fine { color: var(--mut); font-size: 12.5px; line-height: 1.5; margin: 0; }
+.fine { color: var(--mut); font-size: 13.5px; line-height: 1.5; margin: 0; }
 .fine a { color: var(--soft); }
 
 /* need detail */
@@ -193,7 +197,7 @@ h1 em { letter-spacing: -0.02em; }
 .cta { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--accent); color: var(--on-accent); text-decoration: none; padding: 16px 18px; transition: background 0.2s, transform 0.2s; }
 .cta:hover { filter: brightness(1.12); transform: translateY(-1px); }
 .cta strong { font: 500 17px/1.2 var(--sans); letter-spacing: -0.01em; display: block; }
-.cta span span { font: 400 11px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; display: block; margin-top: 3px; }
+.cta span span { font: 400 11px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.9; display: block; margin-top: 3px; }
 .cta svg { flex: none; }
 
 /* ---------- pace strip ---------- */
@@ -206,10 +210,10 @@ h1 em { letter-spacing: -0.02em; }
 .zone:last-child { padding-right: 0; border-left: 1px solid var(--line); align-items: flex-end; }
 .zone .dots { display: flex; flex-wrap: wrap; gap: 6px; max-width: 86px; min-height: 40px; align-content: flex-start; }
 .zone:last-child .dots { justify-content: flex-end; }
-.zone .mono { color: var(--mut); font-size: 9.5px; white-space: nowrap; }
+.zone .mono { color: var(--mut); font-size: 10.5px; white-space: nowrap; }
 .axis { position: relative; height: 62px; margin: 0 14px; }
 .axis::before { content: ''; position: absolute; left: 0; right: 0; top: 40px; height: 1px; background: var(--line-strong); }
-.axis .yr { position: absolute; top: 46px; transform: translateX(-50%); color: var(--mut); font-size: 9.5px; white-space: nowrap; }
+.axis .yr { position: absolute; top: 46px; transform: translateX(-50%); color: var(--mut); font-size: 10.5px; white-space: nowrap; }
 .axis .yr::before { content: ''; position: absolute; left: 50%; top: -9px; width: 1px; height: 6px; background: var(--line-strong); }
 .axis .yr.sdg { color: var(--ink); }
 .axis .yr.sdg::before { top: -46px; height: 43px; background: repeating-linear-gradient(180deg, var(--line-strong) 0 2px, transparent 2px 5px); }
@@ -239,7 +243,7 @@ h1 em { letter-spacing: -0.02em; }
 .about h2 { font: 400 clamp(48px, 6vw, 76px)/0.98 var(--serif); margin: 0 0 26px; letter-spacing: -0.015em; }
 .about .lede { max-width: 34em; font-size: 17px; }
 .about h3 { font: 500 22px/1.2 var(--sans); letter-spacing: -0.015em; margin: 0 0 6px; }
-.about .num { display: flex; align-items: center; gap: 14px; color: var(--mut); margin: 64px 0 18px; }
+.about .num { display: flex; align-items: center; gap: 14px; color: var(--mut); margin: 64px 0 18px; scroll-margin-top: 90px; }
 .about .num::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .about dl { margin: 18px 0 0; }
 .about dl div { display: grid; grid-template-columns: 220px 1fr; gap: 20px; padding: 16px 0; border-top: 1px solid var(--line); }
@@ -247,10 +251,10 @@ h1 em { letter-spacing: -0.02em; }
 .about dd { margin: 0; color: var(--soft); }
 .about p { color: var(--soft); max-width: 44em; }
 .about table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-.about th { text-align: left; font: 400 10px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); padding: 0 16px 10px 0; }
+.about th { text-align: left; font: 400 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mut); padding: 0 16px 10px 0; }
 .about td { border-top: 1px solid var(--line); padding: 14px 16px 14px 0; vertical-align: top; color: var(--soft); font-size: 14px; }
 .about td:first-child { color: var(--ink); font-weight: 500; white-space: nowrap; }
-.about td small { display: block; color: var(--mut); font: 400 10.5px/1.5 var(--mono); letter-spacing: 0.06em; margin-top: 3px; }
+.about td small { display: block; color: var(--mut); font: 400 11.5px/1.5 var(--mono); letter-spacing: 0.06em; margin-top: 3px; }
 .about td b { color: var(--ink); font-weight: 500; }
 
 /* ---------- comparing two countries ----------
@@ -277,7 +281,7 @@ h1 em { letter-spacing: -0.02em; }
 .tally span.mono { display: flex; align-items: center; gap: 10px; color: var(--mut); }
 .tally b { font: 500 21px/1 var(--sans); letter-spacing: -0.02em; text-align: right; }
 .tally b.is-a { color: var(--accent); }
-.tally .tally-h b { font: 400 10px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tally .tally-h b { font: 400 11px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; width: 100%; padding: 14px 0; border-top: 1px solid var(--line); }
 .needs li:first-child .cmp { border-top: 0; }
 .cmp:hover .n-name, .cmp:focus-visible .n-name { color: var(--accent); }
@@ -286,7 +290,7 @@ h1 em { letter-spacing: -0.02em; }
 .cmp-line .bar { grid-column: auto; margin: 0; }
 .cmp-line b { font: 400 13px/1 var(--mono); text-align: right; color: var(--soft); }
 .cmp-line b.lead { color: var(--ink); font-weight: 500; }
-.cmp-line .mono { color: var(--mut); font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-line .mono { color: var(--mut); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .is-a .bar i { background: var(--accent); }
 .is-b .g-closing { border-color: var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
 .is-b .g-stuck { background: var(--ink); }

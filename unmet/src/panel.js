@@ -312,7 +312,8 @@ export function aboutHtml({ t, lang, data }) {
     ${pairs(['met', 'closing', 'stuck', 'none'].map((s) => [`${glyph(s)} ${t.states[s]}`, t.stateHelp[s]]))}
     <div class="num mono">03</div><h3>${a.pace}</h3>${pairs(a.paceBody)}
     <div class="num mono">04</div><h3>${a.limits}</h3><p>${a.limitsBody}</p>
-    <div class="num mono">05</div><h3>${a.map}</h3><p>${a.mapBody}</p>
+    <div class="num mono" id="about-map">05</div><h3>${a.map}</h3><p>${a.mapBody}</p>${pairs(a.mapPairs)}
+    <p><a class="out" href="https://www.bfi.org/dymaxion-map/" target="_blank" rel="noopener">${a.mapLink} ↗</a></p><p class="fine">${a.mapTm}</p>
     <p class="mono mut" style="margin-top:64px">${data ? esc(a.data(date(data.meta.fetched), data.meta.updated)) : ''}<br>${a.made}</p>
   </article>`;
 }
