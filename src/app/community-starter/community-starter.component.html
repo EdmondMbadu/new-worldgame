@@ -20,6 +20,10 @@
     <div class="notice-actions"><button type="button" (click)="download()">Download this version</button><button type="button" (click)="resolveOtherTab(true)">Use other tab’s version</button><button type="button" (click)="resolveOtherTab(false)">Keep this version</button></div>
   </div>
   <p *ngIf="storageMessage" class="notice" role="status">{{ storageMessage }}</p>
+  <div *ngIf="setAsideDraft" class="notice" role="status">
+    <div><strong>Your earlier draft is set aside, not lost.</strong><p>Your Everyone brief opened as a new draft. You can go back to the earlier one at any time.</p></div>
+    <div class="notice-actions"><button type="button" (click)="restoreSetAside()">Restore my earlier draft</button></div>
+  </div>
   <p *ngIf="storageMode !== 'device'" class="notice" role="status">{{ storageMode === 'tab' ? 'This browser can keep your draft only in this tab. Download a copy before closing it.' : 'Browser storage is unavailable. Keep this page open and download a copy of your work.' }}</p>
 
   <main id="main-content" tabindex="-1">

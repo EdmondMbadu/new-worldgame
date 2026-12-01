@@ -31,6 +31,13 @@ const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./components/unmet-launcher/unmet-launcher.component').then(m => m.UnmetLauncherComponent),
   },
+  {
+    // /everyone is a standalone document too (unmet/src/everyone), served from
+    // /unmet/everyone/. Same hand-over as /unmet.
+    path: 'everyone',
+    pathMatch: 'full',
+    loadComponent: () => import('./components/everyone-launcher/everyone-launcher.component').then(m => m.EveryoneLauncherComponent),
+  },
   { path: 'community-brief/:token', loadComponent: () => import('./community-starter/shared-starter-brief.component').then(m => m.SharedStarterBriefComponent) },
   {
     path: 'start-a-solution',

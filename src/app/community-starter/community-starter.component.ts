@@ -13,6 +13,9 @@ import {
   StarterDraft, StarterField, hasAnswer, mapStarterToPlayground, newStarterDraft, readStarterDraft, starterText,
 } from './starter-model';
 
+const EVERYONE_HANDOFF_KEY = 'gsl.everyone.handoff.v1';
+const SET_ASIDE_KEY = `${STARTER_STORAGE_KEY}.set-aside`;
+
 @Component({
   selector: 'app-community-starter', standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, StarterBriefViewComponent],
@@ -31,6 +34,7 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
   sessionReady = false;
   storageMode: 'device' | 'tab' | 'memory' = 'device';
   storageMessage = '';
+  setAsideDraft = false;
   externalDraft: StarterDraft | null = null;
   attempted = false;
   error = '';
@@ -93,6 +97,8 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
       // A stored field can only be opened in its own step.
       if (this.draft.activeField && !this.step.fields.some(f => f.id === this.draft.activeField)) this.draft.activeField = this.nextCoreField();
     } else if (raw) this.storageMessage = 'We couldn’t restore the previous draft. You can start a new one here.';
+    // Arriving from /everyone with a brief already written: open it as a new draft.
+    if (this.route.snapshot.queryParamMap.get('from') === 'everyone') this.takeEveryoneHandoff();
     // Arriving from /unmet with a need already chosen: offer its headline fact as
     // an editable first line. Never overwrites anything the visitor has written.
     const seed = (this.route.snapshot.queryParamMap.get('problem') || '').trim().slice(0, 400);
@@ -103,6 +109,46 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
       },
       error: () => { this.sessionReady = true; this.accountError = 'We couldn’t check your account. You can keep working as a guest.'; },
     });
+  }
+
+  /** Everyone (unmet/src/everyone) leaves its brief, mapped onto these fields, in browser storage. */
+  private takeEveryoneHandoff() {
+    let raw: string | null = null;
+    for (const store of [() => localStorage, () => sessionStorage]) {
+      try { const s = store(); raw = raw || s.getItem(EVERYONE_HANDOFF_KEY); s.removeItem(EVERYONE_HANDOFF_KEY); } catch { /* storage unavailable */ }
+    }
+    if (!raw || raw.length > 100000) return;
+    let value: any;
+    try { value = JSON.parse(raw); } catch { return; }
+    if (!value || value.version !== 1 || !value.answers || typeof value.answers !== 'object' || !(Date.now() - Number(value.at) < 6 * 3600 * 1000)) return;
+    const answers: Record<string, string> = {};
+    for (const field of STARTER_FIELDS) {
+      const answer = value.answers[field.id];
+      if (typeof answer === 'string' && answer.trim()) answers[field.id] = answer.trim().slice(0, MAX_ANSWER_LENGTH);
+    }
+    if (!hasAnswer(answers['problem'])) return;
+    // A draft in progress is set aside, never overwritten, and can be restored.
+    if (Object.values(this.draft.answers).some(hasAnswer)) {
+      try { localStorage.setItem(SET_ASIDE_KEY, JSON.stringify(this.draft)); this.setAsideDraft = true; }
+      catch { return; } // Nowhere to keep it: keep the visitor's own draft.
+    }
+    this.draft = { ...newStarterDraft(), answers, started: true, step: 0 };
+    this.draft.activeField = this.nextCoreField();
+    this.storageMessage = 'Your brief from Everyone is open. Every answer is yours to edit.';
+    this.flushDraft();
+  }
+
+  restoreSetAside() {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(SET_ASIDE_KEY); } catch { /* storage unavailable */ }
+    const restored = readStarterDraft(raw);
+    this.setAsideDraft = false;
+    if (!restored) { this.storageMessage = 'We couldn’t restore the earlier draft.'; return; }
+    try { localStorage.removeItem(SET_ASIDE_KEY); } catch { /* already gone */ }
+    this.draft = restored;
+    if (this.draft.activeField && !this.step.fields.some(f => f.id === this.draft.activeField)) this.draft.activeField = this.nextCoreField();
+    this.storageMessage = '';
+    this.flushDraft();
   }
 
   ngAfterViewInit() {

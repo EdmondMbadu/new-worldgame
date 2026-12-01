@@ -144,6 +144,24 @@
         ]
       },
       {
+        "source": "/everyone{,/}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/unmet/everyone{,/**}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/unmet/assets/**",
         "headers": [
           {
@@ -272,6 +290,14 @@
       {
         "source": "/unmet/play/**",
         "destination": "/unmet/play/index.html"
+      },
+      {
+        "source": "/everyone{,/}",
+        "destination": "/unmet/everyone/index.html"
+      },
+      {
+        "source": "/unmet/everyone{,/}",
+        "destination": "/unmet/everyone/index.html"
       },
       {
         "source": "/campaigns/power-drc-clinics",

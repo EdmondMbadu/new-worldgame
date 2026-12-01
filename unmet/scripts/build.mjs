@@ -14,6 +14,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { buildPlay } from './build-play.mjs';
+import { buildEveryone } from './build-everyone.mjs';
 
 const here = fileURLToPath(new URL('../', import.meta.url));
 const at = (...p) => path.join(here, ...p);
@@ -103,6 +104,8 @@ export async function buildUnmet({ sample = false, dev = false, quiet = false } 
   }
   // The game at /unmet/play/ is built into the same folder and shares the files above.
   await buildPlay({ dist, S, sample, quiet });
+  // Everyone, at /everyone (served from /unmet/everyone/), shares them too.
+  await buildEveryone({ dist, S, sample, quiet });
   return { dist, sample };
 }
 

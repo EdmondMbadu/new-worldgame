@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everyone · Make the world work for everyone</title>
+<meta name="description" content="Choose a place you care about. See which basic needs are furthest from everyone there, feel the size of the gap, set a preferred state and choose a way in. Public data on Buckminster Fuller's Dymaxion map.">
+<!-- Hidden from search engines until you are ready to launch: delete the next line. -->
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#060709">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Everyone · Make the world work for everyone">
+<meta property="og:description" content="One place. One need. Feel the gap, set the goal, choose a way in.">
+<meta property="og:site_name" content="Global Solutions Lab">
+<link rel="icon" type="image/png" href="%S%/gsl-logo.png">
+<link rel="apple-touch-icon" href="%S%/gsl-logo.png">
+<link rel="preload" href="%S%/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%S%/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%S%/fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="%S%/geo/map.json" as="fetch" crossorigin>
+<link rel="preload" href="%S%/geo/dots-l.land.bin" as="fetch" crossorigin media="(min-width: 900px)">
+<link rel="preload" href="%S%/geo/dots-s.land.bin" as="fetch" crossorigin media="(max-width: 899px)">
+<link rel="modulepreload" href="%JS%">
+<style>%CSS%</style>
+</head>
+<body data-step="place">
+<div class="stage" id="stage">
+  <canvas id="map" aria-label="Buckminster Fuller's Dymaxion map of the world, drawn as points of light." role="img"></canvas>
+  <div class="pin mono" id="pin" hidden><span></span></div>
+</div>
+
+<header class="top">
+  <button class="brand" data-act="restart" aria-label="Everyone, start again">Everyone<i>.</i></button>
+  <nav class="rail" id="rail" aria-label="Steps"></nav>
+  <div class="links mono">
+    <a href="/unmet/">Unmet ↗</a>
+    <a class="gsl-home" href="/" aria-label="Global Solutions Lab"><img src="%S%/gsl-logo.png" width="24" height="24" alt=""><span>Global Solutions Lab</span></a>
+  </div>
+</header>
+
+<main class="story in" id="story" aria-live="polite"></main>
+
+<footer class="foot mono mut">
+  <span id="f-source">&nbsp;</span>
+  <span>Dymaxion map · after Buckminster Fuller</span>
+</footer>
+
+<div class="tip mono" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>window.EVERYONE=%CONFIG%</script>
+<script type="module" src="%JS%"></script>
+</body>
+</html>

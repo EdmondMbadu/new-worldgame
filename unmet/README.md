@@ -8,6 +8,18 @@ It is a standalone document, like the games: the Angular app never imports it, s
 
 There is also a game built on this page: a live guess-then-reveal room at `/unmet/play/`. It is a separate document that leaves Unmet as it is. See [src/play/README.md](src/play/README.md).
 
+## Everyone (`/everyone`)
+
+A second page built on the same data, model and map: one place, one need, felt before it is solved. Seven steps, after Fuller's World Game method: **place → problem → feel it → the whole Earth → preferred state → way in → brief**, then "Develop this solution" opens `/start-a-solution` with the brief already mapped onto the starter's questions.
+
+- Served from `/unmet/everyone/` (Hosting rewrites `/everyone` there; `ng serve` reaches it through the `everyone` route's launcher). Built by `scripts/build-everyone.mjs`, called from `build.mjs`, so `npm start` and `npm run build` include it.
+- `src/everyone/map.js` is a fork of `src/map.js`: land dots are lights that go out in proportion to the share of people lacking the chosen need. Unmet's own map is untouched.
+- `src/everyone/story.js` is the arithmetic (ranking, then-and-now head-counts, the pace a target year needs). Every number is from the snapshot or plain arithmetic on it; `npm run test:unmet` covers it.
+- `src/everyone/strategies.js` is the editorial part: four or five ways in per need, each with one real precedent and no figures. **Have Medard review it before launch.**
+- Hand-off: the page writes `gsl.everyone.handoff.v1` to localStorage; `community-starter.component.ts` reads it once (`?from=everyone`), opens it as a new draft, and sets any draft in progress aside with a "Restore my earlier draft" button.
+- City search pins the city on the map, but every figure stays national and the page says so.
+- English only for now (Unmet has French).
+
 ## Commands
 
 | Command | What it does |
