@@ -48,7 +48,9 @@ export function confetti(canvas, { count = 150, ms = 3800 } = {}) {
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.display = 'block';
   const g = canvas.getContext('2d');
   g.scale(dpr, dpr);
-  const colours = ['245,184,62', '116,186,140', '233,229,219', '46,112,190'];
+  // The page's own colours, so the confetti suits the light theme as well as the dark one.
+  const css = getComputedStyle(document.documentElement);
+  const colours = ['--accent-rgb', '--land-rgb', '--ink-rgb', '--net-rgb'].map((v, i) => css.getPropertyValue(v).trim().replace(/\s/g, '') || ['245,184,62', '116,186,140', '233,229,219', '46,112,190'][i]);
   const bits = Array.from({ length: count }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 1.6, vy: 2 + Math.random() * 3.4, r: 2 + Math.random() * 3.5, c: colours[Math.floor(Math.random() * colours.length)], w: Math.random() * 6.28 }));
   const t0 = performance.now();
   const draw = (now) => {

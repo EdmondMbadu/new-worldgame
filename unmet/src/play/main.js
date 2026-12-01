@@ -13,6 +13,7 @@ import { cachedSettings, loadSettings, gameName, blockedWords, joinLinks, codeFr
 import { Host, Player, createRoom, findRoom, makeIdentity, validIdentity, normalCode, validCode, present, roundGuesses, path } from './room.js';
 import { mockStore, BrowserHub } from './store.js';
 import { sfx, buzz, countUp, confetti, setMuted } from './fx.js';
+import { themeToggle } from '../theme.js';
 
 const cfg = window.PLAY;
 const $ = (id) => document.getElementById(id);
@@ -77,6 +78,7 @@ const map = createMap($('map'), {
   onHover: () => {},
   onView: () => { placeTags(); if (pendingFocus !== null && map.mode === 'map') { const q = pendingFocus; pendingFocus = null; focus(q); } },
 });
+themeToggle($('theme'), { onChange: () => map.retheme() });
 const get = (file, as) => fetch(`${cfg.s}/${file}`).then((r) => { if (!r.ok) throw new Error(file); return r[as](); });
 const dots = small.matches ? 's' : 'l';
 const landP = get(`geo/dots-${dots}.land.bin`, 'arrayBuffer');
