@@ -26,6 +26,12 @@ Every page is finished HTML, so it reads with scripts off and search engines see
 
 Fonts (Instrument Serif, DM Sans, Source Serif) are self-hosted. Everything except the HTML sits in content-hashed folders that are cached forever.
 
+## Solution artwork
+
+All 83 solutions use a cover illustration from their primary area. The thirteen coordinated gouache illustrations are in `public/images/<area-slug>.jpg`, optimized to 960 × 640. They appear in the visual area browser, every solution card (including search results and related reports), and each report header. A report caption identifies the image as an area illustration. The exact generation prompts are recorded in `data/artwork-prompts.json`; artwork was generated with the built-in image tool.
+
+Adding a new area requires its matching image; the build checks this before replacing `dist`. Image dimensions are reserved before loading, and repeat covers share the same cached URL. The sticky filter panel keeps the same dimensions at every scroll position, with solid backgrounds and stationary hover highlights to avoid scroll anchoring and repaint flicker.
+
 ## Where the content comes from
 
 The 83 solutions are Global Solutions Lab reports from the [Global Solutions Database](https://designsciencelab.com/global-solutions-database/), published there as PDFs. One entry in that database has no PDF and is left out.

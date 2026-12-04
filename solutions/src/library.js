@@ -234,7 +234,8 @@ function writeUrl(push) {
 }
 
 function bringResultsIntoView() {
-  const top = ui.results.getBoundingClientRect().top + scrollY - ui.controls.offsetHeight - 8;
+  const filtersHeight = getComputedStyle(ui.controls).position === 'sticky' ? ui.controls.offsetHeight : 0;
+  const top = Math.max(0, ui.results.getBoundingClientRect().top + scrollY - $('.bar').offsetHeight - filtersHeight - 12);
   if (scrollY > top + 4 || ui.controls.getBoundingClientRect().top > innerHeight * 0.6) {
     scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
@@ -285,7 +286,7 @@ for (const b of $$('.sdg-b')) {
     bringResultsIntoView();
   });
 }
-for (const seg of $$('.spectrum .seg')) {
+for (const seg of $$('.spectrum .seg, .area-tile')) {
   seg.addEventListener('click', (e) => {
     e.preventDefault();
     state.area = seg.dataset.area;
@@ -306,11 +307,8 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// The controls stick to the top while browsing; mark them once they do.
-const sentinel = document.createElement('div');
-sentinel.setAttribute('aria-hidden', 'true');
-ui.controls.before(sentinel);
-new IntersectionObserver(([e]) => ui.controls.classList.toggle('is-stuck', !e.isIntersecting), { rootMargin: '-1px 0px 0px 0px' }).observe(sentinel);
+// Sticky controls keep the same geometry throughout the scroll. Changing their
+// height at the sticky threshold caused scroll anchoring / observer feedback.
 
 themeToggle($('#theme'));
 readUrl();

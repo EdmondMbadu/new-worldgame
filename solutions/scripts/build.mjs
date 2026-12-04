@@ -9,7 +9,7 @@
 // It uses the esbuild Angular already installs, and nothing else.
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -109,8 +109,9 @@ function card(s, { tag = 'h3' } = {}) {
   const a = AREAS[s.area];
   const by = s.authors.length ? (s.authors.length > 2 ? `${esc(s.authors[0].name)} and ${s.authors.length - 1} others` : esc(authorsText(s.authors))) : 'Global Solutions Lab';
   return `<a class="card" href="${BASE}/${s.slug}/" data-id="${s.id}" style="--area:var(--${a.hue})">
+<span class="card-cover" aria-hidden="true"><img src="%S%/images/${areaSlug(s.area)}.jpg" width="960" height="640" alt="" loading="lazy" decoding="async"></span>
 <span class="card-top"><span class="area"><i aria-hidden="true"></i>${esc(s.area)}</span><span class="min">${s.minutes} min read</span></span>
-<${tag} class="card-title" style="view-transition-name:t${s.id}">${esc(s.title)}</${tag}>
+<${tag} class="card-title">${esc(s.title)}</${tag}>
 ${s.subtitle ? `<span class="card-sub">${esc(s.subtitle)}</span>` : ''}
 <span class="card-sum">${esc(dek(s))}</span>
 <span class="card-foot"><span class="by">${by}</span><span class="sdgs" aria-label="Sustainable Development Goals ${s.sdgs.join(', ')}">${sdgChips(s.sdgs)}</span></span>
@@ -188,6 +189,7 @@ function libraryPage(solutions, beyond, S, assets) {
   const words = solutions.reduce((n, s) => n + s.words, 0);
   const total = solutions.length;
   const sdgCount = (n) => solutions.filter((s) => s.sdgs.includes(n)).length;
+  const areaCount = (name) => solutions.filter((s) => s.area === name || s.areas.includes(name)).length;
 
   const index = solutions.map((s) => ({
     i: s.id, s: s.slug, t: s.title, st: s.subtitle || '', a: s.area, as: s.areas, g: s.sdgs,
@@ -197,9 +199,11 @@ function libraryPage(solutions, beyond, S, assets) {
 
   const spectrum = byArea.map((g) => `<a class="seg" href="${BASE}/?area=${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue});flex:${g.items.length}" title="${esc(g.name)} · ${g.items.length}"><span>${esc(g.name)}</span></a>`).join('');
 
+  const areaTiles = byArea.map((g) => `<a class="area-tile" href="${BASE}/?area=${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue})"><img src="%S%/images/${areaSlug(g.name)}.jpg" alt="" width="960" height="640" loading="lazy" decoding="async"><span>${esc(g.name)} <small>${areaCount(g.name)}</small></span></a>`).join('');
+
   const chips = [`<button class="chip is-on" type="button" data-area="" aria-pressed="true">All <b>${total}</b></button>`]
     // a chip counts every solution it will show: those filed under the area, and those that also touch it
-    .concat(byArea.map((g) => `<button class="chip" type="button" data-area="${esc(g.name)}" aria-pressed="false" style="--area:var(--${AREAS[g.name].hue})"><i aria-hidden="true"></i>${esc(g.name)} <b>${solutions.filter((s) => s.area === g.name || s.areas.includes(g.name)).length}</b></button>`)).join('');
+    .concat(byArea.map((g) => `<button class="chip" type="button" data-area="${esc(g.name)}" aria-pressed="false" style="--area:var(--${AREAS[g.name].hue})"><i aria-hidden="true"></i>${esc(g.name)} <b>${areaCount(g.name)}</b></button>`)).join('');
 
   const sdgButtons = Object.entries(SDGS).map(([n, [name, color]]) => {
     const c = sdgCount(Number(n));
@@ -232,6 +236,11 @@ ${bar()}
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
 </section>
+
+<nav class="area-explorer" aria-labelledby="explore-h">
+  <div class="explore-heading"><h2 id="explore-h">Many paths. One shared future.</h2><p>Explore the areas <span aria-hidden="true">↗</span></p></div>
+  <div class="area-rail">${areaTiles}</div>
+</nav>
 
 <div class="controls" id="controls">
   <div class="controls-in">
@@ -400,13 +409,15 @@ ${bar({ back: true })}
 <article class="doc" data-id="${s.id}">
   <header class="doc-h">
     <p class="crumbs"><a href="${BASE}/?area=${areaSlug(s.area)}" class="area"><i aria-hidden="true"></i>${esc(s.area)}</a>${s.areas.map((x) => `<a href="${BASE}/?area=${areaSlug(x)}" class="area also" style="--area:var(--${AREAS[x].hue})"><i aria-hidden="true"></i>${esc(x)}</a>`).join('')}<span class="kind">Global Solutions Lab report</span></p>
-    <h1 style="view-transition-name:t${s.id}">${esc(s.title)}</h1>
+    <h1>${esc(s.title)}</h1>
     ${s.subtitle ? `<p class="subtitle">${esc(s.subtitle)}</p>` : ''}
     <div class="byline${many ? ' many' : ''}" id="byline"><span class="by-l">By</span>${authorsHtml}${many ? `<button class="more" type="button" id="more-authors">Show all ${s.authors.length}</button>` : ''}</div>
     ${s.credit ? `<p class="credit">${esc(s.credit)}</p>` : ''}
     <p class="meta"><span>${s.minutes} min read</span><a href="${s.pdf}" target="_blank" rel="noopener">${s.pages}-page original (PDF)${ICON.out}</a></p>
     ${s.sdgs.length ? `<ul class="goals" aria-label="Sustainable Development Goals">${s.sdgs.map((n) => `<li><a href="${BASE}/?sdg=${n}" style="--sdg:${SDGS[n][1]}"><b>${n}</b><span>${esc(SDGS[n][0])}</span></a></li>`).join('')}</ul>` : ''}
   </header>
+
+  <figure class="doc-cover"><img src="%S%/images/${areaSlug(s.area)}.jpg" width="960" height="640" alt="" decoding="async"><figcaption>${esc(s.area)} · Illustration for this solution area</figcaption></figure>
 
   <nav class="method${methodCount < 2 ? ' sparse' : ''}" aria-label="How this solution is built"><p class="method-l">The design science path</p><ol>${method}</ol></nav>
 
@@ -463,6 +474,11 @@ function walk(dir) {
 
 export async function buildSolutions({ quiet = false } = {}) {
   const solutions = loadSolutions();
+  for (const area of new Set(solutions.map((s) => s.area))) {
+    if (!existsSync(at('public/images', `${areaSlug(area)}.jpg`))) {
+      throw new Error(`Missing solution area artwork: ${area}. Add public/images/${areaSlug(area)}.jpg before building.`);
+    }
+  }
   const beyond = JSON.parse(readFileSync(at('data/beyond.json'), 'utf8'));
   const dist = at('dist');
   rmSync(dist, { recursive: true, force: true });
