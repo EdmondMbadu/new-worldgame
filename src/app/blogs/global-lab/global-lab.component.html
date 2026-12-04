@@ -1,499 +1,302 @@
-<div class="dark:bg-slate-900 min-h-screen flex flex-col">
+<div class="gl">
   <app-navbar [currenPageLabBanner]="false" [showLoginButton]="false"></app-navbar>
 
-  <section
-    class="relative mt-28 pb-16 bg-cover bg-center bg-no-repeat"
-    style="background-image: url('https://designsciencelab.com/wordpress/wp-content/uploads/2016/06/IMG_0431.jpg');"
-  >
-    <div class="absolute inset-0 bg-black/50"></div>
-
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-6 pt-10">
-        {{ copy.hero.title }}
-      </h1>
-      <p class="text-lg md:text-xl font-semibold text-gray-200 mb-4">
-        {{ copy.hero.subtitle }}<br />
-        {{ copy.hero.dates }}
-      </p>
-      <p class="text-base md:text-lg text-gray-200 mb-4">
-        {{ copy.hero.host }}<br />
-        <span class="font-semibold">{{ copy.hero.impactLine }}</span>
-      </p>
-
-      <p class="max-w-3xl mx-auto text-gray-200 text-base md:text-lg mb-6">
-        {{ copy.hero.intro }}
-      </p>
-
-      <div class="mt-8">
-        <a
-          routerLink="/global-register"
-          class="inline-block px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-md shadow"
-        >
-          {{ copy.hero.registerCta }}
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <section class="bg-gray-50 dark:bg-gray-900 py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid gap-8 lg:grid-cols-2">
-        <div>
-          <h2 class="text-2xl md:text-3xl font-bold mb-4 text-gray-900 dark:text-white">
-            {{ copy.focus.title }}
-          </h2>
-          <p class="text-gray-700 dark:text-gray-300 mb-3">{{ copy.focus.lead }}</p>
-          <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300 mb-4">
-            <li *ngFor="let area of copy.focus.areas">{{ area }}</li>
-          </ul>
-
-          <p class="text-gray-700 dark:text-gray-300 mb-3">
-            {{ copy.focus.otherOptionsLead }}
-          </p>
-          <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300 mb-6">
-            <li *ngFor="let option of copy.focus.otherOptions">{{ option }}</li>
-          </ul>
-
-          <h2 class="text-2xl md:text-3xl font-bold mb-4 text-gray-900 dark:text-white">
-            {{ copy.focus.aiTitle }}
-          </h2>
-          <p
-            *ngFor="let paragraph of copy.focus.aiParagraphs"
-            class="text-gray-700 dark:text-gray-300 mb-4"
-          >
-            {{ paragraph }}
-          </p>
+  <!-- ============================================================ hero -->
+  <header class="gl-hero">
+    <div class="gl-wrap gl-hero-grid">
+      <div class="gl-hero-copy">
+        <p class="gl-eyebrow">
+          {{ copy.hero.eyebrow }}
+          <span class="gl-countdown" *ngIf="countdown"><i aria-hidden="true"></i>{{ countdown }}</span>
+        </p>
+        <h1>{{ copy.hero.title }} <em>{{ copy.hero.titleAccent }}</em></h1>
+        <p class="gl-lede">{{ copy.hero.lede }}</p>
+        <div class="gl-actions">
+          <a class="gl-btn gl-btn-primary" [routerLink]="links.apply">
+            {{ copy.hero.apply }}
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+          <button class="gl-btn" type="button" (click)="watchFilm()">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
+            {{ copy.hero.watch }}
+          </button>
         </div>
+      </div>
+      <figure class="gl-hero-photo">
+        <img [src]="photos.un" [alt]="copy.hero.photoCaption" width="2048" height="1536" fetchpriority="high" />
+        <figcaption>{{ copy.hero.photoCaption }}</figcaption>
+      </figure>
+    </div>
+    <div class="gl-wrap">
+      <dl class="gl-facts">
+        <div *ngFor="let f of copy.hero.facts">
+          <dt>{{ f.label }}</dt>
+          <dd>{{ f.value }}</dd>
+        </div>
+      </dl>
+    </div>
+  </header>
 
-        <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-lg flex flex-col">
-          <div class="relative w-full" style="padding-bottom: 56.25%;">
-            <button
-              *ngIf="!heroVideoPlaying"
-              type="button"
-              (click)="playHeroVideo()"
-              class="absolute inset-0 overflow-hidden text-left"
-              [attr.aria-label]="copy.videos.playLabelPrefix + ' ' + copy.videos.cards[0].title"
-            >
-              <img
-                [src]="copy.videos.cards[0].thumbnailSrc"
-                [alt]="copy.videos.cards[0].title"
-                class="absolute inset-0 w-full h-full object-cover"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/35 to-slate-900/10"></div>
-              <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-                <span class="text-white/75 text-xs uppercase tracking-widest font-semibold">
-                  {{ copy.hero.title }}
-                </span>
-                <span class="text-white font-bold text-lg leading-snug max-w-md">
-                  {{ copy.videos.cards[0].heading }}
-                </span>
-              </div>
-              <span
-                class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center w-16 h-16 rounded-full bg-black/30 backdrop-blur-sm border-2 border-white/70 text-white shadow-xl transition-all duration-200 hover:bg-black/40"
-              >
-                <svg class="w-7 h-7 ml-1" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
+  <!-- ============================================================ film -->
+  <section class="gl-film" aria-labelledby="gl-film-h">
+    <div class="gl-wrap">
+      <div class="gl-film-head">
+        <p class="gl-eyebrow">{{ copy.film.eyebrow }}</p>
+        <h2 id="gl-film-h">{{ copy.film.title }}</h2>
+        <p>{{ copy.film.text }}</p>
+      </div>
+      <div class="gl-player" id="film">
+        <button *ngIf="playing !== 'film'" type="button" class="gl-poster" (click)="play('film')" [attr.aria-label]="copy.film.play">
+          <img [src]="film.poster" alt="" loading="lazy" />
+          <span class="gl-play" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
+          <span class="gl-poster-label">{{ copy.film.play }}</span>
+        </button>
+        <iframe
+          *ngIf="playing === 'film'"
+          [src]="embed(film.src)"
+          [title]="copy.film.title"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <p class="gl-more-l">{{ copy.film.more }}</p>
+      <div class="gl-more">
+        <div class="gl-clip" *ngFor="let v of copy.film.videos">
+          <div class="gl-clip-media">
+            <button *ngIf="playing !== v.id" type="button" class="gl-poster" (click)="play(v.id)" [attr.aria-label]="copy.film.play + ': ' + v.title">
+              <img [src]="v.poster" alt="" loading="lazy" />
+              <span class="gl-play gl-play-sm" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span>
             </button>
             <iframe
-              *ngIf="heroVideoPlaying"
-              class="absolute inset-0 w-full h-full"
-              [src]="trustedVideoUrl(copy.videos.cards[0].src)"
-              [title]="copy.videos.cards[0].title"
-              frameborder="0"
-              allow="encrypted-media; fullscreen;"
+              *ngIf="playing === v.id"
+              [src]="embed(v.src)"
+              [title]="v.title"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               allowfullscreen
             ></iframe>
           </div>
-
-          <div class="flex flex-col justify-center p-8">
-            <h3 class="text-xl md:text-2xl font-bold mb-4 text-gray-900 dark:text-white">
-              {{ copy.focus.featureTitle }}
-            </h3>
-            <p class="text-gray-700 dark:text-gray-300 mb-4 italic">
-              {{ copy.focus.quote }}
-              <br />
-              - {{ copy.focus.quoteAuthor }}
-            </p>
-            <p class="text-gray-700 dark:text-gray-300">
-              {{ copy.focus.featureDescription }}
-            </p>
+          <div class="gl-clip-text">
+            <h3>{{ v.title }}</h3>
+            <p>{{ v.label }}</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="py-20 bg-gray-50 dark:bg-gray-950">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-14">
-        <span
-          class="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-5"
-        >
-          {{ copy.videos.badge }}
-        </span>
-        <h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mb-4">
-          {{ copy.videos.title }}
-        </h2>
-        <p class="text-gray-500 dark:text-gray-400 max-w-2xl mx-auto text-base leading-relaxed">
-          {{ copy.videos.subtitle }}
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-8">
-        <div
-          *ngFor="let video of videoCards; let index = index"
-          class="group flex flex-col rounded-2xl overflow-hidden bg-white dark:bg-gray-900 ring-1 ring-gray-200 dark:ring-white/8 hover:ring-teal-400 dark:hover:ring-teal-500/40 hover:-translate-y-1 transition-all duration-300 shadow-md hover:shadow-xl dark:hover:shadow-teal-900/40"
-        >
-          <div class="relative w-full" style="padding-bottom: 56.25%;">
-            <button
-              *ngIf="!loadedVideoIds[video.id]"
-              type="button"
-              (click)="playGalleryVideo(video.id)"
-              class="absolute inset-0 overflow-hidden text-left"
-              [attr.aria-label]="copy.videos.playLabelPrefix + ' ' + video.title"
-            >
-              <img
-                [src]="video.thumbnailSrc"
-                [alt]="video.title"
-                class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/88 via-slate-900/45 to-slate-900/10"></div>
-              <div class="absolute inset-x-0 bottom-0 p-5 text-center">
-                <span class="block text-white/75 text-xs uppercase tracking-[0.28em] font-semibold mb-2">
-                  {{ video.label }}
-                </span>
-                <span class="block text-white text-xl font-bold leading-snug max-w-xs mx-auto mb-2">
-                  {{ video.heading }}
-                </span>
-                <span class="block text-white/80 text-sm leading-relaxed max-w-sm mx-auto">
-                  {{ video.description }}
-                </span>
-              </div>
-              <span
-                class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center w-16 h-16 rounded-full border-2 border-white/70 bg-black/30 backdrop-blur-sm text-white shadow-xl transition-all duration-200 group-hover:bg-black/40"
-              >
-                <svg class="w-7 h-7 ml-1" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-            </button>
-            <iframe
-              *ngIf="loadedVideoIds[video.id]"
-              class="absolute inset-0 w-full h-full"
-              [src]="trustedVideoUrl(video.src)"
-              [title]="video.title"
-              frameborder="0"
-              loading="lazy"
-              allow="encrypted-media; fullscreen;"
-              allowfullscreen
-            ></iframe>
-          </div>
-          <div class="p-6 flex flex-col flex-1">
-            <div class="flex items-center gap-2 mb-3">
-              <span
-                class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-500/15 border border-teal-300 dark:border-teal-500/25 text-teal-700 dark:text-teal-400 text-[10px] font-bold"
-              >
-                {{ index + 1 }}
-              </span>
-              <span
-                class="text-[10px] font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400"
-              >
-                {{ video.label }}
-              </span>
-            </div>
-            <h3 class="text-gray-900 dark:text-white font-bold text-lg leading-snug mb-2">
-              {{ video.heading }}
-            </h3>
-            <p class="text-gray-500 dark:text-gray-400 text-sm leading-relaxed flex-1">
-              {{ video.description }}
-            </p>
-          </div>
+  <!-- ============================================================ how it works -->
+  <section class="gl-section" aria-labelledby="gl-how-h">
+    <div class="gl-wrap">
+      <div class="gl-how-head">
+        <div class="gl-head">
+          <p class="gl-eyebrow">{{ copy.how.eyebrow }}</p>
+          <h2 id="gl-how-h">{{ copy.how.title }}</h2>
+          <p class="gl-sub">{{ copy.how.lede }}</p>
         </div>
+        <img class="gl-how-photo" [src]="photos.team" [alt]="copy.details.photoAlt" loading="lazy" />
       </div>
-    </div>
-  </section>
-
-  <section class="bg-gray-50 dark:bg-gray-900 py-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900 dark:text-white mb-4">
-        {{ copy.whyParticipate.title }}
-      </h2>
-      <p class="text-center text-gray-700 dark:text-gray-300 mb-12 max-w-3xl mx-auto">
-        {{ copy.whyParticipate.subtitle }}
+      <ol class="gl-steps">
+        <li *ngFor="let s of copy.how.steps; let i = index">
+          <span class="gl-step-n">{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      </ol>
+      <p class="gl-note">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 5.5V10l3 2" stroke-linecap="round" /></svg>
+        {{ copy.how.rhythm }}
       </p>
-      <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-2">
-        <div *ngFor="let item of copy.whyParticipate.items" class="flex items-start">
-          <div class="text-3xl text-teal-600 dark:text-teal-400 mr-4">{{ item.icon }}</div>
-          <div>
-            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">
-              {{ item.title }}
-            </h3>
-            <p class="text-gray-700 dark:text-gray-300">
-              {{ item.description }}
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 
-  <section class="py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-10">
-        <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">
-          {{ copy.details.title }}
-        </h2>
-        <div class="mx-auto max-w-xl mb-4 text-left">
-          <blockquote class="italic text-gray-700 dark:text-gray-300 pl-4 border-l-4 border-teal-500">
-            {{ copy.details.quote }}
-          </blockquote>
-          <p class="mt-2 pl-4 text-gray-600 dark:text-gray-400">
-            — {{ copy.details.quoteAuthor }}
-          </p>
+  <!-- ============================================================ focus areas -->
+  <section class="gl-section gl-tint" aria-labelledby="gl-focus-h">
+    <div class="gl-wrap">
+      <div class="gl-head">
+        <p class="gl-eyebrow">{{ copy.focus.eyebrow }}</p>
+        <h2 id="gl-focus-h">{{ copy.focus.title }}</h2>
+        <p class="gl-sub">{{ copy.focus.lede }}</p>
+      </div>
+      <div class="gl-areas">
+        <div class="gl-area" *ngFor="let a of copy.focus.areas; let i = index" [attr.data-i]="i">
+          <span class="gl-area-n">0{{ i + 1 }}</span>
+          <h3>{{ a.title }}</h3>
+          <p>{{ a.text }}</p>
         </div>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          {{ copy.details.intro }}
-        </p>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          <strong>{{ copy.details.formatLabel }}</strong>
-          {{ copy.details.formatText }}
-        </p>
-
-        <div class="text-gray-700 dark:text-gray-300 mb-4">
-          <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">
-            {{ copy.details.inPersonTitle }}
-          </h2>
-
-          <div class="flex flex-col md:items-start md:gap-10 mb-6">
-            <div class="flex-shrink-0 md:w-1/2 mb-4 md:mb-0">
-              <div class="flex items-center justify-center md:justify-start">
-                <img
-                  src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fclose.png?alt=media&token=51f2e5d2-c09f-4b74-9e94-d5ab35a0ea19"
-                  alt="Charles D. Close School of Entrepreneurship"
-                  class="h-24 sm:h-28 md:h-32 w-auto max-w-full rounded-md shadow-lg bg-white p-2 ring-1 ring-gray-200 dark:ring-slate-600"
-                />
-              </div>
-            </div>
-
-            <div class="md:w-1/2">
-              <p class="mb-4">
-                <strong>{{ copy.details.hostLocationLabel }}</strong>
-                {{ copy.details.hostLocation }}
-              </p>
-              <p class="mb-4">
-                <strong>{{ copy.details.ageRangeLabel }}</strong>
-                {{ copy.details.ageRange }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="text-gray-700 dark:text-gray-300 mb-4">
-          <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-6">
-            {{ copy.details.tuitionTitle }}
-          </h2>
-
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            {{ copy.details.inPersonLabel }}
-          </h3>
-          <ul class="list-disc pl-5 mb-4">
-            <li *ngFor="let item of copy.details.inPersonCosts">{{ item }}</li>
-          </ul>
-
-          <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            {{ copy.details.onlineLabel }}
-          </h3>
-          <ul class="list-disc pl-5 mb-4">
-            <li *ngFor="let item of copy.details.onlineCosts">{{ item }}</li>
-          </ul>
-
-          <small class="italic">
-            {{ copy.details.scholarshipNote }}
-          </small>
+        <div class="gl-area gl-area-own">
+          <span class="gl-area-n">+</span>
+          <h3>{{ copy.focus.ownTitle }}</h3>
+          <p>{{ copy.focus.ownText }}</p>
         </div>
       </div>
-
-      <div class="mb-10">
-        <h2 class="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-          {{ copy.details.onlineParticipationTitle }}
-        </h2>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          {{ copy.details.onlineParticipationIntro }}
-        </p>
-        <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 mb-4">
-          <li *ngFor="let need of copy.details.onlineParticipationNeeds">{{ need }}</li>
+      <div class="gl-also">
+        <p class="gl-also-l">{{ copy.focus.alsoTitle }}</p>
+        <ul>
+          <li *ngFor="let o of copy.focus.also">{{ o }}</li>
         </ul>
       </div>
-
-      <div>
-        <h2 class="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-          {{ copy.details.applicationTitle }}
-        </h2>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          {{ copy.details.applicationText }}
-        </p>
-        <a
-          id="register"
-          routerLink="/global-register"
-          class="inline-block px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-md shadow"
-        >
-          {{ copy.details.applicationCta }}
-        </a>
-      </div>
     </div>
   </section>
 
-  <section class="py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-        {{ copy.winner.title }}
-      </h3>
-      <p class="text-gray-700 dark:text-gray-200 mb-4">
-        <strong>{{ copy.winner.projectTitle }}</strong><br />
-        {{ copy.winner.description }}
-        <a
-          target="_blank"
-          href="https://new-worldgame.web.app/solution-view-external/o0eqjssL6yn1qZVqAY60"
-          class="text-blue-600 hover:text-blue-500"
-        >
-          {{ copy.winner.linkText }}
-        </a>
-        .
-      </p>
-    </div>
-  </section>
-
-  <section class="py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-8">
-        <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
-          {{ copy.summary.title }}
-        </h2>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          {{ copy.summary.intro }}
-        </p>
-        <p class="text-gray-700 dark:text-gray-300 mb-4">
-          <strong>{{ copy.summary.whenWhereLabel }}</strong>
-          {{ copy.summary.whenWhere }}
-        </p>
+  <!-- ============================================================ what you get -->
+  <section class="gl-section" aria-labelledby="gl-gets-h">
+    <div class="gl-wrap">
+      <div class="gl-head">
+        <p class="gl-eyebrow">{{ copy.gets.eyebrow }}</p>
+        <h2 id="gl-gets-h">{{ copy.gets.title }}</h2>
+        <p class="gl-sub">{{ copy.gets.lede }}</p>
       </div>
-      <div class="mb-8">
-        <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-          {{ copy.summary.pastParticipantsTitle }}
-        </h3>
-        <p class="text-gray-700 dark:text-gray-300 mb-2">
-          {{ copy.summary.pastParticipants }}
-        </p>
-        <p class="text-gray-700 dark:text-gray-300">
-          {{ copy.summary.presenters }}
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section id="ai-team" class="py-10 mt-20">
-    <div class="max-w-sm md:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center">
-        <h2 class="text-3xl font-extrabold text-gray-900 dark:text-white">
-          {{ copy.aiTeam.title }}
-        </h2>
-        <p class="mt-4 text-lg leading-6 text-gray-500 dark:text-gray-300">
-          {{ copy.aiTeam.subtitle }}
-        </p>
-      </div>
-
-      <div
-        class="mt-10 mx-auto justify-center grid grid-cols-1 sm:grid-cols-1 2xl:grid-cols-4 2xl:gap-2 md:grid-cols-3 lg:grid-cols-3 gap-10"
-      >
-        <div
-          *ngFor="let member of aiOptions"
-          class="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden max-w-sm"
-        >
-          <img
-            class="w-full h-1/2 px-4 py-8 mx-auto object-cover"
-            [src]="member.profilePicPath"
-            [alt]="member.name"
-          />
-          <div class="p-6">
-            <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">
-              {{ member.name }}
-            </h3>
-            <p *ngIf="member.title" class="mt-2 text-sm text-gray-500 dark:text-gray-300 font-semibold">
-              {{ member.title }}
-            </p>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-300">
-              {{ member.description }}
-            </p>
-          </div>
+      <div class="gl-gets">
+        <div class="gl-get" *ngFor="let g of copy.gets.items">
+          <span class="gl-icon" [ngSwitch]="g.icon" aria-hidden="true">
+            <svg *ngSwitchCase="'ai'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="7" width="14" height="11" rx="3" /><path d="M12 3v4M9 12h.01M15 12h.01M9.5 15h5" stroke-linecap="round" /></svg>
+            <svg *ngSwitchCase="'agent'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5M8 10.5h5M10.5 8v5" stroke-linecap="round" /></svg>
+            <svg *ngSwitchCase="'book'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" stroke-linejoin="round" /><path d="M12 6v13.5" /></svg>
+            <svg *ngSwitchCase="'platform'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M8 20h8M12 16.5V20" stroke-linecap="round" /></svg>
+            <svg *ngSwitchCase="'mentor'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 18.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8z" stroke-linejoin="round" /><path d="M8.5 9.5h7M8.5 12.5h4.5" stroke-linecap="round" /></svg>
+            <svg *ngSwitchCase="'globe'" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5Z" /></svg>
+            <svg *ngSwitchDefault width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 4 7.5l8 4.5 8-4.5z" stroke-linejoin="round" /><path d="M4 12l8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke-linejoin="round" /></svg>
+          </span>
+          <h3>{{ g.title }}</h3>
+          <p>{{ g.text }}</p>
         </div>
       </div>
-      <div class="mt-12 flex justify-center">
-        <a
-          routerLink="/other-ais"
-          class="inline-block bg-teal-700 hover:bg-teal-800 text-white font-semibold py-3 px-9 rounded-full shadow-md transition duration-300"
-        >
-          {{ copy.aiTeam.cta }}
-        </a>
+    </div>
+  </section>
+
+  <!-- ============================================================ proof -->
+  <section class="gl-proof" aria-labelledby="gl-proof-h">
+    <div class="gl-wrap">
+      <div class="gl-head">
+        <p class="gl-eyebrow">{{ copy.proof.eyebrow }}</p>
+        <h2 id="gl-proof-h">{{ copy.proof.title }}</h2>
+      </div>
+      <div class="gl-proof-grid">
+        <article class="gl-winner">
+          <div class="gl-winner-body">
+            <p class="gl-winner-l">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3h8v4a4 4 0 0 1-8 0zM6 5H3.5a2.5 2.5 0 0 0 2.6 3M14 5h2.5a2.5 2.5 0 0 1-2.6 3M10 11v3M7 17h6M8 14h4v3H8z" stroke-linejoin="round" /></svg>
+              {{ copy.proof.winnerLabel }}
+            </p>
+            <h3>{{ copy.proof.winnerTitle }}</h3>
+            <p>{{ copy.proof.winnerText }}</p>
+            <p class="gl-links">
+              <a [href]="links.winner">{{ copy.proof.winnerRead }} →</a>
+              <a [href]="links.winnerPlatform" target="_blank" rel="noopener">{{ copy.proof.winnerPlatform }} ↗</a>
+            </p>
+          </div>
+        </article>
+        <div class="gl-stats">
+          <div class="gl-stat" *ngFor="let s of copy.proof.stats">
+            <b>{{ s.value }}</b>
+            <span>{{ s.label }}</span>
+          </div>
+          <a class="gl-btn gl-btn-light" [href]="links.library">{{ copy.proof.libraryCta }} →</a>
+        </div>
+      </div>
+      <div class="gl-lists">
+        <details>
+          <summary>{{ copy.proof.countriesTitle }} <span>{{ copy.proof.countries.length }}</span></summary>
+          <ul class="gl-chips"><li *ngFor="let c of copy.proof.countries">{{ c }}</li></ul>
+        </details>
+        <details>
+          <summary>{{ copy.proof.unTitle }} <span>{{ copy.proof.un.length }}</span></summary>
+          <ul class="gl-chips"><li *ngFor="let u of copy.proof.un">{{ u }}</li></ul>
+        </details>
+      </div>
+      <blockquote class="gl-quote">
+        <p>“{{ copy.proof.quote }}”</p>
+        <cite>{{ copy.proof.quoteBy }}</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <!-- ============================================================ AI colleagues -->
+  <section class="gl-section" aria-labelledby="gl-ai-h">
+    <div class="gl-wrap">
+      <div class="gl-head gl-head-row">
+        <div>
+          <p class="gl-eyebrow">{{ copy.colleagues.eyebrow }}</p>
+          <h2 id="gl-ai-h">{{ copy.colleagues.title }}</h2>
+          <p class="gl-sub">{{ copy.colleagues.lede }}</p>
+        </div>
+        <a class="gl-btn" [routerLink]="links.ais">{{ copy.colleagues.cta }} →</a>
+      </div>
+      <ul class="gl-people">
+        <li *ngFor="let p of copy.colleagues.people">
+          <img [src]="p.photo" [alt]="p.name" width="96" height="96" loading="lazy" />
+          <b>{{ p.name }}</b>
+          <span>{{ p.focus }}</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ details -->
+  <section class="gl-section gl-tint" id="details" aria-labelledby="gl-details-h">
+    <div class="gl-wrap">
+      <div class="gl-head">
+        <p class="gl-eyebrow">{{ copy.details.eyebrow }}</p>
+        <h2 id="gl-details-h">{{ copy.details.title }}</h2>
+        <p class="gl-sub">{{ copy.details.lede }}</p>
+      </div>
+      <div class="gl-details">
+        <div class="gl-price">
+          <h3>{{ copy.details.inPerson }}</h3>
+          <p class="gl-where"><b>{{ copy.details.where }}</b> {{ copy.details.whereText }}</p>
+          <table>
+            <tr *ngFor="let t of copy.details.tuitionInPerson"><th scope="row">{{ t.who }}</th><td>{{ t.price }}</td></tr>
+          </table>
+        </div>
+        <div class="gl-price">
+          <h3>{{ copy.details.online }}</h3>
+          <p class="gl-where"><b>{{ copy.details.where }}</b> {{ copy.details.onlineWhere }}</p>
+          <table>
+            <tr *ngFor="let t of copy.details.tuitionOnline"><th scope="row">{{ t.who }}</th><td>{{ t.price }}</td></tr>
+          </table>
+        </div>
+        <div class="gl-scholar">
+          <h3>{{ copy.details.scholarshipTitle }}</h3>
+          <p>{{ copy.details.scholarship }}</p>
+          <a class="gl-btn gl-btn-primary" [routerLink]="links.apply">{{ copy.hero.apply }} →</a>
+        </div>
+      </div>
+      <div class="gl-faq">
+        <h3>{{ copy.details.faqTitle }}</h3>
+        <details *ngFor="let f of copy.details.faq">
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
       </div>
     </div>
   </section>
 
-  <section id="sponsorship-opportunities" class="py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <h2 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
-        {{ copy.sponsorship.title }}
-      </h2>
-      <p class="text-sm italic text-gray-600 dark:text-gray-400 mb-4">
-        {{ copy.sponsorship.note }}
-      </p>
-      <p class="text-gray-700 dark:text-gray-300 mb-6">
-        {{ copy.sponsorship.intro }}
-      </p>
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-        <a
-          routerLink="/gsl-sponsorship"
-          class="inline-flex items-center justify-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-semibold text-white bg-gradient-to-r from-slate-700 via-slate-800 to-slate-900 dark:from-slate-800 dark:via-slate-700 dark:to-slate-800 hover:from-slate-600 hover:via-slate-700 hover:to-slate-800 dark:hover:from-slate-700 dark:hover:to-slate-600 shadow-lg shadow-slate-900/30 dark:shadow-black/40 ring-1 ring-slate-600/50 dark:ring-white/10 transition-all duration-200"
-        >
-          <svg class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
-          </svg>
-          {{ copy.sponsorship.opportunitiesCta }}
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-          </svg>
-        </a>
-        <a
-          target="_blank"
-          href="https://buy.stripe.com/8wM5lR1IK2og8r6000"
-          class="inline-flex items-center justify-center rounded-full px-8 py-3.5 text-sm font-semibold text-teal-900 bg-teal-200 hover:bg-teal-300 dark:text-teal-100 dark:bg-teal-700 dark:hover:bg-teal-600 shadow-md ring-1 ring-teal-300/70 dark:ring-teal-500/60 transition-all duration-200"
-        >
-          {{ copy.sponsorship.donateCta }}
-        </a>
+  <!-- ============================================================ support -->
+  <section class="gl-section" aria-labelledby="gl-support-h">
+    <div class="gl-wrap gl-support">
+      <div>
+        <p class="gl-eyebrow">{{ copy.support.eyebrow }}</p>
+        <h2 id="gl-support-h">{{ copy.support.title }}</h2>
+        <p class="gl-sub">{{ copy.support.text }}</p>
       </div>
+      <div class="gl-support-a">
+        <a class="gl-btn" [routerLink]="links.sponsorship">{{ copy.support.sponsor }}</a>
+        <a class="gl-btn" [href]="links.donate" target="_blank" rel="noopener">{{ copy.support.donate }} ↗</a>
+      </div>
+      <p class="gl-fine">{{ copy.support.earthgame }}</p>
     </div>
   </section>
 
-  <section class="pb-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <p class="text-sm md:text-base text-gray-700 dark:text-gray-300">
-        {{ copy.footerNote }}
-      </p>
-    </div>
-  </section>
-
-  <section class="pb-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <a
-        routerLink="/global-register"
-        class="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 dark:text-slate-900 dark:bg-gradient-to-r dark:from-emerald-400 dark:to-teal-400 dark:hover:from-emerald-300 dark:hover:to-teal-300 shadow-md transition-all duration-200"
-      >
-        {{ copy.finalCta }}
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-        </svg>
-      </a>
+  <!-- ============================================================ final call -->
+  <section class="gl-final" aria-labelledby="gl-final-h">
+    <div class="gl-wrap">
+      <blockquote>
+        <p id="gl-final-h">“{{ copy.final.title }}”</p>
+        <cite>{{ copy.final.by }}</cite>
+      </blockquote>
+      <p class="gl-final-when">{{ copy.final.text }}</p>
+      <a class="gl-btn gl-btn-primary gl-btn-lg" [routerLink]="links.apply">{{ copy.final.apply }} →</a>
+      <p class="gl-final-q">{{ copy.final.question }} <a [href]="'mailto:' + links.contact">{{ links.contact }}</a></p>
     </div>
   </section>
 

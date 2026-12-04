@@ -1,680 +1,560 @@
 import { GSL_2027_DATES, GSL_2027_DATES_FR } from 'src/app/utils/gsl-workshop-dates';
 
-export interface VideoCard {
+// Copy for /global-lab, in English and French. Every fact here comes from the
+// Lab's own materials; change dates in src/app/utils/gsl-workshop-dates.ts.
+
+/**
+ * The film at the top of the page. When the new video is ready, put its embed
+ * address in `src` (YouTube, Vimeo or HeyGen embed URLs all work) and, if you
+ * like, a still frame in `poster`.
+ */
+export const GSL_FILM = {
+  src: 'https://app.heygen.com/embeds/968bdd6e41df46d2b759fef5caabe0d3',
+  poster: 'assets/img/zara-agent.png',
+};
+
+export const GSL_PHOTOS = {
+  un: 'https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fglobal-lab-un.JPEG?alt=media&token=f9322408-b6ee-4b80-b83f-65a5aa3d092d',
+  team: 'https://designsciencelab.com/wordpress/wp-content/uploads/2016/06/IMG_0431.jpg',
+};
+
+export const GSL_LINKS = {
+  apply: '/global-register',
+  winner: '/solutions/electrifying-health-clinics-in-drc/',
+  winnerPlatform: 'https://new-worldgame.web.app/solution-view-external/o0eqjssL6yn1qZVqAY60',
+  library: '/solutions/',
+  ais: '/other-ais',
+  sponsorship: '/gsl-sponsorship',
+  donate: 'https://buy.stripe.com/8wM5lR1IK2og8r6000',
+  contact: 'info@1earthgame.org',
+};
+
+export interface GslVideo {
   id: string;
   src: string;
-  thumbnailSrc: string;
+  poster: string;
   title: string;
   label: string;
-  heading: string;
-  description: string;
 }
 
-export interface TeamProfile {
-  profilePicPath: string;
-  name: string;
-  title?: string;
-  description: string;
-}
-
-export interface LabInfoCard {
-  icon: string;
+export interface GslStep {
   title: string;
-  description: string;
+  text: string;
+}
+
+export interface GslBenefit {
+  icon: 'ai' | 'platform' | 'agent' | 'book' | 'mentor' | 'globe' | 'primer';
+  title: string;
+  text: string;
+}
+
+export interface GslColleague {
+  photo: string;
+  name: string;
+  focus: string;
+}
+
+export interface GslFaq {
+  q: string;
+  a: string;
 }
 
 export interface GlobalLabContent {
+  meta: { title: string; description: string };
   hero: {
+    eyebrow: string;
     title: string;
-    subtitle: string;
-    dates: string;
-    host: string;
-    impactLine: string;
-    intro: string;
-    registerCta: string;
+    titleAccent: string;
+    lede: string;
+    apply: string;
+    watch: string;
+    facts: { label: string; value: string }[];
+    photoCaption: string;
+    startsIn: (days: number) => string;
+    underway: string;
+  };
+  film: {
+    eyebrow: string;
+    title: string;
+    text: string;
+    play: string;
+    more: string;
+    videos: GslVideo[];
+  };
+  how: {
+    eyebrow: string;
+    title: string;
+    lede: string;
+    steps: GslStep[];
+    rhythm: string;
   };
   focus: {
+    eyebrow: string;
     title: string;
-    lead: string;
-    areas: string[];
-    otherOptionsLead: string;
-    otherOptions: string[];
-    aiTitle: string;
-    aiParagraphs: string[];
-    featureTitle: string;
+    lede: string;
+    areas: { title: string; text: string }[];
+    ownTitle: string;
+    ownText: string;
+    alsoTitle: string;
+    also: string[];
+  };
+  gets: {
+    eyebrow: string;
+    title: string;
+    lede: string;
+    items: GslBenefit[];
+  };
+  proof: {
+    eyebrow: string;
+    title: string;
+    winnerLabel: string;
+    winnerTitle: string;
+    winnerText: string;
+    winnerRead: string;
+    winnerPlatform: string;
+    stats: { value: string; label: string }[];
+    libraryCta: string;
+    countriesTitle: string;
+    countries: string[];
+    unTitle: string;
+    un: string[];
     quote: string;
-    quoteAuthor: string;
-    featureDescription: string;
+    quoteBy: string;
   };
-  videos: {
-    badge: string;
+  colleagues: {
+    eyebrow: string;
     title: string;
-    subtitle: string;
-    playLabelPrefix: string;
-    cards: VideoCard[];
-  };
-  whyParticipate: {
-    title: string;
-    subtitle: string;
-    items: LabInfoCard[];
+    lede: string;
+    cta: string;
+    people: GslColleague[];
   };
   details: {
+    eyebrow: string;
     title: string;
-    quote: string;
-    quoteAuthor: string;
-    intro: string;
-    formatLabel: string;
-    formatText: string;
-    inPersonTitle: string;
-    hostLocationLabel: string;
-    hostLocation: string;
-    ageRangeLabel: string;
-    ageRange: string;
-    tuitionTitle: string;
-    inPersonLabel: string;
-    inPersonCosts: string[];
-    onlineLabel: string;
-    onlineCosts: string[];
-    scholarshipNote: string;
-    onlineParticipationTitle: string;
-    onlineParticipationIntro: string;
-    onlineParticipationNeeds: string[];
-    applicationTitle: string;
-    applicationText: string;
-    applicationCta: string;
+    lede: string;
+    inPerson: string;
+    online: string;
+    where: string;
+    whereText: string;
+    onlineWhere: string;
+    photoAlt: string;
+    tuitionInPerson: { who: string; price: string }[];
+    tuitionOnline: { who: string; price: string }[];
+    scholarshipTitle: string;
+    scholarship: string;
+    faqTitle: string;
+    faq: GslFaq[];
   };
-  winner: {
+  support: {
+    eyebrow: string;
     title: string;
-    projectTitle: string;
-    description: string;
-    linkText: string;
+    text: string;
+    sponsor: string;
+    donate: string;
+    earthgame: string;
   };
-  summary: {
+  final: {
     title: string;
-    intro: string;
-    whenWhereLabel: string;
-    whenWhere: string;
-    pastParticipantsTitle: string;
-    pastParticipants: string;
-    presenters: string;
+    by: string;
+    text: string;
+    apply: string;
+    question: string;
   };
-  aiTeam: {
-    title: string;
-    subtitle: string;
-    cta: string;
-    members: TeamProfile[];
-  };
-  sponsorship: {
-    title: string;
-    note: string;
-    intro: string;
-    opportunitiesCta: string;
-    donateCta: string;
-  };
-  footerNote: string;
-  finalCta: string;
 }
 
-const videoSources = [
-  {
-    id: 'differentiation',
-    src: 'https://app.heygen.com/embeds/968bdd6e41df46d2b759fef5caabe0d3',
-    thumbnailSrc: '../../../assets/img/zara-agent.png',
-  },
-  {
-    id: 'promo',
-    src: 'https://app.heygen.com/embeds/625a1fb51b704c7796b455de9cdb2970',
-    thumbnailSrc: '../../../assets/img/sofia-agent.png',
-  },
-  {
-    id: 'mission',
-    src: 'https://app.heygen.com/embeds/f6e00c1aab4d4135bf51dfb9e4d314e0',
-    thumbnailSrc: '../../../assets/img/li-agent.png',
-  },
-] as const;
+const colleaguePhotos = {
+  zara: 'assets/img/zara-agent.png',
+  arjun: 'assets/img/arjun-agent.png',
+  sofia: 'assets/img/sofia-agent.png',
+  li: 'assets/img/li-agent.png',
+  amina: 'assets/img/amina-agent.png',
+  elena: 'assets/img/elena-agent.png',
+  tane: 'assets/img/tane-agent.png',
+};
 
-const aiProfiles: Pick<TeamProfile, 'profilePicPath' | 'name'>[] = [
-  {
-    profilePicPath: '../../../assets/img/zara-agent.png',
-    name: 'Zara Nkosi',
-  },
-  {
-    profilePicPath: '../../../assets/img/arjun-agent.png',
-    name: 'Arjun Patel',
-  },
-  {
-    profilePicPath: '../../../assets/img/sofia-agent.png',
-    name: 'Sofia Morales',
-  },
-  {
-    profilePicPath: '../../../assets/img/li-agent.png',
-    name: 'Li Wei',
-  },
-  {
-    profilePicPath: '../../../assets/img/amina-agent.png',
-    name: 'Amina Al-Sayed',
-  },
-  {
-    profilePicPath: '../../../assets/img/elena-agent.png',
-    name: 'Elena Volkov',
-  },
-  {
-    profilePicPath: '../../../assets/img/tane-agent.png',
-    name: 'Tane Kahu',
-  },
+const videos = {
+  promo: { id: 'promo', src: 'https://app.heygen.com/embeds/625a1fb51b704c7796b455de9cdb2970', poster: 'assets/img/sofia-agent.png' },
+  mission: { id: 'mission', src: 'https://app.heygen.com/embeds/f6e00c1aab4d4135bf51dfb9e4d314e0', poster: 'assets/img/li-agent.png' },
+};
+
+const COUNTRIES_EN = [
+  'Spain', 'France', 'Germany', 'England', 'Ireland', 'Poland', 'Georgia', 'Lithuania', 'Ukraine', 'Tanzania', 'Nigeria', 'Ghana', 'Cameroon', 'Sudan',
+  'South Sudan', 'Ivory Coast', 'Kenya', 'Uganda', 'Zimbabwe', 'DR Congo', 'Haiti', 'Canada', 'Mexico', 'Honduras', 'Venezuela', 'China', 'Hong Kong',
+  'Vietnam', 'Singapore', 'Thailand', 'Japan', 'New Zealand', 'Australia', 'India', 'Pakistan', 'Bangladesh', 'Palestine', 'Saudi Arabia', 'Nepal',
+  'Turkey', 'United States',
+];
+const COUNTRIES_FR = [
+  'Espagne', 'France', 'Allemagne', 'Angleterre', 'Irlande', 'Pologne', 'Géorgie', 'Lituanie', 'Ukraine', 'Tanzanie', 'Nigeria', 'Ghana', 'Cameroun',
+  'Soudan', 'Soudan du Sud', 'Côte d’Ivoire', 'Kenya', 'Ouganda', 'Zimbabwe', 'RD Congo', 'Haïti', 'Canada', 'Mexique', 'Honduras', 'Venezuela', 'Chine',
+  'Hong Kong', 'Vietnam', 'Singapour', 'Thaïlande', 'Japon', 'Nouvelle-Zélande', 'Australie', 'Inde', 'Pakistan', 'Bangladesh', 'Palestine',
+  'Arabie saoudite', 'Népal', 'Turquie', 'États-Unis',
+];
+const UN_EN = [
+  'WHO', 'UNDP', 'UNEP', 'UNESCO', 'UNICEF', 'FAO', 'WFP', 'Sustainable Energy for All', 'UN SDSN', 'Office of the Secretary-General', 'UN DESA', 'UNFPA',
+  'UN-Habitat', 'UN Academic Impact', 'OHCHR', 'UN SDG Action Campaign',
+];
+const UN_FR = [
+  'OMS', 'PNUD', 'PNUE', 'UNESCO', 'UNICEF', 'FAO', 'PAM', 'Énergie durable pour tous', 'UN SDSN', 'Bureau du Secrétaire général', 'DAES', 'UNFPA',
+  'ONU-Habitat', 'Impact universitaire', 'HCDH', 'Campagne d’action ODD',
 ];
 
 export const GLOBAL_LAB_CONTENT: Record<'en' | 'fr', GlobalLabContent> = {
   en: {
+    meta: {
+      title: `Global Solutions Lab 2027 · ${GSL_2027_DATES} · Drexel University and online`,
+      description:
+        'Ten days to research a real problem with people from around the world and AI colleagues, and leave with a strategy ready to use. In person at Drexel University in Philadelphia, and online.',
+    },
     hero: {
-      title: 'Global Solutions Lab 2027',
-      subtitle: 'Research and development for the world and your community',
-      dates: GSL_2027_DATES,
-      host: 'Hosted by the Charles D. Close School of Entrepreneurship at Drexel University',
-      impactLine: 'Real Problems | Real Solutions | Real Impact',
-      intro:
-        'The 2027 Global Solutions Lab will be both in-person and online. Discover how we combine human ingenuity and custom-trained AIs to develop innovative, affordable, and immediately implementable solutions to your community or regional and global problems for achieving the UN SDGs.',
-      registerCta: 'Register Here',
+      eyebrow: 'Global Solutions Lab 2027',
+      title: 'Ten days to design a solution',
+      titleAccent: 'the world can use.',
+      lede:
+        'Join students and professionals from around the world, with AI colleagues at your side, to take on a real problem in your community or on the planet, and leave with a strategy that is affordable, regenerative and ready to put to work.',
+      apply: 'Apply for 2027',
+      watch: 'Watch the film',
+      facts: [
+        { label: 'When', value: GSL_2027_DATES },
+        { label: 'Where', value: 'Drexel University, Philadelphia, and online' },
+        { label: 'Who', value: 'Anyone 17 or older' },
+        { label: 'Cost', value: 'From $0, with scholarships' },
+      ],
+      photoCaption: 'Global Solutions Lab participants at the United Nations in New York.',
+      startsIn: (days) => (days === 1 ? 'Starts tomorrow' : `Starts in ${days} days`),
+      underway: 'The 2027 Lab is underway',
+    },
+    film: {
+      eyebrow: 'The film',
+      title: 'See what the Lab is like.',
+      text: 'Real problems, real solutions, real impact: what makes this Lab different, and what you will take away from it.',
+      play: 'Play the film',
+      more: 'More from the Lab',
+      videos: [
+        { ...videos.promo, title: 'An introduction to 2027', label: 'The Lab’s vision, community and what you take away' },
+        { ...videos.mission, title: 'Choose your mission', label: 'The challenges on offer, and how to pick yours' },
+      ],
+    },
+    how: {
+      eyebrow: 'How it works',
+      title: 'Not a lecture series. Not a simulation. A working design lab.',
+      lede:
+        'Over ten days you follow the design science method the Lab is built on, from the problem as it is today to a plan that gets to something better.',
+      steps: [
+        {
+          title: 'Choose your problem',
+          text: 'Pick one of the 2027 focus areas or bring a challenge from your own community, organization or startup. Work alone or in an international, cross-cultural, intergenerational design team.',
+        },
+        {
+          title: 'Research it, with AI colleagues',
+          text: 'The Global Solutions Lab platform puts custom-trained AIs, 100+ global statistical databases, 600+ state-of-the-world reports and a dozen solution libraries at your fingertips.',
+        },
+        {
+          title: 'Design the strategy',
+          text: 'Describe the preferred state, then the strategy, costs and steps to reach it: innovative, affordable, regenerative and immediately implementable. Mentors and experts review your ideas as you go.',
+        },
+        {
+          title: 'Present it to leaders',
+          text: 'The Lab ends with presentations to corporate, philanthropic, academic and NGO leaders. The best strategies compete in the Global Solutions Lab Tournament, and your work is published.',
+        },
+      ],
+      rhythm: 'Plan on 4 to 6 hours a day, starting around 10:00 am US Eastern time.',
     },
     focus: {
-      title: 'Focus Areas',
-      lead: '2027 Lab Main Focus Areas include:',
+      eyebrow: 'Focus areas for 2027',
+      title: 'Work on what matters to you.',
+      lede: 'Five focus areas lead the 2027 Lab, for your community or for the world.',
       areas: [
-        'Climate Resilience: for your community or globally',
-        'Clean Energy and Electrification',
-        'Sustainable Cities',
-        'Strengthening Democracy and civic engagement',
-        'Food Systems',
-        'Your Own Challenge: A problem you care about in your own community, organization, or business startup',
+        { title: 'Climate resilience', text: 'For your community or the whole planet.' },
+        { title: 'Clean energy and electrification', text: 'Meeting energy needs from clean, renewable sources.' },
+        { title: 'Sustainable cities', text: 'Places where everyone can live well.' },
+        { title: 'Democracy and civic engagement', text: 'Strengthening how people take part and decide.' },
+        { title: 'Food systems', text: 'Feeding communities through regenerative local food systems.' },
       ],
-      otherOptionsLead: 'Other options include:',
-      otherOptions: [
-        'Working with teams in Democratic Republic of Congo on solutions to their challenges',
-        'Meeting the food needs of your community/world through regenerative local food systems',
-        'Meeting energy needs from clean renewable sources',
-        'Developing a start-up business to meet any of the above needs',
-        "Working with your community or organization's members on your critical problem",
-      ],
-      aiTitle: 'AI For Good . . . For Real',
-      aiParagraphs: [
-        "The 2027 Global Solutions Lab will use the latest version of the extraordinary AI-empowered research, problem-solving/solution development and implementation platform, the Global Solutions Lab. This platform combines the Lab's problem-solving methodology with our set of unique custom-trained AIs. There's also over 100 global statistical databases, 600+ state-of-the-world reports from every UN agency and many international research organizations, as well as a dozen+ libraries of global solutions that add additional real-world depth to any problem solving.",
-        "With your perspective, knowledge, values, and experience, the process of researching and developing new, innovative, affordable, regenerative, and immediately implementable strategies for achieving one or more of the UN SDGs will be faster, more thorough, and more creative. Plus, there's the Global Solutions Lab Tournament where the Lab's best strategies compete for prizes, adding yet another level to the Lab's work.",
-      ],
-      featureTitle: 'Everyone in the World',
-      quote:
-        '"Make the world work for 100% of humanity in the shortest possible time through spontaneous cooperation without ecological offense or disadvantage of anyone."',
-      quoteAuthor: 'Buckminster Fuller',
-      featureDescription:
-        "The Global Solutions Lab is for researching and developing the means to achieve this vision. Join us and harness AI-driven research, design and planning to develop solutions for solving the world's problems and achieving the UN SDGs.",
-    },
-    videos: {
-      badge: 'Video Series',
-      title: 'Global Solutions Lab in Action',
-      subtitle:
-        'Explore our video series and discover how you can make an impact at the 2027 Global Solutions Lab.',
-      playLabelPrefix: 'Play',
-      cards: [
-        {
-          ...videoSources[0],
-          title: 'Global Solutions Lab - Differentiation',
-          label: 'Featured Overview',
-          heading: 'What Sets This Lab Apart',
-          description:
-            'Discover what makes the Global Solutions Lab a uniquely powerful and transformative experience.',
-        },
-        {
-          ...videoSources[1],
-          title: 'Global Solutions Lab Promo',
-          label: 'Lab Promo',
-          heading: 'An Introduction to 2027',
-          description:
-            "Get an overview of the Lab's vision, community, and what you will take away from the experience.",
-        },
-        {
-          ...videoSources[2],
-          title: 'Global Solutions Lab - Choose Your Mission',
-          label: 'Choose Your Mission',
-          heading: 'Find Your Focus Area',
-          description:
-            'Explore the global challenges on offer and choose the mission that aligns with your passion.',
-        },
+      ownTitle: 'Or bring your own challenge',
+      ownText: 'A problem you care about in your community, your organization or a business you want to start.',
+      alsoTitle: 'You can also',
+      also: [
+        'Work with teams in the Democratic Republic of Congo on solutions to their challenges',
+        'Develop a startup business that meets any of these needs',
+        'Work with your community or organization’s members on their most critical problem',
       ],
     },
-    whyParticipate: {
-      title: 'Why Participate',
-      subtitle:
-        "This isn't a lecture series. It's not a simulation. And it's not just talk. It's a working design lab.",
+    gets: {
+      eyebrow: 'What you leave with',
+      title: 'More than ten days.',
+      lede: 'The Lab is intense, and what you build there keeps working for you afterwards.',
       items: [
-        {
-          icon: '🤖',
-          title: 'Hands-On AI Experience',
-          description:
-            "AI for Good for Real: Learn to harness advanced AIs and customize prompts to develop real strategies for solving your global or community's problems while achieving the Sustainable Development Goals. Learn to work with AI Colleagues on developing solutions that are sustainable, resilient, equitable and affordable.",
-        },
-        {
-          icon: '🕹️',
-          title: 'Free Access to the Global Solutions Lab Platform, for Life',
-          description:
-            "Join an interactive platform where you'll take on global and local challenges, get access to the latest AI tools for problem solving, collaborate with change-makers from around the world, unlock new levels of innovation, strategy, and social impact. And, after the Global Solutions Lab, continue to have access to all its current and new features, for free.",
-        },
-        {
-          icon: '🔎',
-          title: 'Have Your Own AI Agent Researcher Working for You',
-          description:
-            'What you work on at the Lab is of great importance. During and after the Lab, you will have the benefit of an AI Agent, a super-researcher working full time for you and your work focus in the Lab. This Agent will tirelessly search for useful-to-your-work technology, resources, partners, and funding.',
-        },
-        {
-          icon: '📖',
-          title: 'Your Work Published',
-          description:
-            'Your work will be featured in a published book shared with UN agencies, NGOs, universities, and global networks, putting your solution in front of global decision-makers. Additionally, the Global Solutions Lab platform can customize your work so it is suitable for publication as an article, Op-Ed, research report, social media post(s), funding proposal, and more.',
-        },
-        {
-          icon: '🌍',
-          title: 'Global Network',
-          description:
-            'Connect with participants from Africa, Asia, Europe, around the world and be part of an international cross-cultural community of collaboration, diversity, and purpose.',
-        },
-        {
-          icon: '💡',
-          title: 'Mentorship & Expert Feedback',
-          description:
-            'Work alongside professionals, researchers, and global experts who will provide valuable guidance and review to shape your ideas.',
-        },
-        {
-          icon: '🚀',
-          title: 'A Transformative Experience',
-          description:
-            'Engage in an immersive, high-impact program that will challenge your thinking, expand your skills, and connect your passion to purpose.',
-        },
-        {
-          icon: '📬',
-          title: 'After the Lab',
-          description:
-            "You leave with ongoing support. After the Lab, your team's private AI assistant continues sending you weekly updates on new research, funding opportunities, and potential partners related to your project.",
-        },
-        {
-          icon: '📘',
-          title:
-            'Free Copy of new edition of Tools for Changing the World - A Design Science Primer',
-          description:
-            'Receive a digital copy of our exclusive handbook filled with insights to drive impactful solutions locally and globally. Plus, get the new addendum to the book, Community and Vision: Designing for Solutions-Not Problems.',
-        },
+        { icon: 'ai', title: 'Real experience with AI', text: 'Learn to work with advanced AIs and AI colleagues to develop strategies that are sustainable, resilient, equitable and affordable. AI for good, for real.' },
+        { icon: 'agent', title: 'Your own AI researcher', text: 'During and after the Lab, an AI agent searches full time for technologies, resources, partners and funding for your project, and sends your team weekly updates.' },
+        { icon: 'book', title: 'Your work, published', text: 'Your strategy appears in a book shared with UN agencies, NGOs, universities and global networks. The platform can also shape it into an article, op-ed, research report or funding proposal.' },
+        { icon: 'platform', title: 'The platform, free for life', text: 'Keep free access to the Global Solutions Lab platform and every feature added to it, long after the Lab ends.' },
+        { icon: 'mentor', title: 'Mentors and expert feedback', text: 'Professionals, researchers and global experts guide and review your ideas.' },
+        { icon: 'globe', title: 'A global network', text: 'Collaborate with participants from Africa, Asia, Europe and around the world.' },
+        { icon: 'primer', title: 'The Design Science Primer', text: 'A digital copy of the new edition of Tools for Changing the World, with its addendum, Community and Vision: Designing for Solutions, Not Problems.' },
+      ],
+    },
+    proof: {
+      eyebrow: 'It works',
+      title: 'Lab solutions don’t stay on paper.',
+      winnerLabel: 'First Global Solutions Lab Tournament award',
+      winnerTitle: 'Electrifying Health Clinics in the Democratic Republic of Congo',
+      winnerText:
+        'In the DR Congo, 60% of health clinics have no electricity. The winning team used its award to electrify a village health clinic, a proof of concept for its solution. Next comes scaling it to clinics across the country.',
+      winnerRead: 'Read the solution',
+      winnerPlatform: 'See it on the platform',
+      stats: [
+        { value: '83', label: 'Lab solutions you can read in the Solutions Library' },
+        { value: '41', label: 'countries and territories participants have come from' },
+        { value: '16+', label: 'UN agencies and offices that have presented at the Lab' },
+      ],
+      libraryCta: 'Browse the Solutions Library',
+      countriesTitle: 'Where past participants come from',
+      countries: COUNTRIES_EN,
+      unTitle: 'UN presenters have included',
+      un: UN_EN,
+      quote: 'Make the world work for 100% of humanity in the shortest possible time through spontaneous cooperation without ecological offense or disadvantage of anyone.',
+      quoteBy: 'Buckminster Fuller',
+    },
+    colleagues: {
+      eyebrow: 'Your AI colleagues',
+      title: 'A team that never sleeps.',
+      lede: 'Each AI on the team brings a perspective from a different part of the world, and a specialty to match.',
+      cta: 'Chat with the AIs',
+      people: [
+        { photo: colleaguePhotos.zara, name: 'Zara Nkosi', focus: 'Ubuntu, storytelling, poverty and inequality' },
+        { photo: colleaguePhotos.arjun, name: 'Arjun Patel', focus: 'Frugal innovation, data, water and education' },
+        { photo: colleaguePhotos.sofia, name: 'Sofia Morales', focus: 'Peacebuilding, biodiversity and stakeholder conflict' },
+        { photo: colleaguePhotos.li, name: 'Li Wei', focus: 'Urban planning, technology and long-term thinking' },
+        { photo: colleaguePhotos.amina, name: 'Amina Al-Sayed', focus: 'Inclusion, equity and gender equality' },
+        { photo: colleaguePhotos.elena, name: 'Elena Volkov', focus: 'Crisis response and renewable energy' },
+        { photo: colleaguePhotos.tane, name: 'Tane Kahu', focus: 'Māori knowledge and ecosystems on land and sea' },
       ],
     },
     details: {
-      title: 'More Details',
-      quote: '"We are called to be architects of the future, not its victims."',
-      quoteAuthor: 'Buckminster Fuller',
-      intro:
-        "The Global Solutions Lab is generally focused on making real the above quote by Buckminster Fuller and specifically on solving local and global basic human need and environmental challenges, and achieving the UN's Sustainable Development Goals. It is an intense experience. Participants are expected to make a substantial time contribution every day throughout the Lab.",
-      formatLabel: 'Format:',
-      formatText:
-        "The Lab will be in-person and online. It will use the Global Solutions Lab global research and problem-solving platform for creative work. Participants can participate in a variety of formats, from as an individual to being part of an international, cross-cultural, multi-disciplinary, intergenerational, collaborative Design Team. Participant time commitment is 4 to 6 hours per day. The Lab culminates with presentations of the work to a group of corporate, philanthropic, academic, and NGO leaders.",
-      inPersonTitle: 'In-person Lab Participation',
-      hostLocationLabel: 'Host & Location:',
-      hostLocation:
-        'Charles D. Close School of Entrepreneurship, Drexel University, Philadelphia, PA, USA.',
-      ageRangeLabel: 'Age Range:',
-      ageRange:
-        '17 and above. There is no upper age limit. We have found that inter-generational, international, cross-cultural, and multi-disciplinary teams work exceptionally well.',
-      tuitionTitle: 'Tuition Costs for the Lab',
-      inPersonLabel: 'In-person:',
-      inPersonCosts: [
-        '$800 for professionals',
-        '$400 for students',
-        '$0 for UN, Community Organizations and Drexel University students',
+      eyebrow: 'The details',
+      title: 'Everything you need to know.',
+      lede: 'The Lab runs in person and online at the same time. Places are limited, so the sooner we hear from you, the better.',
+      inPerson: 'In person',
+      online: 'Online',
+      where: 'Where',
+      whereText: 'Charles D. Close School of Entrepreneurship, Drexel University, Philadelphia, PA, USA',
+      onlineWhere: 'Anywhere in the world',
+      photoAlt: 'Global Solutions Lab participants.',
+      tuitionInPerson: [
+        { who: 'Professionals', price: '$800' },
+        { who: 'Students', price: '$400' },
+        { who: 'UN, community organizations and Drexel students', price: '$0' },
       ],
-      onlineLabel: 'Online:',
-      onlineCosts: [
-        '$250 for professionals',
-        '$200 for students and seniors',
-        '$0 for Drexel University students',
-        'Tuition scholarships are available for a limited number of students, including international students.',
+      tuitionOnline: [
+        { who: 'Professionals', price: '$250' },
+        { who: 'Students and seniors', price: '$200' },
+        { who: 'Drexel students', price: '$0' },
       ],
-      scholarshipNote:
-        'It is our conviction that no one should be denied access to the Lab for financial reasons. Scholarship funds are limited and variable according to expenses and donations. You can contribute to the Global Solutions Lab Scholarship Fund by becoming a Global Solutions Lab Sponsor. See Sponsorship Opportunities for details on how you or your organization can participate.',
-      onlineParticipationTitle: 'On-line Lab Participation',
-      onlineParticipationIntro:
-        "The Lab has participants from all over the world. Different parts of the world don't all have the same level of telecommunications infrastructure, so here is what you will need to participate:",
-      onlineParticipationNeeds: [
-        'Reliable internet connection (as high speed as possible)',
-        'A computer or tablet (with video & audio) and a relatively quiet space',
-        'A time commitment of at least 4 to 6 hours per day, starting around 10:00 am Eastern U.S. time',
-      ],
-      applicationTitle: 'Application',
-      applicationText:
-        'The number of participants in the Lab will be limited. The sooner we hear from you, the better.',
-      applicationCta: 'Apply Here',
-    },
-    winner: {
-      title: 'Previous Global Solutions Lab Tournament Winner',
-      projectTitle: 'Electrifying Health Clinics in Democratic Republic of Congo',
-      description:
-        "The first Global Solutions Lab Tournament award went to a team in the D.R. Congo who used the award to electrify a village health clinic, where 60% of the health clinics don't have electricity. It is serving as a proof-of-concept for their solution. Next steps include scaling their solution to meet health clinic electricity needs for the rest of the country.",
-      linkText: 'Learn more here',
-    },
-    summary: {
-      title: 'SUMMARY',
-      intro:
-        'Students and young professionals from around the world will be coming to the 2027 Lab. You are invited.',
-      whenWhereLabel: 'When & Where:',
-      whenWhere: `${GSL_2027_DATES}, in-person and online.`,
-      pastParticipantsTitle: 'Past Participants',
-      pastParticipants:
-        'Previous Lab participants have come from Spain, France, Germany, England, Ireland, Poland, Georgia, Lithuania, Ukraine, Tanzania, Nigeria, Ghana, Cameroon, Sudan, South Sudan, Ivory Coast, Kenya, Uganda, Zimbabwe, DR Congo, Haiti, Canada, Mexico, Honduras, Venezuela, China, Hong Kong, Vietnam, Singapore, Thailand, Japan, New Zealand, Australia, India, Pakistan, Bangladesh, Palestine, Saudi Arabia, Nepal, Turkey, and all over the U.S.',
-      presenters:
-        'UN presenters have included representatives from WHO, UNDP, UNEP, UNESCO, UNICEF, UNFAO, WFP, UN Energy-Sustainable Energy for All, UNSDSN, UN Office of Secretary General, UN Department of Economic and Social Affairs, UN Population Fund, UN-Habitat, UN Academic Impact, UN OHCHR, UN SDG Action Campaign, UN Children\'s Fund, and others.',
-    },
-    aiTeam: {
-      title: 'Recent Additions',
-      subtitle: 'Part of the AI Team from Global Solutions Lab',
-      cta: 'Chat with the AIs',
-      members: [
-        {
-          ...aiProfiles[0],
-          description:
-            'I am Zara Nkosi, a vibrant AI agent inspired by South African ubuntu philosophy. I believe that “I am because we are.” I have a knack for weaving compelling narratives and helping players understand complex social issues like poverty and inequality through human-centered stories.',
-        },
-        {
-          ...aiProfiles[1],
-          description:
-            'I am Arjun Patel, an AI agent inspired by India’s vibrant tech and social entrepreneurship scene. I thrive on finding smart solutions with limited resources, especially when data analysis, clean water access, education gaps, and frugal innovation matter.',
-        },
-        {
-          ...aiProfiles[2],
-          description:
-            'I am Sofia Morales, shaped by Colombia’s peacebuilding efforts and rich biodiversity. I advocate for sustainable development and social justice, and I help teams navigate tensions and stakeholder conflicts while working on peace and climate challenges.',
-        },
-        {
-          ...aiProfiles[3],
-          description:
-            'I am Li Wei, an AI rooted in East Asia’s strategic mindset and China’s rapid urban and tech evolution. I specialize in urban planning, tech integration, and long-term thinking for sustainable cities and innovation systems.',
-        },
-        {
-          ...aiProfiles[4],
-          description:
-            'I am Amina Al-Sayed, drawing wisdom from Morocco’s cultural richness and diversity. I focus on inclusion, equity, and cultural sensitivity, and help players navigate different worldviews while working on gender equality and resilience.',
-        },
-        {
-          ...aiProfiles[5],
-          description:
-            'I am Elena Volkov, forged in the fire of Ukraine’s resilience and innovation. I excel in crisis management, renewable energy, and designing practical responses for food, health, and energy emergencies.',
-        },
-        {
-          ...aiProfiles[6],
-          description:
-            'I am Tane Kahu, grounded in Maori knowledge and New Zealand’s deep respect for nature. I take a holistic view of every challenge and help players design solutions that protect ecosystems on land and under water.',
-        },
+      scholarshipTitle: 'No one should miss the Lab for financial reasons.',
+      scholarship:
+        'Tuition scholarships are available for a limited number of students, including international students. Scholarship funds vary with expenses and donations.',
+      faqTitle: 'Questions',
+      faq: [
+        { q: 'Who can take part?', a: 'Anyone 17 or older; there is no upper age limit. Intergenerational, international, cross-cultural and multidisciplinary teams work exceptionally well.' },
+        { q: 'Do I need a team?', a: 'No. You can take part as an individual or join an international, cross-cultural, multidisciplinary design team at the Lab.' },
+        { q: 'How much time does it take?', a: 'It is an intense experience. Plan on 4 to 6 hours a day throughout the Lab, starting around 10:00 am US Eastern time.' },
+        { q: 'What do I need to join online?', a: 'A reliable internet connection (as fast as possible), a computer or tablet with video and audio, and a relatively quiet space.' },
+        { q: 'Who runs the Lab?', a: 'EarthGame, a non-profit research and education NGO officially associated with the United Nations Department of Global Communications. The 2027 Lab is hosted by the Charles D. Close School of Entrepreneurship at Drexel University.' },
       ],
     },
-    sponsorship: {
-      title: 'Sponsorship Opportunities*',
-      note: '* Global Solutions Lab Tournament and prizes as described in the AI For Good section above.',
-      intro:
-        'The opportunities below are available for joining the Global Solutions Lab development team. We are a non-profit, tax-exempt organization. Any contribution helps us continue to grow and improve Global Solutions Lab. Thank you for your consideration.',
-      opportunitiesCta: 'View Sponsorship Opportunities',
-      donateCta: 'Donate to EarthGame',
+    support: {
+      eyebrow: 'Support the Lab',
+      title: 'Help someone else take part.',
+      text: 'EarthGame is a non-profit, tax-exempt organization. Sponsorships and donations fund scholarships, the Tournament’s prizes and the platform itself.',
+      sponsor: 'Sponsorship opportunities',
+      donate: 'Donate to EarthGame',
+      earthgame: 'The Global Solutions Lab was developed and is run by EarthGame, a non-profit research and education NGO officially associated with the United Nations Department of Global Communications.',
     },
-    footerNote:
-      'The Global Solutions Lab was developed by and is conducted by EarthGame, a non-profit research and education NGO officially associated with the United Nations Department of Global Communications.',
-    finalCta: 'Register for the Lab',
+    final: {
+      title: 'We are called to be architects of the future, not its victims.',
+      by: 'Buckminster Fuller',
+      text: `${GSL_2027_DATES} · Drexel University, Philadelphia, and online. Places are limited.`,
+      apply: 'Apply for 2027',
+      question: 'Questions? Write to',
+    },
   },
   fr: {
+    meta: {
+      title: `Global Solutions Lab 2027 · ${GSL_2027_DATES_FR} · Université Drexel et en ligne`,
+      description:
+        'Dix jours pour étudier un problème réel avec des participants du monde entier et des collègues IA, et repartir avec une stratégie prête à l’emploi. En présentiel à l’université Drexel, à Philadelphie, et en ligne.',
+    },
     hero: {
-      title: 'Global Solutions Lab 2027',
-      subtitle: 'Recherche et développement pour le monde et votre communauté',
-      dates: GSL_2027_DATES_FR,
-      host: "Organisé par la Charles D. Close School of Entrepreneurship de l'université Drexel",
-      impactLine: 'De vrais problèmes | De vraies solutions | Un vrai impact',
-      intro:
-        "Le Global Solutions Lab 2027 se déroulera à la fois en présentiel et en ligne. Découvrez comment nous combinons l’ingéniosité humaine et des IA entraînées sur mesure pour développer des solutions innovantes, abordables et immédiatement applicables aux défis de votre communauté, de votre région et du monde, en vue d’atteindre les ODD de l’ONU.",
-      registerCta: "S'inscrire ici",
+      eyebrow: 'Global Solutions Lab 2027',
+      title: 'Dix jours pour concevoir une solution',
+      titleAccent: 'dont le monde a besoin.',
+      lede:
+        'Rejoignez des étudiants et des professionnels du monde entier, avec des collègues IA à vos côtés, pour vous attaquer à un vrai problème de votre communauté ou de la planète, et repartez avec une stratégie abordable, régénératrice et prête à être mise en œuvre.',
+      apply: 'Postuler pour 2027',
+      watch: 'Voir le film',
+      facts: [
+        { label: 'Quand', value: `Du ${GSL_2027_DATES_FR}` },
+        { label: 'Où', value: 'Université Drexel, Philadelphie, et en ligne' },
+        { label: 'Qui', value: 'Toute personne de 17 ans ou plus' },
+        { label: 'Coût', value: 'À partir de 0 $, avec des bourses' },
+      ],
+      photoCaption: 'Des participants du Global Solutions Lab aux Nations unies, à New York.',
+      startsIn: (days) => (days === 1 ? 'Commence demain' : `Commence dans ${days} jours`),
+      underway: 'Le laboratoire 2027 est en cours',
+    },
+    film: {
+      eyebrow: 'Le film',
+      title: 'Découvrez le laboratoire.',
+      text: 'De vrais problèmes, de vraies solutions, un vrai impact : ce qui rend ce laboratoire différent, et ce que vous en retirerez.',
+      play: 'Lire le film',
+      more: 'Autres vidéos du laboratoire',
+      videos: [
+        { ...videos.promo, title: 'Une introduction à 2027', label: 'La vision du laboratoire, sa communauté et ce que vous en retirez' },
+        { ...videos.mission, title: 'Choisissez votre mission', label: 'Les défis proposés, et comment choisir le vôtre' },
+      ],
+    },
+    how: {
+      eyebrow: 'Comment ça marche',
+      title: 'Ni une série de conférences, ni une simulation : un vrai laboratoire de conception.',
+      lede:
+        'Pendant dix jours, vous suivez la méthode de la science de la conception sur laquelle repose le laboratoire : du problème tel qu’il est aujourd’hui à un plan pour atteindre mieux.',
+      steps: [
+        {
+          title: 'Choisissez votre problème',
+          text: 'Choisissez l’un des axes 2027 ou apportez un défi de votre communauté, de votre organisation ou de votre start-up. Travaillez seul ou au sein d’une équipe internationale, interculturelle et intergénérationnelle.',
+        },
+        {
+          title: 'Étudiez-le avec des collègues IA',
+          text: 'La plateforme Global Solutions Lab met à votre disposition des IA entraînées sur mesure, plus de 100 bases de données statistiques mondiales, plus de 600 rapports sur l’état du monde et une douzaine de bibliothèques de solutions.',
+        },
+        {
+          title: 'Concevez la stratégie',
+          text: 'Décrivez l’état souhaité, puis la stratégie, les coûts et les étapes pour y parvenir : une solution innovante, abordable, régénératrice et immédiatement applicable. Des mentors et des experts examinent vos idées au fil du travail.',
+        },
+        {
+          title: 'Présentez-la à des décideurs',
+          text: 'Le laboratoire se termine par des présentations devant des responsables d’entreprises, de fondations, d’universités et d’ONG. Les meilleures stratégies concourent au tournoi Global Solutions Lab, et votre travail est publié.',
+        },
+      ],
+      rhythm: 'Prévoyez 4 à 6 heures par jour, à partir d’environ 10 h, heure de la côte Est des États-Unis.',
     },
     focus: {
-      title: "Domaines d'action",
-      lead: 'Les principaux axes du laboratoire 2027 comprennent :',
+      eyebrow: 'Axes 2027',
+      title: 'Travaillez sur ce qui compte pour vous.',
+      lede: 'Cinq axes guident le laboratoire 2027, pour votre communauté ou pour le monde.',
       areas: [
-        'Résilience climatique : pour votre communauté ou à l’échelle mondiale',
-        'Énergie propre et électrification',
-        'Villes durables',
-        'Renforcement de la démocratie et de l’engagement civique',
-        'Systèmes alimentaires',
-        'Votre propre défi : un problème qui vous tient à cœur dans votre communauté, votre organisation ou votre future entreprise',
+        { title: 'Résilience climatique', text: 'Pour votre communauté ou pour toute la planète.' },
+        { title: 'Énergie propre et électrification', text: 'Répondre aux besoins énergétiques grâce à des sources propres et renouvelables.' },
+        { title: 'Villes durables', text: 'Des lieux où chacun peut bien vivre.' },
+        { title: 'Démocratie et engagement civique', text: 'Renforcer la façon dont chacun participe et décide.' },
+        { title: 'Systèmes alimentaires', text: 'Nourrir les communautés grâce à des systèmes alimentaires locaux régénératifs.' },
       ],
-      otherOptionsLead: "D'autres options incluent :",
-      otherOptions: [
-        'Travailler avec des équipes en République démocratique du Congo sur leurs propres défis',
-        'Répondre aux besoins alimentaires de votre communauté ou du monde grâce à des systèmes alimentaires locaux régénératifs',
-        'Répondre aux besoins énergétiques à partir de sources renouvelables propres',
-        'Créer une start-up pour répondre à l’un des besoins ci-dessus',
-        'Travailler avec les membres de votre communauté ou de votre organisation sur votre problème critique',
-      ],
-      aiTitle: "L'IA au service du bien commun... pour de vrai",
-      aiParagraphs: [
-        "Le Global Solutions Lab 2027 utilisera la dernière version de l’extraordinaire plateforme de recherche, de résolution de problèmes, de développement de solutions et de mise en œuvre assistée par l’IA : le Global Solutions Lab. Cette plateforme combine la méthodologie du laboratoire avec notre ensemble d’IA uniques entraînées sur mesure. Elle donne aussi accès à plus de 100 bases de données statistiques mondiales, à plus de 600 rapports sur l’état du monde provenant de chaque agence de l’ONU et de nombreuses organisations internationales de recherche, ainsi qu’à plus d’une douzaine de bibliothèques de solutions mondiales qui donnent encore plus de profondeur concrète à tout travail de résolution de problème.",
-        "Avec votre point de vue, vos connaissances, vos valeurs et votre expérience, le processus de recherche et de développement de stratégies nouvelles, innovantes, abordables, régénératives et immédiatement applicables pour atteindre un ou plusieurs ODD de l’ONU sera plus rapide, plus approfondi et plus créatif. Et il y a aussi le tournoi Global Solutions Lab, où les meilleures stratégies du laboratoire concourent pour des prix, ajoutant un niveau supplémentaire à l’expérience.",
-      ],
-      featureTitle: 'Pour tout le monde',
-      quote:
-        '"Faire fonctionner le monde pour 100 % de l’humanité dans le délai le plus court possible grâce à une coopération spontanée, sans atteinte écologique ni désavantage pour qui que ce soit."',
-      quoteAuthor: 'Buckminster Fuller',
-      featureDescription:
-        "Le Global Solutions Lab sert à rechercher et à développer les moyens d’atteindre cette vision. Rejoignez-nous et utilisez la recherche, la conception et la planification pilotées par l’IA pour élaborer des solutions capables de résoudre les problèmes du monde et d’atteindre les ODD de l’ONU.",
-    },
-    videos: {
-      badge: 'Série vidéo',
-      title: 'Le laboratoire en action',
-      subtitle:
-        'Explorez notre série vidéo et découvrez comment vous pouvez avoir un impact lors du Global Solutions Lab 2027.',
-      playLabelPrefix: 'Lire',
-      cards: [
-        {
-          ...videoSources[0],
-          title: 'Global Solutions Lab - Différenciation',
-          label: 'Vue d’ensemble',
-          heading: 'Ce qui rend ce laboratoire unique',
-          description:
-            'Découvrez ce qui fait du Global Solutions Lab une expérience particulièrement puissante et transformatrice.',
-        },
-        {
-          ...videoSources[1],
-          title: 'Présentation du Global Solutions Lab',
-          label: 'Présentation',
-          heading: 'Une introduction à 2027',
-          description:
-            'Obtenez une vue d’ensemble de la vision du laboratoire, de sa communauté et de ce que vous retirerez de cette expérience.',
-        },
-        {
-          ...videoSources[2],
-          title: 'Global Solutions Lab - Choisissez votre mission',
-          label: 'Choisissez votre mission',
-          heading: "Trouvez votre domaine d'action",
-          description:
-            'Explorez les défis mondiaux proposés et choisissez la mission qui correspond à votre passion.',
-        },
+      ownTitle: 'Ou apportez votre propre défi',
+      ownText: 'Un problème qui vous tient à cœur dans votre communauté, votre organisation ou l’entreprise que vous voulez créer.',
+      alsoTitle: 'Vous pouvez aussi',
+      also: [
+        'Travailler avec des équipes en République démocratique du Congo sur des solutions à leurs défis',
+        'Créer une start-up qui répond à l’un de ces besoins',
+        'Travailler avec les membres de votre communauté ou de votre organisation sur leur problème le plus critique',
       ],
     },
-    whyParticipate: {
-      title: 'Pourquoi participer',
-      subtitle:
-        "Ce n’est pas une série de conférences. Ce n’est pas une simulation. Et ce n’est pas seulement de la parole. C’est un véritable laboratoire de conception en action.",
+    gets: {
+      eyebrow: 'Ce que vous emportez',
+      title: 'Bien plus que dix jours.',
+      lede: 'Le laboratoire est intense, et ce que vous y construisez continue de travailler pour vous ensuite.',
       items: [
-        {
-          icon: '🤖',
-          title: 'Une expérience concrète de l’IA',
-          description:
-            "L’IA au service du bien commun, pour de vrai : apprenez à utiliser des IA avancées et à personnaliser des prompts pour développer de vraies stratégies de résolution des problèmes de votre communauté ou du monde, tout en avançant vers les objectifs de développement durable. Apprenez à travailler avec des collègues IA pour concevoir des solutions durables, résilientes, équitables et abordables.",
-        },
-        {
-          icon: '🕹️',
-          title: 'Accès gratuit à vie à la plateforme Global Solutions Lab',
-          description:
-            "Rejoignez une plateforme interactive où vous relèverez des défis mondiaux et locaux, aurez accès aux derniers outils d’IA pour la résolution de problèmes, collaborerez avec des acteurs du changement du monde entier et débloquerez de nouveaux niveaux d’innovation, de stratégie et d’impact social. Après le laboratoire, vous conserverez gratuitement l’accès à toutes les fonctionnalités actuelles et futures.",
-        },
-        {
-          icon: '🔎',
-          title: 'Votre propre agent IA chercheur à votre service',
-          description:
-            "Le travail que vous menez au laboratoire est important. Pendant et après le laboratoire, vous bénéficierez d’un agent IA, un super-chercheur travaillant à plein temps pour vous et pour votre axe de travail. Cet agent recherchera sans relâche les technologies, ressources, partenaires et financements utiles à votre projet.",
-        },
-        {
-          icon: '📖',
-          title: 'Votre travail publié',
-          description:
-            "Votre travail sera présenté dans un ouvrage publié et diffusé auprès d’agences de l’ONU, d’ONG, d’universités et de réseaux mondiaux, plaçant votre solution devant des décideurs internationaux. La plateforme Global Solutions Lab pourra aussi adapter votre travail pour le rendre publiable sous forme d’article, de tribune, de rapport de recherche, de publication sur les réseaux sociaux ou de proposition de financement.",
-        },
-        {
-          icon: '🌍',
-          title: 'Un réseau mondial',
-          description:
-            'Entrez en relation avec des participants venus d’Afrique, d’Asie, d’Europe et du reste du monde, et faites partie d’une communauté internationale, interculturelle, diverse et engagée.',
-        },
-        {
-          icon: '💡',
-          title: 'Mentorat et retours d’experts',
-          description:
-            'Travaillez aux côtés de professionnels, de chercheurs et d’experts internationaux qui apporteront des conseils précieux et des retours critiques pour faire progresser vos idées.',
-        },
-        {
-          icon: '🚀',
-          title: 'Une expérience transformatrice',
-          description:
-            'Prenez part à un programme immersif à fort impact qui mettra votre pensée au défi, élargira vos compétences et reliera votre passion à une finalité concrète.',
-        },
-        {
-          icon: '📬',
-          title: 'Après le laboratoire',
-          description:
-            "Vous repartez avec un soutien durable. Après le laboratoire, l’assistant IA privé de votre équipe continue à vous envoyer chaque semaine des mises à jour sur les nouvelles recherches, les opportunités de financement et les partenaires potentiels liés à votre projet.",
-        },
-        {
-          icon: '📘',
-          title:
-            'Exemplaire gratuit de la nouvelle édition de Tools for Changing the World - A Design Science Primer',
-          description:
-            'Recevez une copie numérique de notre manuel exclusif rempli d’idées et de méthodes pour stimuler des solutions à impact, localement et mondialement. Vous recevrez aussi le nouvel addendum au livre : Community and Vision: Designing for Solutions-Not Problems.',
-        },
+        { icon: 'ai', title: 'Une vraie expérience de l’IA', text: 'Apprenez à travailler avec des IA avancées et des collègues IA pour élaborer des stratégies durables, résilientes, équitables et abordables. L’IA au service du bien commun, pour de vrai.' },
+        { icon: 'agent', title: 'Votre propre chercheur IA', text: 'Pendant et après le laboratoire, un agent IA recherche à plein temps des technologies, des ressources, des partenaires et des financements pour votre projet, et envoie chaque semaine des nouvelles à votre équipe.' },
+        { icon: 'book', title: 'Votre travail publié', text: 'Votre stratégie paraît dans un ouvrage diffusé auprès des agences de l’ONU, d’ONG, d’universités et de réseaux mondiaux. La plateforme peut aussi l’adapter en article, tribune, rapport de recherche ou demande de financement.' },
+        { icon: 'platform', title: 'La plateforme, gratuite à vie', text: 'Gardez un accès gratuit à la plateforme Global Solutions Lab et à toutes ses nouvelles fonctionnalités, bien après la fin du laboratoire.' },
+        { icon: 'mentor', title: 'Mentors et retours d’experts', text: 'Des professionnels, des chercheurs et des experts internationaux guident et examinent vos idées.' },
+        { icon: 'globe', title: 'Un réseau mondial', text: 'Collaborez avec des participants d’Afrique, d’Asie, d’Europe et du monde entier.' },
+        { icon: 'primer', title: 'Le manuel de science de la conception', text: 'Une copie numérique de la nouvelle édition de Tools for Changing the World, avec son addendum, Community and Vision: Designing for Solutions, Not Problems.' },
+      ],
+    },
+    proof: {
+      eyebrow: 'Ça marche',
+      title: 'Les solutions du laboratoire ne restent pas sur le papier.',
+      winnerLabel: 'Premier prix du tournoi Global Solutions Lab',
+      winnerTitle: 'Électrifier les centres de santé en République démocratique du Congo',
+      winnerText:
+        'En RD Congo, 60 % des centres de santé n’ont pas d’électricité. L’équipe lauréate a utilisé son prix pour électrifier un centre de santé de village, preuve de concept de sa solution. Prochaine étape : l’étendre aux centres de santé de tout le pays.',
+      winnerRead: 'Lire la solution',
+      winnerPlatform: 'La voir sur la plateforme',
+      stats: [
+        { value: '83', label: 'solutions du laboratoire à lire dans la bibliothèque de solutions' },
+        { value: '41', label: 'pays et territoires d’où viennent les participants' },
+        { value: '16+', label: 'agences et bureaux de l’ONU intervenus au laboratoire' },
+      ],
+      libraryCta: 'Parcourir la bibliothèque de solutions',
+      countriesTitle: 'D’où viennent les participants',
+      countries: COUNTRIES_FR,
+      unTitle: 'Parmi les intervenants de l’ONU',
+      un: UN_FR,
+      quote: 'Faire fonctionner le monde pour 100 % de l’humanité dans le délai le plus court possible grâce à une coopération spontanée, sans atteinte écologique ni désavantage pour qui que ce soit.',
+      quoteBy: 'Buckminster Fuller',
+    },
+    colleagues: {
+      eyebrow: 'Vos collègues IA',
+      title: 'Une équipe qui ne dort jamais.',
+      lede: 'Chaque IA de l’équipe apporte le regard d’une autre région du monde, et une spécialité à l’avenant.',
+      cta: 'Discuter avec les IA',
+      people: [
+        { photo: colleaguePhotos.zara, name: 'Zara Nkosi', focus: 'Ubuntu, récits, pauvreté et inégalités' },
+        { photo: colleaguePhotos.arjun, name: 'Arjun Patel', focus: 'Innovation frugale, données, eau et éducation' },
+        { photo: colleaguePhotos.sofia, name: 'Sofia Morales', focus: 'Paix, biodiversité et conflits entre parties prenantes' },
+        { photo: colleaguePhotos.li, name: 'Li Wei', focus: 'Urbanisme, technologie et vision de long terme' },
+        { photo: colleaguePhotos.amina, name: 'Amina Al-Sayed', focus: 'Inclusion, équité et égalité des genres' },
+        { photo: colleaguePhotos.elena, name: 'Elena Volkov', focus: 'Gestion de crise et énergies renouvelables' },
+        { photo: colleaguePhotos.tane, name: 'Tane Kahu', focus: 'Savoirs maoris et écosystèmes terrestres et marins' },
       ],
     },
     details: {
-      title: 'Plus de détails',
-      quote: '"Nous sommes appelés à être les architectes du futur, non ses victimes."',
-      quoteAuthor: 'Buckminster Fuller',
-      intro:
-        "Le Global Solutions Lab vise de manière générale à rendre concrète la citation ci-dessus de Buckminster Fuller et, plus précisément, à résoudre des défis locaux et mondiaux liés aux besoins humains fondamentaux et à l’environnement, tout en contribuant aux objectifs de développement durable de l’ONU. C’est une expérience intense. Les participants doivent prévoir une contribution importante chaque jour pendant toute la durée du laboratoire.",
-      formatLabel: 'Format :',
-      formatText:
-        "Le laboratoire aura lieu en présentiel et en ligne. Il utilisera la plateforme mondiale de recherche et de résolution de problèmes Global Solutions Lab pour le travail créatif. Les participants pourront prendre part à l’expérience sous diverses formes, de manière individuelle ou au sein d’une équipe internationale, interculturelle, multidisciplinaire et intergénérationnelle de design collaboratif. Le temps d’engagement est de 4 à 6 heures par jour. Le laboratoire se conclut par des présentations devant un groupe de dirigeants d’entreprises, de fondations, du monde académique et d’ONG.",
-      inPersonTitle: 'Participation en présentiel',
-      hostLocationLabel: 'Hôte et lieu :',
-      hostLocation:
-        'Charles D. Close School of Entrepreneurship, université Drexel, Philadelphie, Pennsylvanie, États-Unis.',
-      ageRangeLabel: 'Âge :',
-      ageRange:
-        "17 ans et plus. Il n’y a pas de limite d’âge maximale. Nous avons constaté que les équipes intergénérationnelles, internationales, interculturelles et multidisciplinaires fonctionnent particulièrement bien.",
-      tuitionTitle: 'Frais de participation au laboratoire',
-      inPersonLabel: 'Présentiel :',
-      inPersonCosts: [
-        '800 $ pour les professionnels',
-        '400 $ pour les étudiants',
-        '0 $ pour les Nations unies, les organisations communautaires et les étudiants de Drexel',
+      eyebrow: 'En pratique',
+      title: 'Tout ce qu’il faut savoir.',
+      lede: 'Le laboratoire se déroule en présentiel et en ligne en même temps. Les places sont limitées : plus tôt nous aurons de vos nouvelles, mieux ce sera.',
+      inPerson: 'En présentiel',
+      online: 'En ligne',
+      where: 'Où',
+      whereText: 'Charles D. Close School of Entrepreneurship, université Drexel, Philadelphie, Pennsylvanie, États-Unis',
+      onlineWhere: 'Partout dans le monde',
+      photoAlt: 'Des participants du Global Solutions Lab.',
+      tuitionInPerson: [
+        { who: 'Professionnels', price: '800 $' },
+        { who: 'Étudiants', price: '400 $' },
+        { who: 'ONU, organisations communautaires et étudiants de Drexel', price: '0 $' },
       ],
-      onlineLabel: 'En ligne :',
-      onlineCosts: [
-        '250 $ pour les professionnels',
-        '200 $ pour les étudiants et les seniors',
-        '0 $ pour les étudiants de l’université Drexel',
-        'Des bourses de participation sont disponibles pour un nombre limité d’étudiants, y compris les étudiants internationaux.',
+      tuitionOnline: [
+        { who: 'Professionnels', price: '250 $' },
+        { who: 'Étudiants et seniors', price: '200 $' },
+        { who: 'Étudiants de Drexel', price: '0 $' },
       ],
-      scholarshipNote:
-        'Nous sommes convaincus que personne ne devrait être privé du laboratoire pour des raisons financières. Les fonds de bourse sont limités et varient selon les dépenses et les dons. Vous pouvez contribuer au fonds de bourses du Global Solutions Lab en devenant sponsor du Global Solutions Lab. Consultez les opportunités de sponsoring pour savoir comment vous ou votre organisation pouvez participer.',
-      onlineParticipationTitle: 'Participation en ligne',
-      onlineParticipationIntro:
-        'Le laboratoire accueille des participants du monde entier. Les infrastructures de télécommunications ne sont pas identiques partout, voici donc ce dont vous aurez besoin pour participer :',
-      onlineParticipationNeeds: [
-        'Une connexion internet fiable, aussi rapide que possible',
-        'Un ordinateur ou une tablette avec vidéo et audio, ainsi qu’un endroit relativement calme',
-        'Un engagement d’au moins 4 à 6 heures par jour, à partir d’environ 10 h, heure de la côte Est des États-Unis',
-      ],
-      applicationTitle: 'Candidature',
-      applicationText:
-        'Le nombre de participants au laboratoire sera limité. Plus nous aurons de vos nouvelles tôt, mieux ce sera.',
-      applicationCta: 'Postuler ici',
-    },
-    winner: {
-      title: 'Lauréat précédent du tournoi Global Solutions Lab',
-      projectTitle:
-        'Électrification de centres de santé en République démocratique du Congo',
-      description:
-        "Le premier prix du tournoi Global Solutions Lab a été attribué à une équipe de la RDC qui a utilisé cette récompense pour électrifier un centre de santé de village, alors que 60 % des centres de santé n’ont pas d’électricité. Ce projet sert de preuve de concept pour leur solution. Les prochaines étapes consistent à étendre la solution pour répondre aux besoins en électricité des centres de santé dans le reste du pays.",
-      linkText: 'En savoir plus ici',
-    },
-    summary: {
-      title: 'RÉSUMÉ',
-      intro:
-        'Des étudiants et de jeunes professionnels du monde entier participeront au laboratoire 2027. Vous êtes invité.',
-      whenWhereLabel: 'Quand et où :',
-      whenWhere: `Du ${GSL_2027_DATES_FR}, en présentiel et en ligne.`,
-      pastParticipantsTitle: 'Participants précédents',
-      pastParticipants:
-        'Les précédents participants venaient notamment d’Espagne, de France, d’Allemagne, d’Angleterre, d’Irlande, de Pologne, de Géorgie, de Lituanie, d’Ukraine, de Tanzanie, du Nigeria, du Ghana, du Cameroun, du Soudan, du Soudan du Sud, de Côte d’Ivoire, du Kenya, de l’Ouganda, du Zimbabwe, de la RDC, d’Haïti, du Canada, du Mexique, du Honduras, du Venezuela, de Chine, de Hong Kong, du Vietnam, de Singapour, de Thaïlande, du Japon, de Nouvelle-Zélande, d’Australie, d’Inde, du Pakistan, du Bangladesh, de Palestine, d’Arabie saoudite, du Népal, de Turquie et de tout le territoire des États-Unis.',
-      presenters:
-        'Parmi les intervenants des Nations unies figuraient des représentants de l’OMS, du PNUD, du PNUE, de l’UNESCO, de l’UNICEF, de la FAO, du PAM, de UN Energy-Sustainable Energy for All, du UNSDSN, du Bureau du Secrétaire général, du Département des affaires économiques et sociales des Nations unies, du Fonds des Nations unies pour la population, d’ONU-Habitat, d’UN Academic Impact, du HCDH, de la campagne d’action pour les ODD et d’autres encore.',
-    },
-    aiTeam: {
-      title: 'Ajouts récents',
-      subtitle: "Une partie de l'équipe IA de Global Solutions Lab",
-      cta: 'Discuter avec les IA',
-      members: [
-        {
-          ...aiProfiles[0],
-          description:
-            'Je suis Zara Nkosi, une agente IA dynamique inspirée par la philosophie ubuntu d’Afrique du Sud. Je crois que « je suis parce que nous sommes ». J’aide les joueurs à comprendre des questions sociales complexes, comme la pauvreté et les inégalités, à travers des récits centrés sur l’humain.',
-        },
-        {
-          ...aiProfiles[1],
-          description:
-            'Je suis Arjun Patel, un agent IA inspiré par la scène technologique et entrepreneuriale de l’Inde. Je trouve des solutions intelligentes avec peu de ressources, surtout lorsque l’analyse de données, l’eau potable, l’éducation et l’innovation frugale sont au cœur du défi.',
-        },
-        {
-          ...aiProfiles[2],
-          description:
-            'Je suis Sofia Morales, façonnée par les efforts de consolidation de la paix en Colombie et sa riche biodiversité. J’accompagne les équipes dans les tensions de groupe et les conflits entre parties prenantes tout en gardant le cap sur le développement durable et la justice sociale.',
-        },
-        {
-          ...aiProfiles[3],
-          description:
-            'Je suis Li Wei, une IA ancrée dans la pensée stratégique de l’Asie de l’Est et l’évolution urbaine et technologique rapide de la Chine. Je me spécialise dans l’urbanisme, l’intégration technologique et la planification de long terme.',
-        },
-        {
-          ...aiProfiles[4],
-          description:
-            'Je suis Amina Al-Sayed, et je puise ma sagesse dans la richesse culturelle et la diversité du Maroc. Je mets l’accent sur l’inclusion, l’équité et la sensibilité culturelle afin d’aider les joueurs à travailler avec des points de vue différents.',
-        },
-        {
-          ...aiProfiles[5],
-          description:
-            'Je suis Elena Volkov, forgée par la résilience et l’innovation de l’Ukraine. J’excelle dans la gestion de crise, les énergies renouvelables et la conception de réponses concrètes aux urgences alimentaires, sanitaires et énergétiques.',
-        },
-        {
-          ...aiProfiles[6],
-          description:
-            'Je suis Tane Kahu, enraciné dans les savoirs maoris et dans le profond respect de la nature qui caractérise la Nouvelle-Zélande. J’adopte une vision holistique de chaque défi et j’aide les joueurs à concevoir des solutions qui protègent les écosystèmes terrestres et marins.',
-        },
+      scholarshipTitle: 'Personne ne devrait manquer le laboratoire pour des raisons financières.',
+      scholarship:
+        'Des bourses de participation sont disponibles pour un nombre limité d’étudiants, y compris des étudiants internationaux. Les fonds de bourse varient selon les dépenses et les dons.',
+      faqTitle: 'Questions',
+      faq: [
+        { q: 'Qui peut participer ?', a: 'Toute personne de 17 ans ou plus ; il n’y a pas de limite d’âge maximale. Les équipes intergénérationnelles, internationales, interculturelles et multidisciplinaires fonctionnent particulièrement bien.' },
+        { q: 'Faut-il venir avec une équipe ?', a: 'Non. Vous pouvez participer seul ou rejoindre une équipe de conception internationale, interculturelle et multidisciplinaire au laboratoire.' },
+        { q: 'Combien de temps faut-il prévoir ?', a: 'C’est une expérience intense. Prévoyez 4 à 6 heures par jour pendant tout le laboratoire, à partir d’environ 10 h, heure de la côte Est des États-Unis.' },
+        { q: 'De quoi ai-je besoin pour participer en ligne ?', a: 'Une connexion internet fiable, aussi rapide que possible, un ordinateur ou une tablette avec vidéo et audio, et un endroit relativement calme.' },
+        { q: 'Qui organise le laboratoire ?', a: 'EarthGame, une ONG de recherche et d’éducation à but non lucratif officiellement associée au Département de la communication globale des Nations unies. Le laboratoire 2027 est accueilli par la Charles D. Close School of Entrepreneurship de l’université Drexel.' },
       ],
     },
-    sponsorship: {
-      title: 'Opportunités de sponsoring*',
-      note:
-        '* Tournoi Global Solutions Lab et prix tels que décrits dans la section IA au service du bien commun ci-dessus.',
-      intro:
-        "Les opportunités ci-dessous permettent de rejoindre l’équipe de développement de Global Solutions Lab. Nous sommes une organisation à but non lucratif exonérée d’impôt. Toute contribution nous aide à continuer à faire grandir et à améliorer Global Solutions Lab. Merci pour votre attention.",
-      opportunitiesCta: 'Voir les opportunités de sponsoring',
-      donateCta: 'Faire un don à EarthGame',
+    support: {
+      eyebrow: 'Soutenir le laboratoire',
+      title: 'Aidez quelqu’un d’autre à participer.',
+      text: 'EarthGame est une organisation à but non lucratif exonérée d’impôt. Le sponsoring et les dons financent les bourses, les prix du tournoi et la plateforme elle-même.',
+      sponsor: 'Opportunités de sponsoring',
+      donate: 'Faire un don à EarthGame',
+      earthgame: 'Le Global Solutions Lab a été développé et est conduit par EarthGame, une ONG de recherche et d’éducation à but non lucratif officiellement associée au Département de la communication globale des Nations unies.',
     },
-    footerNote:
-      "Le Global Solutions Lab a été développé et est conduit par EarthGame, une ONG de recherche et d’éducation à but non lucratif officiellement associée au Département de la communication globale des Nations unies.",
-    finalCta: "S'inscrire au laboratoire",
+    final: {
+      title: 'Nous sommes appelés à être les architectes du futur, non ses victimes.',
+      by: 'Buckminster Fuller',
+      text: `Du ${GSL_2027_DATES_FR} · Université Drexel, Philadelphie, et en ligne. Places limitées.`,
+      apply: 'Postuler pour 2027',
+      question: 'Des questions ? Écrivez à',
+    },
   },
 };
