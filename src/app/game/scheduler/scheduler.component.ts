@@ -74,6 +74,8 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   public userEmail = '';
   public teamName = '';
   public notes = '';
+  public isSubmitting = false;
+  public submitError = '';
   public gslPrepBookings: DemoBooking[] = [];
   public bookedSlotModalMessage = '';
   isLoggedIn: boolean = false;
@@ -362,17 +364,19 @@ export class SchedulerComponent implements OnInit, OnDestroy {
    * Moves back from the details step to the time selection step.
    */
   prevStep(): void {
-    if (this.step === 2) {
+    if (this.step === 2 && !this.isSubmitting) {
       this.step = 1;
+      this.submitError = '';
     }
   }
 
   /**
-   * "Submits" the form data and moves to the final confirmation step.
-   * In a real-world application, this is where you would make an API call
-   * to your backend to save the appointment details.
+   * Saves the booking before showing confirmation, keeping details on failure.
    */
   async submitDemo(): Promise<void> {
+    if (this.isSubmitting || this.step !== 2) return;
+    this.submitError = '';
+
     if (
       !this.userName ||
       !this.userEmail ||
@@ -403,7 +407,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
       return;
     }
 
-    await this.auth.addDemoScheduled({
+    const booking: DemoBooking = {
       demoDate: this.toDateKey(this.selectedDate),
       demoTime: this.selectedTime,
       demoStartTime: this.selectedStartTime,
@@ -413,17 +417,27 @@ export class SchedulerComponent implements OnInit, OnDestroy {
       teamName: this.teamName.trim(),
       notes: this.notes || '',
       bookingType: this.config.bookingType,
-      eventSlug: this.config.eventSlug,
+      // Ordinary demos have no event slug; Firestore rejects undefined values.
+      ...(this.config.eventSlug ? { eventSlug: this.config.eventSlug } : {}),
       eventTitle: this.config.eventTitle,
       meetingTitle: this.config.meetingTitle,
       meetingDescription: this.config.meetingDescription,
       bookingTimeZone: this.config.bookingTimeZone,
       uid: this.auth.currentUser?.uid || null,
       createdAt: Date.now(), // will be overwritten by serverTimestamp()
-    });
+    };
 
-    this.step = 3; // Confirmation view
-    // setTimeout(() => (this.step = 4), 1600); // 1.6-second pop to step 4
+    this.isSubmitting = true;
+    try {
+      await this.auth.addDemoScheduled(booking);
+      this.step = 3;
+    } catch (error) {
+      console.error('Could not save scheduled booking', error);
+      this.submitError =
+        'We couldn’t save your booking. Please try again. If the problem continues, email newworld@newworld-game.org.';
+    } finally {
+      this.isSubmitting = false;
+    }
   }
 
   private getSlotsForDate(date: Date): TimeSlot[] {

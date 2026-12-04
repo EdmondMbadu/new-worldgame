@@ -12,6 +12,7 @@
     "build": "node scripts/build-site.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:scheduler": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.scheduler.spec.json --include=src/app/game/scheduler/scheduler.component.spec.ts",
     "test:solution-reader": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.solution-reader.spec.json --include=src/app/components/solution-view/*.spec.ts --include=src/app/components/solution-preview/*.spec.ts",
     "test:community-starter": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.community-starter.spec.json --include=src/app/community-starter/**/*.spec.ts",
     "test:policy-brief": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.policy-brief.spec.json --include=src/app/utils/policy-brief.spec.ts --include=src/app/components/playground-steps/policy-brief-report.spec.ts",

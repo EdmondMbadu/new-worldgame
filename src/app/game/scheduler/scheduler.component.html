@@ -201,7 +201,8 @@
           <!-- STEP 2: User Details -->
           <div *ngIf="step === 2">
             <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-4">{{ config.detailsTitle }}</h2>
-            <form>
+            <form (ngSubmit)="submitDemo()">
+              <fieldset [disabled]="isSubmitting">
               <div class="mb-4">
                 <label for="name" class="block text-slate-600 dark:text-slate-300 mb-2">Name</label>
                 <input type="text" id="name" [(ngModel)]="userName" name="name" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg p-3 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
@@ -218,18 +219,22 @@
                 <label for="notes" class="block text-slate-600 dark:text-slate-300 mb-2">{{ config.notesLabel }}</label>
                 <textarea id="notes" [(ngModel)]="notes" name="notes" rows="4" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg p-3 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
               </div>
+              <p *ngIf="submitError" role="alert" class="mb-4 text-red-700 dark:text-red-300">
+                {{ submitError }}
+              </p>
               <div class="flex justify-between items-center">
                 <button type="button" (click)="prevStep()" class="text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-bold py-2 px-4 rounded-lg transition-colors">
                   Back
                 </button>
-                <button type="button" (click)="submitDemo()" 
-                        [disabled]="!userName || !userEmail || (config.requireTeamName && !teamName)"
-                        [class.opacity-50]="!userName || !userEmail || (config.requireTeamName && !teamName)"
-                        [class.cursor-not-allowed]="!userName || !userEmail || (config.requireTeamName && !teamName)"
+                <button type="submit"
+                        [disabled]="isSubmitting || !userName || !userEmail || (config.requireTeamName && !teamName)"
+                        [class.opacity-50]="isSubmitting || !userName || !userEmail || (config.requireTeamName && !teamName)"
+                        [class.cursor-not-allowed]="isSubmitting || !userName || !userEmail || (config.requireTeamName && !teamName)"
                         class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
-                  {{ config.submitLabel }}
+                  {{ isSubmitting ? 'Scheduling…' : config.submitLabel }}
                 </button>
               </div>
+              </fieldset>
             </form>
           </div>
 
