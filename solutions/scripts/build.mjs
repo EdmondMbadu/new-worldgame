@@ -109,7 +109,7 @@ function card(s, { tag = 'h3' } = {}) {
   const a = AREAS[s.area];
   const by = s.authors.length ? (s.authors.length > 2 ? `${esc(s.authors[0].name)} and ${s.authors.length - 1} others` : esc(authorsText(s.authors))) : 'Global Solutions Lab';
   return `<a class="card" href="${BASE}/${s.slug}/" data-id="${s.id}" style="--area:var(--${a.hue})">
-<span class="card-cover" aria-hidden="true"><img src="%S%/images/${areaSlug(s.area)}.jpg" width="960" height="640" alt="" loading="lazy" decoding="async"></span>
+<span class="card-cover" aria-hidden="true"><img src="%S%/${s.artwork.thumbnail}" srcset="%S%/${s.artwork.thumbnail} 480w, %S%/${s.artwork.image} 960w" sizes="(max-width: 680px) 100vw, (max-width: 1000px) 50vw, 384px" width="960" height="640" alt="" loading="lazy" decoding="async"></span>
 <span class="card-top"><span class="area"><i aria-hidden="true"></i>${esc(s.area)}</span><span class="min">${s.minutes} min read</span></span>
 <${tag} class="card-title">${esc(s.title)}</${tag}>
 ${s.subtitle ? `<span class="card-sub">${esc(s.subtitle)}</span>` : ''}
@@ -119,7 +119,7 @@ ${s.subtitle ? `<span class="card-sub">${esc(s.subtitle)}</span>` : ''}
 }
 
 // ---------------------------------------------------------------- shared chrome
-function head({ title, description, url, css, fonts, extra = '', type = 'website', jsonld }) {
+function head({ title, description, url, css, fonts, extra = '', type = 'website', image = `${SITE}/assets/img/gsl-logo.png`, jsonld }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -137,8 +137,8 @@ function head({ title, description, url, css, fonts, extra = '', type = 'website
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${SITE}${url}">
 <meta property="og:site_name" content="Global Solutions Lab">
-<meta property="og:image" content="${SITE}/assets/img/gsl-logo.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${image}">
+<meta name="twitter:card" content="${type === 'article' ? 'summary_large_image' : 'summary'}">
 <link rel="icon" type="image/png" href="%S%/gsl-logo.png">
 ${fonts.map((f) => `<link rel="preload" href="%S%/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <link rel="stylesheet" href="${css}">
@@ -394,12 +394,12 @@ function readerPage(s, all, S, assets) {
   const description = dek(s, 158);
 
   return `${head({
-    title: `${s.title} · Solutions Library`, description, url: `${BASE}/${s.slug}/`, css: assets.css, type: 'article',
+    title: `${s.title} · Solutions Library`, description, url: `${BASE}/${s.slug}/`, css: assets.css, type: 'article', image: `${SITE}%S%/${s.artwork.image}`,
     fonts: ['instrument-serif-400', 'source-serif-400', 'dm-sans-400'],
     jsonld: {
       '@context': 'https://schema.org', '@type': 'Article', headline: s.title, alternativeHeadline: s.subtitle || undefined, description,
       author: s.authors.map((x) => ({ '@type': 'Person', name: x.name })), publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE },
-      url: `${SITE}${BASE}/${s.slug}/`, wordCount: s.words, about: [s.area, ...s.sdgs.map((n) => `SDG ${n}: ${SDGS[n][0]}`)], inLanguage: 'en',
+      url: `${SITE}${BASE}/${s.slug}/`, image: `${SITE}%S%/${s.artwork.image}`, wordCount: s.words, about: [s.area, ...s.sdgs.map((n) => `SDG ${n}: ${SDGS[n][0]}`)], inLanguage: 'en',
     },
   })}
 <body class="read" style="--area:var(--${a.hue})">
@@ -417,7 +417,7 @@ ${bar({ back: true })}
     ${s.sdgs.length ? `<ul class="goals" aria-label="Sustainable Development Goals">${s.sdgs.map((n) => `<li><a href="${BASE}/?sdg=${n}" style="--sdg:${SDGS[n][1]}"><b>${n}</b><span>${esc(SDGS[n][0])}</span></a></li>`).join('')}</ul>` : ''}
   </header>
 
-  <figure class="doc-cover"><img src="%S%/images/${areaSlug(s.area)}.jpg" width="960" height="640" alt="" decoding="async"><figcaption>${esc(s.area)} · Illustration for this solution area</figcaption></figure>
+  <figure class="doc-cover"><img src="%S%/${s.artwork.image}" width="960" height="640" alt="${esc(s.artwork.alt)}" decoding="async" fetchpriority="high"><figcaption>Illustration inspired by this solution’s proposal.</figcaption></figure>
 
   <nav class="method${methodCount < 2 ? ' sparse' : ''}" aria-label="How this solution is built"><p class="method-l">The design science path</p><ol>${method}</ol></nav>
 
@@ -478,6 +478,22 @@ export async function buildSolutions({ quiet = false } = {}) {
     if (!existsSync(at('public/images', `${areaSlug(area)}.jpg`))) {
       throw new Error(`Missing solution area artwork: ${area}. Add public/images/${areaSlug(area)}.jpg before building.`);
     }
+  }
+  // Verify every individual cover before replacing the previous working build.
+  const artwork = JSON.parse(readFileSync(at('data/solution-artwork.json'), 'utf8')).solutions;
+  const seenImages = new Set();
+  for (const s of solutions) {
+    const item = artwork[String(s.id)];
+    if (!item?.generatedAt || !item.alt || item.image !== `images/solutions/${s.id}.jpg` || item.thumbnail !== `images/solutions/${s.id}-card.jpg`) {
+      throw new Error(`Missing individual artwork for ${s.id}: ${s.title}.`);
+    }
+    for (const file of [item.image, item.thumbnail]) {
+      if (!existsSync(at('public', file))) throw new Error(`Missing solution artwork file: ${file}`);
+    }
+    const digest = createHash('sha256').update(readFileSync(at('public', item.image))).digest('hex');
+    if (digest !== item.sha256 || seenImages.has(digest)) throw new Error(`Invalid or duplicate solution artwork: ${s.id}.`);
+    seenImages.add(digest);
+    s.artwork = item;
   }
   const beyond = JSON.parse(readFileSync(at('data/beyond.json'), 'utf8'));
   const dist = at('dist');

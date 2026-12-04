@@ -28,9 +28,19 @@ Fonts (Instrument Serif, DM Sans, Source Serif) are self-hosted. Everything exce
 
 ## Solution artwork
 
-All 83 solutions use a cover illustration from their primary area. The thirteen coordinated gouache illustrations are in `public/images/<area-slug>.jpg`, optimized to 960 × 640. They appear in the visual area browser, every solution card (including search results and related reports), and each report header. A report caption identifies the image as an area illustration. The exact generation prompts are recorded in `data/artwork-prompts.json`; artwork was generated with the built-in image tool.
+Every solution has its own content-specific cover, generated from its title, summary, report excerpt and implementation strategy. The shared editorial gouache style keeps the library coherent, while each brief specifies a different subject and composition. The thirteen original area illustrations remain in the category browser.
 
-Adding a new area requires its matching image; the build checks this before replacing `dist`. Image dimensions are reserved before loading, and repeat covers share the same cached URL. The sticky filter panel keeps the same dimensions at every scroll position, with solid backgrounds and stationary hover highlights to avoid scroll anchoring and repaint flicker.
+- Individual covers: `public/images/solutions/<solution-id>.jpg` (960 × 640).
+- Card thumbnails: `public/images/solutions/<solution-id>-card.jpg` (480 × 320), with responsive image selection.
+- Art direction and descriptive alternative text: `data/solution-artwork-briefs.json`.
+- Exact prompts and generation records: `data/solution-artwork.json`. Images were generated with the built-in image tool.
+- Local bookkeeping: `node solutions/tools/artwork.mjs status` shows completion; `pending` prints unfinished prompts. On macOS, `record <id> <generated-png>` uses `sips` to optimize and register a built-in tool output without making an API call. `plan` refreshes the complete prompt set and preserves records whose prompts are unchanged.
+
+A cover follows its solution everywhere: grouped cards, filtered search results, related reports, the reading page and its social-sharing metadata. Cards keep decorative images out of their accessible names; reading pages provide descriptive alternative text and identify the artwork as an illustration of the proposal.
+
+The build validates coverage, file existence, integrity and unique image hashes for every solution before replacing `dist`. Adding or changing a solution requires reviewing its individual brief and cover. Category artwork and its original prompts remain in `public/images/<area-slug>.jpg` and `data/artwork-prompts.json`.
+
+Image dimensions are reserved before loading, and thumbnails load lazily. The sticky filter panel keeps the same dimensions at every scroll position, with solid backgrounds and stationary hover highlights to avoid scroll anchoring and repaint flicker.
 
 ## Where the content comes from
 
