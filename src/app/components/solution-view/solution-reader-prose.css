@@ -1,0 +1,44 @@
+@font-face{font-family:GSLDisplay;src:url('/assets/fonts/solution-reader/instrument-serif-400.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLDisplay;font-style:italic;src:url('/assets/fonts/solution-reader/instrument-serif-400-italic.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLSans;src:url('/assets/fonts/solution-reader/dm-sans-400.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLSans;font-weight:500 700;src:url('/assets/fonts/solution-reader/dm-sans-500.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLText;src:url('/assets/fonts/solution-reader/source-serif-400.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLText;font-style:italic;src:url('/assets/fonts/solution-reader/source-serif-400-italic.woff2') format('woff2');font-display:optional}
+@font-face{font-family:GSLText;font-weight:600 700;src:url('/assets/fonts/solution-reader/source-serif-600.woff2') format('woff2');font-display:optional}
+/* Scope rich HTML through the host: editor-inserted nodes do not receive
+   Angular's template scoping attributes. Keep this typography local. */
+:host ::ng-deep .reader-prose{font:400 19.5px/1.68 var(--text);color:var(--ink);overflow-wrap:anywhere;min-width:0;font-feature-settings:'kern','liga'}
+:host ::ng-deep .reader-prose p{margin:0 0 1.05em;text-wrap:pretty}
+:host ::ng-deep .reader-prose :where(h1,h2){margin:1.8em 0 .55em;font:400 clamp(32px,3.6vw,40px)/1.08 var(--serif);letter-spacing:-.008em;text-wrap:balance;overflow-wrap:anywhere}
+:host ::ng-deep .reader-prose :where(h1,h2):first-child{margin-top:0}
+:host ::ng-deep .reader-prose h2::before{content:'';display:block;width:28px;height:2px;margin-bottom:18px;border-radius:2px;background:var(--accent)}
+:host ::ng-deep .reader-prose h3{margin:1.6em 0 .5em;font:600 21px/1.3 var(--text)}
+:host ::ng-deep .reader-prose :where(h4,h5,h6){margin:1.4em 0 .5em;font:500 14px/1.4 var(--sans);color:var(--ink-2)}
+:host ::ng-deep .reader-prose .reader-anchor{display:block;scroll-margin-top:92px;outline:none}
+:host ::ng-deep .reader-prose a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+:host ::ng-deep .reader-prose :where(strong,b){font-weight:600}
+:host ::ng-deep .reader-prose :where(h1,h2) :where(strong,b){font-weight:inherit}
+:host ::ng-deep .reader-prose :where(ul,ol){margin:0 0 1.15em;padding-left:1.4em;list-style:revert}
+:host ::ng-deep .reader-prose li{margin-bottom:.5em;padding-left:.2em}
+:host ::ng-deep .reader-prose li::marker{color:var(--accent)}
+:host ::ng-deep .reader-prose blockquote{margin:1.6em 0;padding-left:22px;border-left:2px solid var(--accent);font:italic 400 24px/1.4 var(--serif)}
+:host ::ng-deep .reader-prose blockquote p{margin:0 0 .5em}
+:host ::ng-deep .reader-prose img{display:block;max-width:100%;height:auto;margin:1.5em auto;border-radius:12px}
+:host ::ng-deep .reader-prose .reader-image-reserved{width:100%;aspect-ratio:3/2;object-fit:contain;background:var(--bg-2)}
+:host ::ng-deep .reader-prose .reader-image-broken{width:100%;min-height:160px;background:var(--bg-2);border:1px dashed var(--rule-2);color:var(--muted);font:400 14px/1.5 var(--sans)}
+:host ::ng-deep .reader-prose figure{max-width:100%;margin:1.6em 0}
+:host ::ng-deep .reader-prose figcaption{color:var(--muted);font:400 13px/1.5 var(--sans);text-align:center;margin-top:8px}
+:host ::ng-deep .reader-prose .reader-table{max-width:100%;overflow:auto;margin:1.4em 0;overscroll-behavior-x:contain}
+:host ::ng-deep .reader-prose table{width:100%;border-collapse:collapse;font:400 14px/1.5 var(--sans);margin:0}
+:host ::ng-deep .reader-prose :where(td,th){padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top;text-align:left;min-width:100px}
+:host ::ng-deep .reader-prose th{font-weight:600;background:var(--bg-2)}
+:host ::ng-deep .reader-prose :where(video,iframe){max-width:100%}
+:host ::ng-deep .reader-prose pre{overflow:auto;padding:18px;background:var(--bg-2);border:1px solid var(--rule);border-radius:12px;font:400 14px/1.6 ui-monospace,monospace;white-space:pre}
+:host ::ng-deep .reader-prose code{font-size:.85em;overflow-wrap:anywhere}
+:host ::ng-deep .reader-prose hr{margin:2em 0;border:0;border-top:1px solid var(--rule)}
+:host ::ng-deep .reader-prose .reader-brief{position:relative;margin:0 0 2.6em;padding:28px 30px 24px;border-radius:18px;background:var(--bg-2)}
+:host ::ng-deep .reader-prose .reader-brief::before{content:'';position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+:host ::ng-deep .reader-prose .reader-brief h2{margin:0 0 12px;font:500 11.5px/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+:host ::ng-deep .reader-prose .reader-brief h2::before{content:none}
+:host ::ng-deep .reader-prose .reader-brief p{font-size:20.5px;line-height:1.6}
+:host ::ng-deep .reader-prose .reader-brief>:last-child{margin-bottom:0}

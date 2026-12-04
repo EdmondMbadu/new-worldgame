@@ -1,14 +1,17 @@
 import {
   Component,
+  ElementRef,
   EventEmitter,
   HostListener,
   Input,
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
 } from '@angular/core';
 import { AuthService } from 'src/app/services/auth.service';
 import { FormControl } from '@angular/forms';
+import { UrlTree } from '@angular/router';
 import { GSL_2027_DATES } from 'src/app/utils/gsl-workshop-dates';
 import {
   combineLatest,
@@ -75,6 +78,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @Input() sideBarBig: boolean = true;
   @Input() sideBarSmall: boolean = false;
   @Input() sidebarOnly: boolean = false;
+  /** Opaque, compact top navigation for the solution reader. */
+  @Input() readerMode = false;
+  @Input() readerReturnUrl: string | UrlTree = '/home';
+  @ViewChild('readerDesktopAccount') readerDesktopAccount?: ElementRef<HTMLButtonElement>;
+  @ViewChild('readerMobileAccount') readerMobileAccount?: ElementRef<HTMLButtonElement>;
   @Input() currentPageEvaluation: boolean = false;
   @Input() currentPageDiscover: boolean = false;
   @Input() currentPagePending: boolean = false;
@@ -142,7 +150,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
     private languageService: LanguageService,
     private discussionNotifications: DiscussionNotificationsService,
     private directMessages: DirectMessageService,
-    private siteSettings: SiteSettingsService
+    private siteSettings: SiteSettingsService,
+    private element: ElementRef<HTMLElement>
   ) {}
 
   @Input() hoveredHomePath: string = ``;
@@ -204,13 +213,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
     if (this.email) {
       // Only load profile picture - NOT all solutions and users
-      if (
-        this.auth.currentUser!.profilePicture &&
-        this.auth.currentUser.profilePicture.path
-      ) {
-        this.profilePicturePath =
-          this.auth.currentUser.profilePicture.downloadURL;
-      }
+      this.profilePicturePath = this.auth.currentUser?.profilePicture?.downloadURL || this.auth.currentUser?.profilePicPath || '';
     }
 
     // Efficient on-demand search: only queries when user types
@@ -307,6 +310,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe(({ user, invites }) => {
+        this.profilePicturePath = user?.profilePicture?.downloadURL || user?.profilePicPath || '';
         if (!user) {
           this.isSchoolAdmin = false;
           this.hasSchoolAccess = false;
@@ -615,6 +619,23 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   closeLanguageDialogOnEscape(): void {
     this.closeLanguageDialog();
+    if (this.readerMode) {
+      const trigger = this.showDropDown ? this.readerDesktopAccount : this.displayHamburgerHomeMenuClose ? this.readerMobileAccount : undefined;
+      this.showDropDown = false;
+      this.showThemeDropDown = false;
+      this.displayHamburgerHomeMenu = true;
+      this.displayHamburgerHomeMenuClose = false;
+      trigger?.nativeElement.focus({preventScroll: true});
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  dismissReaderMenus(event: MouseEvent): void {
+    if (!this.readerMode || this.element.nativeElement.contains(event.target as Node)) return;
+    this.showDropDown = false;
+    this.showThemeDropDown = false;
+    this.displayHamburgerHomeMenu = true;
+    this.displayHamburgerHomeMenuClose = false;
   }
 
   isActiveLanguage(language: string): boolean {

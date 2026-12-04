@@ -1,575 +1,442 @@
-import { Component, OnInit } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
-import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { Evaluation, Solution } from 'src/app/models/solution';
+import { ActivatedRoute, Router, UrlTree } from '@angular/router';
+import { firstValueFrom, Subject, Subscription, take, takeUntil, timeout } from 'rxjs';
+import { Solution } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { SolutionService } from 'src/app/services/solution.service';
 import { TimeService } from 'src/app/services/time.service';
 import { isSolutionOwner } from 'src/app/utils/solution-ownership';
+import { prepareReaderContent, ReaderContent, READER_METHOD, safeReturnPath, solutionParticipantEmails } from './solution-reader-content';
+
+type DialogMode = 'share' | 'contents' | 'edit' | 'delete' | 'publish' | 'comment' | null;
+interface ReaderParticipant { email: string; name: string; user: User | null; }
 
 @Component({
-    selector: 'app-solution-view',
-    templateUrl: './solution-view.component.html',
-    styleUrls: ['./solution-view.component.css'],
-    standalone: false
+  selector: 'app-solution-view', templateUrl: './solution-view.component.html',
+  styleUrls: ['./solution-view.component.css', './solution-reader-prose.css', './solution-reader-controls.css', './solution-reader-responsive.css', './solution-reader-credits.css'], standalone: false,
 })
-export class SolutionViewComponent implements OnInit {
-  solutionId: any = '';
-  edited: string = '';
-  displayEditSolution: boolean = false;
-  displayAddCommentPermission: boolean = false;
-  displayDeleteSolution: boolean = false;
-  confirmationEditSolution: boolean = false;
-  confirmationDeleteSolution: boolean = false;
-  confirmPublishSolution: boolean = false;
+export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecked {
+  solutionId = '';
   currentSolution: Solution = {};
-  otherSolutions: Solution[] = [];
-  showPopUpTeam: boolean[] = [];
-  isContributorOfThisSolution: boolean = false;
-  iscreatorOfThisSolution: boolean = false;
-  currentAuth: User = {};
-  isCopied = false;
   currentUser: User = {};
-  timeElapsed: string = '';
-  evaluationSummary: any = {};
-  colors: any = {};
-  comments: any[] = [];
-  commentUserProfilePicturePath: string[] = [];
-  numberOfcomments: number = 0;
-  commentTimeElapsed: string[] = [];
-  comment: string = '';
-  commentUserNames: string[] = [];
-  commentAuthors: (User | null)[] = [];
-  hoverTournament: boolean = false;
-  evaluatorsAdmin: any = {};
-
-  hoverWinner: boolean = false;
-
+  state: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
+  reading: ReaderContent = { html: '', headings: [], minutes: 1, hasContent: false };
+  method: { kind: string; label: string; target?: string }[] = [];
+  goals: { number: number; label: string; color: string }[] = [];
+  returnUrl: UrlTree;
+  readerTheme: 'light' | 'dark' = 'light';
+  activeHeading = '';
+  pastHeader = false;
+  coverFailed = false;
+  audioFailed = false;
+  isLoggedIn = false;
+  isContributorOfThisSolution = false;
+  iscreatorOfThisSolution = false;
   teamMembers: User[] = [];
-  hoverShare: boolean = false;
-  hoverLikes: boolean = false;
-  displayEvaluationSummary: boolean = false;
-  displaySharePost: boolean = false;
+  participants: ReaderParticipant[] = [];
+  comments: any[] = [];
+  commentAuthors: (User | null)[] = [];
+  comment = '';
+  busy = false;
+  likePending = false;
+  dialogMode: DialogMode = null;
+  notice = '';
+  actionError = '';
+  timeElapsed = '';
+  private readonly destroy$ = new Subject<void>();
+  private readonly routeCancel$ = new Subject<void>();
+  private solutionSub?: Subscription;
+  private generation = 0;
+  private destroyed = false;
+  private previousContent: string | null = null;
+  private boundContent: ReaderContent | null = null;
+  private teamKey: string | null = null;
+  private commentsKey = '';
+  private profiles = new Map<string, Promise<User | null>>();
+  private body?: HTMLElement;
+  private progress?: HTMLElement;
+  private resize?: ResizeObserver;
+  private frame = 0;
+  private setupFrame = 0;
+  private positions: { id: string; top: number }[] = [];
+  private oldTitle: string;
+  private previousOverflow: string | null = null;
+  private previousGutter = '';
+  private copyTimer?: ReturnType<typeof setTimeout>;
+  private readonly goalColors = ['#E5243B','#DDA63A','#4C9F38','#C5192D','#FF3A21','#26BDE2','#FCC30B','#A21942','#FD6925','#DD1367','#FD9D24','#BF8B2E','#3F7E44','#0A97D9','#56C02B','#00689D','#19486A'];
 
-  confirmSubmitComment: boolean = false;
+  @ViewChild('actionDialog') actionDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('participantDetails') participantDetails?: ElementRef<HTMLDetailsElement>;
+  @ViewChild('reportBody') set reportBody(ref: ElementRef<HTMLElement> | undefined) {
+    this.body?.removeEventListener('error', this.reportImageError, true);
+    this.body = ref?.nativeElement;
+    this.boundContent = null;
+    this.body?.addEventListener('error', this.reportImageError, true);
+    this.scheduleReader();
+  }
+  @ViewChild('readingProgress') set readingProgress(ref: ElementRef<HTMLElement> | undefined) { this.progress = ref?.nativeElement; }
 
   constructor(
-    public auth: AuthService,
-    private solution: SolutionService,
-    private activatedRoute: ActivatedRoute,
-    private time: TimeService,
-    public data: DataService,
-    private router: Router,
-    private fns: AngularFireFunctions
-  ) {}
-  isLoggedIn: boolean = false;
-  ngOnInit(): void {
-    this.activatedRoute.paramMap.subscribe((params) => {
-      this.solutionId = params.get('id');
-      window.scroll(0, 0);
-
-      this.loadSolutionData(this.solutionId);
-    });
-    this.auth.getCurrentUserPromise().then((user) => {
-      this.isLoggedIn = !!user;
-      if (user) {
-        this.currentUser = user;
-      }
-    });
-  }
-
-  async initializeComments() {
-    this.numberOfcomments = this.comments?.length || 0;
-    this.commentTimeElapsed = [];
-    this.commentUserNames = [];
-    this.commentUserProfilePicturePath = [];
-    this.commentAuthors = [];
-
-    if (!this.comments || this.comments.length === 0) {
-      return;
-    }
-
-    const userPromises = this.comments.map(async (comment: any) => {
-      this.commentTimeElapsed.push(
-        comment.date ? this.time.timeAgo(comment.date) : ''
-      );
-
-      if (!comment.authorId) {
-        return null;
-      }
-
-      try {
-        return await firstValueFrom(this.auth.getAUser(comment.authorId));
-      } catch (error) {
-        console.error('Unable to load comment author', error);
-        return null;
-      }
-    });
-
-    const users = await Promise.all(userPromises);
-    users.forEach((user: User | null | undefined, index: number) => {
-      const author = user || null;
-      this.commentAuthors[index] = author;
-      this.commentUserNames[index] = this.getCommentAuthorName(
-        author,
-        this.comments[index]
-      );
-      this.commentUserProfilePicturePath[index] = this.getUserAvatarUrl(author);
-    });
-  }
-
-  loadSolutionData(solutionId: string): void {
-    this.solution
-      .getSolutionForNonAuthenticatedUser(solutionId)
-      .subscribe((data: any) => {
-        this.currentSolution = data[0];
-        if (
-          this.auth.currentUser &&
-          isSolutionOwner(this.currentSolution, this.auth.currentUser)
-        ) {
-          this.iscreatorOfThisSolution = true;
-        }
-        if (this.currentSolution.edited === 'true') {
-          this.edited = ' (Edited)';
-        }
-        this.timeElapsed = this.time.timeAgo(
-          this.currentSolution.submissionDate!
-        );
-        this.evaluationSummary = this.data.mapEvaluationToNumeric(
-          this.currentSolution.evaluationSummary!
-        );
-        this.colors = this.data.mapEvaluationToColors(
-          this.currentSolution.evaluationSummary!
-        );
-        this.comments = Array.isArray(this.currentSolution.comments)
-          ? this.currentSolution.comments
-          : [];
-        this.getMembers();
-        this.solution
-          .getAllSolutionsOfThisUser(this.currentSolution!.authorAccountId!)
-          .subscribe((data: any) => {
-            this.otherSolutions = data;
-          });
-        this.initializeComments();
-      });
-  }
-
-  getMembers() {
-    this.teamMembers = [];
-    for (const key in this.currentSolution.participants) {
-      let participant = this.currentSolution.participants[key];
-      let email = Object.values(participant)[0];
-      if (this.auth.currentUser && email === this.auth.currentUser.email) {
-        this.isContributorOfThisSolution = true;
-      }
-
-      this.auth.getUserFromEmail(email).subscribe((data) => {
-        // Check if the email of the incoming data is already in the teamMembers
-        if (
-          data &&
-          data[0] &&
-          !this.teamMembers.some((member) => member.email === data[0].email)
-        ) {
-          this.teamMembers.push(data[0]);
-        }
-      });
-    }
-  }
-  onHoverImageTeam(index: number) {
-    this.showPopUpTeam[index] = true;
-  }
-  onLeaveTeam(index: number) {
-    this.showPopUpTeam[index] = false;
-  }
-  onHoverShare() {
-    this.hoverShare = true;
-  }
-  onLeaveShare() {
-    this.hoverShare = false;
-  }
-  onHoverLikes() {
-    this.hoverLikes = true;
-  }
-  onLeaveLikes() {
-    this.hoverLikes = false;
-  }
-
-  onHoverEvaluation() {
-    this.displayEvaluationSummary = true;
-  }
-  onLeaveEvaluation() {
-    this.displayEvaluationSummary = false;
-  }
-  onHoverTournament() {
-    this.hoverTournament = true;
-  }
-
-  onLeaveTournament() {
-    this.hoverTournament = false;
-  }
-
-  addLike() {
-    if (!this.auth.currentUser) {
-      this.redirectToLogin('like');
-      return;
-    }
-    this.currentSolution.likes =
-      typeof this.currentSolution.likes === 'string' ||
-      this.currentSolution.likes === undefined
-        ? []
-        : this.currentSolution.likes;
-    if (
-      this.currentSolution.likes !== undefined &&
-      this.currentSolution.likes!.indexOf(this.auth.currentUser.uid) === -1
-    ) {
-      this.currentSolution.likes.push(this.auth.currentUser.uid);
-      this.solution.addLikes(this.currentSolution);
-    } else {
-      this.currentSolution.likes = this.currentSolution.likes!.filter(
-        (item) => {
-          return item !== this.auth.currentUser.uid;
-        }
-      );
-      this.solution.removeLikes(this.currentSolution);
-    }
-  }
-  openSharetoSocialMedia() {
-    this.displaySharePost = true;
-  }
-
-  onHoverWinner() {
-    this.hoverWinner = true;
-  }
-  onLeaveWinner() {
-    this.hoverWinner = false;
-  }
-  goToEvaluationSummary() {
-    this.router.navigate([
-      '/evaluation-summary/' + this.currentSolution.solutionId,
-    ]);
-  }
-  closeSharePost() {
-    this.displaySharePost = false;
-  }
-  share(social: string) {
-    if (social === 'facebook') {
-      const facebookUrl = `https://new-worldgame.web.app/solution-view-external/${this.solution.solutionId}`;
-      const encodedFacebookUrl = encodeURIComponent(facebookUrl);
-      const facebookMessage = `Hi! I've recently developed a solution titled ${this.solution.title}. I would greatly appreciate your insights and feedback to enhance its effectiveness.`;
-      const encodedFacebookMessage = encodeURIComponent(facebookMessage);
-      const url = `https://www.facebook.com/sharer/sharer.php?u=${encodedFacebookUrl}&quote=${encodedFacebookMessage}`;
-
-      window.open(url, '_blank');
-    } else if (social === 'twitter') {
-      const message = `Hi! I've recently developed a Global Solutions Lab solution titled ${this.currentSolution.title}. I would greatly appreciate your insights and feedback to enhance its effectiveness`;
-      const encodedMessage = encodeURIComponent(message);
-      const url = `https://twitter.com/intent/tweet?url=https://new-worldgame.web.app/solution-view-external/${this.currentSolution.solutionId}&text=${encodedMessage}`;
-
-      window.open(url, '_blank');
-    } else if (social === 'email') {
-      const url = `mailto:?subject=Global Solutions Lab Solution Invitation &body=Hi! I've recently developed a solution titled ${this.currentSolution.title}. I would greatly appreciate your insights and feedback to enhance its effectiveness! https://new-worldgame.web.app/solution-view-external/${this.solution.solutionId}`;
-      window.open(url, '_blank');
-    } else if (social === 'linkedin') {
-      const linkedInMessage = `Hi! I've recently developed a solution titled ${this.currentSolution.title}. I would greatly appreciate your insights and feedback to enhance its effectiveness. Check it out here: https://new-worldgame.web.app/solution-view-external/${this.solution.solutionId}`;
-      const encodedLinkedInMessage = encodeURIComponent(linkedInMessage);
-      const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedLinkedInMessage}`;
-      window.open(url, '_blank');
-    } else {
-      this.copyToClipboard();
-    }
-    this.solution.addNumShare(this.currentSolution);
-  }
-  copyToClipboard(): void {
-    const listener = (e: ClipboardEvent) => {
-      e.clipboardData!.setData(
-        'text/plain',
-        `https://new-worldgame.web.app/solution-view-external/${this.currentSolution.solutionId}`
-      );
-      e.preventDefault();
-    };
-
-    document.addEventListener('copy', listener);
-    document.execCommand('copy');
-    document.removeEventListener('copy', listener);
-    this.isCopied = true;
-    setTimeout(() => (this.isCopied = false), 2000); // Reset after 2 seconds
-  }
-  toggleEditSolution() {
-    this.displayEditSolution = !this.displayEditSolution;
-  }
-  toggleConfirmationEditSolution() {
-    this.confirmationEditSolution = !this.confirmationEditSolution;
-  }
-  toggle(
-    property:
-      | 'displayEditSolution'
-      | 'displayAddCommentPermission'
-      | 'displayDeleteSolution'
-      | 'confirmationEditSolution'
-      | 'confirmationDeleteSolution'
-      | 'confirmPublishSolution'
+    public auth: AuthService, private solution: SolutionService, private activatedRoute: ActivatedRoute,
+    private time: TimeService, public data: DataService, private router: Router,
+    private fns: AngularFireFunctions, private zone: NgZone,
+    @Inject(DOCUMENT) private document: Document,
   ) {
-    this[property] = !this[property];
-  }
-  toggleConfirmationDeleteSolution() {
-    this.confirmationDeleteSolution = !this.confirmationDeleteSolution;
-  }
-
-  submitDeleteSolution() {
-    this.solution.deleteSolution(this.currentSolution.solutionId!);
-    this.toggleConfirmationDeleteSolution();
-    this.router.navigate(['/home']);
-  }
-
-  submitEditSolution() {
-    this.currentSolution.evaluators?.forEach((ev) => {
-      ev.evaluated = 'false';
-    });
-    this.solution.editSolutionAfterInitialSubmission(
-      this.currentSolution.solutionId!,
-      this.currentSolution
-    );
-    this.toggleConfirmationEditSolution();
-    this.router.navigate(['/dashboard', this.currentSolution.solutionId]);
-  }
-  submitForPublication() {
-    this.currentSolution.statusForPublication = 'pending';
-    // add admin as evaluator first to approve this solution
-    this.addAdminToValidateSolutionForPublication();
-    this.solution.submitSolutionForPublication(
-      this.currentSolution.solutionId!,
-      this.currentSolution
-    );
-    // send email to admin
-    this.sendRequestForEvaluation();
-    this.toggle('confirmPublishSolution');
-
-    alert('Solution successfully submitted for evaluation!');
-    return;
-    // this.router.navigate(['/dashboard', this.currentSolution.solutionId]);
-  }
-
-  addAdminToValidateSolutionForPublication() {
-    const adminsToAdd = [
-      { name: 'mbadungoma@gmail.com' },
-      { name: 'medard@1earthgame.org' },
-      { name: 'jimwalker@mindpalace.com' },
-      { name: 'newworld@newworld-game.org' },
-      { name: 'globalsollab@gmail.com' },
-    ];
-
-    if (!this.currentSolution.evaluators) {
-      this.currentSolution.evaluators = [];
-    }
-
-    const existingNames = new Set(
-      this.currentSolution.evaluators.map((e) => e.name)
-    );
-
-    adminsToAdd.forEach((admin) => {
-      if (!existingNames.has(admin.name)) {
-        this.currentSolution.evaluators?.push(admin);
-      }
-    });
-  }
-  sendRequestForEvaluation() {
-    const solutionEvaluationInvite = this.fns.httpsCallable(
-      'solutionEvaluationInvite'
-    );
-
-    const emailData = {
-      email: 'newworld@newworld-game.org',
-      // email: this.auth.currentUser.email,
-      subject: `Call for Publication: Evaluation of Global Solutions Lab Solution: ...`,
-      title: this.currentSolution.title,
-      description: `${this.currentSolution.title} by ${this.currentSolution.authorName}`,
-      path: `https://newworld-game.org/problem-feedback/${this.currentSolution.solutionId}`,
-    };
-
-    solutionEvaluationInvite(emailData).subscribe(
-      (result) => {
-        console.log('Email sent:', result);
-      },
-      (error) => {
-        console.error('Error sending email:', error);
-      }
-    );
-  }
-
-  updateEvaluationToNotEvaluated() {
-    this.currentSolution.evaluators?.forEach((ev) => {
-      ev.evaluated = 'false';
-    });
-  }
-
-  addComment() {
-    if (!this.auth.currentUser) {
-      this.redirectToLogin('comment');
-      return;
-    }
-    if (!this.comment || this.comment.trim() === '') {
-      alert('Please enter a comment before submitting.');
-      return;
-    }
-
-    // Ask for confirmation before really submitting
-    this.confirmSubmitComment = true;
-  }
-
-  sendEmailForCommentNotification() {
-    if (!this.auth.currentUser) {
-      return;
-    }
-    const commentNotificationEmail = this.fns.httpsCallable(
-      'commentNotificationEmail'
-    );
-
-    this.teamMembers.forEach((evaluator) => {
-      const emailData = {
-        email: evaluator.email,
-        subject: `${this.auth.currentUser.firstName} ${this.auth.currentUser.lastName} has commented on your Global Solutions Lab solution: ${this.currentSolution.title}`,
-        // title: this.myForm.value.title,
-        // description: this.myForm.value.description,
-        path: `https://newworld-game.org/solution-view/${this.currentSolution.solutionId}`,
-        // Include any other data required by your Cloud Function
-      };
-
-      commentNotificationEmail(emailData).subscribe(
-        (result) => {
-          console.log('Email sent:', result);
-        },
-        (error) => {
-          console.error('Error sending email:', error);
-        }
-      );
-    });
-  }
-  submitComment() {
-    if (!this.auth.currentUser) {
-      this.redirectToLogin('comment');
-      return;
-    }
-    if (this.comments) {
-      this.comments.push({
-        authorId: this.auth.currentUser.uid,
-        date: this.time.todaysDate(),
-        content: this.comment,
-        likes: '0',
-        dislikes: '0',
-      });
-    } else {
-      this.comments = [
-        {
-          authorId: this.auth.currentUser.uid,
-          date: this.time.todaysDate(),
-          content: this.comment,
-          likes: '0',
-          dislikes: '0',
-        },
-      ];
-    }
-    let newCommentDate = this.time.todaysDate();
-    let timeElapsedForNewComment = this.time.timeAgo(newCommentDate);
-    this.commentTimeElapsed.push(timeElapsedForNewComment);
-    this.commentAuthors.push(this.auth.currentUser);
-    this.commentUserNames.push(
-      this.getCommentAuthorName(this.auth.currentUser)
-    );
-    this.commentUserProfilePicturePath.push(
-      this.getUserAvatarUrl(this.auth.currentUser)
-    );
+    this.returnUrl = this.router.parseUrl('/home');
+    this.oldTitle = document.title;
     try {
-      this.solution.addCommentToSolution(this.currentSolution, this.comments);
-      this.comment = '';
-      this.sendEmailForCommentNotification();
-    } catch (error) {
-      alert('An error occurred while submitting the comment. Try Again.');
-      console.log(error);
-    }
-    this.confirmSubmitComment = false;
+      const saved = document.defaultView?.localStorage.getItem('gsl.theme') || document.defaultView?.localStorage.getItem('theme');
+      this.readerTheme = saved === 'dark' || (!saved && document.documentElement.classList.contains('dark')) ? 'dark' : 'light';
+    } catch { this.readerTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'; }
   }
 
-  getCommentAuthorName(user?: User | null, comment?: any): string {
-    const fullName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim();
-
-    return (
-      fullName ||
-      user?.email ||
-      comment?.authorName ||
-      comment?.email ||
-      'Global Solutions Lab member'
-    );
-  }
-
-  getCommentAuthorInitials(user?: User | null, comment?: any): string {
-    const name = this.getCommentAuthorName(user, comment);
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    }
-
-    if (parts.length === 1 && parts[0].length >= 2) {
-      return parts[0].substring(0, 2).toUpperCase();
-    }
-
-    return 'NW';
-  }
-
-  getUserAvatarUrl(user?: User | null): string {
-    return user?.profilePicture?.downloadURL || user?.profilePicPath || '';
-  }
-
-  getCommentAuthorRoute(user?: User | null): string[] | null {
-    if (!user?.uid) {
-      return null;
-    }
-
-    if (this.auth.currentUser?.uid && user.uid === this.auth.currentUser.uid) {
-      return ['/profile'];
-    }
-
-    return ['/user-profile', user.uid];
-  }
-
-  getTeamMemberRoute(user?: User | null): string[] | null {
-    return this.getCommentAuthorRoute(user);
-  }
-
-  getUserCount(
-    user: User | null | undefined,
-    countKey: 'followers' | 'following',
-    arrayKey: 'followersArray' | 'followingArray'
-  ): string | number {
-    return user?.[countKey] || user?.[arrayKey]?.length || 0;
-  }
-
-  redirectToLogin(action: 'like' | 'comment') {
-    this.router.navigate(['/login'], {
-      queryParams: {
-        redirectTo: this.router.url,
-        intent: action,
-      },
+  ngOnInit(): void {
+    this.previousGutter = this.document.documentElement.style.scrollbarGutter;
+    this.document.documentElement.style.scrollbarGutter = 'stable';
+    this.data.setTheme(this.readerTheme);
+    this.data.currentTheme.pipe(takeUntil(this.destroy$)).subscribe(theme => {
+      this.readerTheme = theme === 'dark' ? 'dark' : 'light';
+      try { this.document.defaultView?.localStorage.setItem('gsl.theme', this.readerTheme); } catch { /* storage is optional */ }
+    });
+    this.auth.user$.pipe(takeUntil(this.destroy$)).subscribe(user => {
+      this.currentUser = user || {}; this.isLoggedIn = Boolean(user?.uid); this.updatePermissions();
+    });
+    this.activatedRoute.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      this.returnUrl = this.router.parseUrl(safeReturnPath(params.get('returnTo')));
+    });
+    this.activatedRoute.paramMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const id = params.get('id') || '';
+      if (id !== this.solutionId || this.state === 'loading') this.loadSolutionData(id);
+    });
+    this.zone.runOutsideAngular(() => {
+      this.document.defaultView?.addEventListener('scroll', this.onScroll, { passive: true });
+      this.document.defaultView?.addEventListener('resize', this.onResize);
     });
   }
 
-  getAvatarColor(uid: string): string {
-    const colors = [
-      '#4285F4', // blue
-      '#DB4437', // red
-      '#F4B400', // yellow
-      '#0F9D58', // green
-      '#AB47BC', // purple
-      '#00ACC1', // cyan
-      '#FF7043', // orange
-    ];
-    // pick a stable color by hashing uid
-    const index =
-      Math.abs(uid.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) %
-      colors.length;
-    return colors[index];
+  ngOnDestroy(): void {
+    this.destroyed = true; this.generation++;
+    this.routeCancel$.next(); this.routeCancel$.complete();
+    this.destroy$.next(); this.destroy$.complete(); this.solutionSub?.unsubscribe();
+    this.resize?.disconnect();
+    this.body?.removeEventListener('error', this.reportImageError, true);
+    this.document.defaultView?.removeEventListener('scroll', this.onScroll);
+    this.document.defaultView?.removeEventListener('resize', this.onResize);
+    this.document.defaultView?.cancelAnimationFrame(this.frame);
+    this.document.defaultView?.cancelAnimationFrame(this.setupFrame);
+    clearTimeout(this.copyTimer);
+    this.actionDialog?.nativeElement.close();
+    this.restoreScrolling();
+    this.document.documentElement.style.scrollbarGutter = this.previousGutter;
+    this.document.title = this.oldTitle;
+  }
+
+  ngAfterViewChecked(): void {
+    if (!this.body || this.boundContent === this.reading) return;
+    this.boundContent = this.reading;
+    for (const {key, id} of this.reading.anchors || []) {
+      const target = this.body.querySelector<HTMLElement>(`.${key}`);
+      if (target) target.id = id;
+    }
+    for (const table of Array.from(this.body.querySelectorAll<HTMLElement>('.reader-table'))) table.tabIndex = 0;
+    this.scheduleReader();
+  }
+
+  loadSolutionData(id: string): void {
+    this.solutionSub?.unsubscribe(); this.generation++;
+    clearTimeout(this.copyTimer);
+    this.routeCancel$.next();
+    this.solutionId = id; this.state = 'loading'; this.currentSolution = {};
+    this.previousContent = null; this.teamKey = null; this.commentsKey = '';
+    this.reading = { html: '', headings: [], minutes: 1, hasContent: false };
+    this.teamMembers = []; this.comments = []; this.commentAuthors = []; this.goals = []; this.method = [];
+    this.participants = [];
+    this.closeParticipants();
+    this.isContributorOfThisSolution = false; this.iscreatorOfThisSolution = false;
+    this.notice = ''; this.actionError = ''; this.comment = ''; this.activeHeading = ''; this.positions = [];
+    this.coverFailed = false; this.audioFailed = false; this.busy = false; this.likePending = false;
+    this.closeDialog(); this.resize?.disconnect();
+    this.document.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
+    if (!id) { this.state = 'missing'; return; }
+    this.solutionSub = this.solution.getSolutionForNonAuthenticatedUser(id).pipe(timeout({ first: 20000 }), takeUntil(this.destroy$)).subscribe({
+      next: (rows: Solution[]) => {
+        const item = rows?.[0];
+        if (!item) { this.state = 'missing'; this.previousContent = null; return; }
+        if (item.image !== this.currentSolution.image) this.coverFailed = false;
+        if (item.audioFile !== this.currentSolution.audioFile) this.audioFailed = false;
+        this.currentSolution = { ...item, solutionId: id };
+        this.timeElapsed = this.dateLabel(item.submissionDate || item.creationDate);
+        const raw = typeof item.content === 'string' ? item.content : '';
+        if (raw !== this.previousContent) {
+          this.previousContent = raw;
+          this.reading = prepareReaderContent(raw, this.document);
+          this.method = READER_METHOD.map(step => ({ ...step, target: this.reading.headings.find(h => h.kind === step.kind)?.id }));
+          this.scheduleReader();
+        }
+        this.goals = this.readGoals(item.sdgs);
+        this.updatePermissions(); this.loadTeam(); this.loadComments(item.comments);
+        this.document.title = `${item.title?.trim() || 'Community solution'} · Global Solutions Lab`;
+        this.state = 'ready';
+      },
+      error: () => { this.state = 'error'; },
+    });
+  }
+
+  private updatePermissions(): void {
+    const email = this.currentUser.email?.toLowerCase();
+    this.iscreatorOfThisSolution = isSolutionOwner(this.currentSolution, this.currentUser);
+    this.isContributorOfThisSolution = this.iscreatorOfThisSolution || Boolean(email && (
+      solutionParticipantEmails(this.currentSolution.participants).includes(email)
+      || this.currentSolution.teamMemberEmails?.some(e => e.toLowerCase() === email)
+    ));
+  }
+  private async loadTeam(): Promise<void> {
+    const emails = solutionParticipantEmails(this.currentSolution.participants);
+    const key = emails.join('|'); if (key === this.teamKey) return; this.teamKey = key;
+    this.closeParticipants();
+    // Establish the count and order before profile requests finish. Missing
+    // profiles remain represented without publishing their email addresses.
+    this.participants = emails.map((email, index) => ({email, name: email === this.currentSolution.authorEmail?.trim().toLowerCase() && this.currentSolution.authorName ? this.currentSolution.authorName : `Participant ${index + 1}`, user: null}));
+    const generation = this.generation;
+    const users = await Promise.all(emails.map(async email => {
+      try { return (await firstValueFrom(this.auth.getUserFromEmail(email).pipe(take(1), timeout(8000), takeUntil(this.destroy$), takeUntil(this.routeCancel$))))?.[0] || null; }
+      catch { return null; }
+    }));
+    if (generation !== this.generation || this.destroyed || key !== this.teamKey) return;
+    this.participants = this.participants.map((member, index) => {
+      const user = users[index];
+      const name = `${user?.firstName || ''} ${user?.lastName || ''}`.trim();
+      return {...member, user, name: name || member.name};
+    });
+    const seen = new Set<string>();
+    this.teamMembers = users.filter((user): user is User => {
+      if (!user) return false; const identity = user.uid || user.email || '';
+      if (!identity || seen.has(identity)) return false; seen.add(identity); return true;
+    });
+  }
+  participantInitials(member: ReaderParticipant): string {
+    return member.user ? this.getCommentAuthorInitials(member.user) : '·';
+  }
+  trackParticipant(_index: number, member: ReaderParticipant): string { return member.email; }
+  private closeParticipants(): void { this.participantDetails?.nativeElement.removeAttribute('open'); }
+  @HostListener('document:click', ['$event'])
+  dismissParticipants(event: MouseEvent): void {
+    const details = this.participantDetails?.nativeElement;
+    if (details?.open && !details.contains(event.target as Node)) this.closeParticipants();
+  }
+  closeParticipantsOnEscape(event: Event): void {
+    if (!this.participantDetails?.nativeElement.open) return;
+    event.preventDefault(); event.stopPropagation();
+    this.closeParticipants(); this.participantDetails.nativeElement.querySelector('summary')?.focus();
+  }
+  private profile(id: string): Promise<User | null> {
+    if (!this.profiles.has(id)) this.profiles.set(id, firstValueFrom(this.auth.getAUser(id).pipe(take(1), timeout(8000), takeUntil(this.destroy$))).then(user => user || null).catch(() => null));
+    return this.profiles.get(id)!;
+  }
+  private async loadComments(input: unknown): Promise<void> {
+    const comments = Array.isArray(input) ? input.filter(c => c && typeof c === 'object') : [];
+    const key = JSON.stringify(comments); if (key === this.commentsKey) return;
+    const knownAuthors = new Map(this.comments.map((comment, index) => [comment.authorId, this.commentAuthors[index]]));
+    this.commentsKey = key; this.comments = comments;
+    this.commentAuthors = comments.map(comment => knownAuthors.get(comment.authorId) || null);
+    const generation = this.generation;
+    const authors = await Promise.all(comments.map(c => c.authorId ? this.profile(c.authorId) : Promise.resolve(null)));
+    if (generation === this.generation && !this.destroyed && key === this.commentsKey) this.commentAuthors = authors;
+  }
+
+  toggleTheme(): void {
+    this.readerTheme = this.readerTheme === 'dark' ? 'light' : 'dark'; this.data.setTheme(this.readerTheme);
+    try { this.document.defaultView?.localStorage.setItem('gsl.theme', this.readerTheme); } catch { /* storage is optional */ }
+  }
+  get coverUrl(): string { return typeof this.currentSolution.image === 'string' ? this.currentSolution.image.trim() : ''; }
+  get areaLabel(): string { return this.currentSolution.solutionArea || this.currentSolution.category || 'Community solution'; }
+  get liked(): boolean { return Boolean(this.currentUser.uid && Array.isArray(this.currentSolution.likes) && this.currentSolution.likes.includes(this.currentUser.uid)); }
+  count(value: unknown): number { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0; }
+  get reviewCount(): number { return this.count(this.currentSolution.numberofTimesEvaluated) || this.currentSolution.evaluationDetails?.length || 0; }
+  get evaluationScore(): number | null {
+    const n = Number.parseFloat(this.currentSolution.evaluationSummary?.average || '');
+    return Number.isFinite(n) && n >= 0 && n <= 10 && (n > 0 || this.reviewCount > 0) ? n : null;
+  }
+  get evaluationMetrics(): { label: string; value: number | null }[] {
+    return ['achievable','feasible','economical','ecological','equitable','understandable'].map(key => {
+      const value = Number.parseFloat((this.currentSolution.evaluationSummary as any)?.[key] || '');
+      return { label: key.charAt(0).toUpperCase() + key.slice(1), value: Number.isFinite(value) && value >= 0 && value <= 10 ? value : null };
+    });
+  }
+  dateLabel(value?: string): string {
+    if (!value || !/^\d{1,2}-\d{1,2}-\d{4}-/.test(value)) return '';
+    try { const label = this.time.timeAgo(value); return label === 'Invalid Date' ? '' : label; } catch { return ''; }
+  }
+  private readGoals(input: unknown): { number: number; label: string; color: string }[] {
+    if (!Array.isArray(input)) return [];
+    const result = new Map<number, { number: number; label: string; color: string }>();
+    for (const value of input) {
+      const match = String(value).match(/^(?:SDG\s*)?(\d{1,2})\b\s*(.*)/i); if (!match) continue;
+      const number = Number(match[1]); if (number < 1 || number > 17) continue;
+      result.set(number, { number, label: match[2].trim() || `Goal ${number}`, color: this.goalColors[number - 1] });
+    }
+    return [...result.values()];
+  }
+  getCommentAuthorName(user?: User | null, comment?: any): string { return `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || comment?.authorName || 'Community member'; }
+  getCommentAuthorInitials(user?: User | null, comment?: any): string { return this.getCommentAuthorName(user, comment).split(/\s+/).filter(Boolean).slice(0,2).map(s => s[0]).join('').toUpperCase(); }
+  getUserAvatarUrl(user?: User | null): string { return user?.profilePicture?.downloadURL || user?.profilePicPath || ''; }
+  getCommentAuthorRoute(user?: User | null): string[] | null { return user?.uid ? user.uid === this.currentUser.uid ? ['/profile'] : ['/user-profile', user.uid] : null; }
+  trackComment(index: number, comment: any): string { return comment.messageId || `${comment.authorId || ''}:${comment.date || ''}:${index}`; }
+  hideAvatar(event: Event): void { (event.target as HTMLImageElement).hidden = true; }
+  private reportImageError = (event: Event): void => {
+    const image = event.target as HTMLImageElement;
+    if (image.tagName !== 'IMG') return;
+    image.classList.add('reader-image-broken');
+    image.alt = image.alt || 'Report image unavailable';
+  };
+
+  private scheduleReader(): void {
+    const view = this.document.defaultView; if (!view || this.destroyed) return;
+    view.cancelAnimationFrame(this.setupFrame);
+    this.zone.runOutsideAngular(() => { this.setupFrame = view.requestAnimationFrame(() => {
+      this.resize?.disconnect(); if (!this.body) return;
+      this.onResize();
+      if (typeof ResizeObserver !== 'undefined') { this.resize = new ResizeObserver(this.onResize); this.resize.observe(this.body); }
+      const fragment = this.activatedRoute.snapshot.fragment;
+      if (fragment && this.reading.anchors?.some(h => h.id === fragment)) this.jumpTo(fragment, undefined, false);
+    }); });
+  }
+  private onResize = (): void => {
+    const scroll = this.document.defaultView?.scrollY || 0;
+    this.positions = this.reading.headings.map(h => ({ id: h.id, top: (this.readerTarget(h.id)?.getBoundingClientRect().top || 0) + scroll }));
+    this.onScroll();
+  };
+  private onScroll = (): void => {
+    const view = this.document.defaultView; if (!view || this.frame) return;
+    this.frame = view.requestAnimationFrame(() => {
+      this.frame = 0; if (!this.body) return;
+      const rect = this.body.getBoundingClientRect();
+      const fraction = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height - view.innerHeight * .6)));
+      if (this.progress) this.progress.style.transform = `scaleX(${fraction})`;
+      let active = ''; for (const h of this.positions) if (h.top <= view.scrollY + 140) active = h.id;
+      const past = view.scrollY > 400;
+      if (active !== this.activeHeading || past !== this.pastHeader) this.zone.run(() => { this.activeHeading = active; this.pastHeader = past; });
+    });
+  };
+  jumpTo(id: string, event?: Event, smooth = true): void {
+    event?.preventDefault();
+    const el = this.readerTarget(id); if (!el) return;
+    this.closeDialog();
+    const reduced = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: smooth && !reduced ? 'smooth' : 'instant', block: 'start' });
+    el.tabIndex = -1; el.focus({ preventScroll: true });
+  }
+  private readerTarget(id: string): HTMLElement | null {
+    const anchor = Array.from(this.body?.querySelectorAll<HTMLElement>('.reader-anchor') || []).find(a => a.id === id);
+    return anchor || this.document.getElementById(id);
+  }
+  reportClick(event: MouseEvent): void {
+    const a = (event.target as Element).closest('a[href^="#"]');
+    if (a) { const id = a.getAttribute('href')?.slice(1); if (id) this.jumpTo(id, event); }
+  }
+
+  openDialog(mode: DialogMode): void {
+    this.dialogMode = mode; this.actionError = '';
+    if (this.previousOverflow === null) this.previousOverflow = this.document.body.style.overflow;
+    this.document.body.style.overflow = 'hidden';
+    this.actionDialog?.nativeElement.showModal();
+  }
+  private restoreScrolling(): void {
+    if (this.previousOverflow !== null) this.document.body.style.overflow = this.previousOverflow;
+    this.previousOverflow = null;
+  }
+  dialogClosed(): void { this.dialogMode = null; this.restoreScrolling(); }
+  closeDialog(): void { if (this.busy) return; this.actionDialog?.nativeElement.close(); this.dialogClosed(); }
+  cancelDialog(event: Event): void { if (this.busy) event.preventDefault(); else this.dialogClosed(); }
+  backdropClick(event: MouseEvent): void {
+    const dialog = this.actionDialog?.nativeElement;
+    if (event.target !== dialog || !dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) this.closeDialog();
+  }
+  goToEvaluationSummary(): void { void this.router.navigate(['/evaluation-summary', this.solutionId]); }
+  redirectToLogin(action: 'like' | 'comment'): void { void this.router.navigate(['/login'], { queryParams: { redirectTo: this.router.url, intent: action } }); }
+  async addLike(): Promise<void> {
+    if (!this.currentUser.uid) { this.redirectToLogin('like'); return; }
+    if (this.likePending) return;
+    const id = this.solutionId; const wasLiked = this.liked;
+    const likes = Array.isArray(this.currentSolution.likes) ? this.currentSolution.likes : [];
+    const snapshot = { ...this.currentSolution, numLike: String(this.count(this.currentSolution.numLike)), likes: wasLiked ? likes.filter(uid => uid !== this.currentUser.uid) : [...likes, this.currentUser.uid] };
+    this.likePending = true; this.notice = '';
+    try { await (wasLiked ? this.solution.removeLikes(snapshot) : this.solution.addLikes(snapshot)); }
+    catch { if (id === this.solutionId) this.notice = 'Could not update your like. Please try again.'; }
+    finally { if (id === this.solutionId) this.likePending = false; }
+  }
+  get shareUrl(): string { return `${this.document.location.origin}/solution-view/${encodeURIComponent(this.solutionId)}`; }
+  async copyToClipboard(): Promise<void> {
+    const generation = this.generation;
+    const snapshot = { ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) };
+    try {
+      const clipboard = this.document.defaultView?.navigator.clipboard;
+      if (!clipboard) throw new Error('Clipboard unavailable');
+      await clipboard.writeText(this.shareUrl);
+      if (generation !== this.generation || this.destroyed) return;
+      this.notice = 'Link copied.';
+      void this.solution.addNumShare(snapshot).catch(() => {});
+    } catch { if (generation !== this.generation || this.destroyed) return; this.notice = 'Copy the link from your browser’s address bar.'; }
+    clearTimeout(this.copyTimer); this.copyTimer = setTimeout(() => this.notice = '', 4000);
+  }
+  share(social: string): void {
+    const url = encodeURIComponent(this.shareUrl); const title = encodeURIComponent(this.currentSolution.title || 'Global Solutions Lab solution');
+    const destinations: Record<string, string> = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+      twitter: `https://twitter.com/intent/tweet?url=${url}&text=${title}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+      email: `mailto:?subject=${title}&body=${url}`,
+    };
+    if (destinations[social]) {
+      this.document.defaultView?.open(destinations[social], '_blank', 'noopener,noreferrer');
+      void this.solution.addNumShare({ ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) }).catch(() => {});
+    }
+  }
+  addComment(): void {
+    if (!this.currentUser.uid) { this.redirectToLogin('comment'); return; }
+    if (!this.comment.trim()) return;
+    this.openDialog('comment');
+  }
+  async confirmAction(): Promise<void> {
+    if (this.busy) return; const mode = this.dialogMode; const id = this.solutionId;
+    if (mode === 'comment' && !this.currentUser.uid) { this.closeDialog(); this.redirectToLogin('comment'); return; }
+    if ((['edit','publish'].includes(mode || '') && !this.isContributorOfThisSolution) || (mode === 'delete' && !this.iscreatorOfThisSolution)) {
+      this.actionError = 'You no longer have permission to make this change.'; return;
+    }
+    this.busy = true; this.actionError = '';
+    try {
+      if (mode === 'comment') {
+        const content = this.comment.trim(); if (!content) return;
+        const next = [...this.comments, { authorId: this.currentUser.uid, authorName: this.getCommentAuthorName(this.currentUser), date: this.time.todaysDate(), content, likes: '0', dislikes: '0' }];
+        await this.solution.addCommentToSolution(this.currentSolution, next);
+        if (id === this.solutionId) { this.comment = ''; this.notifyComment(); this.notice = 'Comment posted.'; }
+      } else if (mode === 'edit') {
+        await this.solution.editSolutionAfterInitialSubmission(id, { ...this.currentSolution, evaluators: (this.currentSolution.evaluators || []).map(e => ({ ...e, evaluated: 'false' })) });
+        if (id === this.solutionId) void this.router.navigate(['/dashboard', id]);
+      } else if (mode === 'delete') {
+        await this.solution.deleteSolution(id);
+        if (id === this.solutionId) void this.router.navigateByUrl(this.returnUrl);
+      } else if (mode === 'publish') {
+        const evaluators = [...(this.currentSolution.evaluators || [])];
+        for (const name of ['mbadungoma@gmail.com','medard@1earthgame.org','jimwalker@mindpalace.com','newworld@newworld-game.org','globalsollab@gmail.com']) if (!evaluators.some(e => e.name === name)) evaluators.push({ name });
+        await this.solution.submitSolutionForPublication(id, { ...this.currentSolution, statusForPublication: 'pending', evaluators });
+        if (id === this.solutionId) { this.notifyPublication(); this.notice = 'Submitted for publication review.'; }
+      }
+      if (id === this.solutionId) { this.busy = false; this.closeDialog(); }
+    } catch { if (id === this.solutionId) this.actionError = 'This could not be saved. Please try again.'; }
+    finally { if (id === this.solutionId) this.busy = false; }
+  }
+  private notifyComment(): void {
+    const send = this.fns.httpsCallable('commentNotificationEmail');
+    for (const member of this.teamMembers) if (member.email) send({ email: member.email, subject: `${this.getCommentAuthorName(this.currentUser)} has commented on your Global Solutions Lab solution: ${this.currentSolution.title}`, path: this.shareUrl }).pipe(take(1)).subscribe({ error: () => {} });
+  }
+  private notifyPublication(): void {
+    this.fns.httpsCallable('solutionEvaluationInvite')({ email: 'newworld@newworld-game.org', subject: 'Call for Publication: Evaluation of Global Solutions Lab Solution', title: this.currentSolution.title, description: `${this.currentSolution.title} by ${this.currentSolution.authorName}`, path: `${this.document.location.origin}/problem-feedback/${this.solutionId}` }).pipe(take(1)).subscribe({ error: () => {} });
   }
 }

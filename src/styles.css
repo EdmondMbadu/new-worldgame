@@ -216,6 +216,15 @@ body {
   overflow-x: hidden;
 }
 
+/* A clipped horizontal edge keeps the report's sticky bar and contents tied
+   to the viewport; overflow:hidden creates a competing scroll container. */
+html:has(app-solution-view),
+body:has(app-solution-view),
+html:has(app-solution-preview),
+body:has(app-solution-preview) {
+  overflow-x: clip;
+}
+
 @media (max-width: 640px) {
   app-landing-page,
   app-landing-test,

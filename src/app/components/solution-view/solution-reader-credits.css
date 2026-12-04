@@ -1,0 +1,25 @@
+.reader-brand{display:flex;align-items:center;gap:18px;min-width:0}
+.reader-bar app-navbar{display:block;min-height:60px}
+.reader-logo{display:block;flex:none;border-radius:8px}
+.reader-logo img{display:block;width:40px;height:40px;object-fit:contain}
+.reader-credits{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;max-width:720px;margin:30px auto 0}
+.reader-credits .reader-byline{margin:0;max-width:100%}
+.reader-participants{font-size:14px;text-align:left}
+.reader-participants summary{display:flex;align-items:center;gap:9px;min-height:36px;padding:2px 10px 2px 4px;border:1px solid var(--rule);border-radius:999px;background:var(--card);color:var(--ink-2);cursor:pointer;list-style:none}
+.reader-participants summary::-webkit-details-marker{display:none}
+.reader-participants summary:hover,.reader-participants[open] summary{border-color:var(--accent);color:var(--accent)}
+.participant-stack{display:flex;padding-left:5px}
+.participant-stack .reader-avatar{width:28px;height:28px;margin-left:-5px;border:2px solid var(--card);font-size:10px}
+.participants-chevron{font-size:16px;line-height:1}.reader-participants[open] .participants-chevron{rotate:180deg}
+.participant-panel{position:absolute;inset:calc(100% + 12px) 0 auto;z-index:20;width:min(560px,100%);max-height:min(360px,60dvh);overflow:auto;overscroll-behavior:contain;margin:auto;padding:20px;background:var(--card);color:var(--ink);border:1px solid var(--rule-2);border-radius:16px;box-shadow:0 12px 32px #0002}
+.participant-panel h2{margin:0;font:500 15px/1.4 var(--sans);letter-spacing:0;text-wrap:wrap}
+.participant-panel>p{margin:4px 0 16px;color:var(--muted);font-size:13px}
+.participant-panel ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.participant-panel li{min-width:0}
+.participant-panel a,.participant-identity{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px;border-radius:10px;text-decoration:none}
+.participant-panel a:hover{background:var(--bg-2)}
+.participant-name{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
+.participant-name small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.reader-single-participant{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:640px){.reader-brand{gap:10px}.reader-logo img{width:34px;height:34px}.reader-back{font-size:13px}.participant-panel ul{grid-template-columns:minmax(0,1fr)}.participant-panel{padding:16px}.reader-credits{gap:12px}}
+@media(max-width:360px){.reader-back{max-width:130px}.reader-bar-inner{gap:8px}}

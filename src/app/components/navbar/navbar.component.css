@@ -2,6 +2,31 @@ nav{
     z-index: 99;
 }
 
+/* The reader supplies the sticky container and its shared theme tokens. */
+.navbar-reader {
+  position: relative;
+  inset: auto;
+  height: 60px;
+  padding: 6px 24px;
+  background: var(--bg, #faf9f6);
+  color: var(--ink, #17171b);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.navbar-reader > .container {max-width:1152px;height:100%;padding:0;gap:18px}
+.navbar-reader-brand {display:flex;align-items:center;gap:18px;flex:none}
+.navbar-reader-brand img {display:block;width:40px;height:40px;object-fit:contain}
+.navbar-reader-back {display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ink-2);font-size:14px;text-decoration:none}
+.navbar-reader form {position:relative;flex:1;min-width:0;max-width:420px;padding-left:0;margin-inline:auto}
+.navbar-reader form > div {width:100%;margin-inline:0}
+.navbar-reader form > div:not(:first-child) {top:54px;max-height:calc(100dvh - 100px);overflow:auto}
+.navbar-reader .navbar-account-name {max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navbar-reader #navbar-account-dropdown {right:0;top:100%;margin-top:14px;min-width:240px;max-width:calc(100vw - 36px);max-height:calc(100dvh - 90px);overflow:auto}
+.navbar-reader-avatar {position:relative;display:grid;place-items:center;width:38px;height:38px;flex:none;overflow:hidden;border-radius:50%;background:var(--bg-2);color:var(--accent);font-weight:600}
+.navbar-reader-avatar img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){.navbar-reader{padding-inline:18px}.navbar-reader-brand{gap:10px}.navbar-reader-back{font-size:13px}.navbar-reader>.container{gap:8px}.navbar-reader-brand img{width:34px;height:34px}}
+@media(max-width:360px){.navbar-reader{padding-inline:12px}.navbar-reader-back{max-width:105px;white-space:normal;line-height:1.2}}
+
 @media (max-width: 640px) {
   .public-navbar-icon-button {
     width: 2.75rem !important;
