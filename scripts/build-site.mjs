@@ -34,6 +34,8 @@ function run(command, args, cwd = root) {
 for (const game of gamePaths) run("npm", ["run", "build"], game);
 // /unmet is a standalone document as well. It ships real data or the build stops.
 run(process.execPath, ["unmet/scripts/build.mjs"]);
+// /solutions is a standalone document too: the library and a static page per solution.
+run(process.execPath, ["solutions/scripts/build.mjs"]);
 run(process.execPath, [
   "node_modules/@angular/cli/bin/ng.js",
   "build",

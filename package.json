@@ -8,6 +8,7 @@
     "unmet:build": "node unmet/scripts/build.mjs",
     "unmet:dev": "node unmet/scripts/dev.mjs",
     "test:unmet": "node --test \"unmet/test/*.test.mjs\"",
+    "solutions:build": "node solutions/scripts/build.mjs",
     "build": "node scripts/build-site.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

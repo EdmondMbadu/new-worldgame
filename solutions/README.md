@@ -1,0 +1,83 @@
+# Solutions Library
+
+`/solutions` is a library of the Global Solutions Lab's solutions, readable in full on the site. Visitors can search them, browse by area and SDG, and open any one in the solution builder. It replaces `/blogs/solution-libraries`, which now redirects here.
+
+It is a standalone document, like `/unmet` and the games: the Angular app never imports it, so it adds nothing to the Angular bundle. `angular.json` copies `solutions/dist` into the site as static files.
+
+## What a visitor gets
+
+- **`/solutions/`**: every solution grouped by area, with search across titles, authors, summaries and the full text. Area chips and the 17 SDGs filter the list. The state lives in the address (`?q=solar&area=energy&sdg=7`), so a search can be shared and the back button works. Press `/` to search.
+- **`/solutions/<slug>/`**: one solution as an article. It has a summary ("In brief"), the design science path (problem → preferred state → strategy → cost → implementation → impact), a contents rail, notes that open in place, a citation to copy, and the original PDF. **Build on this solution** opens `/start-a-solution` with the report's problem, preferred state and strategy filled in, through the same hand-off as `/everyone`.
+- "Beyond our library" lists the outside libraries the old blog page linked to, with duplicates and tracking parameters removed.
+
+Every page is finished HTML, so it reads with scripts off and search engines see the full text. `dist/sitemap.xml` lists every page.
+
+## Size
+
+`npm run build` prints the numbers. At 83 solutions:
+
+| | gzip |
+| --- | --- |
+| Library page (HTML, every card, the search index) | ~31 KiB |
+| A solution page | 4–18 KiB |
+| CSS, shared by every page | ~7 KiB |
+| Script | ~4 KiB library, ~2 KiB solution page |
+| Full text for search | ~260 KiB, fetched only when someone focuses the search box |
+
+Fonts (Instrument Serif, DM Sans, Source Serif) are self-hosted. Everything except the HTML sits in content-hashed folders that are cached forever.
+
+## Where the content comes from
+
+The 83 solutions are Global Solutions Lab reports from the [Global Solutions Database](https://designsciencelab.com/global-solutions-database/), published there as PDFs. One entry in that database has no PDF and is left out.
+
+| File | What it is | Edit by hand? |
+| --- | --- | --- |
+| `data/library.json` | The text of every solution: summary, sections, blocks, notes. | Rarely. Regenerate it with the tools below. |
+| `data/editorial.json` | Title, subtitle, area, extra areas, SDGs, authors and (optionally) the address slug of each solution, keyed by database id. Areas use the database's own "General Area" list. | **Yes.** Retagging is a one-line change. |
+| `data/beyond.json` | The outside libraries at the foot of the page. | Yes. |
+| `data/gsl-reports-raw.json.gz` | The PDFs' text with positions and fonts, as pdf.js reads it. | No. |
+| `tools/fixes.json` | Fixes for the few reports whose layout the parser can't read (side-by-side quotes, author lists set as body text). | When needed. |
+
+The text is the authors' own. The conversion repairs layout only: words that justified type split apart, hyphenation, running heads, page numbers and footnotes. It doesn't rewrite anything. Figures and tables can't be converted, so each one appears as a card linking to its page in the original PDF.
+
+### Regenerating the text
+
+```bash
+# 1. In a browser on https://designsciencelab.com/global-solutions-database/,
+#    paste tools/extract-in-browser.js into the console. It downloads
+#    gsl-reports-raw.json.gz; move it to solutions/data/.
+# 2. From the solutions/ folder (needs: pip install wordfreq):
+python3 tools/parse.py && python3 tools/normalize.py
+# 3. Rebuild:
+npm run solutions:build
+```
+
+### Adding solutions later
+
+Add an entry to `data/library.json` in the same shape:
+
+```jsonc
+{
+  "id": 3001,                       // any unique number
+  "title": "…", "subtitle": null,
+  "authors": [{ "name": "…", "from": "Kenya" }],
+  "summary": "…",                   // shown as "In brief"; may be null
+  "epigraph": null, "credit": null,
+  "sections": [
+    { "id": "present-state", "h": "Present State", "kind": "problem",   // kind: problem | preferred | strategy | cost | implementation | impact | conclusion | other | intro
+      "blocks": [ { "t": "p", "x": "…" }, { "t": "li", "x": "…", "lvl": 0 }, { "t": "h3", "x": "…" } ] }
+  ],
+  "notes": [{ "n": "1", "x": "…" }], "refs": [],
+  "pdf": "https://…", "pages": 12, "words": 2400, "minutes": 10
+}
+```
+
+Then give it an area and SDGs in `data/editorial.json` and rebuild. Solutions written on the platform can come in the same way: a solution's steps map onto these sections.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run solutions:build` | Builds `solutions/dist`. `npm run build` and `npm start` run it too. |
+
+In local development, `ng serve` doesn't serve folder addresses like `/solutions/climacts/`, so the Angular routes `solutions` and `solutions/:slug` hand over to the static page (see `solutions-launcher.component.ts`). In production, Hosting serves the files directly.

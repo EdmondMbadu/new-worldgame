@@ -1,0 +1,860 @@
+{
+ "about": "Titles, areas and SDGs for each solution, keyed by Global Solutions Database id. The build applies these on top of data/library.json, so retagging a solution only needs an edit here. An optional \"slug\" fixes a solution’s address. Areas must be one of the names in \"areas\".",
+ "areas": [
+  "Climate",
+  "Economy",
+  "Education",
+  "Energy",
+  "Environment",
+  "Food",
+  "Governance",
+  "Health",
+  "Human Rights",
+  "Poverty",
+  "Shelter",
+  "Transportation",
+  "Water"
+ ],
+ "solutions": {
+  "1902": {
+   "title": "ClimActs",
+   "subtitle": "Creating a climate of change for climate change",
+   "area": "Climate",
+   "areas": [
+    "Education"
+   ],
+   "sdgs": [
+    13,
+    4
+   ]
+  },
+  "1903": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [
+    "Climate"
+   ],
+   "sdgs": [
+    2,
+    13,
+    15
+   ]
+  },
+  "1904": {
+   "title": "SIB: School-in-a-Box",
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4
+   ]
+  },
+  "1905": {
+   "subtitle": "Urban food production",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2,
+    11
+   ]
+  },
+  "1907": {
+   "title": "WE CAN",
+   "subtitle": "World Education Cooperative for All Nations",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    17
+   ]
+  },
+  "1908": {
+   "subtitle": "",
+   "area": "Climate",
+   "areas": [],
+   "sdgs": [
+    13,
+    15
+   ]
+  },
+  "1909": {
+   "subtitle": "Regenerative agriculture and integrated cropping systems",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2,
+    15
+   ]
+  },
+  "1910": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4
+   ]
+  },
+  "1911": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4
+   ]
+  },
+  "1912": {
+   "subtitle": "Cool Pot and Grain Gain",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2,
+    12
+   ]
+  },
+  "1913": {
+   "title": "Wi-Fi for Education",
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    9
+   ]
+  },
+  "1914": {
+   "title": "SEED",
+   "subtitle": "Synergetic Educational Experience and Development",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    12
+   ]
+  },
+  "1915": {
+   "title": "The Re›Generation Corps",
+   "subtitle": "Connecting conservation, COVID-19 and climate change",
+   "area": "Climate",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    13,
+    15,
+    8
+   ]
+  },
+  "1916": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [
+    "Health"
+   ],
+   "sdgs": [
+    2,
+    3,
+    1
+   ]
+  },
+  "1917": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    1
+   ]
+  },
+  "1918": {
+   "title": "E.A.T.",
+   "subtitle": "Educating Aquaponic Technology",
+   "area": "Food",
+   "areas": [
+    "Education"
+   ],
+   "sdgs": [
+    2,
+    4
+   ],
+   "slug": "eat-educating-aquaponic-technology"
+  },
+  "1919": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    9
+   ]
+  },
+  "1920": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2
+   ]
+  },
+  "1922": {
+   "title": "Elimu Sasa Hivi Project",
+   "subtitle": "Leveraging technology to provide quality, accessible primary education for all",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    8
+   ]
+  },
+  "1923": {
+   "subtitle": "Informal communities: Dharavi, India",
+   "area": "Food",
+   "areas": [
+    "Water"
+   ],
+   "sdgs": [
+    2,
+    6
+   ]
+  },
+  "1924": {
+   "subtitle": "",
+   "area": "Water",
+   "areas": [],
+   "sdgs": [
+    6
+   ]
+  },
+  "1925": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4
+   ]
+  },
+  "1926": {
+   "title": "Water = Life",
+   "subtitle": "",
+   "area": "Water",
+   "areas": [],
+   "sdgs": [
+    6
+   ]
+  },
+  "1927": {
+   "title": "Worldwide Education (WWE)",
+   "subtitle": "Community-based education in learning centers",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4
+   ]
+  },
+  "1928": {
+   "subtitle": "",
+   "area": "Water",
+   "areas": [],
+   "sdgs": [
+    6
+   ],
+   "authors": [
+    {
+     "name": "Frances Brindle, PhD"
+    },
+    {
+     "name": "Ihsan Pashley"
+    }
+   ]
+  },
+  "1929": {
+   "subtitle": "Dharavi, India",
+   "area": "Water",
+   "areas": [
+    "Shelter"
+   ],
+   "sdgs": [
+    6,
+    11
+   ]
+  },
+  "1930": {
+   "subtitle": "",
+   "area": "Health",
+   "areas": [],
+   "sdgs": [
+    3
+   ]
+  },
+  "1931": {
+   "title": "Cambodia Water Network",
+   "subtitle": "Bringing Cambodia clean water",
+   "area": "Water",
+   "areas": [],
+   "sdgs": [
+    6
+   ]
+  },
+  "1932": {
+   "subtitle": "Flower Power",
+   "area": "Health",
+   "areas": [],
+   "sdgs": [
+    3
+   ]
+  },
+  "1933": {
+   "subtitle": "Harvesting human mechanical power / the power of you",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "1934": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    2,
+    10
+   ]
+  },
+  "1935": {
+   "subtitle": "",
+   "area": "Health",
+   "areas": [],
+   "sdgs": [
+    3
+   ]
+  },
+  "1936": {
+   "subtitle": "This land is our land",
+   "area": "Food",
+   "areas": [
+    "Poverty"
+   ],
+   "sdgs": [
+    2,
+    1
+   ]
+  },
+  "1937": {
+   "subtitle": "A blueprint for a new cottage industry",
+   "area": "Energy",
+   "areas": [
+    "Health"
+   ],
+   "sdgs": [
+    7,
+    3
+   ]
+  },
+  "1938": {
+   "subtitle": "",
+   "area": "Health",
+   "areas": [],
+   "sdgs": [
+    3
+   ]
+  },
+  "1939": {
+   "subtitle": "Meeting the demand",
+   "area": "Poverty",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    1,
+    8
+   ]
+  },
+  "1940": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [
+    "Education"
+   ],
+   "sdgs": [
+    2,
+    4
+   ]
+  },
+  "1941": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1942": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "1943": {
+   "subtitle": "Recycling waste from thermal energy power plants to produce biofuels",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1944": {
+   "title": "Living Wage for All Humanity",
+   "subtitle": "",
+   "area": "Economy",
+   "areas": [
+    "Poverty"
+   ],
+   "sdgs": [
+    8,
+    1
+   ]
+  },
+  "1945": {
+   "subtitle": "",
+   "area": "Governance",
+   "areas": [],
+   "sdgs": [
+    17
+   ]
+  },
+  "1946": {
+   "subtitle": "",
+   "area": "Transportation",
+   "areas": [
+    "Energy"
+   ],
+   "sdgs": [
+    11,
+    7
+   ]
+  },
+  "1947": {
+   "title": "Where in the WORLD Is Our Sustainable Capital?",
+   "subtitle": "",
+   "area": "Shelter",
+   "areas": [],
+   "sdgs": [
+    11
+   ]
+  },
+  "1948": {
+   "subtitle": "A global solution, locally applied",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1949": {
+   "subtitle": "",
+   "area": "Poverty",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    1,
+    8
+   ]
+  },
+  "1950": {
+   "subtitle": "",
+   "area": "Economy",
+   "areas": [
+    "Environment"
+   ],
+   "sdgs": [
+    12
+   ],
+   "authors": [
+    {
+     "name": "Bruce P. Hector, M.D."
+    }
+   ]
+  },
+  "1951": {
+   "subtitle": "",
+   "area": "Environment",
+   "areas": [
+    "Health"
+   ],
+   "sdgs": [
+    11,
+    3
+   ]
+  },
+  "1952": {
+   "title": "Project Tires on Foot",
+   "subtitle": "",
+   "area": "Poverty",
+   "areas": [],
+   "sdgs": [
+    1,
+    12
+   ]
+  },
+  "1953": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "1954": {
+   "subtitle": "",
+   "area": "Human Rights",
+   "areas": [],
+   "sdgs": [
+    10,
+    16
+   ]
+  },
+  "1955": {
+   "subtitle": "Harnessing an infinite resource—India and beyond",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    14
+   ]
+  },
+  "1956": {
+   "title": "Fast Tracking Poverty Eradication",
+   "subtitle": "Murutunguru Village, Tanzania",
+   "area": "Poverty",
+   "areas": [],
+   "sdgs": [
+    1
+   ]
+  },
+  "1957": {
+   "title": "Market Driven Energy Strategies",
+   "subtitle": "Converting conventional to sustainable",
+   "area": "Energy",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1958": {
+   "subtitle": "From sink to source—transforming problems to solutions",
+   "area": "Shelter",
+   "areas": [
+    "Environment"
+   ],
+   "sdgs": [
+    11
+   ]
+  },
+  "1959": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    8
+   ]
+  },
+  "1960": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [
+    "Climate"
+   ],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1961": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "1962": {
+   "title": "REST: Revamping the Energy System Today",
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    13
+   ]
+  },
+  "1963": {
+   "title": "Earth Dashboard",
+   "subtitle": "Real-time monitoring of key indicators of global problems and well-being",
+   "area": "Governance",
+   "areas": [],
+   "sdgs": [
+    17
+   ]
+  },
+  "1964": {
+   "title": "WorldGame",
+   "subtitle": "Global problem-solving strategic planning tools",
+   "area": "Governance",
+   "areas": [
+    "Education"
+   ],
+   "sdgs": [
+    17,
+    4
+   ]
+  },
+  "1965": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    9,
+    4
+   ]
+  },
+  "1966": {
+   "subtitle": "",
+   "area": "Climate",
+   "areas": [],
+   "sdgs": [
+    13
+   ]
+  },
+  "1967": {
+   "title": "uVote",
+   "subtitle": "Mobile technology for civic participation",
+   "area": "Governance",
+   "areas": [],
+   "sdgs": [
+    16
+   ]
+  },
+  "1968": {
+   "title": "unSlumming",
+   "subtitle": "Transforming slums into “young cities”",
+   "area": "Shelter",
+   "areas": [
+    "Poverty"
+   ],
+   "sdgs": [
+    11,
+    1
+   ]
+  },
+  "1969": {
+   "title": "commUNITY",
+   "subtitle": "Promoting community reunification through youth peace education, dialogue and development projects",
+   "area": "Governance",
+   "areas": [],
+   "sdgs": [
+    16
+   ]
+  },
+  "1970": {
+   "subtitle": "Earth, land, air, water—giving voice to the Earth",
+   "area": "Environment",
+   "areas": [
+    "Governance"
+   ],
+   "sdgs": [
+    15,
+    16,
+    13
+   ]
+  },
+  "1971": {
+   "subtitle": "Breaking the cycle",
+   "area": "Human Rights",
+   "areas": [],
+   "sdgs": [
+    16,
+    5,
+    8
+   ]
+  },
+  "1972": {
+   "subtitle": "Human rights and human needs",
+   "area": "Human Rights",
+   "areas": [],
+   "sdgs": [
+    16,
+    10
+   ]
+  },
+  "1973": {
+   "title": "Combating Human Rights Violations",
+   "subtitle": "The E.A.R. smartphone and tablet application",
+   "area": "Human Rights",
+   "areas": [],
+   "sdgs": [
+    16
+   ],
+   "authors": [
+    {
+     "name": "Rahaf Alsaieri",
+     "from": "Saudi Arabia"
+    },
+    {
+     "name": "Cynthia Brain",
+     "from": "USA"
+    },
+    {
+     "name": "Milene Mpon A Mbassa"
+    },
+    {
+     "name": "Lea Sanders",
+     "from": "USA"
+    }
+   ]
+  },
+  "1974": {
+   "title": "A Better Future for Women and Children",
+   "subtitle": "Female empowerment",
+   "area": "Human Rights",
+   "areas": [
+    "Poverty"
+   ],
+   "sdgs": [
+    5,
+    1
+   ]
+  },
+  "1984": {
+   "subtitle": "",
+   "area": "Education",
+   "areas": [],
+   "sdgs": [
+    4,
+    5
+   ]
+  },
+  "1985": {
+   "subtitle": "",
+   "area": "Climate",
+   "areas": [
+    "Governance"
+   ],
+   "sdgs": [
+    13,
+    16
+   ]
+  },
+  "1986": {
+   "subtitle": "",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2,
+    11,
+    12
+   ]
+  },
+  "1989": {
+   "title": "The Bridge to Prosperity",
+   "subtitle": "Poverty solutions",
+   "area": "Poverty",
+   "areas": [],
+   "sdgs": [
+    1,
+    8
+   ]
+  },
+  "2391": {
+   "subtitle": "",
+   "area": "Climate",
+   "areas": [
+    "Economy"
+   ],
+   "sdgs": [
+    13,
+    12
+   ]
+  },
+  "2392": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "2393": {
+   "title": "Electrifying Africa",
+   "subtitle": "Solar mini-grids are the best alternative energy system for Africa",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ],
+   "slug": "electrifying-africa-solar-mini-grids"
+  },
+  "2394": {
+   "subtitle": "",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7
+   ]
+  },
+  "2395": {
+   "title": "Electrifying Africa",
+   "subtitle": "An overview, and technological options for getting Africa the energy it needs",
+   "area": "Energy",
+   "areas": [],
+   "sdgs": [
+    7,
+    9
+   ],
+   "slug": "electrifying-africa"
+  },
+  "2479": {
+   "subtitle": "Bio-farming hubs for food security",
+   "area": "Food",
+   "areas": [],
+   "sdgs": [
+    2,
+    15
+   ]
+  },
+  "2480": {
+   "subtitle": "",
+   "area": "Health",
+   "areas": [
+    "Energy"
+   ],
+   "sdgs": [
+    3,
+    7
+   ]
+  },
+  "2520": {
+   "title": "Electrifying Health Clinics in the Democratic Republic of Congo",
+   "subtitle": "",
+   "area": "Health",
+   "areas": [
+    "Energy"
+   ],
+   "sdgs": [
+    3,
+    7
+   ],
+   "slug": "electrifying-health-clinics-in-drc"
+  }
+ }
+}

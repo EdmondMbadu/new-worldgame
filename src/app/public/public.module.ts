@@ -16,7 +16,6 @@ import { FeaturesComponent } from '../blogs/features/features.component';
 import { NwgStepsComponent } from '../blogs/nwg-steps/nwg-steps.component';
 import { TournamentComponent } from '../blogs/tournament/tournament.component';
 import { StateOfWorldComponent } from '../blogs/state-of-world/state-of-world.component';
-import { SolutionLibrariesComponent } from '../blogs/solution-libraries/solution-libraries.component';
 import { AskBuckyComponent } from '../blogs/ask-bucky/ask-bucky.component';
 import { FacilitatorsComponent } from '../blogs/facilitators/facilitators.component';
 import { SamplePrefferedStatesComponent } from '../blogs/sample-preffered-states/sample-preffered-states.component';
@@ -91,7 +90,6 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     NwgStepsComponent,
     TournamentComponent,
     StateOfWorldComponent,
-    SolutionLibrariesComponent,
     AskBuckyComponent,
     FacilitatorsComponent,
     SamplePrefferedStatesComponent,

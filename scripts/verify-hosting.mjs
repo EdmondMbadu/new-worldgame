@@ -122,4 +122,26 @@ for (const game of games) {
     fail(`Unmet code exceeds its 60 KiB compressed budget: ${(code / 1024).toFixed(1)} KiB.`);
   console.log(`Unmet: standalone entry verified; real data; ${(code / 1024).toFixed(1)} KiB code gzip.`);
 }
-console.log("Hosting and isolation verified: Angular + both games + Unmet.");
+// /solutions: a standalone library, one finished page per solution, that stays small.
+{
+  const root = path.join(dist, "solutions");
+  const page = path.join(root, "index.html");
+  if (!existsSync(page))
+    fail("Missing solutions/index.html. Run npm run build before deploying Hosting.");
+  const html = readFileSync(page, "utf8");
+  if (html.includes("ng-version") || inputs.some((input) => /(?:^|\/)solutions\/(?:src|scripts|data)\//.test(input)))
+    fail("The Solutions Library leaked into Angular. It must remain a standalone document.");
+  if (!html.includes("gsl-solutions-library"))
+    fail("solutions/index.html is not the Solutions Library page.");
+  const pages = [...html.matchAll(/href="\/solutions\/([a-z0-9-]+)\/"/g)].map((m) => m[1]);
+  const missing = [...new Set(pages)].filter((slug) => !existsSync(path.join(root, slug, "index.html")));
+  if (!pages.length || missing.length)
+    fail(`The Solutions Library links to pages that were not built: ${missing.slice(0, 5).join(", ") || "none listed"}.`);
+  for (const asset of [...html.matchAll(/(?:src|href)="(\/solutions\/(?:assets|s-)[^"]+)"/g)].map((m) => m[1]))
+    if (!existsSync(path.join(dist, asset))) fail(`The Solutions Library is missing ${asset}.`);
+  const code = gzipSync(html).byteLength;
+  if (code > 60 * 1024)
+    fail(`The Solutions Library page exceeds its 60 KiB compressed budget: ${(code / 1024).toFixed(1)} KiB.`);
+  console.log(`Solutions Library: standalone; ${new Set(pages).size} solution pages; ${(code / 1024).toFixed(1)} KiB page gzip.`);
+}
+console.log("Hosting and isolation verified: Angular + both games + Unmet + Solutions Library.");

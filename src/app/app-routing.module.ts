@@ -32,6 +32,17 @@ const routes: Routes = [
     loadComponent: () => import('./components/unmet-launcher/unmet-launcher.component').then(m => m.UnmetLauncherComponent),
   },
   {
+    // /solutions is a standalone document too (the solutions/ folder): the
+    // library at /solutions/ and one static page per solution. Same hand-over.
+    path: 'solutions',
+    pathMatch: 'full',
+    loadComponent: () => import('./components/solutions-launcher/solutions-launcher.component').then(m => m.SolutionsLauncherComponent),
+  },
+  {
+    path: 'solutions/:slug',
+    loadComponent: () => import('./components/solutions-launcher/solutions-launcher.component').then(m => m.SolutionsLauncherComponent),
+  },
+  {
     // /everyone is a standalone document too (unmet/src/everyone), served from
     // /unmet/everyone/. Same hand-over as /unmet.
     path: 'everyone',

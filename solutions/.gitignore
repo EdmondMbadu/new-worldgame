@@ -1,0 +1,5 @@
+# Built by scripts/build.mjs; npm run build and npm start rebuild it.
+dist/
+# Scratch output of tools/parse.py
+data/parsed.json
+__pycache__/

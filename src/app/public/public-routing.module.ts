@@ -13,7 +13,6 @@ import { FeaturesComponent } from '../blogs/features/features.component';
 import { NwgStepsComponent } from '../blogs/nwg-steps/nwg-steps.component';
 import { TournamentComponent } from '../blogs/tournament/tournament.component';
 import { StateOfWorldComponent } from '../blogs/state-of-world/state-of-world.component';
-import { SolutionLibrariesComponent } from '../blogs/solution-libraries/solution-libraries.component';
 import { AskBuckyComponent } from '../blogs/ask-bucky/ask-bucky.component';
 import { FacilitatorsComponent } from '../blogs/facilitators/facilitators.component';
 import { SamplePrefferedStatesComponent } from '../blogs/sample-preffered-states/sample-preffered-states.component';
@@ -84,7 +83,9 @@ const routes: Routes = [
   { path: 'blogs/nwg-steps', component: NwgStepsComponent },
   { path: 'blogs/tournament', component: TournamentComponent },
   { path: 'blogs/state-of-world', component: StateOfWorldComponent },
-  { path: 'blogs/solution-libraries', component: SolutionLibrariesComponent },
+  // Replaced by the Solutions Library at /solutions (the solutions/ folder). Hosting redirects this address;
+  // the launcher covers in-app links and ng serve.
+  { path: 'blogs/solution-libraries', loadComponent: () => import('../components/solutions-launcher/solutions-launcher.component').then(m => m.SolutionsLauncherComponent) },
   { path: 'blogs/ask-bucky', component: AskBuckyComponent },
   { path: 'blogs/facilitators', component: FacilitatorsComponent },
   {

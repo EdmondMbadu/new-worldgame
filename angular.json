@@ -49,6 +49,11 @@
                 "glob": "**/*",
                 "input": "unmet/dist",
                 "output": "/unmet/"
+              },
+              {
+                "glob": "**/*",
+                "input": "solutions/dist",
+                "output": "/solutions/"
               }
             ],
             "styles": [
@@ -99,6 +104,11 @@
                   "glob": "**/*",
                   "input": "unmet/dist",
                   "output": "/unmet/"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "solutions/dist",
+                  "output": "/solutions/"
                 }
               ]
             },

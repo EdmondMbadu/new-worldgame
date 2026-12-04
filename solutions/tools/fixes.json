@@ -1,0 +1,65 @@
+{
+ "about": "Fixes for report layouts the parser cannot read on its own, keyed by Global Solutions Database id. Used by tools/normalize.py when regenerating data/library.json.",
+ "solutions": {
+  "1928": {
+   "authors": [
+    {
+     "name": "Frances Brindle, PhD"
+    },
+    {
+     "name": "Ihsan Pashley"
+    }
+   ]
+  },
+  "1950": {
+   "authors": [
+    {
+     "name": "Bruce P. Hector, M.D."
+    }
+   ]
+  },
+  "1962": {
+   "epigraph": {
+    "x": "“Without a shift to cleaner energy supplies it will be impossible to adequately tackle climate change.”",
+    "cite": "U.N. Secretary General Ban Ki-moon"
+   }
+  },
+  "1963": {
+   "epigraph": {
+    "x": "“A dashboard is a visual display of the most important information needed to achieve one or more objectives; consolidated and arranged on a single screen so the information can be monitored at a glance.”",
+    "cite": "Stephen Few, Information Dashboard Design"
+   },
+   "dropLeadingQuotes": true
+  },
+  "1964": {
+   "summary": "The Earth needs tools that help us see the world from a global perspective, and to recognize, define and solve our problems and reach preferred states that use the whole world as the basic unit of analysis—not the nation state or political ideology. The WorldGame is a tool to enable government, corporate and civil society leaders, students, teachers, private citizens and the media to develop and test out alternative solutions to global and local problems. It would encompass a digital inventory of the world’s resources, human trends, needs, budgets and technological and policy options, as well as where these resources and needs are located. It would have a series of online strategic planning tools to help the problem solver see the problem they are addressing in a global context, the technological options for solution, impacts and costs. It would allow the problem solver to run simulations of the developed solution(s) implementation and to evaluate resulting impacts.",
+   "epigraph": {
+    "x": "“The only way to understand a problem is to understand the system the problem fits into.”",
+    "cite": "Howard Odum"
+   },
+   "dropIntro": true
+  },
+  "1973": {
+   "authors": [
+    {
+     "name": "Rahaf Alsaieri",
+     "from": "Saudi Arabia"
+    },
+    {
+     "name": "Cynthia Brain",
+     "from": "USA"
+    },
+    {
+     "name": "Milene Mpon A Mbassa"
+    },
+    {
+     "name": "Lea Sanders",
+     "from": "USA"
+    }
+   ]
+  },
+  "2395": {
+   "creditFromIntro": true
+  }
+ }
+}

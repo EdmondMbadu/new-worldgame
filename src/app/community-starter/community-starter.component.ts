@@ -97,8 +97,10 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
       // A stored field can only be opened in its own step.
       if (this.draft.activeField && !this.step.fields.some(f => f.id === this.draft.activeField)) this.draft.activeField = this.nextCoreField();
     } else if (raw) this.storageMessage = 'We couldn’t restore the previous draft. You can start a new one here.';
-    // Arriving from /everyone with a brief already written: open it as a new draft.
-    if (this.route.snapshot.queryParamMap.get('from') === 'everyone') this.takeEveryoneHandoff();
+    // Arriving from /everyone, or from a solution in the Solutions Library (/solutions),
+    // with a brief already written: open it as a new draft.
+    const from = this.route.snapshot.queryParamMap.get('from');
+    if (from === 'everyone' || from === 'library') this.takeEveryoneHandoff();
     // Arriving from /unmet with a need already chosen: offer its headline fact as
     // an editable first line. Never overwrites anything the visitor has written.
     const seed = (this.route.snapshot.queryParamMap.get('problem') || '').trim().slice(0, 400);
@@ -111,7 +113,7 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
     });
   }
 
-  /** Everyone (unmet/src/everyone) leaves its brief, mapped onto these fields, in browser storage. */
+  /** Everyone (unmet/src/everyone) and the Solutions Library (solutions/) leave a brief, mapped onto these fields, in browser storage. */
   private takeEveryoneHandoff() {
     let raw: string | null = null;
     for (const store of [() => localStorage, () => sessionStorage]) {
@@ -134,7 +136,9 @@ export class CommunityStarterComponent implements OnInit, AfterViewInit, OnDestr
     }
     this.draft = { ...newStarterDraft(), answers, started: true, step: 0 };
     this.draft.activeField = this.nextCoreField();
-    this.storageMessage = 'Your brief from Everyone is open. Every answer is yours to edit.';
+    this.storageMessage = value.from === 'library'
+      ? `${typeof value.title === 'string' && value.title.trim() ? `“${value.title.trim().slice(0, 120)}”` : 'The solution you chose'} is open as your starting point. Every answer is yours to edit.`
+      : 'Your brief from Everyone is open. Every answer is yours to edit.';
     this.flushDraft();
   }
 

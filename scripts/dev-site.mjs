@@ -27,6 +27,16 @@ if (
   console.error("The /unmet page failed to build.");
   process.exit(1);
 }
+// /solutions is served the same way, from solutions/dist.
+if (
+  spawnSync(process.execPath, ["solutions/scripts/build.mjs"], {
+    cwd: root,
+    stdio: "inherit",
+  }).status !== 0
+) {
+  console.error("The /solutions library failed to build.");
+  process.exit(1);
+}
 const children = [
   ...games.map((game) =>
     spawn(

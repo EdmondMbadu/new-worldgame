@@ -1,0 +1,49 @@
+{
+  "about": "Other solution libraries, shown at the foot of /solutions. Carried over from the old /blogs/solution-libraries page with duplicates and tracking parameters removed.",
+  "groups": [
+    {
+      "name": "Climate and environment",
+      "links": [
+        { "name": "Project Drawdown", "url": "https://drawdown.org/solutions/table-of-solutions", "note": "A library of science-based climate solutions and strategies." },
+        { "name": "Systems Change Lab", "url": "https://systemschangelab.org/shifts", "note": "World Resources Institute’s 70+ critical shifts for systemwide transformation." },
+        { "name": "UN Granary of Solutions", "url": "https://www.climatechampions.net/action-agenda/existing-banks-of-solutions/", "note": "Climate solutions from over 300 initiatives and coalitions." },
+        { "name": "SDSN Global Climate Hub", "url": "https://unsdsn.globalclimatehub.org", "note": "Science-based recommendations for tackling the climate crisis." },
+        { "name": "Climate Solutions that Work", "url": "https://www.worldbank.org/en/news/immersive-story/2023/12/01/climate-solutions-that-work", "note": "The World Bank’s “gamechangers” for developing countries." },
+        { "name": "Climate & Health Evidence Bank", "url": "https://climatehealthevidence.org/case-studies", "note": "Case studies and a data explorer on mitigation with large health benefits." },
+        { "name": "weADAPT", "url": "https://weadapt.org", "note": "A living space for action on climate change adaptation." },
+        { "name": "Removing carbon, one solution at a time", "url": "https://www.mckinsey.com/featured-insights/sustainable-inclusive-growth/chart-of-the-day/removing-carbon-one-solution-at-a-time", "note": "McKinsey & Company’s view of carbon-removal options." }
+      ]
+    },
+    {
+      "name": "Sustainable development",
+      "links": [
+        { "name": "SDG Acceleration Actions", "url": "https://sdgs.un.org/partnerships/action-networks/acceleration-actions", "note": "UN DESA’s registry of actions that speed up SDG implementation." },
+        { "name": "UNDP Accelerator Labs", "url": "https://www.undp.org/tag/solutions-mapping", "note": "Solutions mapping from the Accelerator Labs Network." },
+        { "name": "SDG Good Practices", "url": "https://sdgs.un.org/sites/default/files/2022-03/SDGs%20Good%20Practices%20-%20second%20edition%20-%20FINAL%20FEB092022.pdf", "note": "Success stories and lessons learned in SDG implementation (PDF)." },
+        { "name": "SDG Report 2026: Success Stories", "url": "https://unstats.un.org/sdgs/report/2026/SDG_Report_2026_Success_Stories.pdf", "note": "Local actions, national policies and partnerships that are working (PDF)." },
+        { "name": "UpLink", "url": "https://uplink.weforum.org/uplink/s/partners", "note": "The World Economic Forum’s platform for partners accelerating impact." },
+        { "name": "SEforALL Energy Efficiency Hub", "url": "https://www.seforall.org/partners/energy-efficiency-hub", "note": "UN Sustainable Energy for All, on energy efficiency." },
+        { "name": "SEforALL Middle East Hub", "url": "https://www.seforall.org/partners/middle-east-hub", "note": "UN Sustainable Energy for All in the Middle East." }
+      ]
+    },
+    {
+      "name": "Technology and innovation",
+      "links": [
+        { "name": "Engineering for Change", "url": "https://www.engineeringforchange.org/solutions/products", "note": "A curated library of technologies for resource-constrained settings." },
+        { "name": "WIPO GREEN Database", "url": "https://wipogreen.wipo.int/wipogreen-database/database", "note": "Green technologies and the needs they can meet." },
+        { "name": "WIPO Green Technology Book", "url": "https://www.wipo.int/en/web/green-technology-book", "note": "Technologies for climate challenges, with adaptation and migration editions." },
+        { "name": "Green Technology Book: Energy", "url": "https://www.wipo.int/web-publications/green-technology-book-energy-solutions-for-climate-change/en/index.html", "note": "The energy edition of WIPO’s Green Technology Book." },
+        { "name": "AI for SDGs Think Tank", "url": "https://www.ai-for-sdgs.academy/", "note": "AI projects and proposals that affect the SDGs, for better and worse." }
+      ]
+    },
+    {
+      "name": "Stories and challenges",
+      "links": [
+        { "name": "Solutions Story Tracker", "url": "https://storytracker.solutionsjournalism.org/", "note": "12,900+ news stories on responses to social problems, from 187 countries." },
+        { "name": "Green Changemakers Challenge", "url": "https://www.changemakers.com/en/challenge/green-changemakers/2023/winners-and-finalists", "note": "Ashoka Changemakers’ winners and finalists." },
+        { "name": "E-Gora: The Energy Marketplace", "url": "https://www.unsdsn.org/sdsn-and-siemens-gamesa-announce-e-gora-the-energy-marketplace-as-the-winner-of-the-universities-for-goal-13-competition-at-icsd-2023", "note": "Winner of SDSN’s Universities for Goal 13 competition." },
+        { "name": "Transformative Solutions for Gender Equality", "url": "https://www.youtube.com/watch?v=8gptlZ2kiqw", "note": "A talk on solutions for achieving gender equality (video)." }
+      ]
+    }
+  ]
+}
