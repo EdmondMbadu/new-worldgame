@@ -15,6 +15,7 @@ import * as functions from 'firebase-functions/v1';
 import * as admin from 'firebase-admin';
 import { google } from 'googleapis';
 import { buildICS } from './ics';
+import { buildDemoEmails } from './demo-emails';
 import { prepareBriefContent, BriefContent } from './brief-research';
 import { resolveBriefVideo, renderBriefVideo, BriefVideo } from './brief-video';
 import { loadNewsVideoWithThumbnail } from './news-video-thumbnail';
@@ -179,7 +180,6 @@ const GSL_2027_CONTACT_EMAIL = 'info@newworld-game.org';
 const GSL_2027_CONFIRMATION_SUBJECT =
   'Thanks for registering for the Global Solutions Lab 2027';
 sgMail.setApiKey(API_KEY);
-const TEMPLATE_DEMO = functions.config()['sendgrid'].templatenwgdemo;
 
 // const TEAMPLE_BULK = functions.config()['sendgrid'].templategenericbulk;
 
@@ -6900,23 +6900,18 @@ export const sendDemoInvite = functions.firestore
     /* 1 ║ Build start / end time */
     const meetingLink = 'https://meet.google.com/pea-twnz-uwn';
     const isGslPrep = data['bookingType'] === 'gsl2026Prep';
-    const meetingTitle =
-      data['meetingTitle'] ||
-      (isGslPrep
-        ? 'Team meeting with Medard Gabel for Global Solutions Lab 2026 prep'
-        : 'Global Solutions Lab Workshop');
-    const meetingDescription =
-      data['meetingDescription'] ||
-      (isGslPrep
-        ? 'Final presentation prep meeting for Global Solutions Lab 2026 teams. Final presentations are Wednesday, June 24, 2026.'
-        : 'Live Global Solutions Lab workshop with the Global Solutions Lab team.');
+    const meetingTitle = isGslPrep
+      ? data['meetingTitle'] || 'Team meeting with Medard Gabel for Global Solutions Lab 2026 prep'
+      : 'Global SolutionsLab Demo';
+    const meetingDescription = isGslPrep
+      ? data['meetingDescription'] || 'Final presentation prep meeting for Global Solutions Lab 2026 teams. Final presentations are Wednesday, June 24, 2026.'
+      : 'A 30-minute hands-on Global SolutionsLab demo to explore challenges, organize knowledge, and co-create practical solutions.';
     const timeZone = data['bookingTimeZone'] || 'America/New_York';
     const startUTC = buildUtcDateFromBooking(
       data['demoDate'],
       data['demoStartTime'] || data['demoTime'],
       timeZone
     );
-    functions.logger.info('SG key starts with', API_KEY.slice(0, 10));
 
     /* 2 ║ Build .ics attachment */
     const ics = buildICS(
@@ -6938,6 +6933,13 @@ export const sendDemoInvite = functions.firestore
     const gslPrepTokens = isGslPrep
       ? gslPrepTemplateTokens(data, meetingLink)
       : null;
+    const demoEmails = isGslPrep ? null : buildDemoEmails(
+      { name: data['name'], email: data['email'], demoTime: data['demoTime'], notes: data['notes'] },
+      startUTC,
+      timeZone,
+      meetingLink,
+      APP_BASE_URL
+    );
 
     /* 3 ║ Message subjects */
     const userSubject = isGslPrep
@@ -6945,12 +6947,12 @@ export const sendDemoInvite = functions.firestore
           gslPrepTemplate?.subject || DEFAULT_GSL_PREP_EMAIL_TEMPLATE.subject,
           gslPrepTokens || gslPrepTemplateTokens(data, meetingLink)
         )
-      : `✅ Global Solutions Lab Workshop – ${data['demoDate']} ${data['demoTime']} EST`;
+      : demoEmails!.participant.subject;
     const opsSubject = isGslPrep
       ? `📆 GSL team meeting booked - ${data['teamName'] || 'Team'} - ${
           data['demoDate']
         } ${data['demoTime']} ET`
-      : `📆 Demo booked – ${data['name']} – ${data['demoDate']} ${data['demoTime']} EST`;
+      : demoEmails!.admin.subject;
 
     /* 4 ║ Build messages */
     const gslPrepEmail = isGslPrep
@@ -6971,30 +6973,30 @@ export const sendDemoInvite = functions.firestore
         }
       : {
           to: data['email'],
-          from: 'newworld@newworld-game.org', // verified sender
+          from: { email: 'newworld@newworld-game.org', name: 'Global SolutionsLab' },
+          replyTo: 'newworld@newworld-game.org',
           subject: userSubject,
-          templateId: TEMPLATE_DEMO,
-          dynamicTemplateData: {
-            subject: userSubject, // <- NEW line
-            firstName: data['name'].split(' ')[0] ?? '',
-            date: data['demoDate'],
-            time: data['demoTime'],
-            meetingLink,
-          },
+          html: demoEmails!.participant.html,
+          text: demoEmails!.participant.text,
+          trackingSettings: { clickTracking: { enable: false, enableText: false } },
           attachments: [attachment],
         };
 
     const opsMsg = {
       to: 'newworld@newworld-game.org',
-      from: 'newworld@newworld-game.org',
+      from: { email: 'newworld@newworld-game.org', name: isGslPrep ? 'Global Solutions Lab' : 'Global SolutionsLab' },
       subject: opsSubject,
+      ...(!isGslPrep ? {
+        html: demoEmails!.admin.html,
+        trackingSettings: { clickTracking: { enable: false, enableText: false } },
+      } : {}),
       text: isGslPrep
         ? `${data['name']} booked a GSL 2026 prep team meeting with Medard Gabel.\nTeam: ${
             data['teamName'] || 'Not provided'
           }\nSlot: ${data['demoDate']} ${data['demoTime']} ET\nEmail: ${
             data['email']
           }\nNotes: ${data['notes'] || ''}`
-        : `${data['name']} booked ${data['demoDate']} at ${data['demoTime']} EST\nNotes: ${data['notes']}`,
+        : demoEmails!.admin.text,
       attachments: [attachment],
     };
 
