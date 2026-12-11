@@ -13,7 +13,6 @@ import { TeamBuildingComponent } from '../components/team-building/team-building
 import { UserProfileComponent } from '../components/user-profile/user-profile.component';
 import { SolutionViewComponent } from '../components/solution-view/solution-view.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
-import { SolutionDetailsComponent } from '../components/solution-details/solution-details.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
 import { ListFinishedSolutionsComponent } from '../components/list-finished-solutions/list-finished-solutions.component';
 import { ProblemListFeedbackComponent } from '../components/problem-list-feedback/problem-list-feedback.component';
@@ -67,11 +66,6 @@ const routes: Routes = [
   {
     path: 'solution-preview/:id',
     component: SolutionPreviewComponent,
-  },
-  {
-    path: 'solution-details/:id',
-    component: SolutionDetailsComponent,
-    canActivate: [AuthGuard],
   },
   {
     path: 'document-files/:id',

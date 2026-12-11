@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.spec.json",
   "include": [
+    "src/app/components/solution-details/solution-details.component.spec.ts",
     "src/app/components/full-discussion/full-discussion.component.spec.ts",
     "src/app/components/dashboard/dashboard.component.spec.ts",
     "src/app/components/problem-list-view/problem-list-view.component.spec.ts",

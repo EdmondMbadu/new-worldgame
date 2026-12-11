@@ -18,6 +18,10 @@ const routes: Routes = [
     loadChildren: () => import('./protected/discussion-page.module').then((m) => m.DiscussionPageModule),
   },
   {
+    path: 'solution-details/:id',
+    loadChildren: () => import('./components/solution-details/solution-details.routes').then(m => m.solutionDetailsRoutes),
+  },
+  {
     path: 'dashboard/:id',
     loadChildren: () => import('./protected/dashboard-page.module').then((m) => m.DashboardPageModule),
   },

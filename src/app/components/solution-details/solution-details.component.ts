@@ -1,7 +1,10 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { NavbarModule } from 'src/app/shared/navbar.module';
+import { Component, ChangeDetectorRef, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, firstValueFrom, take } from 'rxjs';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subscription, firstValueFrom, take, timeout } from 'rxjs';
 import { Admin, Solution } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
@@ -47,14 +50,18 @@ function toSdgKey(n: number): string {
 
 type InviteRole = 'designer' | 'evaluator' | 'admin';
 
+type Panel = 'title' | 'description' | 'addGoal' | 'removeGoal' | 'invite' | 'remove' | 'transfer' | 'leave' | 'delete' | 'profile';
+
 @Component({
     selector: 'app-solution-details',
     templateUrl: './solution-details.component.html',
     styleUrl: './solution-details.component.css',
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule, NavbarModule, RouterModule]
 })
 export class SolutionDetailsComponent implements OnInit, OnDestroy {
   constructor(
+    private changeDetector: ChangeDetectorRef,
     public auth: AuthService,
     private activatedRoute: ActivatedRoute,
     private solution: SolutionService,
@@ -65,8 +72,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   ) {}
 
   copied = false;
-  showDeleteSolutionConfirm = false;
-  showLeaveSolutionConfirm = false;
   isDeletingSolution = false;
   isLeavingSolution = false;
   workspaceAccessError = '';
@@ -97,42 +102,36 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   }
 
   currentSolution: Solution = {};
-  id: any;
-  newReadMe: string = '';
-  newTeamMember: string = '';
-  teamMemberToDelete: string = '';
-  updateReadMeBox: boolean = false;
-  updateTitleBox: boolean = false;
-  addTeamMember: boolean = false;
-  newTitle: string = '';
-  title: string = '';
-  showAddTeamMember: boolean = false;
-  showRemoveTeamMember: boolean = false;
-  showAddEvaluator: boolean = false;
-  showRemoveEvaluator: boolean = false;
-  newEvaluator: string = '';
-  evaluatorToDelete: string = '';
-  isHovering: boolean = false;
-  teamMembers: User[] = [];
-  filteredTeamMembers: User[] = [];
-  showPopUpTeam: boolean[] = [];
-  showPopUpEvaluators: boolean[] = [];
-  evaluators: User[] = [];
-  filteredEvaluators: User[] = [];
+  id = '';
+  loading = true;
+  loadFailed = false;
+  failedImage = '';
+  rosterLoading = true;
+  rosterError = false;
+  roster: Record<InviteRole, User[]> = { designer: [], evaluator: [], admin: [] };
+  readonly roles = [
+    { key: 'designer', label: 'Designers' },
+    { key: 'evaluator', label: 'Evaluators' },
+    { key: 'admin', label: 'Admins' },
+  ] as const;
+  expanded: Record<InviteRole, boolean> = { designer: false, evaluator: false, admin: false };
+  teamCount = 0;
   onlineUids = new Set<string>();
-  private memberLastActiveByUid = new Map<string, string | undefined>();
-  private memberUidByEmail = new Map<string, string | null>();
+  private rosterKey = '';
+  private generation = 0;
+  private profiles: User[] = [];
   private presenceSub?: Subscription;
   private solutionSub?: Subscription;
+  private searchSub?: Subscription;
 
-  /* ––– NEW STATE ––– */
-  admins: Admin[] = [];
-  filteredAdmins: Admin[] = [];
-  newAdminEmail = '';
-  adminToDelete = '';
-  showAddAdmin = false;
-  showRemoveAdmin = false;
-  showTransferOwnership = false;
+  @ViewChild('modal') modal!: ElementRef<HTMLDialogElement>;
+  panel: Panel | null = null;
+  draft = '';
+  saving = false;
+  focusedMember?: User;
+  removeCandidate?: User;
+  removeQuery = '';
+  goals: { key: string; label: string; number: string; image: string; link: string }[] = [];
   transferOwnerQuery = '';
   transferOwnerResults: User[] = [];
   selectedTransferOwner: User | null = null;
@@ -142,14 +141,13 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   ownershipTransferMessage = '';
 
   // Invite modal state (designers/evaluators/admins)
-  showInviteModal = false;
   inviteRole: InviteRole = 'designer';
   inviteInput = '';
-  allUsers: User[] = [];
+  private transferCandidates: User[] = [];
   filteredUsers: User[] = [];
   showUserSuggestions = false;
   selectedUser: User | null = null;
-  private inviteSearchTimeout: any;
+  private inviteSearchTimeout?: ReturnType<typeof setTimeout>;
   isSearchingUsers = false;
   invitedParticipants: Array<{
     email: string;
@@ -163,179 +161,215 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   }> = [];
   isAddingParticipant = false;
 
-  /* ---- SDG state ---- */
-  /* ---- SDG state ---- */
-  showAddSdg = false;
-  showRemoveSdg = false;
-
-  newSdg = ''; // ← string, pas number
-  sdgToDelete = ''; // idem
-  selectedSdgToAdd = ''; // holds full key e.g. "SDG4   Quality Education"
-  selectedSdgToRemove = ''; // idem
 
   ngOnInit(): void {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id');
-    this.solutionSub = this.solution.getSolution(this.id).subscribe((data: any) => {
-      this.currentSolution = data;
-      console.log('the current solution sdgs', this.currentSolution.sdgs);
-      // edge case if the solution has no description
-      /* ––– load admins once solution arrives ––– */
-      this.admins = this.solutionAdminsForDisplay(
-        this.currentSolution.chosenAdmins ?? []
-      );
+    this.id = this.activatedRoute.snapshot.paramMap.get('id') || '';
+    this.loadSolution();
+  }
 
-      this.newReadMe = this.currentSolution.description || '';
-      this.title = this.currentSolution.title || '';
-      this.getMembers();
-      this.getEvaluators();
-      void this.refreshPresence();
-    });
-
-    this.auth.getALlUsers().subscribe((users) => {
-      this.allUsers = users;
-      if (this.showTransferOwnership) {
-        this.refreshTransferOwnerResults();
-      }
+  loadSolution(): void {
+    this.solutionSub?.unsubscribe();
+    this.loading = true;
+    this.loadFailed = false;
+    this.solutionSub = this.solution.getSolution(this.id).pipe(timeout({ first: 15000 })).subscribe({
+      next: solution => {
+        this.loading = false;
+        this.loadFailed = !solution;
+        if (!solution) return;
+        this.currentSolution = solution;
+        this.goals = (solution.sdgs || []).filter(key => key && key !== 'None').map(key => {
+          const number = key.match(/^SDG\s*(\d+)/i)?.[1] || '';
+          const canonical = number ? toSdgKey(Number(number)) : key;
+          return {
+            key, number, label: key.replace(/^SDG\s*\d+\s*/i, '') || SDG_TITLES[Number(number) - 1],
+            image: this.data.sdgsPaths[key] || this.data.sdgsPaths[canonical],
+            link: this.data.sdgsPaths[key + '-link'] || this.data.sdgsPaths[canonical + '-link'],
+          };
+        });
+        void this.loadRoster();
+      },
+      error: () => { this.loading = false; this.loadFailed = true; },
     });
   }
 
   ngOnDestroy(): void {
+    this.generation++;
     this.solutionSub?.unsubscribe();
     this.presenceSub?.unsubscribe();
+    this.cancelSearch();
   }
-  toggleHover(event: boolean) {
-    this.isHovering = event;
-  }
-  async startUpload(event: FileList) {
+
+  // Discussion updates also emit solution snapshots. Only resolve a changed roster.
+  async loadRoster(force = false): Promise<void> {
+    const designers = this.getParticipantEmails();
+    const evaluators = (this.currentSolution.evaluators || [])
+      .filter(e => e.evaluated !== 'true' && !!e.name).map(e => e.name!);
+    const admins = this.solutionAdminsForDisplay(this.currentSolution.chosenAdmins || []);
+    const owner = solutionOwnerIdentity(this.currentSolution);
+    const key = JSON.stringify([designers, evaluators, admins, owner]);
+    if (!force && key === this.rosterKey) return;
+    this.rosterKey = key;
+    this.removeCandidate = undefined;
+    const generation = ++this.generation;
+    this.rosterLoading = true;
+    this.rosterError = false;
+    const emails = [...designers, ...evaluators, ...admins.map(a => a.authorEmail), owner?.authorEmail || ''];
+    const unique = new Set(emails.map(normalizeSolutionEmail).filter(Boolean));
+    const me = this.auth.currentUser;
+    const ownEmail = normalizeSolutionEmail(me.email);
+    const missing = emails.filter(email => email && normalizeSolutionEmail(email) !== ownEmail);
+    const profiles = new Map<string, User>();
+    if (unique.has(ownEmail)) profiles.set(ownEmail, me);
     try {
-      await this.data.startUpload(
-        event,
-        `solutions/${this.currentSolution.solutionId}`
-      );
-    } catch (error) {
-      console.error('Error uploading file:', error);
-      alert('Error occurred while uploading file. Please try again.');
-    }
-  }
-
-  toggle(
-    property:
-      | 'updateReadMeBox'
-      | 'addTeamMember'
-      | 'showAddTeamMember'
-      | 'showRemoveTeamMember'
-      | 'updateTitleBox'
-      | 'showAddEvaluator'
-      | 'showRemoveEvaluator'
-      | 'showAddAdmin'
-      | 'showRemoveAdmin'
-      | 'showAddSdg'
-      | 'showRemoveSdg'
-  ) {
-    this[property] = !this[property];
-    if (property === 'showRemoveTeamMember' && this[property]) {
-      this.filteredTeamMembers = [...this.teamMembers];
-    }
-    if (property === 'showRemoveEvaluator' && this[property]) {
-      this.filteredEvaluators = [...this.evaluators];
-    }
-    if (property === 'showRemoveAdmin' && this[property]) {
-      this.filteredAdmins = [...this.admins];
-    }
-  }
-  async updateReadMe() {
-    if (this.newReadMe === this.currentSolution.description) {
-      alert('You changed nothing.');
-      return;
-    } else if (this.newReadMe !== this.currentSolution.description) {
-      try {
-        const updatedReadMe = await this.solution.updateSolutionReadMe(
-          this.currentSolution.solutionId!,
-          this.newReadMe
-        );
-        this.currentSolution.description = this.newReadMe;
-        this.toggle('updateReadMeBox');
-      } catch (error) {
-        alert('Error occured while updating title. Try again!');
+      const users = missing.length ? await this.auth.getUsersByEmailsOnce(missing) : [];
+      for (const user of users) {
+        const email = normalizeSolutionEmail(user.emailLower || user.email);
+        if (unique.has(email)) profiles.set(email, user);
       }
-    } else {
-      alert('Enter a title');
+    } catch {
+      if (generation === this.generation) this.rosterError = true;
     }
-  }
-  getMembers() {
-    this.teamMembers = [];
-    const participants = this.getParticipantsArray();
-    console.log('all participants', participants);
-
-    participants.forEach((participant) => {
-      const email = participant.name;
-      this.auth.getUserFromEmail(email).subscribe((data) => {
-        // Check if the email of the incoming data is already in the teamMembers
-        if (
-          data &&
-          data[0] &&
-          !this.teamMembers.some((member) => member.email === data[0].email)
-        ) {
-          this.teamMembers.push(data[0]);
-        }
+    if (generation !== this.generation) return;
+    this.profiles = Array.from(profiles.values());
+    const people = (list: string[]) => Array.from(new Set(list.map(normalizeSolutionEmail)))
+      .filter(Boolean).map(email => profiles.get(email) || { email });
+    this.roster = {
+      designer: people(designers),
+      evaluator: people(evaluators),
+      admin: admins.map(a => profiles.get(normalizeSolutionEmail(a.authorEmail)) || {
+        uid: a.authorAccountId, email: a.authorEmail, firstName: a.authorName, profilePicture: a.authorProfilePicture,
+      }),
+    };
+    const lastActive = new Map<string, string | undefined>();
+    for (const person of [...this.profiles, ...this.roster.admin]) {
+      if (person.uid) lastActive.set(person.uid, person.lastActiveAt);
+    }
+    if (owner?.authorAccountId && !lastActive.has(owner.authorAccountId)) lastActive.set(owner.authorAccountId, undefined);
+    // Count each identity once, including invitations without a matching profile.
+    const team = new Set([...unique].map(email => profiles.get(email)?.uid || email));
+    for (const account of [...admins, owner]) {
+      if (!account?.authorAccountId) continue;
+      team.delete(normalizeSolutionEmail(account.authorEmail));
+      team.add(account.authorAccountId);
+    }
+    this.teamCount = team.size;
+    this.rosterLoading = false;
+    this.changeDetector.markForCheck();
+    this.presenceSub?.unsubscribe();
+    this.onlineUids = new Set();
+    this.presenceSub = this.presence.watchOnlineUids$([...lastActive.keys()], lastActive)
+      .subscribe(online => {
+        this.onlineUids = online;
+        this.changeDetector.markForCheck();
       });
-    });
   }
-  getEvaluators() {
-    this.evaluators = [];
 
-    if (this.currentSolution.evaluators) {
-      for (const evaluator of this.currentSolution.evaluators) {
-        let email = evaluator.name;
-        if (email && evaluator.evaluated !== 'true') {
-          this.auth.getUserFromEmail(email).subscribe((data) => {
-            // Check if the email of the incoming data is already in the teamMembers
-            if (
-              data &&
-              data[0] &&
-              !this.evaluators.some((member) => member.email === data[0].email)
-            ) {
-              this.evaluators.push(data[0]);
-            }
-          });
-        }
-      }
-    }
+  nameOf(user: User): string {
+    return [user.firstName, user.lastName].filter(Boolean).join(' ').trim() ||
+      (this.isAdminOfSolution && user.email ? user.email : 'Team member');
   }
 
   isUserOnline(user: User): boolean {
     return !!user.uid && this.onlineUids.has(user.uid);
   }
 
-  isAdminOnline(admin: Admin): boolean {
-    return !!admin.authorAccountId && this.onlineUids.has(admin.authorAccountId);
-  }
-  onHoverImageTeam(index: number) {
-    this.showPopUpTeam[index] = true;
-  }
-  onLeaveTeam(index: number) {
-    this.showPopUpTeam[index] = false;
+  get busy(): boolean {
+    return this.saving || this.isTransferringOwnership || this.isLeavingSolution ||
+      this.isDeletingSolution || this.isAddingParticipant;
   }
 
-  onHoverImageEvaluators(index: number) {
-    this.showPopUpEvaluators[index] = true;
-  }
-  onLeaveEvaluatros(index: number) {
-    this.showPopUpEvaluators[index] = false;
-  }
-
-  openInviteModal(role: InviteRole) {
+  openPanel(panel: Panel, role: InviteRole = 'designer', person?: User): void {
+    if (this.busy || this.loadFailed) return;
+    if (panel === 'leave' && !this.canLeaveSolution) return;
+    if (panel === 'transfer' && !this.canTransferOwnership) return;
+    if (panel !== 'profile' && panel !== 'leave' && !this.isAdminOfSolution) return;
+    this.workspaceAccessError = '';
     this.inviteRole = role;
-    this.showInviteModal = true;
-    this.resetInviteState();
+    this.focusedMember = person;
+    this.removeCandidate = undefined;
+    this.removeQuery = '';
+    this.draft = panel === 'title' ? this.currentSolution.title || '' :
+      panel === 'description' ? this.currentSolution.description || '' : '';
+    if (panel === 'invite') this.resetInviteState();
+    if (panel === 'transfer') this.openTransferOwnershipModal();
+    this.panel = panel;
+    this.changeDetector.detectChanges();
+    this.modal.nativeElement.showModal();
   }
 
-  closeInviteModal() {
-    this.showInviteModal = false;
-    this.resetInviteState();
+  closePanel(): void {
+    if (this.busy) return;
+    this.cancelSearch();
+    this.modal.nativeElement.close();
+    this.panel = null;
+  }
+
+  get candidates(): User[] {
+    const query = normalizeSolutionEmail(this.removeQuery);
+    return this.roster[this.inviteRole].filter(user =>
+      normalizeSolutionEmail(this.nameOf(user) + ' ' + user.email).includes(query)
+    );
+  }
+
+  async saveChanges(): Promise<void> {
+    if (!this.isAdminOfSolution || this.busy || this.loadFailed) return;
+    const id = this.currentSolution.solutionId || this.id;
+    this.saving = true;
+    this.workspaceAccessError = '';
+    try {
+      switch (this.panel) {
+        case 'title':
+          if (!this.draft.trim()) return;
+          await this.solution.updateSolutionTitle(id, this.draft.trim());
+          break;
+        case 'description':
+          await this.solution.updateSolutionReadMe(id, this.draft);
+          break;
+        case 'addGoal':
+        case 'removeGoal': {
+          if (!this.draft) return;
+          const goals = this.currentSolution.sdgs || [];
+          if (this.panel === 'addGoal' && !this.availableSdgs.includes(this.draft)) return;
+          await this.solution.updateSolutionField(id, 'sdgs', this.panel === 'addGoal'
+            ? [...goals.filter(key => key !== 'None'), this.draft] : goals.filter(key => key !== this.draft));
+          break;
+        }
+        case 'remove': {
+          if (!this.removeCandidate || !this.roster[this.inviteRole].includes(this.removeCandidate)) return;
+          const email = normalizeSolutionEmail(this.removeCandidate.email);
+          if (!email) return;
+          if (this.inviteRole === 'designer') {
+            await this.solution.addParticipantsToSolution(
+              this.getParticipantsArray().filter(p => normalizeSolutionEmail(p.name) !== email), id);
+          } else if (this.inviteRole === 'evaluator') {
+            await this.solution.addEvaluatorsToSolution(
+              (this.currentSolution.evaluators || []).filter(e => normalizeSolutionEmail(e.name) !== email), id);
+          } else {
+            const admins = this.currentSolution.chosenAdmins || [];
+            const target = this.solutionAdminsForDisplay(admins).find(a => normalizeSolutionEmail(a.authorEmail) === email);
+            if (!target) return;
+            await this.solution.updateSolutionField(id, 'chosenAdmins', admins.filter(a => a !== target));
+          }
+          break;
+        }
+        default: return;
+      }
+    } catch {
+      this.workspaceAccessError = 'Couldn’t save your changes. Please try again.';
+      return;
+    } finally {
+      this.saving = false;
+    }
+    this.closePanel();
+  }
+
+  get availableSdgs(): string[] {
+    return SDG_TITLES.map((_, i) => toSdgKey(i + 1)).filter((_, i) =>
+      !this.goals.some(goal => Number(goal.number) === i + 1));
   }
 
   private resetInviteState() {
+    this.cancelSearch();
     this.inviteInput = '';
     this.filteredUsers = [];
     this.showUserSuggestions = false;
@@ -344,31 +378,10 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     this.pendingParticipants = [];
     this.isAddingParticipant = false;
     this.isSearchingUsers = false;
-    if (this.inviteSearchTimeout) {
-      clearTimeout(this.inviteSearchTimeout);
-    }
   }
 
   get inviteRoleSingular(): string {
-    switch (this.inviteRole) {
-      case 'evaluator':
-        return 'Evaluator';
-      case 'admin':
-        return 'Admin';
-      default:
-        return 'Designer';
-    }
-  }
-
-  get inviteRolePlural(): string {
-    switch (this.inviteRole) {
-      case 'evaluator':
-        return 'Evaluators';
-      case 'admin':
-        return 'Admins';
-      default:
-        return 'Designers';
-    }
+    return this.inviteRole[0].toUpperCase() + this.inviteRole.slice(1);
   }
 
   get allowTypedEmail(): boolean {
@@ -383,161 +396,53 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     );
   }
 
-  onRemoveInput(role: InviteRole) {
-    const query = this.getRemoveQuery(role);
-    if (!query) {
-      this.filteredTeamMembers = [...this.teamMembers];
-      this.filteredEvaluators = [...this.evaluators];
-      this.filteredAdmins = [...this.admins];
-      return;
-    }
-
-    if (role === 'designer') {
-      this.filteredTeamMembers = this.filterUsersForRemoval(
-        this.teamMembers,
-        query
-      );
-      return;
-    }
-
-    if (role === 'evaluator') {
-      this.filteredEvaluators = this.filterUsersForRemoval(
-        this.evaluators,
-        query
-      );
-      return;
-    }
-
-    this.filteredAdmins = this.filterAdminsForRemoval(this.admins, query);
+  private cancelSearch(): void {
+    clearTimeout(this.inviteSearchTimeout);
+    this.searchSub?.unsubscribe();
+    this.isSearchingUsers = false;
   }
 
-  selectRemoveCandidate(role: InviteRole, email: string) {
-    if (!email) return;
-    if (role === 'designer') {
-      this.teamMemberToDelete = email;
-      this.filteredTeamMembers = [];
-      return;
-    }
-    if (role === 'evaluator') {
-      this.evaluatorToDelete = email;
-      this.filteredEvaluators = [];
-      return;
-    }
-    this.adminToDelete = email;
-    this.filteredAdmins = [];
-  }
-
-  private getRemoveQuery(role: InviteRole): string {
-    if (role === 'designer') {
-      return (this.teamMemberToDelete || '').toLowerCase().trim();
-    }
-    if (role === 'evaluator') {
-      return (this.evaluatorToDelete || '').toLowerCase().trim();
-    }
-    return (this.adminToDelete || '').toLowerCase().trim();
-  }
-
-  private filterUsersForRemoval(users: User[], query: string): User[] {
-    return users
-      .filter((user) => {
-        const firstName = user.firstName?.toLowerCase() || '';
-        const lastName = user.lastName?.toLowerCase() || '';
-        const email = user.email?.toLowerCase() || '';
-        const fullName = `${firstName} ${lastName}`.trim();
-        return (
-          firstName.includes(query) ||
-          lastName.includes(query) ||
-          fullName.includes(query) ||
-          email.includes(query)
-        );
-      })
-      .slice(0, 10);
-  }
-
-  private filterAdminsForRemoval(admins: Admin[], query: string): Admin[] {
-    return admins
-      .filter((admin) => {
-        const name = admin.authorName?.toLowerCase() || '';
-        const email = admin.authorEmail?.toLowerCase() || '';
-        return name.includes(query) || email.includes(query);
-      })
-      .slice(0, 10);
-  }
-
-  onInviteInputChange() {
-    if (this.inviteSearchTimeout) {
-      clearTimeout(this.inviteSearchTimeout);
-    }
-
+  onInviteInputChange(): void {
     this.selectedUser = null;
-
-    const searchTerm = this.inviteInput.toLowerCase().trim();
-    if (searchTerm.length === 0) {
-      this.filteredUsers = [];
-      this.showUserSuggestions = false;
-      this.isSearchingUsers = false;
-      return;
-    }
-
-    this.filteredUsers = this.filterUsersLocally(searchTerm);
-    this.showUserSuggestions = this.filteredUsers.length > 0;
-
-    const exactMatch = this.allUsers.find(
-      (user) => user.email?.toLowerCase() === searchTerm
-    );
-    if (exactMatch) {
-      this.selectedUser = exactMatch;
-    }
-
-    if (this.filteredUsers.length < 5 || searchTerm.includes('@')) {
-      this.isSearchingUsers = true;
-      this.inviteSearchTimeout = setTimeout(() => {
-        this.searchUsersFromServer(searchTerm);
-      }, 300);
-    }
+    this.searchDirectory(this.inviteInput, false);
   }
 
-  private filterUsersLocally(searchTerm: string): User[] {
-    return this.allUsers
-      .filter((user) => {
-        const firstName = user.firstName?.toLowerCase() || '';
-        const lastName = user.lastName?.toLowerCase() || '';
-        const email = user.email?.toLowerCase() || '';
-        const fullName = `${firstName} ${lastName}`.trim();
-        return (
-          firstName.includes(searchTerm) ||
-          lastName.includes(searchTerm) ||
-          fullName.includes(searchTerm) ||
-          email.includes(searchTerm)
-        );
-      })
-      .slice(0, 10);
-  }
-
-  private searchUsersFromServer(searchTerm: string): void {
-    this.auth.searchUsers(searchTerm, 15).subscribe({
-      next: (serverUsers) => {
-        const existingEmails = new Set(
-          this.filteredUsers.map((u) => u.email?.toLowerCase())
-        );
-
-        const newResults = serverUsers.filter((user) => {
-          const email = (user.email || '').toLowerCase();
-          return !existingEmails.has(email);
-        });
-
-        this.filteredUsers = [...this.filteredUsers, ...newResults].slice(0, 12);
+  private searchDirectory(value: string, transfer: boolean): void {
+    this.cancelSearch();
+    this.workspaceAccessError = '';
+    const term = normalizeSolutionEmail(value);
+    const apply = (users: User[]) => {
+      if (transfer) {
+        this.transferCandidates = users;
+        this.refreshTransferOwnerResults();
+      } else {
+        this.filteredUsers = term ? users.filter(user =>
+          normalizeSolutionEmail(this.nameOf(user) + ' ' + user.email).includes(term)
+        ).slice(0, 12) : [];
+        this.selectedUser = this.filteredUsers.find(user => normalizeSolutionEmail(user.email) === term) || null;
         this.showUserSuggestions = this.filteredUsers.length > 0;
-        this.isSearchingUsers = false;
-      },
-      error: (err) => {
-        console.error('Server search failed:', err);
-        this.isSearchingUsers = false;
-      },
-    });
+      }
+    };
+    apply(this.profiles);
+    if (!term) return;
+    this.isSearchingUsers = true;
+    this.inviteSearchTimeout = setTimeout(() => {
+      this.searchSub = this.auth.searchUsers(term, 15).pipe(take(1)).subscribe({
+        next: results => {
+          const users = new Map([...this.profiles, ...results].map(user => [normalizeSolutionEmail(user.email), user]));
+          apply([...users.values()]);
+          this.isSearchingUsers = false;
+        },
+        error: () => {
+          this.workspaceAccessError = 'Couldn’t search the directory. Please try again.';
+          this.isSearchingUsers = false;
+        },
+      });
+    }, 250);
   }
 
   selectUser(user: User) {
+    this.cancelSearch();
     this.inviteInput = user.email || '';
     this.selectedUser = user;
     this.showUserSuggestions = false;
@@ -552,8 +457,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
 
     if (this.selectedUser) {
       email = this.selectedUser.email || '';
-      name =
-        `${this.selectedUser.firstName} ${this.selectedUser.lastName}`.trim();
+      name = this.nameOf(this.selectedUser);
       user = this.selectedUser;
     } else if (this.data.isValidEmail(this.inviteInput)) {
       email = this.inviteInput;
@@ -574,6 +478,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       });
     }
 
+    this.cancelSearch();
     this.inviteInput = '';
     this.selectedUser = null;
     this.showUserSuggestions = false;
@@ -585,14 +490,8 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     );
   }
 
-  hideUserSuggestions() {
-    this.inviteSearchTimeout = setTimeout(() => {
-      this.showUserSuggestions = false;
-    }, 200);
-  }
-
   async addAllPendingInvitees() {
-    if (this.pendingParticipants.length === 0 || this.isAddingParticipant) {
+    if (!this.isAdminOfSolution || this.loadFailed || !this.pendingParticipants.length || this.isAddingParticipant) {
       return;
     }
 
@@ -608,7 +507,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   }
 
   async addInviteeNow() {
-    if (!this.canAddInvitee || this.isAddingParticipant) return;
+    if (!this.isAdminOfSolution || this.loadFailed || !this.canAddInvitee || this.isAddingParticipant) return;
 
     this.isAddingParticipant = true;
     const invitee: { email: string; name: string; user?: User } = {
@@ -618,14 +517,14 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
 
     if (this.selectedUser) {
       invitee.email = this.selectedUser.email || '';
-      invitee.name =
-        `${this.selectedUser.firstName} ${this.selectedUser.lastName}`.trim();
+      invitee.name = this.nameOf(this.selectedUser);
       invitee.user = this.selectedUser;
     } else {
       invitee.email = this.inviteInput;
       invitee.name = this.inviteInput;
     }
 
+    this.cancelSearch();
     this.inviteInput = '';
     this.selectedUser = null;
     this.showUserSuggestions = false;
@@ -662,14 +561,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     status: 'success' | 'error'
   ) {
     this.invitedParticipants.push({ email, name, status });
-    setTimeout(() => {
-      const index = this.invitedParticipants.findIndex(
-        (p) => p.email === email && p.status === status
-      );
-      if (index > -1) {
-        this.invitedParticipants.splice(index, 1);
-      }
-    }, 5000);
   }
 
   private participantExists(email: string): boolean {
@@ -729,35 +620,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  private async refreshPresence(): Promise<void> {
-    const uids = new Set<string>();
-    this.memberLastActiveByUid.clear();
-
-    const emails = this.solutionMemberEmails();
-    await Promise.all(emails.map((email) => this.resolveMemberUidByEmail(email)));
-
-    emails.forEach((email) => {
-      const uid = this.memberUidByEmail.get(email);
-      if (uid) uids.add(uid);
-    });
-
-    const owner = solutionOwnerIdentity(this.currentSolution);
-    if (owner?.authorAccountId) {
-      uids.add(owner.authorAccountId);
-    }
-    (this.currentSolution.chosenAdmins || []).forEach((admin) => {
-      if (admin.authorAccountId) uids.add(admin.authorAccountId);
-    });
-
-    this.presenceSub?.unsubscribe();
-    this.onlineUids = new Set<string>();
-    this.presenceSub = this.presence
-      .watchOnlineUids$(Array.from(uids), this.memberLastActiveByUid)
-      .subscribe((onlineUids) => {
-        this.onlineUids = onlineUids;
-      });
-  }
-
   private solutionMemberEmails(): string[] {
     const emails = new Set<string>();
     const addEmail = (value: any) => {
@@ -775,32 +637,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     addEmail(solutionOwnerIdentity(this.currentSolution)?.authorEmail);
 
     return Array.from(emails);
-  }
-
-  private async resolveMemberUidByEmail(email: string): Promise<string | null> {
-    if (this.memberUidByEmail.has(email)) {
-      return this.memberUidByEmail.get(email) || null;
-    }
-
-    const currentEmail = this.normalizeEmail(this.auth.currentUser?.email || '');
-    const currentUid = this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
-    if (email === currentEmail && currentUid) {
-      this.memberUidByEmail.set(email, currentUid);
-      this.memberLastActiveByUid.set(currentUid, new Date().toISOString());
-      return currentUid;
-    }
-
-    try {
-      const users = await firstValueFrom(this.auth.getUserFromEmail(email));
-      const user = users?.[0];
-      const uid = user?.uid || null;
-      this.memberUidByEmail.set(email, uid);
-      if (uid) this.memberLastActiveByUid.set(uid, user.lastActiveAt);
-      return uid;
-    } catch {
-      this.memberUidByEmail.set(email, null);
-      return null;
-    }
   }
 
   private normalizeEmail(value: any): string {
@@ -858,7 +694,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
         this.currentSolution.solutionId!
       );
       this.currentSolution.participants = participants as any;
-      this.getMembers();
+      void this.loadRoster();
       await this.sendEmailToParticipant(email, 'designer');
       return true;
     } catch (error) {
@@ -881,7 +717,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
         this.currentSolution.solutionId!
       );
       this.currentSolution.evaluators = evaluators;
-      this.getEvaluators();
+      void this.loadRoster();
       await this.sendEmailToParticipant(email, 'evaluator');
       return true;
     } catch (error) {
@@ -929,7 +765,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
         updated
       );
       this.currentSolution.chosenAdmins = updated;
-      this.admins = updated;
+      void this.loadRoster();
       await this.sendEmailToParticipant(adminUser.email, 'admin');
       return true;
     } catch (error) {
@@ -968,57 +804,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     if (local.length === 1) return local[0].toUpperCase();
     return '?';
   }
-  async addParticipantToSolution() {
-    if (this.data.isValidEmail(this.newTeamMember)) {
-      const participants = this.getParticipantsArray();
-      participants.push({ name: this.newTeamMember });
-
-      this.solution
-        .addParticipantsToSolution(
-          participants,
-          this.currentSolution.solutionId!
-        )
-
-        .then(() => {
-          alert(`Successfully added ${this.newTeamMember} to the solution.`);
-          this.getMembers();
-          this.currentSolution.participants = participants as any;
-
-          this.toggle('showAddTeamMember');
-        })
-        .catch((error) => {
-          alert('Error occured while adding a team member. Try Again!');
-        });
-      await this.sendEmailToParticipant(this.newTeamMember, 'designer');
-      this.newTeamMember = '';
-    } else {
-      alert('Enter a valid email!');
-    }
-  }
-
-  addEvaluatorToSolution() {
-    let evaluators: any = [];
-    if (this.data.isValidEmail(this.newEvaluator)) {
-      const evaluatorEmail = this.newEvaluator;
-      evaluators = this.currentSolution.evaluators;
-      evaluators.push({ name: evaluatorEmail });
-
-      this.solution
-        .addEvaluatorsToSolution(evaluators, this.currentSolution.solutionId!)
-        .then(() => {
-          alert(`Successfully added ${evaluatorEmail} as an evaluator.`);
-          this.getEvaluators();
-          this.toggle('showAddEvaluator');
-          void this.sendEmailToParticipant(evaluatorEmail, 'evaluator');
-        })
-        .catch((error) => {
-          alert('Error occured while adding an evaluator. Try Again!');
-        });
-      this.newEvaluator = '';
-    } else {
-      alert('Enter a valid email!');
-    }
-  }
   get isAdminOfSolution(): boolean {
     return isSolutionAdmin(this.currentSolution, this.auth.currentUser);
   }
@@ -1042,7 +827,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
     const owner = solutionOwnerIdentity(this.currentSolution);
     if (!owner) return null;
 
-    const user = this.allUsers.find(
+    const user = this.profiles.find(
       (candidate) =>
         candidate.uid === owner.authorAccountId ||
         this.normalizeEmail(candidate.email) === owner.authorEmail
@@ -1086,22 +871,13 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
 
   openTransferOwnershipModal(): void {
     if (!this.canTransferOwnership || this.isTransferringOwnership) return;
-    this.showTransferOwnership = true;
+    this.transferCandidates = this.profiles;
     this.transferOwnerQuery = '';
     this.selectedTransferOwner = null;
     this.keepPreviousOwnerAsAdmin = true;
     this.ownershipTransferError = '';
     this.ownershipTransferMessage = '';
     this.refreshTransferOwnerResults();
-  }
-
-  closeTransferOwnershipModal(): void {
-    if (this.isTransferringOwnership) return;
-    this.showTransferOwnership = false;
-    this.transferOwnerQuery = '';
-    this.transferOwnerResults = [];
-    this.selectedTransferOwner = null;
-    this.ownershipTransferError = '';
   }
 
   onTransferOwnerQueryChange(): void {
@@ -1111,10 +887,11 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
         this.selectedTransferOwner = null;
       }
     }
-    this.refreshTransferOwnerResults();
+    this.searchDirectory(this.transferOwnerQuery, true);
   }
 
   selectTransferOwner(user: User): void {
+    this.cancelSearch();
     this.selectedTransferOwner = user;
     this.transferOwnerQuery = this.transferOwnerLabel(user);
     this.transferOwnerResults = [];
@@ -1150,7 +927,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       );
       this.ownershipTransferMessage = `Creator role transferred to ${newOwnerName}.`;
       this.isTransferringOwnership = false;
-      this.closeTransferOwnershipModal();
+      this.closePanel();
     } catch (error: any) {
       console.error('Unable to transfer solution ownership:', error);
       this.ownershipTransferError =
@@ -1172,7 +949,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       ])
     );
 
-    this.transferOwnerResults = this.allUsers
+    this.transferOwnerResults = this.transferCandidates
       .filter((user) => {
         if (!user.uid || !user.email) return false;
         if (
@@ -1207,26 +984,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       .slice(0, 8);
   }
 
-  openDeleteSolutionConfirm() {
-    this.workspaceAccessError = '';
-    this.showDeleteSolutionConfirm = true;
-  }
-
-  closeDeleteSolutionConfirm() {
-    if (this.isDeletingSolution) return;
-    this.showDeleteSolutionConfirm = false;
-  }
-
-  openLeaveSolutionConfirm() {
-    this.workspaceAccessError = '';
-    this.showLeaveSolutionConfirm = true;
-  }
-
-  closeLeaveSolutionConfirm() {
-    if (this.isLeavingSolution) return;
-    this.showLeaveSolutionConfirm = false;
-  }
-
   async submitDeleteSolution() {
     const solutionId = this.currentSolution.solutionId || this.id;
     if (!solutionId || !this.isAdminOfSolution || this.isDeletingSolution) {
@@ -1238,7 +995,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
 
     try {
       await this.solution.deleteSolution(solutionId);
-      this.showDeleteSolutionConfirm = false;
       await this.router.navigate(['/problem-list-view']);
     } catch (error) {
       console.error('Error deleting solution:', error);
@@ -1251,7 +1007,7 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   async submitLeaveSolution() {
     const solutionId = this.currentSolution.solutionId || this.id;
     const currentEmail = this.normalizeEmail(this.auth.currentUser?.email);
-    if (!solutionId || !currentEmail || this.isLeavingSolution) {
+    if (!solutionId || !currentEmail || !this.canLeaveSolution || this.isLeavingSolution) {
       return;
     }
 
@@ -1272,45 +1028,13 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
       });
       this.currentSolution.participants = participants as any;
       this.currentSolution.participantsHolder = participantsHolder as any;
-      this.showLeaveSolutionConfirm = false;
+
       await this.router.navigate(['/problem-list-view']);
     } catch (error) {
       console.error('Error leaving solution:', error);
       this.workspaceAccessError = 'Could not leave this solution. Please try again.';
     } finally {
       this.isLeavingSolution = false;
-    }
-  }
-
-  removeEvaluatorFromSolution(email: string) {
-    // Ensure evaluators array exists
-    if (
-      !this.currentSolution.evaluators ||
-      !Array.isArray(this.currentSolution.evaluators)
-    ) {
-      alert('No evaluators found!');
-      return;
-    } else {
-      // Filter out the evaluator to be removed
-      const updatedEvaluators = this.currentSolution.evaluators.filter(
-        (evaluator: any) => evaluator.name !== email
-      );
-      // Update the solution's evaluators
-      this.solution
-        .addEvaluatorsToSolution(
-          updatedEvaluators,
-          this.currentSolution.solutionId!
-        )
-        .then(() => {
-          alert(`Successfully removed ${email} from the evaluators.`);
-          this.getEvaluators(); // Refresh the evaluators list
-          this.evaluatorToDelete = '';
-          this.toggle('showRemoveEvaluator');
-        })
-        .catch((error) => {
-          console.error('Error occurred while removing an evaluator:', error);
-          alert('Error occurred while removing an evaluator. Try again!');
-        });
     }
   }
 
@@ -1345,184 +1069,10 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
         isNewUser: !isRegisteredUser,
       };
 
-      const result = await firstValueFrom(sendParticipantInvite(emailData));
-      console.log(`Email sent to ${email}:`, result);
+      await firstValueFrom(sendParticipantInvite(emailData));
     } catch (error) {
       console.error(`Error sending invite to ${email}:`, error);
     }
   }
 
-  removeParticipantFromSolution(email: string) {
-    const participants = this.getParticipantsArray();
-    if (participants.length === 0) {
-      alert('No participants found!');
-      return;
-    }
-
-    // Filter out the participant to be removed
-    const updatedParticipants = participants.filter(
-      (participant) => participant.name !== email
-    );
-
-    // Update the solution's participants
-    this.solution
-      .addParticipantsToSolution(
-        updatedParticipants,
-        this.currentSolution.solutionId!
-      )
-      .then(() => {
-        alert(`Successfully removed ${email} from the solution.`);
-        this.currentSolution.participants = updatedParticipants as any;
-        this.getMembers(); // Refresh the members list
-        this.teamMemberToDelete = '';
-        this.toggle('showRemoveTeamMember');
-      })
-      .catch((error) => {
-        console.error('Error occurred while removing a team member:', error);
-        alert('Error occurred while removing a team member. Try again!');
-      });
-  }
-
-  updateTitile() {
-    if (this.newTitle !== '') {
-      this.solution
-        .updateSolutionTitle(this.currentSolution.solutionId!, this.newTitle)
-        .then(() => {
-          this.title = this.newTitle;
-          this.toggle('updateTitleBox');
-        })
-        .catch((error: any) => {
-          alert('Error occured while updating title. Try again!');
-        });
-    } else {
-      alert('Enter a title');
-    }
-  }
-  /* ––– add helper methods ––– */
-  addAdminToSolution() {
-    if (!this.data.isValidEmail(this.newAdminEmail)) {
-      alert('Enter a valid email');
-      return;
-    }
-    this.auth
-      .getUserFromEmail(this.newAdminEmail)
-      .pipe(take(1)) //  ⬅ grab the first snapshot then complete
-      .subscribe((users) => {
-        if (!users || !users[0]) {
-          alert('No such user');
-          return;
-        }
-
-        const u = users[0];
-        const already = (this.currentSolution.chosenAdmins ?? []).some(
-          (a) => a.authorAccountId === u.uid
-        );
-        if (already) {
-          alert('Already admin');
-          return;
-        }
-        const newAdmin: Admin = {
-          authorAccountId: u.uid!, //  ← the `!` tells TS “this is non-null”
-          authorName: `${u.firstName!} ${u.lastName!}`,
-          authorEmail: u.email!, //  ← same here
-          authorProfilePicture: u.profilePicture,
-        };
-        const updated: Admin[] = [
-          ...(this.currentSolution.chosenAdmins ?? []),
-          newAdmin,
-        ];
-        this.persistAdmins(updated, () => {
-          this.admins = this.solutionAdminsForDisplay(updated);
-          this.newAdminEmail = '';
-          this.toggle('showAddAdmin');
-        });
-      });
-  }
-
-  removeAdminFromSolution(email: string) {
-    const owner = this.displayedOwner;
-    const target = (this.currentSolution.chosenAdmins ?? []).find(
-      (admin) =>
-        this.normalizeEmail(admin.authorEmail) === this.normalizeEmail(email)
-    );
-    if (
-      !target ||
-      target.authorAccountId === owner?.authorAccountId ||
-      this.normalizeEmail(target.authorEmail) === owner?.authorEmail
-    ) {
-      alert('Cannot remove this admin');
-      return;
-    }
-    const updated = (this.currentSolution.chosenAdmins ?? []).filter(
-      (admin) =>
-        admin.authorAccountId !== target.authorAccountId &&
-        this.normalizeEmail(admin.authorEmail) !==
-          this.normalizeEmail(target.authorEmail)
-    );
-    this.persistAdmins(updated, () => {
-      this.admins = this.solutionAdminsForDisplay(updated);
-      this.adminToDelete = '';
-      this.toggle('showRemoveAdmin');
-    });
-  }
-
-  /* ––– tiny DRY helper ––– */
-  private persistAdmins(list: Admin[], onOk: () => void) {
-    this.solution
-      .updateSolutionField(
-        this.currentSolution.solutionId!,
-        'chosenAdmins',
-        list
-      )
-      .then(onOk)
-      .catch(() => alert('Error while updating admins – try again'));
-  }
-  addSdgToSolution() {
-    const key = this.selectedSdgToAdd;
-    if (!key) {
-      alert('Choose an SDG');
-      return;
-    }
-
-    const updated = [...(this.currentSolution.sdgs ?? []), key];
-    this.persistSdgs(updated, () => {
-      this.currentSolution.sdgs = updated;
-      this.selectedSdgToAdd = '';
-      this.toggle('showAddSdg');
-    });
-  }
-
-  removeSdgFromSolution() {
-    const key = this.selectedSdgToRemove;
-    if (!key) {
-      alert('Choose an SDG');
-      return;
-    }
-
-    const updated = (this.currentSolution.sdgs ?? []).filter((k) => k !== key);
-    this.persistSdgs(updated, () => {
-      this.currentSolution.sdgs = updated;
-      this.selectedSdgToRemove = '';
-      this.toggle('showRemoveSdg');
-    });
-  }
-
-  private persistSdgs(list: string[], onOk: () => void) {
-    this.solution
-      .updateSolutionField(this.currentSolution.solutionId!, 'sdgs', list)
-      .then(onOk)
-      .catch(() => alert('Error while updating SDGs – try again'));
-  }
-  get availableSdgs(): string[] {
-    // keys that are NOT yet selected
-    const current = this.currentSolution.sdgs ?? [];
-    return Array.from({ length: 17 }, (_, i) => toSdgKey(i + 1)).filter(
-      (k) => !current.includes(k)
-    );
-  }
-
-  get currentSdgs(): string[] {
-    // keys that ARE already selected
-    return [...(this.currentSolution.sdgs ?? [])];
-  }
 }

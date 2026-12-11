@@ -640,22 +640,12 @@ export class AuthService {
       return chunks;
     };
 
-    const snapshots = await Promise.all(
-      [
-        ...chunksOfTen(normalizedEmails).map((chunk) =>
-          this.afs
-            .collection<User>('users', (ref) =>
-              ref.where('emailLower', 'in', chunk)
-            )
-            .ref.get()
-        ),
-        ...chunksOfTen(exactEmails).map((chunk) =>
-          this.afs
-            .collection<User>('users', (ref) => ref.where('email', 'in', chunk))
-            .ref.get()
-        ),
-      ]
-    );
+    // Apply filters directly to the ref so get() reads only the requested profiles.
+    const ref = this.afs.collection<User>('users').ref;
+    const snapshots = await Promise.all([
+      ...chunksOfTen(normalizedEmails).map(chunk => ref.where('emailLower', 'in', chunk).get()),
+      ...chunksOfTen(exactEmails).map(chunk => ref.where('email', 'in', chunk).get()),
+    ]);
 
     const users = new Map<string, User>();
     snapshots.forEach((snapshot) => {

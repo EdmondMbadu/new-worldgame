@@ -1,0 +1,115 @@
+main {padding:100px 0 72px}
+@media(min-width:640px) {main {padding-left:64px}}
+.lab-wrap {max-width:1100px}
+nav,nav a,.bar,.title,.copy,.creator,.goal,.actions,h2,.text-button,.person,.person a,.presence,summary,.setting,footer,.check {
+  display:flex;align-items:center;gap:10px
+}
+nav {font-size:14px;color:var(--lab-muted);gap:14px}
+nav a {min-height:36px;color:var(--lab-teal)}
+nav a:hover,.text-button:hover {text-decoration:underline}
+nav a svg {transform:rotate(180deg)}
+nav span {opacity:.4}
+header {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:24px;margin:18px 0 34px;
+}
+.cover {width:108px;aspect-ratio:1;display:grid;place-items:center;background:var(--lab-tint);border-radius:22px;overflow:hidden}
+.cover img,.avatar img {width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.cover svg {width:66%;height:66%}
+h1 {font:400 clamp(40px,5.6cqw,64px)/1.06 var(--lab-serif);letter-spacing:-.025em;overflow-wrap:anywhere}
+.copy {flex-wrap:wrap;gap:6px 9px;color:var(--lab-muted);font-size:13px;margin-top:7px;min-height:33px;position:relative}
+.copy code {font-size:12px;overflow-wrap:anywhere}
+.copy svg,.text-button svg {width:16px;height:16px}
+.copy:hover,.feedback,.text-button,.icon:hover,.icon.add,h2 svg,.goal:hover,.person a[href]:hover,summary:hover {color:var(--lab-teal)}
+.discuss {min-height:48px;padding-inline:22px}
+.icon,.avatar,.count {display:inline-grid;place-items:center;flex:none;border-radius:50%}
+.icon {width:36px;height:36px;color:var(--lab-muted)}
+.icon:hover,.icon.add,.avatar {background:var(--lab-tint)}
+.icon.add:hover {background:var(--lab-teal);color:var(--lab-paper)}
+.text-button {gap:7px;font-size:14px;min-height:36px;font-weight:500}
+.columns {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:22px;align-items:start}
+.story {display:grid;gap:22px;min-width:0}
+section {padding:clamp(20px,2.6cqw,30px);border-radius:22px;border:1px solid var(--lab-line);background:var(--lab-panel);min-width:0}
+h2 {font:400 clamp(28px,3cqw,34px)/1.1 var(--lab-serif);letter-spacing:-.012em;gap:13px}
+.lab-wrap h2 svg {width:23px;height:23px;stroke-width:1.55}
+h3,strong {font-weight:500}
+.bar>.text-button,.actions,.presence,.goal svg {margin-left:auto}
+.actions {gap:4px}
+.count {font:500 12px/1 var(--lab-sans);background:var(--lab-soft);height:23px;min-width:23px;padding:0 7px;color:var(--lab-copy);border-radius:15px}
+.description {font-size:clamp(16px,1.65cqw,18px);line-height:1.68;white-space:pre-wrap;margin-top:18px;color:var(--lab-copy);overflow-wrap:anywhere}
+.creator {padding-top:19px;border-top:1px solid var(--lab-line);margin-top:22px;font-size:15px;gap:13px;overflow-wrap:anywhere}
+small,.presence,.empty {display:block;color:var(--lab-muted);font-size:13px}
+.empty {margin-top:16px;font-size:15px}
+.goal {margin-top:20px;gap:17px;overflow-wrap:anywhere}
+.goal img {width:66px;border-radius:12px}
+.goal strong {font-size:18px}
+.goal svg {margin-right:8px}
+.team {padding-bottom:10px}
+.presence {display:flex;gap:8px}
+.dot {width:8px;height:8px;border-radius:50%;background:#2ca87c}
+.inactive {background:var(--lab-muted)}
+.grouping {padding:14px 0;border-top:1px solid var(--lab-line)}
+.team>.bar {margin-bottom:20px}
+.person {font-size:15px;gap:4px;margin-top:7px}
+.person a {flex:1;gap:12px;min-width:0;min-height:43px}
+.person .icon {width:32px}
+.name {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar {position:relative;width:38px;height:38px;font-size:13px;font-weight:500;color:var(--lab-teal)}
+.avatar img {position:absolute;inset:0}
+.avatar .dot {position:absolute;right:0;bottom:1px;box-shadow:0 0 0 2px var(--lab-panel)}
+.creator .avatar {height:43px;width:43px}
+details {margin-top:24px;border-top:1px solid var(--lab-line);font-size:14px;color:var(--lab-copy)}
+summary {padding:18px 0;list-style:none;cursor:pointer}
+summary::-webkit-details-marker {display:none}
+details[open] summary svg:last-child {transform:rotate(180deg)}
+.setting {flex-wrap:wrap;justify-content:space-between;padding:12px 0;overflow-wrap:anywhere}
+.danger,.sheet .danger {color:var(--lab-danger)}
+.destructive {background:var(--lab-danger);color:var(--lab-paper)}
+.destructive:hover {background:var(--lab-ink);color:var(--lab-paper)}
+.placeholder {margin-top:22px;border-radius:20px;height:42vh;background:var(--lab-soft)}
+
+dialog {
+  margin:auto;padding:0;width:min(540px,94vw);max-height:90dvh;border:0;overscroll-behavior:contain;
+  background:var(--lab-panel);color:var(--lab-ink);border-radius:22px;font:400 15px/1.55 var(--lab-sans)
+}
+dialog::backdrop {background:#0c1c1ba3}
+.sheet {padding:clamp(21px,4vw,32px);overflow-wrap:anywhere}
+.close {position:absolute;top:16px;right:16px}
+.sheet h2 {display:block;padding-right:28px}
+.sheet p {margin-top:12px;color:var(--lab-copy)}
+.sheet h3,label {display:block;margin:20px 0 8px;font-weight:500}
+.sheet>.avatar {width:60px;height:60px;margin-bottom:14px}
+input:not([type=checkbox]),select,textarea {
+  display:block;width:100%;color:var(--lab-ink);background:var(--lab-paper);font-size:16px;
+  padding:11px 13px;border-radius:12px;border:1px solid var(--lab-line);resize:vertical
+}
+.choices {max-height:28dvh;overflow-y:auto}
+.choices button {text-align:left;padding:10px 12px;border-radius:10px;width:100%}
+.choices button:hover,.choices button[aria-pressed=true] {background:var(--lab-tint);color:var(--lab-teal)}
+.choices button[aria-pressed=true] {box-shadow:inset 3px 0 var(--lab-teal)}
+footer {margin-top:24px;justify-content:flex-end;flex-wrap:wrap}
+button:disabled {opacity:.55;cursor:default}
+@container(max-width:825px) {
+  .columns {grid-template-columns:minmax(0,1fr)}
+  .cover {width:84px;border-radius:16px}
+  header {gap:16px}
+}
+@media(max-width:639px){main {padding-top:86px}}
+@container(max-width:620px) {
+  header {grid-template-columns:auto minmax(0,1fr);gap:18px 13px;margin:14px 0 18px}
+  .cover {width:72px}
+  .copy {gap:3px 6px;margin-top:4px}
+  .copy>span:first-child {display:none}
+  .copy code {font-size:11px}
+  .feedback {position:absolute;right:0;background:var(--lab-paper)}
+  .discuss {grid-column:1/-1}
+  .title,.bar {gap:6px}
+  h1 {font-size:36px}
+  .story,.columns {gap:14px}
+  section {padding:18px}
+  h2 {font-size:26px;gap:10px}
+  .story section:nth-child(2) h2 {font-size:23px}
+  .goal {gap:12px}
+  .goal img {width:54px}
+  .goal strong {font-size:16px}
+}

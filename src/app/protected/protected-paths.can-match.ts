@@ -14,7 +14,6 @@ const PROTECTED_PATHS = new Set<string>([
   'user-profile',
   'solution-view',
   'solution-preview',
-  'solution-details',
   'document-files',
   'solution-view-external',
   'list-finished-solutions',
