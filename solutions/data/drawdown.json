@@ -1,0 +1,2805 @@
+{
+ "about": "A reading guide to Project Drawdown’s Drawdown Explorer. Verdicts, figures and solution names are Drawdown’s, read from drawdown.org/explorer; every summary is written by the Global Solutions Lab in its own words. Rebuild by re-reading the Explorer table and updating notes.",
+ "source": {
+  "name": "Project Drawdown",
+  "title": "Drawdown Explorer",
+  "url": "https://drawdown.org/explorer",
+  "base": "https://drawdown.org/explorer/",
+  "read": "2026-12-11"
+ },
+ "chapters": [
+  {
+   "id": "energy",
+   "title": "Electricity and energy supply",
+   "intro": "Most of the world’s emissions come from burning fossil fuels, and the power sector is where the cheapest, fastest cuts now are. Drawdown’s biggest numbers are here: utility-scale solar and onshore wind each dwarf most other solutions, and plugging methane leaks from coal mines and oil and gas acts faster than almost anything else."
+  },
+  {
+   "id": "buildings",
+   "title": "Buildings",
+   "intro": "Buildings use energy for heating, cooling, light and appliances every hour of every day. The solutions here ask for less of it, through tighter envelopes, better glass and smarter controls, and switch what remains to clean electricity. Two of the largest are about the chemicals inside cooling equipment rather than energy at all."
+  },
+  {
+   "id": "transport",
+   "title": "Transportation",
+   "intro": "Moving people and goods produces nearly a quarter of the world’s energy-related CO₂. Drawdown’s answer has two halves: make trips cleaner by electrifying vehicles, and make fewer car trips by walking, cycling, sharing rides and riding transit. Flying and long-haul freight remain the hardest problems, and most of their options are still on the watch list."
+  },
+  {
+   "id": "industry",
+   "title": "Industry, materials and waste",
+   "intro": "Cement, steel, chemicals and the waste we throw away carry heavy, often hidden emissions. Some fixes are mature, such as recycling metals, capturing landfill gas and changing how cement is made; others, such as clean steel, are proven in parts but not yet at scale."
+  },
+  {
+   "id": "food",
+   "title": "Food and agriculture",
+   "intro": "Farming, food and land use produce roughly a fifth of human-caused emissions, much of it methane and nitrous oxide rather than CO₂. The largest levers are on the plate: wasting less food and eating less meat. On the farm, the gains come from soils, fertilizer, rice paddies and trees on pasture. This chapter also holds several of Drawdown’s firmest warnings."
+  },
+  {
+   "id": "nature",
+   "title": "Land and ocean ecosystems",
+   "intro": "Forests, peatlands, grasslands, mangroves and seagrass hold enormous stores of carbon. Protecting them stops that carbon escaping now, which is why most protection solutions act as an emergency brake; restoring them draws carbon back down, but slowly, over years and decades. Both bring water, wildlife and livelihoods with them."
+  },
+  {
+   "id": "removal",
+   "title": "Carbon removal and geoengineering",
+   "intro": "Some carbon will have to be taken back out of the air. Drawdown recommends only one engineered removal method outright, biochar, and watches several ocean and rock-based ideas closely. It is blunt about the rest: direct air capture, ocean fertilization and dimming the sun are all on its list of solutions not to rely on."
+  }
+ ],
+ "solutions": [
+  {
+   "slug": "manage-coal-mine-methane",
+   "name": "Manage Coal Mine Methane",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Coal seams hold methane that escapes as soon as mining disturbs them, from working mines and from long-abandoned ones. Draining, capturing and either using or destroying that gas stops one of the fastest-acting sources of warming, and the work often pays for itself.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.28,
+      0.59
+     ],
+     "cost": -4.0,
+     "speed": "emergency",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "manage-oil-gas-methane",
+   "name": "Manage Oil & Gas Methane",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Oil and gas systems leak methane from valves, pipes and tanks, and operators also vent or flare it on purpose. Finding and fixing leaks and ending routine venting is among the quickest ways to slow warming in the next two decades, at low or no net cost.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.98,
+      1.4
+     ],
+     "cost": 15.0,
+     "speed": "emergency",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-agrivoltaics",
+   "name": "Deploy Agrivoltaics",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Solar panels and farming share the same field: crops or grazing animals beneath or between the rows. The land yields food and clean power at once, shade can ease heat and water stress, and farmers gain a second income.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.8,
+      4.1
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Heat stress",
+      "Nature protection",
+      "Animal well-being",
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Food security",
+      "Energy availability",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-alternative-insulation-materials",
+   "name": "Deploy Alternative Insulation Materials",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Insulation made from cellulose and other bio-based or recycled materials does the same job as glass, mineral or plastic insulation with far lower manufacturing emissions, in new buildings and retrofits alike.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.05,
+      0.12
+     ],
+     "cost": -121.0,
+     "speed": "emergency",
+     "benefits": [
+      "Water resources",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-alternative-refrigerants",
+   "name": "Deploy Alternative Refrigerants",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Air conditioners, fridges and heat pumps often run on fluorinated gases that warm the planet thousands of times more than CO₂. Switching to low-warming refrigerants removes that risk before it can leak, and it is one of the largest building-sector levers.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      2.5,
+      2.7
+     ],
+     "cost": 50.0,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Air quality",
+      "Income & work"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-annual-cropping",
+   "name": "Improve Annual Cropping",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Most cropland grows annual crops such as wheat, rice and soy, and is often left bare and tilled after harvest. Cover crops and reduced or no tillage keep soils covered, rebuild soil carbon and make farms more resilient to drought.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.43,
+      1.09
+     ],
+     "cost": 47.8,
+     "speed": "delayed",
+     "benefits": [
+      "Extreme weather events",
+      "Droughts",
+      "Nature protection",
+      "Land resources",
+      "Water quality",
+      "Income & work",
+      "Food security"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "use-biochar",
+   "name": "Use Biochar",
+   "chapter": "removal",
+   "verdict": "highly",
+   "note": "Turning crop residues, manure and forest waste into a stable, charcoal-like material locks away carbon the plants absorbed, potentially for centuries. Added to soil, biochar can also improve fertility and water retention.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.13,
+      0.47
+     ],
+     "cost": 230.0,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Water quality",
+      "Air quality",
+      "Food security",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-building-automation-systems",
+   "name": "Deploy Building Automation Systems",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Sensors and controls in commercial buildings run heating, cooling, ventilation and lighting only when and where they are needed, trimming energy use without anyone noticing a difference.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.18,
+      0.36
+     ],
+     "cost": 0.01,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "increase-carpooling",
+   "name": "Increase Carpooling",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Filling empty seats in cars that are already making a trip spreads the emissions of each journey over more people, and saves every rider money.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.25,
+      0.96
+     ],
+     "cost": -3119.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-cement-production",
+   "name": "Improve Cement Production",
+   "chapter": "industry",
+   "verdict": "highly",
+   "note": "Cement making causes more than 5 percent of global emissions, from the chemistry of clinker and the fuel used to fire it. Replacing part of the clinker with other materials, burning cleaner fuels and upgrading kilns all cut that footprint.",
+   "variants": [
+    {
+     "label": "Clinker substitution",
+     "verdict": "highly",
+     "ghg": [
+      0.7,
+      1.0
+     ],
+     "cost": -30.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    },
+    {
+     "label": "Alternative fuels",
+     "verdict": "highly",
+     "ghg": [
+      0.06,
+      0.2
+     ],
+     "cost": -50.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    },
+    {
+     "label": "Efficiency upgrades",
+     "verdict": "highly",
+     "ghg": [
+      0.08,
+      0.1
+     ],
+     "cost": -60.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "increase-centralized-composting",
+   "name": "Increase Centralized Composting",
+   "chapter": "industry",
+   "verdict": "highly",
+   "note": "Food and garden waste left to rot in landfills gives off methane. Collecting it for large-scale composting avoids those emissions and returns a nutrient-rich soil amendment to farms and gardens.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.78,
+      1.2
+     ],
+     "cost": 10.0,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "protect-coastal-wetlands",
+   "name": "Protect Coastal Wetlands",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Mangroves, salt marshes and seagrass meadows store carbon mainly in their sediments. Protecting them keeps that carbon buried and shields coasts from storms; mangroves and seagrass rank as major solutions, salt marshes as worthwhile.",
+   "variants": [
+    {
+     "label": "Mangrove ecosystems",
+     "verdict": "highly",
+     "ghg": [
+      0.06,
+      0.09
+     ],
+     "cost": 1.0,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Land resources",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Salt marsh ecosystems",
+     "verdict": "worthwhile",
+     "ghg": [
+      0.02,
+      0.03
+     ],
+     "cost": 2.0,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Land resources",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Seagrass ecosystems",
+     "verdict": "highly",
+     "ghg": [
+      0.06,
+      0.08
+     ],
+     "cost": -6.0,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Land resources",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "reduce-crop-residue-burning",
+   "name": "Reduce Crop Residue Burning",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Many farmers burn stalks and husks left after harvest, releasing greenhouse gases and black carbon that harms health. Leaving residues on the field or putting them to use avoids both.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.11,
+      0.39
+     ],
+     "cost": -10.2,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-diets",
+   "name": "Improve Diets",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Agriculture produces about a fifth of human-caused emissions, and animal products account for more than half of that. Eating less meat, beef above all, and more plant foods cuts emissions, frees land for nature and improves health.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.4,
+      2.8
+     ],
+     "cost": -8.54,
+     "speed": "emergency",
+     "benefits": [
+      "Nature protection",
+      "Land resources",
+      "Water resources",
+      "Water quality",
+      "Air quality",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-distributed-solar-pv",
+   "name": "Deploy Distributed Solar PV",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Small solar systems on homes, businesses and community buildings, usually under a megawatt, make electricity where it is used. They cut fossil generation, make supply more resilient, and can bring power to places the grid never reached.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      2.8,
+      3.5
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Extreme weather events",
+      "Air quality",
+      "Income & work",
+      "Food security",
+      "Energy availability",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-district-heating-buildings",
+   "name": "Improve District Heating: Buildings",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "District heating sends hot water through underground pipes to whole neighbourhoods. Swapping the fossil boilers at its heart for heat pumps, geothermal, solar or waste heat cleans up the heat for every building on the network at once.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.06,
+      0.12
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "mobilize-electric-bicycles",
+   "name": "Mobilize Electric Bicycles",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "E-bikes extend how far and how easily people can ride, replacing car trips with a far lighter, cheaper vehicle. Privately owned e-bikes make the bigger difference; shared fleets help on a smaller scale.",
+   "variants": [
+    {
+     "label": "Private electric bicycles",
+     "verdict": "highly",
+     "ghg": [
+      0.05,
+      0.11
+     ],
+     "cost": -1748.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Shared electric bicycles",
+     "verdict": "worthwhile",
+     "ghg": [
+      0.0,
+      0.0
+     ],
+     "cost": 22860.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "mobilize-electric-cars",
+   "name": "Mobilize Electric Cars",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Battery-electric cars produce far fewer emissions over their life than petrol or diesel cars, and the gap widens as the grid gets cleaner. They are also cheaper to run.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.26,
+      2.3
+     ],
+     "cost": -1019.0,
+     "speed": "gradual",
+     "benefits": [
+      "Water quality",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "mobilize-electric-seated-scooters-motorcycles",
+   "name": "Mobilize Electric Seated Scooters & Motorcycles",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Electric mopeds, motorcycles and three-wheelers such as e-rickshaws are already the most electrified part of road transport. Spreading them further cuts fuel use and street-level pollution across much of Asia and Africa.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.31,
+      0.41
+     ],
+     "cost": -382.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "reduce-food-loss-waste",
+   "name": "Reduce Food Loss & Waste",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "More than a third of the food grown is lost or wasted before anyone eats it, and with it all the emissions of growing it. Better storage, supply chains and habits at home are one of the largest and fastest food-system solutions.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.23,
+      2.47
+     ],
+     "cost": -193.99,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Land resources",
+      "Water resources",
+      "Income & work",
+      "Food security",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "protect-forests",
+   "name": "Protect Forests",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Forests hold vast amounts of carbon in trees and soil, and much of it is released when they are cut. Legal protection and secure land rights for Indigenous peoples keep forests standing; tropical forests offer by far the largest gains.",
+   "variants": [
+    {
+     "label": "Boreal",
+     "verdict": "highly",
+     "ghg": [
+      0.25,
+      0.26
+     ],
+     "cost": 2.0,
+     "speed": "emergency",
+     "benefits": [
+      "Heat stress",
+      "Extreme weather events",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Temperate",
+     "verdict": "highly",
+     "ghg": [
+      0.29,
+      0.53
+     ],
+     "cost": 2.0,
+     "speed": "emergency",
+     "benefits": [
+      "Heat stress",
+      "Extreme weather events",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Subtropical",
+     "verdict": "highly",
+     "ghg": [
+      0.28,
+      0.48
+     ],
+     "cost": 2.0,
+     "speed": "emergency",
+     "benefits": [
+      "Heat stress",
+      "Extreme weather events",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Tropical",
+     "verdict": "highly",
+     "ghg": [
+      1.67,
+      2.35
+     ],
+     "cost": 2.0,
+     "speed": "emergency",
+     "benefits": [
+      "Heat stress",
+      "Extreme weather events",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "restore-forests",
+   "name": "Restore Forests",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Returning trees to land that was once forest pulls carbon from the air as they grow. Gains build slowly over decades, but restored forests also cool the land, hold water and bring back wildlife.",
+   "variants": [
+    {
+     "label": "Boreal",
+     "verdict": "highly",
+     "ghg": [
+      0.1,
+      0.15
+     ],
+     "cost": 53.0,
+     "speed": "delayed",
+     "benefits": [
+      "Heat stress",
+      "Wildfires",
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Temperate",
+     "verdict": "highly",
+     "ghg": [
+      0.12,
+      0.17
+     ],
+     "cost": 53.0,
+     "speed": "delayed",
+     "benefits": [
+      "Heat stress",
+      "Wildfires",
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Subtropical",
+     "verdict": "highly",
+     "ghg": [
+      0.02,
+      0.03
+     ],
+     "cost": 53.0,
+     "speed": "delayed",
+     "benefits": [
+      "Heat stress",
+      "Wildfires",
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Tropical",
+     "verdict": "highly",
+     "ghg": [
+      0.48,
+      0.73
+     ],
+     "cost": 53.0,
+     "speed": "delayed",
+     "benefits": [
+      "Heat stress",
+      "Wildfires",
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "protect-grasslands-savannas",
+   "name": "Protect Grasslands & Savannas",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Grasslands keep most of their carbon underground, in roots and soil, where it takes a long time to rebuild once lost. Protected areas and Indigenous land rights stop that carbon being ploughed up or degraded.",
+   "variants": [
+    {
+     "label": "Boreal",
+     "verdict": "highly",
+     "ghg": [
+      0.31,
+      0.34
+     ],
+     "cost": -1.58,
+     "speed": "emergency",
+     "benefits": [
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Land resources",
+      "Water resources",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Temperate",
+     "verdict": "highly",
+     "ghg": [
+      0.2,
+      0.27
+     ],
+     "cost": -1.58,
+     "speed": "emergency",
+     "benefits": [
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Land resources",
+      "Water resources",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Subtropical",
+     "verdict": "highly",
+     "ghg": [
+      0.04,
+      0.06
+     ],
+     "cost": -1.58,
+     "speed": "emergency",
+     "benefits": [
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Land resources",
+      "Water resources",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Tropical",
+     "verdict": "highly",
+     "ghg": [
+      0.03,
+      0.04
+     ],
+     "cost": -1.58,
+     "speed": "emergency",
+     "benefits": [
+      "Floods",
+      "Droughts",
+      "Nature protection",
+      "Land resources",
+      "Water resources",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "use-heat-pumps",
+   "name": "Use Heat Pumps",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Heat pumps move heat rather than make it, delivering several units of warmth for each unit of electricity. Replacing gas, oil and coal heating with them cuts emissions and, over time, household bills.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.58,
+      0.93
+     ],
+     "cost": -200.0,
+     "speed": "gradual",
+     "benefits": [
+      "Heat stress",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "mobilize-hybrid-cars",
+   "name": "Mobilize Hybrid Cars",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Hybrids pair an engine with an electric motor and regenerative braking, improving fuel economy by roughly 40 to 60 percent over comparable conventional cars. They are a useful step where fully electric cars are not yet practical.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.34,
+      0.86
+     ],
+     "cost": 247.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-industrial-green-hydrogen",
+   "name": "Deploy Industrial Green Hydrogen",
+   "chapter": "industry",
+   "verdict": "highly",
+   "note": "Industry already uses huge amounts of hydrogen, made from fossil gas, to produce ammonia for fertilizer and methanol for chemicals. Making it instead with renewable electricity removes those emissions at the source.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.31,
+      0.6
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-landfill-management",
+   "name": "Improve Landfill Management",
+   "chapter": "industry",
+   "verdict": "highly",
+   "note": "Landfills release methane as waste breaks down without oxygen. Capturing the gas, and covering waste with soils and composts in which microbes consume methane, both sharply reduce what escapes.",
+   "variants": [
+    {
+     "label": "Methane capture",
+     "verdict": "highly",
+     "ghg": [
+      0.13,
+      0.97
+     ],
+     "cost": -6.42,
+     "speed": "emergency",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Biocovers",
+     "verdict": "highly",
+     "ghg": [
+      0.98,
+      1.59
+     ],
+     "cost": 0.47,
+     "speed": "emergency",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-led-lighting",
+   "name": "Deploy LED Lighting",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Lighting uses roughly a fifth of the electricity in buildings. LEDs give the same light for a fraction of the power and last for years, so the switch saves money as well as emissions.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.62,
+      0.65
+     ],
+     "cost": -175.0,
+     "speed": "gradual",
+     "benefits": [
+      "Water quality",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-nonmotorized-transportation",
+   "name": "Improve Nonmotorized Transportation",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Every car trip that becomes a walk or a bike ride avoids nearly all of its emissions. Safe streets, paths and bike lanes make it possible, and the health and money savings are large.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.43,
+      1.89
+     ],
+     "cost": -1771.0,
+     "speed": "gradual",
+     "benefits": [
+      "Nature protection",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-nutrient-management",
+   "name": "Improve Nutrient Management",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Farmers often apply more nitrogen than crops can use, and the excess escapes as nitrous oxide, a potent greenhouse gas. Applying the right amount, at the right time and place, cuts emissions and fertilizer costs.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.42,
+      0.54
+     ],
+     "cost": -85.21,
+     "speed": "gradual",
+     "benefits": [
+      "Droughts",
+      "Nature protection",
+      "Income & work",
+      "Food security",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-offshore-wind-turbines",
+   "name": "Deploy Offshore Wind Turbines",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Turbines at sea catch the stronger, steadier winds over water and send power ashore by cable. Fixed-bottom designs work in shallow seas and floating ones open up deep water; both displace fossil generation at large scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      1.9,
+      3.04
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Nature protection",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-onshore-wind-turbines",
+   "name": "Deploy Onshore Wind Turbines",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Utility-scale wind farms on land are one of the cheapest sources of new electricity in much of the world. Drawdown counts them among the largest single opportunities to replace coal and gas power.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      5.4,
+      7.5
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Nature protection",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "restore-peatlands",
+   "name": "Restore Peatlands",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Re-wetting drained peatlands and bringing back peat-forming plants stops the steady release of carbon from dried peat and lets these bogs and fens start storing carbon again.",
+   "variants": [
+    {
+     "label": "Boreal",
+     "verdict": "highly",
+     "ghg": [
+      0.13,
+      0.25
+     ],
+     "cost": 55.0,
+     "speed": "gradual",
+     "benefits": [
+      "Extreme weather events",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Temperate",
+     "verdict": "highly",
+     "ghg": [
+      0.07,
+      0.15
+     ],
+     "cost": 55.0,
+     "speed": "gradual",
+     "benefits": [
+      "Extreme weather events",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Subtropical",
+     "verdict": "highly",
+     "ghg": [
+      0.03,
+      0.05
+     ],
+     "cost": 55.0,
+     "speed": "gradual",
+     "benefits": [
+      "Extreme weather events",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Tropical",
+     "verdict": "highly",
+     "ghg": [
+      0.26,
+      0.52
+     ],
+     "cost": 55.0,
+     "speed": "gradual",
+     "benefits": [
+      "Extreme weather events",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "protect-peatlands",
+   "name": "Protect Peatlands",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Peatlands cover only 3 to 4 percent of the land but hold about twice as much carbon as all the world’s trees. Protecting them from draining, burning and conversion is one of the cheapest climate actions in the Explorer.",
+   "variants": [
+    {
+     "label": "Boreal",
+     "verdict": "highly",
+     "ghg": [
+      0.18,
+      0.24
+     ],
+     "cost": 0.25,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Temperate",
+     "verdict": "highly",
+     "ghg": [
+      0.08,
+      0.11
+     ],
+     "cost": 0.25,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Subtropical",
+     "verdict": "highly",
+     "ghg": [
+      0.12,
+      0.15
+     ],
+     "cost": 0.25,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Tropical",
+     "verdict": "highly",
+     "ghg": [
+      0.95,
+      1.22
+     ],
+     "cost": 0.25,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Water resources",
+      "Water quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "enhance-public-transit",
+   "name": "Enhance Public Transit",
+   "chapter": "transport",
+   "verdict": "highly",
+   "note": "Buses, trams, metros, commuter trains and ferries move many people with far fewer emissions per trip than private cars, especially when they run full and on electricity.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.7,
+      1.03
+     ],
+     "cost": -3300.0,
+     "speed": "gradual",
+     "benefits": [
+      "Nature protection",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "increase-recycling",
+   "name": "Increase Recycling",
+   "chapter": "industry",
+   "verdict": "highly",
+   "note": "Recycling turns used materials back into new products, so less ore, wood and oil has to be extracted and processed. Metals give by far the biggest gains, then paper and cardboard and plastics; glass helps only a little.",
+   "variants": [
+    {
+     "label": "Metals",
+     "verdict": "highly",
+     "ghg": [
+      1.9,
+      2.1
+     ],
+     "cost": -100.0,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Paper and Cardboard",
+     "verdict": "highly",
+     "ghg": [
+      0.22,
+      0.26
+     ],
+     "cost": -400.0,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Plastics",
+     "verdict": "highly",
+     "ghg": [
+      0.09,
+      0.1
+     ],
+     "cost": -4.0,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    },
+    {
+     "label": "Glass",
+     "verdict": "worthwhile",
+     "ghg": [
+      0.0,
+      0.0
+     ],
+     "cost": 9000.0,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-refrigerant-management",
+   "name": "Improve Refrigerant Management",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "The refrigerants already in service escape when equipment leaks or is scrapped carelessly. Better maintenance, leak detection and proper recovery and destruction at end of life keep these super-pollutants out of the air.",
+   "variants": [
+    {
+     "label": "Leak reduction",
+     "verdict": "highly",
+     "ghg": [
+      0.3,
+      0.5
+     ],
+     "cost": 20.0,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "End-of-life management",
+     "verdict": "highly",
+     "ghg": [
+      0.34,
+      0.52
+     ],
+     "cost": null,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-rice-production",
+   "name": "Improve Rice Production",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Flooded rice paddies are a major source of methane. Draining fields at intervals and managing fertilizer and residues better cut emissions while saving water.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.1,
+      0.16
+     ],
+     "cost": -175.0,
+     "speed": "emergency",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Water quality",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "protect-seaweed-ecosystems",
+   "name": "Protect Seaweed Ecosystems",
+   "chapter": "nature",
+   "verdict": "highly",
+   "note": "Wild kelp forests and other seaweed beds absorb CO₂ from seawater as they grow. Protecting them from degradation preserves that uptake along with fisheries and coastal life.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.07,
+      0.1
+     ],
+     "cost": -72.0,
+     "speed": "emergency",
+     "benefits": [
+      "Extreme weather events",
+      "Nature protection",
+      "Water quality",
+      "Income & work",
+      "Food security",
+      "Equality"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-silvopasture",
+   "name": "Deploy Silvopasture",
+   "chapter": "food",
+   "verdict": "highly",
+   "note": "Adding trees to pasture and rangeland lets the same land produce livestock and store carbon in wood and soil, while giving animals shade and farmers more to sell.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      0.4,
+      0.98
+     ],
+     "cost": 43.25,
+     "speed": "delayed",
+     "benefits": [
+      "Nature protection",
+      "Animal well-being",
+      "Water quality",
+      "Income & work",
+      "Food security"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "use-smart-programmable-thermostats",
+   "name": "Use Smart & Programmable Thermostats",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Thermostats that schedule and adjust the temperature by themselves cut wasted heating and cooling in homes. The heating savings make this a major solution; the cooling side helps too, at smaller scale.",
+   "variants": [
+    {
+     "label": "Heating",
+     "verdict": "highly",
+     "ghg": [
+      0.07,
+      0.12
+     ],
+     "cost": -370.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    },
+    {
+     "label": "Cooling",
+     "verdict": "worthwhile",
+     "ghg": [
+      0.02,
+      0.05
+     ],
+     "cost": -230.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "deploy-utility-scale-solar-pv",
+   "name": "Deploy Utility-Scale Solar PV",
+   "chapter": "energy",
+   "verdict": "highly",
+   "note": "Large solar farms, above a megawatt and connected to the grid, have become the biggest lever in the whole Explorer. Costs have fallen steeply, and every unit of solar power that replaces coal or gas avoids its emissions for decades.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      9.2,
+      11.0
+     ],
+     "cost": null,
+     "speed": "gradual",
+     "benefits": [
+      "Land resources",
+      "Water resources",
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "improve-windows-glass",
+   "name": "Improve Windows & Glass",
+   "chapter": "buildings",
+   "verdict": "highly",
+   "note": "Windows are a weak point in a building’s skin. Double and triple glazing and low-emissivity coatings hold heat in during winter and out in summer, which cuts heating and cooling energy for the life of the building.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "highly",
+     "ghg": [
+      2.1,
+      2.6
+     ],
+     "cost": -123.0,
+     "speed": "gradual",
+     "benefits": [
+      "Air quality",
+      "Income & work",
+      "Health"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "boost-appliance-equipment-efficiency",
+   "name": "Boost Appliance & Equipment Efficiency",
+   "chapter": "buildings",
+   "verdict": "worthwhile",
+   "note": "More efficient appliances and equipment do the same work with less electricity, which lowers emissions, eases peak demand on the grid and trims bills. Standards and labels have done much of the work so far.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-aquaculture",
+   "name": "Improve Aquaculture",
+   "chapter": "food",
+   "verdict": "worthwhile",
+   "note": "Fish and shellfish farms can cut emissions with more efficient feed and cleaner energy on site, which also eases pressure on the wild fisheries and croplands that supply fish feed.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-building-envelopes",
+   "name": "Improve Building Envelopes",
+   "chapter": "buildings",
+   "verdict": "worthwhile",
+   "note": "Better insulation and airtightness throughout walls, roofs and floors slow the flow of heat in and out, so buildings need less energy to stay comfortable.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-cool-roofs",
+   "name": "Deploy Cool Roofs",
+   "chapter": "buildings",
+   "verdict": "worthwhile",
+   "note": "Light, reflective roofs bounce sunlight away, keeping buildings cooler and reducing the need for air conditioning. They are cheap and quick to install, and they make rooms more comfortable in heat waves.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "increase-decentralized-composting",
+   "name": "Increase Decentralized Composting",
+   "chapter": "industry",
+   "verdict": "worthwhile",
+   "note": "Composting close to where waste is made, in homes, community gardens, schools and businesses, keeps organic scraps out of landfill and turns them into soil.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-electric-irrigation-pumps",
+   "name": "Deploy Electric Irrigation Pumps",
+   "chapter": "food",
+   "verdict": "worthwhile",
+   "note": "Replacing diesel irrigation pumps with electric ones, powered by the grid or on-site solar, cuts emissions in most regions. They are already competitive on cost and are spreading.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-fishing-vessel-efficiency",
+   "name": "Improve Fishing Vessel Efficiency",
+   "chapter": "transport",
+   "verdict": "worthwhile",
+   "note": "Fishing boats burn a lot of fuel at sea and in transit. Better hulls, engines, gear and operating practices cut that fuel use without reducing the catch.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-grasslands-savannas",
+   "name": "Restore Grasslands & Savannas",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Restoring degraded grasslands and savannas lets roots and soils store carbon again. Barriers are relatively low and the benefits for wildlife and livelihoods are substantial.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-green-roofs",
+   "name": "Deploy Green Roofs",
+   "chapter": "buildings",
+   "verdict": "worthwhile",
+   "note": "Roofs planted with vegetation store a little carbon and insulate the building, lowering heating and cooling needs while also soaking up rain and cooling the city around them.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-low-flow-fixtures",
+   "name": "Use Low-Flow Fixtures",
+   "chapter": "buildings",
+   "verdict": "worthwhile",
+   "note": "Low-flow showerheads and tap aerators use less hot water, so less energy goes into heating it, and less into treating and pumping water in the first place.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-mangrove-ecosystems",
+   "name": "Restore Mangrove Ecosystems",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Replanting mangroves where they were cleared rebuilds carbon in trees and sediment, and restores natural defences against storms and nurseries for fish.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-manure-management",
+   "name": "Improve Manure Management",
+   "chapter": "food",
+   "verdict": "worthwhile",
+   "note": "Covering stored liquid manure and treating it during storage and processing reduces the methane and nitrous oxide it gives off.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "reduce-overfishing",
+   "name": "Reduce Overfishing",
+   "chapter": "food",
+   "verdict": "worthwhile",
+   "note": "Bringing fishing effort on overfished stocks down to sustainable levels saves boat fuel and lets fish populations and marine ecosystems recover.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-salt-marsh-ecosystems",
+   "name": "Restore Salt Marsh Ecosystems",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Re-establishing salt marshes lets vegetation and carbon-rich sediments build up again, while the marshes buffer coasts against rising seas.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "protect-seafloors",
+   "name": "Protect Seafloors",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Seabed sediments hold thousands of gigatons of carbon. Protecting them from bottom trawling, dredging and mining keeps that carbon in place and protects marine life.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-seagrass-ecosystems",
+   "name": "Restore Seagrass Ecosystems",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Replanting seagrass meadows draws CO₂ from seawater and buries carbon in the sediments beneath them.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-seaweed-ecosystems",
+   "name": "Restore Seaweed Ecosystems",
+   "chapter": "nature",
+   "verdict": "worthwhile",
+   "note": "Helping damaged kelp and other seaweed beds recover restores their ability to take up CO₂ and the habitats they provide.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "worthwhile",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-advanced-geothermal-energy",
+   "name": "Deploy Advanced Geothermal Energy",
+   "chapter": "energy",
+   "verdict": "watch",
+   "note": "Borrowing drilling methods from the oil industry, advanced geothermal reaches the Earth’s heat almost anywhere, not only at volcanic hot spots. It could supply steady, round-the-clock clean power and heat; Drawdown is waiting for more evidence on cost and scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "reduce-airplane-contrails",
+   "name": "Reduce Airplane Contrails",
+   "chapter": "transport",
+   "verdict": "watch",
+   "note": "The thin clouds that form behind aircraft trap heat, a strong but short-lived warming effect. Rerouting the relatively few flights that form lasting contrails could cut it quickly; Drawdown is waiting for evidence at scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-alternative-grazing",
+   "name": "Deploy Alternative Grazing",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Rotating livestock and resting pastures may limit soil carbon losses from continuous overgrazing, but evidence that it removes extra carbon is inconsistent and limited to particular places.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "bury-biomass",
+   "name": "Bury Biomass",
+   "chapter": "removal",
+   "verdict": "watch",
+   "note": "Burying logs, wood waste and other plant matter in conditions that stop it decaying could store already-captured carbon for over a century with existing methods. Long-term performance is still largely unknown.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "advance-cultivated-meat",
+   "name": "Advance Cultivated Meat",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Meat grown from animal cells could cut the emissions and land use of livestock, but whether it can work at large scale, and with clean energy, is still unclear.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-district-cooling",
+   "name": "Deploy District Cooling",
+   "chapter": "buildings",
+   "verdict": "watch",
+   "note": "Chilled water piped from a central plant can cool many buildings more efficiently than separate air conditioners. Drawdown sees real promise as cooling demand grows, but high upfront costs, complex projects and thin data hold it back.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-district-heating-industry",
+   "name": "Improve District Heating: Industry",
+   "chapter": "industry",
+   "verdict": "watch",
+   "note": "Heat networks that feed factories and industrial processes could replace fossil heat with low-carbon sources. The potential is significant, but complex projects and scarce data keep it on the watch list.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-electric-cooking-equipment",
+   "name": "Deploy Electric Cooking Equipment",
+   "chapter": "buildings",
+   "verdict": "watch",
+   "note": "Cooking with electricity, especially induction, replaces gas and other fuels and clears the air in kitchens. The health benefits are clear; Drawdown wants better data on the climate effect before a full assessment.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-enhanced-rock-weathering",
+   "name": "Deploy Enhanced Rock Weathering",
+   "chapter": "removal",
+   "verdict": "watch",
+   "note": "Crushed rock spread on fields, beaches or the sea reacts with CO₂ and eventually stores it in the ocean. It is a promising removal method that is not yet ready for large-scale use.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-feed-additives",
+   "name": "Use Feed Additives",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Some feed additives, such as 3-NOP, reduce the methane cattle and other ruminants produce in digestion. A few are close to commercial use in confined herds; Drawdown is watching for wider evidence.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-fuel-burning-cooking-equipment",
+   "name": "Improve Fuel-Burning Cooking Equipment",
+   "chapter": "buildings",
+   "verdict": "watch",
+   "note": "Billions of people cook over open fires or simple stoves. Efficient stoves and cleaner fuels cut emissions from burning and from unsustainable wood harvesting, with large health gains, especially in low-income countries.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "reduce-grazing-intensity",
+   "name": "Reduce Grazing Intensity",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Fewer animals per hectare can ease land degradation and erosion for a time, but whether soil carbon rises depends on climate, soils, grasses and history. Drawdown wants longer-term evidence.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "mobilize-green-hydrogen-for-aviation-and-trucking",
+   "name": "Mobilize Green Hydrogen for Aviation and Trucking",
+   "chapter": "transport",
+   "verdict": "watch",
+   "note": "Hydrogen made with clean electricity could one day power long-haul trucks and aircraft, where batteries struggle. For now high costs, missing infrastructure and limited commercial readiness keep it on the watch list.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-irrigation-water-use-efficiency",
+   "name": "Improve Irrigation Water Use Efficiency",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Delivering water more precisely, with drip or better-scheduled irrigation, saves the energy used to pump it and can lower emissions. Drawdown wants more data on how large and reliable the effect is.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-large-herbivores",
+   "name": "Restore Large Herbivores",
+   "chapter": "nature",
+   "verdict": "watch",
+   "note": "Bringing back large grazing animals such as bison or elephants may help ecosystems store carbon, but the evidence is limited and mixed across habitats.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-leaf-protein-concentrates",
+   "name": "Deploy Leaf Protein Concentrates",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Protein extracted from leafy crops such as alfalfa, sugar beet leaves or duckweed could replace dairy and other animal proteins with far lower emissions. It is promising but not yet ready at scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-methane-digesters",
+   "name": "Deploy Methane Digesters",
+   "chapter": "industry",
+   "verdict": "watch",
+   "note": "Digesters turn manure, food scraps and sewage into biogas. They can cut emissions in the right conditions, but frequent methane leaks, high costs and the risk of rewarding high-emission farming keep them on the watch list.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-methane-oxidizing-coatings",
+   "name": "Use Methane-Oxidizing Coatings",
+   "chapter": "removal",
+   "verdict": "watch",
+   "note": "Coatings on roofs and other surfaces that use sunlight to break down methane in the air are plausible, but their real-world effect is still small and uncertain.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-micro-wind-turbines",
+   "name": "Deploy Micro Wind Turbines",
+   "chapter": "energy",
+   "verdict": "watch",
+   "note": "Very small turbines on rooftops, farms and remote sites can cut emissions where they fit, but limited suitable sites and uneven economics keep their global potential below Drawdown’s threshold for a major solution.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-nuclear-fusion",
+   "name": "Deploy Nuclear Fusion",
+   "chapter": "energy",
+   "verdict": "watch",
+   "note": "Fusion promises abundant power with no carbon emissions, but it remains experimental. Drawdown does not expect it at scale in the next 10 to 15 years, the window that matters most for climate targets.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-ocean-alkalinity-enhancement",
+   "name": "Deploy Ocean Alkalinity Enhancement",
+   "chapter": "removal",
+   "verdict": "watch",
+   "note": "Adding alkaline minerals to seawater lets the ocean absorb more CO₂ from the air. It could be an important removal method once its risks, costs and effectiveness are clearer.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-ocean-electrochemistry",
+   "name": "Deploy Ocean Electrochemistry",
+   "chapter": "removal",
+   "verdict": "watch",
+   "note": "Electrochemical methods that pull CO₂ out of seawater appear workable, but their costs, energy use and environmental effects need much more research.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-plastic-alternatives-bioplastics",
+   "name": "Deploy Plastic Alternatives / Bioplastics",
+   "chapter": "industry",
+   "verdict": "watch",
+   "note": "Plastics made from plants rather than fossil fuels can lower emissions in some uses, but their climate benefit varies widely with the crop and process, costs are high, and there are ecological risks.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-ruminant-breeding",
+   "name": "Improve Ruminant Breeding",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Breeding cattle, sheep and goats that produce less methane is one of the few options that also works for grazing herds. It is promising but slow, and not yet ready for wide use.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-seaweed-farming-for-food",
+   "name": "Deploy Seaweed Farming for Food",
+   "chapter": "food",
+   "verdict": "watch",
+   "note": "Farming seaweed for food could ease pressure on land and supply nutritious products at modest scales, but its overall climate effect, and the risks of large expansion, are still uncertain.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-small-modular-nuclear-reactors",
+   "name": "Deploy Small Modular Nuclear Reactors",
+   "chapter": "energy",
+   "verdict": "watch",
+   "note": "Factory-built reactors, smaller than today’s plants, aim to be quicker and cheaper to deploy. The technology is credible; what Drawdown is still waiting for is proof on cost, timelines and real-world deployment.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "improve-steel-production",
+   "name": "Improve Steel Production",
+   "chapter": "industry",
+   "verdict": "watch",
+   "note": "Steelmaking runs on coal. Using green hydrogen to reduce iron ore, then melting it in electric furnaces on clean power, could slash emissions; the pieces are proven, but the combined process is still at pilot scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-sustainable-aviation-fuel",
+   "name": "Deploy Sustainable Aviation Fuel",
+   "chapter": "transport",
+   "verdict": "watch",
+   "note": "Fuels made from wastes, plants or captured carbon can replace kerosene, particularly on long flights with few alternatives. The cleanest routes are not yet affordable or available at scale.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "restore-whale-populations",
+   "name": "Restore Whale Populations",
+   "chapter": "nature",
+   "verdict": "watch",
+   "note": "Whale recovery is good for the oceans, but the evidence that it removes meaningful carbon is thin, and what exists suggests a small effect.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "watch",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-artificial-upwelling",
+   "name": "Deploy Artificial Upwelling",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Pumping deep, nutrient-rich water to the surface to boost plankton growth is untested as a way to remove carbon, and comes with large feasibility, cost and ecological concerns. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-atmospheric-oxidation-enhancement",
+   "name": "Use Atmospheric Oxidation Enhancement",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Releasing substances to speed up the breakdown of methane in the atmosphere carries potentially harmful side effects, while proven ways to cut methane at the source already exist. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "produce-blue-hydrogen",
+   "name": "Produce Blue Hydrogen",
+   "chapter": "industry",
+   "verdict": "against",
+   "note": "Blue hydrogen is made from fossil gas with carbon capture at the plant. It can be built today, but there is little evidence it works as intended at scale, and it would lock in gas supply chains and their methane leaks.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-carbon-capture-storage-on-fossil-fuel-power-plants",
+   "name": "Use Carbon Capture & Storage on Fossil Fuel Power Plants",
+   "chapter": "energy",
+   "verdict": "against",
+   "note": "Fitting coal and gas plants with carbon capture does cut their smokestack emissions, but it costs more and uses more energy than simply building wind, solar or geothermal, and it can prolong fossil fuel use. Drawdown advises against it.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "use-corn-ethanol",
+   "name": "Use Corn Ethanol",
+   "chapter": "transport",
+   "verdict": "against",
+   "note": "Turning corn into fuel has driven a large expansion of corn farming, and once land use and fertilizer are counted, Drawdown finds it does not reduce emissions compared with petrol. It is not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-direct-air-capture",
+   "name": "Deploy Direct Air Capture",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Machines that pull CO₂ from the air and store it underground do work, but at very high cost and energy use, and the risk is that they delay real emission cuts and prolong fossil fuel use. Drawdown does not recommend them.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-grass-finished-beef",
+   "name": "Deploy Grass-Finished Beef",
+   "chapter": "food",
+   "verdict": "against",
+   "note": "Raising cattle entirely on pasture sounds greener, but it produces more methane per kilo and needs more land than conventional beef, raising the risk of deforestation. Drawdown advises against it as a climate solution.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-insect-farming-for-food-and-feed",
+   "name": "Deploy Insect Farming for Food and Feed",
+   "chapter": "food",
+   "verdict": "against",
+   "note": "Farmed insects offer few emission savings and more often replace foods that were already low-emission, while facing high costs, low acceptance and real risks. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "expand-livestock-grazing",
+   "name": "Expand Livestock Grazing",
+   "chapter": "food",
+   "verdict": "against",
+   "note": "Grazing is already the largest human use of land. Expanding it adds methane and often displaces forests and other ecosystems that would store more carbon and support more life. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-ocean-biomass-sinking",
+   "name": "Deploy Ocean Biomass Sinking",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Sinking plant or seaweed biomass into the deep sea might store carbon, but its durability is unclear and its effects on marine ecosystems could be serious. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-ocean-fertilization",
+   "name": "Deploy Ocean Fertilization",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Adding iron or other nutrients to the ocean to trigger plankton blooms is scientifically uncertain and carries serious environmental and social risks. Not recommended.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-stratospheric-aerosol-injection",
+   "name": "Deploy Stratospheric Aerosol Injection",
+   "chapter": "removal",
+   "verdict": "against",
+   "note": "Spraying reflective particles high into the atmosphere to dim sunlight would mask warming rather than address its cause, with highly uncertain effects and the potential for serious harm. Drawdown does not consider it a serious solution.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-vertical-farms",
+   "name": "Deploy Vertical Farms",
+   "chapter": "food",
+   "verdict": "against",
+   "note": "Growing crops indoors under lights uses so much energy, and so many materials, that it outweighs any savings from shorter supply chains or less farmland. Not recommended as a climate solution.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  },
+  {
+   "slug": "deploy-waste-to-energy",
+   "name": "Deploy Waste to Energy",
+   "chapter": "industry",
+   "verdict": "against",
+   "note": "Burning rubbish for electricity or heat rarely lowers emissions, and it can crowd out better options such as recycling and composting. Drawdown does not recommend it.",
+   "variants": [
+    {
+     "label": "",
+     "verdict": "against",
+     "ghg": null,
+     "cost": null,
+     "speed": "",
+     "benefits": []
+    }
+   ]
+  }
+ ],
+ "revision": {
+  "name": "Use Nitrous Oxide Removal",
+  "note": "Nitrous oxide removal, which would draw this potent gas out of the air, is being reassessed by Drawdown.",
+  "chapter": "removal"
+ },
+ "soon": [
+  {
+   "name": "Manage & Increase Urban Trees",
+   "chapter": "nature"
+  },
+  {
+   "name": "Restore Abandoned Farmland",
+   "chapter": "nature"
+  },
+  {
+   "name": "Deploy Agroforestry: Trees on Cropland",
+   "chapter": "food"
+  },
+  {
+   "name": "Deploy Agroforestry: Multi-strata",
+   "chapter": "food"
+  },
+  {
+   "name": "Improve Aviation Efficiency",
+   "chapter": "transport"
+  },
+  {
+   "name": "Deploy Biomass Crops on Degraded Land",
+   "chapter": "nature"
+  },
+  {
+   "name": "Deploy Concentrated Solar",
+   "chapter": "energy"
+  },
+  {
+   "name": "Deploy Conventional Geothermal Power",
+   "chapter": "energy"
+  },
+  {
+   "name": "Mobilize Electric Buses",
+   "chapter": "transport"
+  },
+  {
+   "name": "Mobilize Electric Trains",
+   "chapter": "transport"
+  },
+  {
+   "name": "Mobilize Electric Trucks",
+   "chapter": "transport"
+  },
+  {
+   "name": "Improve Forest Management: Sustainable Forest Management",
+   "chapter": "nature"
+  },
+  {
+   "name": "Improve Forest Management: Integrated Fire Management",
+   "chapter": "nature"
+  },
+  {
+   "name": "Improve Grid Efficiency",
+   "chapter": "energy"
+  },
+  {
+   "name": "Enhance High-Speed Rail",
+   "chapter": "transport"
+  },
+  {
+   "name": "Boost Industrial Efficiency",
+   "chapter": "industry"
+  },
+  {
+   "name": "Increase Industrial Electrification",
+   "chapter": "industry"
+  },
+  {
+   "name": "Deploy Low-Emission Industrial Feedstocks",
+   "chapter": "industry"
+  },
+  {
+   "name": "Deploy Nuclear Power",
+   "chapter": "energy"
+  },
+  {
+   "name": "Improve Ocean Shipping Efficiency",
+   "chapter": "transport"
+  },
+  {
+   "name": "Improve Other Building Materials",
+   "chapter": "industry"
+  },
+  {
+   "name": "Deploy Perennial Crops",
+   "chapter": "food"
+  },
+  {
+   "name": "Deploy Precision Fermentation",
+   "chapter": "food"
+  },
+  {
+   "name": "Improve Supply Chain Efficiency",
+   "chapter": "transport"
+  },
+  {
+   "name": "Improve Truck Efficiency",
+   "chapter": "transport"
+  },
+  {
+   "name": "Hold Virtual Meetings",
+   "chapter": "transport"
+  },
+  {
+   "name": "Increase Building Deconstruction & Recycling",
+   "chapter": "industry"
+  },
+  {
+   "name": "Deploy Heat Pump Water Heaters",
+   "chapter": "buildings"
+  },
+  {
+   "name": "Deploy Ocean Power",
+   "chapter": "energy"
+  },
+  {
+   "name": "Deploy Small Hydropower",
+   "chapter": "energy"
+  },
+  {
+   "name": "Deploy Solar Hot Water Heaters",
+   "chapter": "buildings"
+  },
+  {
+   "name": "Deploy Utility-Scale Hydropower",
+   "chapter": "energy"
+  },
+  {
+   "name": "Deploy Advanced Biofuels",
+   "chapter": "transport"
+  },
+  {
+   "name": "Produce Bio Oils",
+   "chapter": "removal"
+  },
+  {
+   "name": "Store Bio-Oils Underground",
+   "chapter": "removal"
+  },
+  {
+   "name": "Deploy Bioelectricity With Carbon Capture & Storage",
+   "chapter": "energy"
+  },
+  {
+   "name": "Improve Routing & Logistics",
+   "chapter": "transport"
+  }
+ ]
+}

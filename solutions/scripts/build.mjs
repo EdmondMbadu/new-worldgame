@@ -183,7 +183,17 @@ function foot() {
 }
 
 // ---------------------------------------------------------------- library page
-function libraryPage(solutions, beyond, S, assets) {
+function ddAreaLink(dd, chapter) {
+  const c = dd.chapters.find((x) => x.id === chapter);
+  const href = c ? `${DD_URL}#${c.id}` : DD_URL;
+  const noun = { energy: 'energy solutions', buildings: 'solutions for buildings', transport: 'transportation solutions', food: 'food and farming solutions', nature: 'solutions for forests, wetlands, grasslands and oceans' }[chapter];
+  const line = c
+    ? `${c.items.length} ${noun}, weighed by Project Drawdown and summarised in our guide.`
+    : `All ${dd.solutions.length} climate solutions in the Drawdown Explorer, summarised in our guide.`;
+  return `<a class="dd-link" href="${href}"><span class="dd-link-k">Project Drawdown, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
+}
+
+function libraryPage(solutions, beyond, dd, S, assets) {
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   const words = solutions.reduce((n, s) => n + s.words, 0);
@@ -213,9 +223,14 @@ function libraryPage(solutions, beyond, S, assets) {
   const groups = byArea.map((g) => `<section class="group" id="${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue})">
   <header class="group-h"><h2><i aria-hidden="true"></i>${esc(g.name)}</h2><span class="count">${g.items.length} ${g.items.length === 1 ? 'solution' : 'solutions'}</span><p>${esc(AREAS[g.name].blurb)}</p></header>
   <div class="grid">${g.items.map((s) => card(s)).join('\n')}</div>
+${g.name in DD_AREA_CHAPTER ? ddAreaLink(dd, DD_AREA_CHAPTER[g.name]) : ''}
 </section>`).join('\n');
 
-  const beyondHtml = beyond.groups.map((g) => `<div class="b-col"><h3>${esc(g.name)}</h3><ul>${g.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}${ICON.out}</a><span>${esc(l.note)}</span></li>`).join('')}</ul></div>`).join('');
+  const beyondHtml = beyond.groups.map((g) => `<div class="b-col"><h3>${esc(g.name)}</h3><ul>${g.links.map((l) => (l.guide
+    ? `<li><a href="${esc(l.guide)}">${esc(l.name)}${ICON.arrow}</a><span>${esc(l.note)} <a class="b-out" href="${esc(l.url)}" target="_blank" rel="noopener">Explorer${ICON.out}</a></span></li>`
+    : `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}${ICON.out}</a><span>${esc(l.note)}</span></li>`)).join('')}</ul></div>`).join('');
+  // A compact list of the Drawdown guide's solutions, so a search here can point into it.
+  const ddIndex = dd.solutions.map((s) => [s.anchor.slice(3), s.name, s.variants.map((v) => v.label).filter(Boolean).join(' '), s.verdict[0]]);
 
   const description = `Read ${total} strategies from Global Solutions Lab teams in full, from the problem as it is to the preferred state and a plan to get there. Search them, or browse by area and SDG.`;
   return `${head({
@@ -258,6 +273,7 @@ ${bar()}
 
 <main id="results" class="results" tabindex="-1">
   <p class="status" id="status" aria-live="polite"></p>
+  <p class="dd-hits" id="dd-hits" hidden></p>
   <div class="flat grid" id="flat" hidden></div>
   <div class="empty" id="empty" hidden>
     <h2>No matches.</h2>
@@ -269,16 +285,21 @@ ${groups}
   </div>
 </main>
 
-<section class="beyond" aria-labelledby="beyond-h">
+<section class="beyond" id="beyond" aria-labelledby="beyond-h">
   <div class="beyond-in">
     <p class="eyebrow">Beyond our library</p>
     <h2 id="beyond-h">More places to look for ideas.</h2>
     <p class="lede">Other solution libraries and databases the Global Solutions Lab recommends for technologies, evidence and examples to use in your strategy.</p>
+    <a class="dd-feature" href="${DD_URL}">
+      <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Project Drawdown, in brief</strong><span>All ${dd.solutions.length} climate solutions in the Drawdown Explorer, each in a few plain lines with Drawdown’s verdict and a link to the full assessment. The whole field in one sitting.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
+      ${ddSpectrum(dd)}
+    </a>
     <div class="b-grid">${beyondHtml}</div>
   </div>
 </section>
 ${foot()}
 <script type="application/json" id="idx">${JSON.stringify(index).replace(/</g, '\\u003c')}</script>
+<script type="application/json" id="dd-idx">${JSON.stringify(ddIndex).replace(/</g, '\\u003c')}</script>
 <script type="module" src="${assets.library}"></script>
 </body>
 </html>`;
@@ -464,6 +485,199 @@ ${foot()}
 </html>`;
 }
 
+// ---------------------------------------------------------------- Project Drawdown, in brief
+// A reading guide to the Drawdown Explorer: every solution in a few lines of our own,
+// with Drawdown's verdict and figures, linked to its full assessment on drawdown.org.
+const DD_SLUG = 'drawdown';
+const DD_URL = `${BASE}/${DD_SLUG}/`;
+const DD_VERDICTS = {
+  highly: { label: 'Highly recommended', short: 'Highly rec.', tier: 'Highly recommended', hue: 'v-highly', means: 'Meets all of Drawdown’s tests for a global climate solution: it works, it is ready, and it can avoid or remove at least 0.1 gigatons of CO₂-equivalent a year.' },
+  worthwhile: { label: 'Worthwhile', short: 'Worthwhile', tier: 'Worthwhile', hue: 'v-worth', means: 'Helps, and is worth doing, but cannot reach the scale of a major global solution on its own.' },
+  watch: { label: 'Keep watching', short: 'Watching', tier: 'Keep watching', hue: 'v-watch', means: 'Promising, but not yet proven, affordable or available enough to deploy widely.' },
+  against: { label: 'Not recommended', short: 'Not rec.', tier: 'Drawdown advises against', hue: 'v-against', means: 'Not a credible climate solution, because the science does not hold up or the risks are too high.' },
+};
+const DD_SPEED = { emergency: 'Emergency brake', gradual: 'Gradual', delayed: 'Delayed' };
+// The library's areas that a Drawdown chapter speaks to; the chapter link sits at the foot of that area.
+const DD_AREA_CHAPTER = { Climate: '', Energy: 'energy', Shelter: 'buildings', Transportation: 'transport', Food: 'food', Environment: 'nature' };
+const DD_CHAPTER_HUE = { energy: 'energy', buildings: 'rights', transport: 'transport', industry: 'economy', food: 'food', nature: 'environment', removal: 'water' };
+
+export function loadDrawdown() {
+  const dd = JSON.parse(readFileSync(at('data/drawdown.json'), 'utf8'));
+  const ids = new Set(dd.chapters.map((c) => c.id));
+  const seen = new Set();
+  for (const s of dd.solutions) {
+    if (!ids.has(s.chapter) || !DD_VERDICTS[s.verdict] || !s.note || !/^[a-z0-9-]+$/.test(s.slug) || seen.has(s.slug)) throw new Error(`Bad Drawdown entry: ${s.slug}`);
+    seen.add(s.slug);
+    s.url = dd.source.base + s.slug;
+    s.anchor = `dd-${s.slug}`;
+  }
+  for (const s of dd.soon) if (!ids.has(s.chapter)) throw new Error(`Bad Drawdown chapter for ${s.name}`);
+  const order = Object.keys(DD_VERDICTS);
+  const peak = (s) => Math.max(0, ...s.variants.map((v) => (v.ghg ? v.ghg[1] : 0)));
+  for (const c of dd.chapters) {
+    c.items = dd.solutions.filter((s) => s.chapter === c.id).sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict) || peak(b) - peak(a) || a.name.localeCompare(b.name));
+    c.soon = dd.soon.filter((s) => s.chapter === c.id);
+    c.hue = DD_CHAPTER_HUE[c.id];
+  }
+  dd.count = (v) => dd.solutions.filter((s) => s.verdict === v).length;
+  dd.max = Math.max(...dd.solutions.map(peak));
+  return dd;
+}
+
+const ddNum = (n) => (n >= 10 ? n.toFixed(1).replace(/\.0$/, '') : n.toFixed(2).replace(/0$/, '').replace(/\.0$/, ''));
+function ddRange(g) {
+  if (!g) return '';
+  const [lo, hi] = g;
+  if (hi < 0.005) return 'under 0.01';
+  return lo === hi ? ddNum(hi) : `${ddNum(lo)}–${ddNum(hi)}`;
+}
+function ddBar(g, max) {
+  if (!g || g[1] < 0.005) return '';
+  const l = (g[0] / max) * 100;
+  const w = Math.max(((g[1] - g[0]) / max) * 100, 0.8);
+  return `<span class="dd-bar" aria-hidden="true"><i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"></i></span>`;
+}
+function ddCost(c) {
+  if (c == null) return '';
+  if (c < 0) return 'Saves money';
+  if (c < 1) return 'Under $1 a tonne';
+  return `About $${c >= 100 ? Math.round(c / 10) * 10 : Math.round(c)} a tonne`;
+}
+const ddPill = (v) => `<span class="dd-v" style="--v:var(--${DD_VERDICTS[v].hue})"><i aria-hidden="true"></i>${DD_VERDICTS[v].label}</span>`;
+
+function ddEntry(s, max) {
+  const one = s.variants.length === 1 ? s.variants[0] : null;
+  const figs = [];
+  if (one) {
+    if (one.ghg) figs.push(`<span class="dd-ghg"><b>${ddRange(one.ghg)}</b> Gt CO₂-eq a year</span>`);
+    if (one.speed) figs.push(`<span>${DD_SPEED[one.speed]}</span>`);
+    const cost = ddCost(one.cost);
+    if (cost) figs.push(`<span>${cost}</span>`);
+  } else {
+    const speeds = [...new Set(s.variants.map((v) => v.speed).filter(Boolean))];
+    if (speeds.length === 1) figs.push(`<span>${DD_SPEED[speeds[0]]}</span>`);
+    const costs = s.variants.map((v) => v.cost);
+    if (costs.every((c) => c != null && c < 0)) figs.push('<span>Saves money</span>');
+  }
+  const variants = one ? '' : `<ul class="dd-var" aria-label="Drawdown’s figures for each part">${s.variants.map((v) => `<li><span class="dd-var-l">${esc(v.label)}</span>${ddBar(v.ghg, max) || '<span class="dd-bar is-empty" aria-hidden="true"></span>'}<span class="dd-var-n">${v.ghg ? `${ddRange(v.ghg)} Gt` : '—'}${v.verdict !== s.verdict ? ` · ${esc(DD_VERDICTS[v.verdict].label.toLowerCase())}` : ''}</span></li>`).join('')}</ul>`;
+  const find = fold([s.name, ...s.variants.map((v) => v.label), s.note].join(' '));
+  return `<article class="dd-s" id="${s.anchor}" data-v="${s.verdict}" data-f="${esc(find)}">
+<h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}${ICON.out}</a></h3>
+<p class="dd-fig">${ddPill(s.verdict)}${figs.join('')}</p>
+${one ? ddBar(one.ghg, max) : ''}
+<p class="dd-note">${esc(s.note)}</p>
+${variants}
+</article>`;
+}
+
+function ddSpectrum(dd, { buttons = false } = {}) {
+  const total = dd.solutions.length;
+  return `<div class="dd-spectrum" role="${buttons ? 'group' : 'img'}" aria-label="${buttons ? 'Show solutions by Drawdown’s verdict' : Object.keys(DD_VERDICTS).map((v) => `${dd.count(v)} ${DD_VERDICTS[v].label.toLowerCase()}`).join(', ')}">${Object.keys(DD_VERDICTS).map((v) => {
+    const n = dd.count(v);
+    const inner = `<span class="dd-seg-n">${n}</span><span class="dd-seg-l">${DD_VERDICTS[v].label}</span><span class="dd-seg-s" aria-hidden="true">${DD_VERDICTS[v].short}</span>`;
+    const style = `--v:var(--${DD_VERDICTS[v].hue});flex:${n} 1 0`;
+    return buttons
+      ? `<button class="dd-seg" type="button" data-v="${v}" aria-pressed="false" aria-label="${n} ${DD_VERDICTS[v].label.toLowerCase()}" style="${style}" title="Show only ${DD_VERDICTS[v].label.toLowerCase()} (${n} of ${total})">${inner}</button>`
+      : `<span class="dd-seg" style="${style}">${inner}</span>`;
+  }).join('')}</div>`;
+}
+
+function drawdownPage(dd, S, assets) {
+  const total = dd.solutions.length;
+  const words = [...dd.solutions.map((s) => s.note), ...dd.chapters.map((c) => c.intro)].join(' ').split(/\s+/).length + 400;
+  const minutes = Math.round(words / 230);
+  const read = new Date(`${dd.source.read}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const tocItems = [['how', 'How to read this guide'], ...dd.chapters.map((c) => [c.id, c.title]), ['credits', 'About this guide']];
+  const toc = tocItems.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('');
+
+  const chapters = dd.chapters.map((c) => {
+    const tiers = Object.keys(DD_VERDICTS).map((v) => {
+      const items = c.items.filter((s) => s.verdict === v);
+      if (!items.length) return '';
+      return `<div class="dd-tier" data-v="${v}"><h4 class="dd-tier-h" style="--v:var(--${DD_VERDICTS[v].hue})"><i aria-hidden="true"></i>${DD_VERDICTS[v].tier} <span class="dd-tier-n">${items.length}</span></h4>${items.map((s) => ddEntry(s, dd.max)).join('\n')}</div>`;
+    }).join('\n');
+    const counts = Object.keys(DD_VERDICTS).map((v) => [v, c.items.filter((s) => s.verdict === v).length]).filter(([, n]) => n).map(([v, n]) => `${n} ${DD_VERDICTS[v].label.toLowerCase()}`).join(' · ');
+    const soon = c.soon.length ? `<p class="dd-soon"><b>Still being assessed.</b> Drawdown is preparing ${c.soon.length === 1 ? 'one more solution' : `${c.soon.length} more solutions`} for this chapter: ${c.soon.map((x) => esc(x.name)).join(', ')}.</p>` : '';
+    const revision = dd.revision && dd.revision.chapter === c.id ? `<p class="dd-soon"><b>Under revision.</b> ${esc(dd.revision.note)}</p>` : '';
+    return `<section class="sec dd-ch" id="${c.id}" data-kind="dd" style="--area:var(--${c.hue})">
+<h2><a class="anchor" href="#${c.id}" aria-hidden="true" tabindex="-1">#</a>${esc(c.title)}</h2>
+<p class="dd-count">${c.items.length} solutions · ${counts}</p>
+<p>${esc(c.intro)}</p>
+${tiers}
+${soon}${revision}
+</section>`;
+  }).join('\n');
+
+  const description = `A plain-language guide to all ${total} climate solutions Project Drawdown has assessed in its Drawdown Explorer, with Drawdown’s verdicts and figures and a link to each full assessment.`;
+  return `${head({
+    title: 'Project Drawdown, in brief · Solutions Library', description, url: DD_URL, css: assets.css, type: 'article', image: `${SITE}%S%/images/climate.jpg`,
+    fonts: ['instrument-serif-400', 'source-serif-400', 'dm-sans-400'],
+    jsonld: {
+      '@context': 'https://schema.org', '@type': 'Article', headline: 'Project Drawdown, in brief', description, url: `${SITE}${DD_URL}`, inLanguage: 'en',
+      author: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE }, publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE },
+      isBasedOn: { '@type': 'WebPage', name: 'Drawdown Explorer', url: dd.source.url, publisher: { '@type': 'Organization', name: 'Project Drawdown' } },
+    },
+  })}
+<body class="read guide" style="--area:var(--climate)">
+<a class="skip" href="#text">Skip to the guide</a>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+${bar({ back: true })}
+<article class="doc">
+  <header class="doc-h">
+    <p class="crumbs"><a href="${BASE}/#beyond" class="area"><i aria-hidden="true"></i>Beyond our library</a><span class="kind">A reading guide</span></p>
+    <h1>Project Drawdown, in brief</h1>
+    <p class="subtitle">Every climate solution in the Drawdown Explorer, in a few plain lines, with a link to the full assessment.</p>
+    <p class="meta"><span>${total} solutions</span><span>${dd.chapters.length} chapters</span><span>${minutes} min read</span><a href="${esc(dd.source.url)}" target="_blank" rel="noopener">Open the Drawdown Explorer${ICON.out}</a></p>
+  </header>
+
+  <figure class="doc-cover"><img src="%S%/images/climate.jpg" width="960" height="640" alt="" decoding="async" fetchpriority="high"><figcaption>Illustration from the Solutions Library’s climate collection.</figcaption></figure>
+
+  <div class="doc-body">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-in">
+        <p class="toc-l">Contents</p>
+        <ol id="toc">${toc}</ol>
+        <a class="toc-build" href="${esc(dd.source.url)}" target="_blank" rel="noopener">Drawdown Explorer ${ICON.out}</a>
+      </div>
+    </aside>
+    <div class="text" id="text">
+      <section class="brief" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" class="brief-l">How to read this guide</h2>
+        <p><a href="https://drawdown.org" target="_blank" rel="noopener">Project Drawdown</a> is a nonprofit that weighs climate solutions against the evidence. Its Drawdown Explorer gives each one a verdict, an estimate of how much warming it could prevent, and a long, sourced assessment. This guide walks through all ${total} solutions it has assessed so far, chapter by chapter, so you can see the whole field in one sitting and follow the ones that matter to your strategy.</p>
+        <dl class="dd-key">${Object.entries(DD_VERDICTS).map(([v, d]) => `<div><dt>${ddPill(v)}</dt><dd>${esc(d.means)}</dd></div>`).join('')}</dl>
+        <p class="dd-small"><b>Gt CO₂-eq a year</b> is the range of emissions a solution could avoid or remove each year, in billions of tonnes of CO₂-equivalent, if adopted widely. For scale, humanity now emits a little under 60 a year. The thin bar under it uses the same scale for every solution. <b>Speed</b> says when the effect arrives: an <i>emergency brake</i> cuts fast-acting gases such as methane now, <i>gradual</i> builds as adoption spreads, <i>delayed</i> takes years to pay off, as with growing forests. <b>Saves money</b> means Drawdown estimates the solution saves more than it costs for every tonne it avoids.</p>
+      </section>
+
+      <div class="dd-tools" id="dd-tools">
+        ${ddSpectrum(dd, { buttons: true })}
+        <form class="dd-find" role="search" id="dd-find">
+          <label class="sr" for="dd-q">Find a solution in this guide</label>
+          ${ICON.search}
+          <input id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a solution — try “methane” or “rice”" enterkeyhint="search">
+          <button class="clear" type="button" id="dd-clear" hidden>Clear</button>
+        </form>
+        <p class="dd-status" id="dd-status" aria-live="polite" hidden></p>
+      </div>
+
+${chapters}
+      <p class="dd-none" id="dd-none" hidden>Nothing in the guide matches. Try a broader word, or <a href="${DD_URL}">show every solution</a>.</p>
+
+      <section class="sec dd-credits" id="credits" aria-labelledby="credits-h">
+        <h2 id="credits-h">About this guide</h2>
+        <p>The verdicts, figures and solution names come from Project Drawdown’s <a href="${esc(dd.source.url)}" target="_blank" rel="noopener">Drawdown Explorer</a>, read in ${read}. The summaries and chapters are the Global Solutions Lab’s own, written to help you find your way in; they are no substitute for Drawdown’s assessments, which explain the methods, the uncertainties and the sources. Drawdown updates the Explorer as evidence changes, so check a solution’s page before you rely on a number.</p>
+        <p>Ready to use one of these in a strategy of your own? <a href="/start-a-solution">Start a solution</a> in the Global Solutions Lab builder, or see how Lab teams have done it in the <a href="${BASE}/">Solutions Library</a>.</p>
+      </section>
+    </div>
+  </div>
+</article>
+${foot()}
+<button class="toc-fab" id="toc-fab" type="button" aria-controls="toc-sheet" aria-expanded="false">${ICON.list}<span>Contents</span></button>
+<div class="sheet" id="toc-sheet" hidden><div class="sheet-in"><p class="toc-l">Contents</p><ol>${toc}</ol></div></div>
+<script type="module" src="${assets.guide}"></script>
+</body>
+</html>`;
+}
+
 // ---------------------------------------------------------------- build
 function walk(dir) {
   return readdirSync(dir).sort().flatMap((name) => {
@@ -496,6 +710,8 @@ export async function buildSolutions({ quiet = false } = {}) {
     s.artwork = item;
   }
   const beyond = JSON.parse(readFileSync(at('data/beyond.json'), 'utf8'));
+  const dd = loadDrawdown();
+  if (solutions.some((s) => s.slug === DD_SLUG)) throw new Error(`A solution's slug clashes with the Drawdown guide at ${DD_URL}.`);
   const dist = at('dist');
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist, { recursive: true });
@@ -518,7 +734,7 @@ export async function buildSolutions({ quiet = false } = {}) {
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
 
   const result = await build({
-    entryPoints: { library: at('src/library.js'), reader: at('src/reader.js') },
+    entryPoints: { library: at('src/library.js'), reader: at('src/reader.js'), guide: at('src/guide.js') },
     bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020',
     outdir: path.join(dist, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'shared-[hash]',
     legalComments: 'none', metafile: true, logLevel: 'warning',
@@ -529,10 +745,12 @@ export async function buildSolutions({ quiet = false } = {}) {
   const cssCode = (await transform(readFileSync(at('src/styles.css'), 'utf8').replaceAll('%S%', S), { loader: 'css', minify: true })).code;
   const cssName = `solutions-${createHash('sha256').update(cssCode).digest('hex').slice(0, 10)}.css`;
   writeFileSync(path.join(dist, 'assets', cssName), cssCode);
-  const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader') };
+  const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader'), guide: pick('guide') };
 
   const fill = (html) => html.replaceAll('%S%', S);
-  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, S, assets)));
+  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, S, assets)));
+  mkdirSync(path.join(dist, DD_SLUG), { recursive: true });
+  writeFileSync(path.join(dist, DD_SLUG, 'index.html'), fill(drawdownPage(dd, S, assets)));
   for (const s of solutions) {
     mkdirSync(path.join(dist, s.slug), { recursive: true });
     writeFileSync(path.join(dist, s.slug, 'index.html'), fill(readerPage(s, solutions, S, assets)));
@@ -547,7 +765,7 @@ ${foot()}
 </html>`));
 
   // Search engines: a sitemap of every page.
-  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`)];
+  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`];
   writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   if (!quiet) {
@@ -555,6 +773,7 @@ ${foot()}
     const sizes = solutions.map((s) => gzipSync(readFileSync(path.join(dist, s.slug, 'index.html'))).byteLength / 1024);
     console.log(`Solutions Library built: ${solutions.length} solutions`);
     console.log(`  library page ${gz(path.join(dist, 'index.html'))} KiB gzip · css ${gz(path.join(dist, 'assets', cssName))} KiB · library js ${gz(path.join(dist, assets.library.slice(BASE.length)))} KiB · reader js ${gz(path.join(dist, assets.reader.slice(BASE.length)))} KiB`);
+    console.log(`  drawdown guide ${gz(path.join(dist, DD_SLUG, 'index.html'))} KiB gzip · ${dd.solutions.length} solutions · guide js ${gz(path.join(dist, assets.guide.slice(BASE.length)))} KiB`);
     console.log(`  solution pages ${Math.min(...sizes).toFixed(1)}–${Math.max(...sizes).toFixed(1)} KiB gzip · search text ${gz(path.join(sdir, 'fulltext.json'))} KiB gzip (loaded on first search)`);
   }
   return { dist, solutions };

@@ -1,7 +1,7 @@
 // The library page: search, area and SDG filters, kept in the URL.
 // The page arrives complete; without this script every solution is still listed and linked.
 import { themeToggle } from './theme.js';
-import { SDGS, areaSlug, fold } from './model.js';
+import { BASE, SDGS, areaSlug, fold } from './model.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -17,9 +17,13 @@ for (const d of idx) {
   };
 }
 
+// The Project Drawdown guide's solutions, so a search can point into it as well.
+const ddIdx = JSON.parse($('#dd-idx')?.textContent || '[]').map(([slug, name, parts]) => ({ slug, name, f: fold(`${name} ${parts}`) }));
+const DD = `${BASE}/drawdown/`;
+
 const ui = {
   q: $('#q'), form: $('#search-form'), clear: $('#clear'), status: $('#status'), flat: $('#flat'),
-  groups: $('#groups'), empty: $('#empty'), emptyMsg: $('#empty-msg'), controls: $('#controls'), results: $('#results'),
+  groups: $('#groups'), ddHits: $('#dd-hits'), empty: $('#empty'), emptyMsg: $('#empty-msg'), controls: $('#controls'), results: $('#results'),
 };
 const state = { q: '', area: '', sdg: 0 };
 
@@ -178,6 +182,7 @@ function render() {
     ui.flat.replaceChildren();
     ui.status.textContent = '';
     ui.status.hidden = true;
+    ui.ddHits.hidden = true;
     return;
   }
   const ts = terms(q);
@@ -211,7 +216,17 @@ function render() {
       ? 'Searching the full text of every report…'
       : `No solution ${q.trim() ? `mentions “${q.trim()}”` : 'matches'}${where ? ` ${where}` : ''}. Try a broader word, or clear the filters.`;
   }
+  renderDrawdown(ts, q.trim());
   if (ts.length && !full) loadFull();
+}
+
+function renderDrawdown(ts, q) {
+  const found = ts.length ? ddIdx.filter((d) => ts.every((term) => hits(term.rx, d.f))) : [];
+  ui.ddHits.hidden = !found.length;
+  if (!found.length) return;
+  const shown = found.slice(0, 4).map((d) => `<a href="${DD}#dd-${d.slug}">${marked(d.name, ts) || escHtml(d.name)}</a>`).join(', ');
+  const more = found.length > 4 ? ` and <a href="${DD}?q=${encodeURIComponent(q)}">${found.length - 4} more</a>` : '';
+  ui.ddHits.innerHTML = `<span class="dd-hits-k">Project Drawdown, in brief</span> ${found.length === 1 ? 'One climate solution' : `${found.length} climate solutions`} in our guide to the Drawdown Explorer: ${shown}${more}.`;
 }
 
 // ---------------------------------------------------------------- url state

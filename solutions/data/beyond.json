@@ -4,7 +4,7 @@
     {
       "name": "Climate and environment",
       "links": [
-        { "name": "Project Drawdown", "url": "https://drawdown.org/solutions/table-of-solutions", "note": "A library of science-based climate solutions and strategies." },
+        { "name": "Project Drawdown", "url": "https://drawdown.org/explorer", "guide": "/solutions/drawdown/", "note": "Science-based climate solutions. Read our guide to every one, or open the" },
         { "name": "Systems Change Lab", "url": "https://systemschangelab.org/shifts", "note": "World Resources Institute’s 70+ critical shifts for systemwide transformation." },
         { "name": "UN Granary of Solutions", "url": "https://www.climatechampions.net/action-agenda/existing-banks-of-solutions/", "note": "Climate solutions from over 300 initiatives and coalitions." },
         { "name": "SDSN Global Climate Hub", "url": "https://unsdsn.globalclimatehub.org", "note": "Science-based recommendations for tackling the climate crisis." },

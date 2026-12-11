@@ -9,6 +9,7 @@ It is a standalone document, like `/unmet` and the games: the Angular app never 
 - **`/solutions/`**: every solution grouped by area, with search across titles, authors, summaries and the full text. Area chips and the 17 SDGs filter the list. The state lives in the address (`?q=solar&area=energy&sdg=7`), so a search can be shared and the back button works. Press `/` to search.
 - **`/solutions/<slug>/`**: one solution as an article. It has a summary ("In brief"), the design science path (problem → preferred state → strategy → cost → implementation → impact), a contents rail, notes that open in place, a citation to copy, and the original PDF. **Build on this solution** opens `/start-a-solution` with the report's problem, preferred state and strategy filled in, through the same hand-off as `/everyone`.
 - "Beyond our library" lists the outside libraries the old blog page linked to, with duplicates and tracking parameters removed.
+- **`/solutions/drawdown/`**: *Project Drawdown, in brief*, a reading guide to every solution in Project Drawdown's [Drawdown Explorer](https://drawdown.org/explorer). Each solution gets a short summary in our own words, Drawdown's verdict and figures, and a link to its full assessment, grouped into seven chapters. Visitors can narrow it by verdict or by word (`?v=highly&q=methane`). The library links to it from "Beyond our library", from the foot of the Climate, Energy, Shelter, Transportation, Food and Environment groups, and from search results that name a Drawdown solution.
 
 Every page is finished HTML, so it reads with scripts off and search engines see the full text. `dist/sitemap.xml` lists every page.
 
@@ -51,6 +52,7 @@ The 83 solutions are Global Solutions Lab reports from the [Global Solutions Dat
 | `data/library.json` | The text of every solution: summary, sections, blocks, notes. | Rarely. Regenerate it with the tools below. |
 | `data/editorial.json` | Title, subtitle, area, extra areas, SDGs, authors and (optionally) the address slug of each solution, keyed by database id. Areas use the database's own "General Area" list. | **Yes.** Retagging is a one-line change. |
 | `data/beyond.json` | The outside libraries at the foot of the page. | Yes. |
+| `data/drawdown.json` | The Drawdown guide: chapters, and for each Explorer solution its verdict, figures (read from drawdown.org/explorer) and our summary. An entry with `guide` in `beyond.json` links to it. | When Drawdown updates the Explorer. Summaries must stay in our own words; never paste Drawdown's text. The build refuses an entry with an unknown chapter or verdict. |
 | `data/gsl-reports-raw.json.gz` | The PDFs' text with positions and fonts, as pdf.js reads it. | No. |
 | `tools/fixes.json` | Fixes for the few reports whose layout the parser can't read (side-by-side quotes, author lists set as body text). | When needed. |
 
