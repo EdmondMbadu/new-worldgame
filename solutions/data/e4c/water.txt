@@ -1,0 +1,177 @@
+instove-water-purifier|Water pasteurizer|Water treatment>Solar & thermal treatment|Institutional Energy Solutions|$2,400||||A biomass-heated pasteuriser for schools, dormitories and refugee camps.
+eawag-system|EAWAG System|Water treatment>Synthetic membrane filtration|Eawag|||||A gravity-fed household purifier that runs on a membrane, with no power or chemicals.
+grayl|Grayl|Water treatment>Ceramic filtration|Grayl|||||A bottle that purifies water as you press it, for travel and emergencies.
+shield-1000-drinking-water-purification-system|Shield 1000 Drinking Water Purification System|Water treatment>Multibarrier water treatment||||||A water purifier that disinfects with LED ultraviolet light.
+grundfos-sqflex-pump|Grundfos SQFlex pumps|Water supply & distribution>Water pumps|Grundfos|$2,300|Worldwide|6||Submersible pumps that run on solar, wind or ordinary power.
+aqua-cura-solar|Aqua-Cura Solar|Water treatment>Multibarrier water treatment|Aqua-Cura|$28,000||6||A solar purification plant on a trailer for emergencies.
+pg-purifier-of-water|P&G Purifier of Water|Water treatment>Multibarrier water treatment|P&G|$19.97|Worldwide|6||A sachet of powder that settles dirt and disinfects ten litres of water.
+grifaid-family-filter|Grifaid Family Filter|Water treatment>Synthetic membrane filtration|Grifaid|$49|Worldwide|6||A hand-pumped filter for a family or small group.
+eliodomestico-solar-water-distiller|Eliodomestico Solar Water Distiller|Water treatment>Desalination & evaporation|Gabriele Diamanti|$50||6|OS|An open-design solar still that turns salt water into drinking water.
+colempaques-ceramic-candle-filter|Colempaques ceramic candle filter|Water treatment>Ceramic filtration|Colempaques|||6|OS|A ceramic candle filter developed in Colombia.
+nazava-transparent-1-water-filter|Nazava Water Filter|Water treatment>Ceramic filtration|Nazava|$20||6,1|O|A two-bucket ceramic filter made in Indonesia.
+purifaaya|Purifaaya|Water treatment>Ceramic filtration|SPOUTS of Water|$25||6,2|O|A ceramic pot filter made and sold in Uganda.
+katadyn-drip|Katadyn Drip|Water treatment>Ceramic filtration|Katadyn|$318|Worldwide|6,2||A tabletop filter with three ceramic candles for groups.
+ekofil-filter|Ekofil filter|Water treatment>Ceramic filtration|Ekofil|$56.52||6,1|O|A ceramic pot filter for rural homes in Colombia.
+agualogic-water-filter|Agualogic water filter|Water treatment>Ceramic filtration|Agualogic|$83.40||6,1|O|A household ceramic pot filter developed in Colombia.
+rainfresh-mp4u-gravity-filter|Rainfresh MP4U Gravity Filter|Water treatment>Ceramic filtration|Envirogard|$135|Worldwide|6,7||A silver-treated ceramic tabletop filter.
+ecofiltro|EcoFiltro|Water treatment>Ceramic filtration|Ecofiltro|$156.01|Europe|6,1|O|A ceramic pot filter made in Guatemala for rural families.
+rainfresh-p2s-siphon-water-filter|Rainfresh P2S Siphon Water Filter|Water treatment>Ceramic filtration|Envirogard||Worldwide|6||A single ceramic cartridge that filters water by siphon.
+safi-water-filters|Safi Water Filters|Water treatment>Ceramic filtration|Safi Water Treatment Solutions|||6|X|Ceramic filters in two sizes for homes and communities.
+silver-filter|Silver Filter|Water treatment>Ceramic filtration|The Silver Filter Company||Worldwide|6,1|O|A ceramic purifier treated with colloidal silver.
+stefani-filtro-flex|Stéfani Filtro Flex|Water treatment>Ceramic filtration|Cerâmica Stéfani|$45|Africa, Latin America|6,1||A Brazilian clay household filter with silver-treated candles.
+tirtacupumanik-tcm|Tirtacupumanik (TCM)|Water treatment>Ceramic filtration|Yayasan Tirta Indonesia Mandiri|$50||6,1|O|Ceramic pot purifiers made in Indonesia on the Potters for Peace model.
+tulip-siphon-filter|Tulip Siphon Filter|Water treatment>Synthetic membrane filtration|Basic Water Needs|$20|Worldwide|6,1||A small, portable siphon filter with a silver-treated ceramic element.
+hydraulic-ram-pump|AIDFI Ram Pump|Water supply & distribution>Water pumps|AIDFI|$1,120||6,7||Uses the force of flowing water to push some of it uphill, with no fuel.
+afridev-hand-pump|Afridev Hand Pump|Water supply & distribution>Water pumps|SK Industries|$1,700|Africa|6|O|The widely used lever hand pump that villages can maintain themselves.
+bici-bomba-rosario-de-agua|Bici Bomba Rosario de Agua|Water supply & distribution>Water pumps|Bici-Tec|$277|Latin America|6,1|O|A pedal-powered rope pump for wells.
+lifepump|LifePump|Water supply & distribution>Water pumps|Design Outreach||Africa|6,1||A deep-well hand pump built to keep working for years.
+blake-hydram-hydraulic-ram-pump|Blake Hydram Hydraulic Ram Pump|Water supply & distribution>Water pumps|Allspeeds|$7,245|Africa|6,2||A ram pump that lifts water from a stream with no outside power.
+bluepump|BluePump|Water supply & distribution>Water pumps|BOODE|$3,800||6,1||A stainless steel hand pump built to last in African communities.
+india-mark-ii-handpump|India Mark II Handpump|Water supply & distribution>Water pumps|Mechanical Engineering Research & Development Organisation|$1,600|Africa|6,1|O|The classic lever hand pump found on boreholes around the world.
+elephant-pump|Elephant Pump|Water supply & distribution>Water pumps|Pump Aid|$4,231||6,1|O|A simple rope-and-washer pump that communities can build and fix.
+iz-southern-cross-windmill|IZ Southern Cross Windmill|Water supply & distribution>Water pumps|Southern Cross Industries|$5,000||6,7||A traditional water-pumping windmill.
+kijito-2008-windpump|Kijito 2008 Windpump|Water supply & distribution>Water pumps|Bob Harries Engineering|$2,790||6,7||A small Kenyan-made windmill for pumping groundwater.
+nov-mono-sun-buddy|NOV Mono SUN-BUDDY|Water supply & distribution>Water pumps|Mono Pumps|||6|S|A solar pump for rural users.
+ide-rope-pump|iDE Rope Pump|Water supply & distribution>Water pumps|iDE|$167||6,7|O|A hand-cranked rope pump for wells.
+aci-household-filter-2|ACI Household Filter|Water treatment>Synthetic membrane filtration|Aqua Clara International|$40||6,3||A hollow-fibre membrane filter that sits on a bucket.
+sds-t-128-submersible-solar-pump|SDS-T-128 Submersible Solar Pump|Water supply & distribution>Water pumps|SunPumps|$575|Worldwide|6,7||A low-cost submersible solar pump.
+vergnet-hydro-60-2000-pump|Vergnet-Hydro 60-2000 Pump|Water supply & distribution>Water pumps|Vergnet-Hydro|$2,000||6,1||A foot-operated pump for boreholes.
+shurflo-9300-series-submersible-pump|Shurflo 9300 Series Submersible Pump|Water supply & distribution>Water pumps|Shurflo|$886|Worldwide|6,7||A solar submersible pump for low-flow farm and village systems.
+aquafilter-family|AquaFilter Family|Water treatment>Synthetic membrane filtration|Aquabox|$50||6,3||A hand-pumped membrane filter for a family.
+aqusafe-filters|Aqusafe Filters|Water treatment>Synthetic membrane filtration|Aqus|$40|Worldwide|6,3||Handheld membrane filters for taps or buckets.
+cycloclean|CycloClean|Water treatment>Synthetic membrane filtration|Nippon Basic|$6,600||6,7||A purifier carried on a bicycle and driven by pedalling.
+befree-water-filtration-system-3-0l|BeFree Water Filtration System 3.0 L|Water treatment>Synthetic membrane filtration|Katadyn|$59.90|Worldwide|6,3||A foldable bag with a built-in filter.
+grifaid-community-filter|Grifaid Community Filter|Water treatment>Synthetic membrane filtration|Grifaid|$345.79|Worldwide|6,3||Portable membrane filters for schools, clinics and small communities.
+lifestraw-family-1-0|LifeStraw Family 1.0|Water treatment>Synthetic membrane filtration|Vestergaard|$74.94|Worldwide|6,3||A gravity filter that serves a family.
+lifestraw-community|LifeStraw Community|Water treatment>Synthetic membrane filtration|Vestergaard|$395|Worldwide|6,3||A high-volume filter for schools and clinics.
+lifesaver-jerrycan-20000uf|LifeSaver® Jerrycan 20000UF|Water treatment>Synthetic membrane filtration|LifeSaver|$299.95|Worldwide|6,3|T|A jerrycan that stores dirty water and filters it as you pour.
+lifesaver-cube|LifeSaver Cube|Water treatment>Synthetic membrane filtration|LifeSaver|$124.95|Worldwide|6,3||A 5-litre container with a built-in filter and carbon.
+lifestraw-family-2-0|LifeStraw Family 2.0|Water treatment>Synthetic membrane filtration|LifeStraw|$67.15|Worldwide|6,3||The updated family-sized LifeStraw filter.
+pointone-filter|Sawyer PointOne Filter|Water treatment>Synthetic membrane filtration|Sawyer|$49.99|Worldwide|6,3||A small 0.1-micron membrane filter that fits on a bucket or bottle.
+lifewell-water-filter|LifeWell Water Filter|Water treatment>Synthetic membrane filtration|Real Relief|$12|Worldwide|6,3||A portable 10-litre ultrafiltration bag.
+pure-hydration-thirst-aid-station|Pure Hydration Thirst Aid Station|Water treatment>Synthetic membrane filtration|Pure Hydration||Worldwide|6,3||A 10-litre bag that removes germs and some chemicals.
+safe-water-book|Safe Water Book|Water treatment>Synthetic membrane filtration|Folia Water||Worldwide|6|X|A book whose pages are water filters and whose text teaches safe water habits.
+sawyer-point-zerotwo-water-purifier|Sawyer Point ZeroTwo Water Purifier|Water treatment>Synthetic membrane filtration|Sawyer|$213.66|Worldwide|6,3||A 0.02-micron membrane that removes viruses as well as bacteria.
+sawyer-pointone-10-filter|Sawyer POINTOne 10” Filter|Water treatment>Synthetic membrane filtration|Sawyer|$550|Worldwide|6,3||A membrane filter that fits indoor plumbing.
+tapp-filter|Tapp™ Filter|Water treatment>Synthetic membrane filtration|Tapp Global Design|$70|Worldwide|6,3||A self-cleaning personal membrane filter.
+tata-swach-cristella-plus-water-purifier|TATA Swach Cristella Plus Water Purifier|Water treatment>Synthetic membrane filtration|TATA Swach|$30||6,3||A low-cost household purifier for India.
+uz-1-household-water-filter|UZ-1 Household Water Filter|Water treatment>Synthetic membrane filtration|Uzima|$250||6,3||A hollow-fibre household filter.
+uz-xl-large-capacity-water-filter|UZ-XL Large Capacity Water Filter|Water treatment>Synthetic membrane filtration|Uzima|$450|Africa|6,3||A large hollow-fibre filter for schools and clinics.
+vf-100-village-bucket-filter|VF 100 Village Bucket Filter|Water treatment>Synthetic membrane filtration|Village Water Filters|$35||6,3||A membrane filter that attaches to a bucket.
+desolenator|Desolenator|Water treatment>Desalination & evaporation|Desolenator|$1,000|Worldwide|6,7||Removes salt from water using both the heat and the electricity of solar panels.
+aquatab|Aquatab Tablets|Water treatment>Chemical disinfection|Medentech|$15|Worldwide|6,3||Chlorine tablets that disinfect stored drinking water.
+wateroam-roamfilter-lite|WateROAM ROAMfilter Lite|Water treatment>Synthetic membrane filtration|WateROAM|$25||6,3|X|A light, portable filtration kit.
+waterislife-nano-bucket-filter|​WATERisLIFE Nano Bucket Filter|Water treatment>Synthetic membrane filtration|Water is Life|$40||6,1|S|A 0.1-micron hollow-fibre filter for a bucket.
+wateroam-roamfilter-ultra-system|WateROAM ROAMfilter Ultra System|Water treatment>Synthetic membrane filtration|WateROAM|$2,900||6,3||Community-scale ultrafiltration.
+aero-desalinator|Aero-Desalinator|Water treatment>Desalination & evaporation|ACTIVA M&O Construcciones|$35,000||6,7||A wind-powered reverse osmosis desalination plant.
+katadyn-survivor-06|Katadyn Survivor 06|Water treatment>Synthetic membrane filtration|Katadyn|$1,000|Worldwide|6,3||A hand-pumped desalinator for survival at sea.
+norweco-bio-dynamic-lf-series-tablet-feeders|Norweco Bio-Dynamic® LF Series Tablet Feeders|Water treatment>Chemical disinfection|Norweco|$455|Worldwide|6,3||In-line dispensers that dose chlorine tablets into water supplies.
+cti-water-chlorinator|CTI Water Chlorinator|Water treatment>Chemical disinfection|Bountifield|$200|Central America|6,3|O|A flow-through chlorinator for village water systems.
+gadyen-dlo|Gadyen Dlo|Water treatment>Chemical disinfection|Deep Springs International|$1.25||6,3||A chlorine solution for treating household water in Haiti.
+h2go-purifier|H2gO Purifier|Water treatment>Multibarrier water treatment|Aqua Research|$100|Worldwide|6,3||A handheld device that makes chlorine from salt to disinfect water.
+kouzin-dlo-2|Kouzin Dlo|Water treatment>Chemical disinfection|Archimedes Project|$1||6,3|X|A liquid disinfectant for drinking water.
+m-drop|M-Drop|Water treatment>Chemical disinfection|University of Virginia|$20|Worldwide|6,3||A ceramic tablet that slowly releases silver to disinfect stored water.
+klorfasil|Klorfasil|Water treatment>Chemical disinfection|Klorfasil|$10||6,3|X|Locally made granulated chlorine for treating water.
+lotus-water-chlorine-dosing-device|Lotus Water Chlorine Dosing Device|Water treatment>Chemical disinfection|Stanford University and icddr,b|||6,3|O|A chlorine doser that fits on shared taps.
+msr-se200-community-chlorine-maker|MSR SE200 Community Chlorine Maker|Water treatment>Chemical disinfection|Cascade Designs (MSR)|$249.95|Worldwide|6,3||Makes chlorine from salt and a battery to disinfect a community's water.
+purall-water-purification|PurAll Water Purification|Water treatment>Chemical disinfection|Easol||Africa|6,3||Automatic, power-free chlorination for hand pumps and piped supplies.
+wata-standard|WATA Products|Water treatment>Chemical disinfection|Antenna Foundation|$417||6,3||Devices that make chlorine locally from salt water.
+wadi-solar-disinfection-system|WADI Solar Disinfection System|Water treatment>Solar & thermal treatment|Helioz|$40.60||6,3||Tells you when sunlight has made water in plastic bottles safe to drink.
+zimba-automatic-chlorine-dispenser|Zimba automatic chlorine dispenser|Water treatment>Chemical disinfection|Zimba|$240||6,3||Mixes the right dose of chlorine into water automatically, without power.
+water-pasteurization-indicator-wapi|Water Pasteurization Indicator (WAPI)|Water treatment>Solar & thermal treatment|Fred Barrett and Dale Andreatta|$10|Worldwide|6,3|O|A wax capsule that melts when water is hot enough to be safe.
+grundfos-aqtap|Grundfos AQtap|Water supply & distribution>Distribution Metering|Grundfos|||6,7||A water ATM that sells safe water by smart card and tracks it online.
+water-dispensation-unit-wdu|Water Dispensation Unit (WDU)|Water supply & distribution>Distribution Metering|Water Health Centre|||6,7|X|Stand-alone machines that sell safe drinking water.
+wall-mounted-water-atm|Sarvajal Water ATM|Water supply & distribution>Distribution Metering|Piramal Sarvajal|||6,7||Automated machines that dispense purified water around the clock.
+tulip-table-top-filter|Tulip Table Top Filter|Water treatment>Ceramic filtration|Basic Water Needs|$14|Worldwide|6,3||A ceramic filter for homes, schools and small offices.
+tunsai-rabbit-ceramic-water-purifier|Tunsai (Rabbit) Ceramic Water Purifier|Water treatment>Ceramic filtration|iDE|$13.50||6,3|OX|A silver-treated ceramic pot filter from Cambodia.
+tata-swach-smart|TATA Swach Smart|Water treatment>Synthetic membrane filtration|TATA Swach|$20.46||6,3||A low-cost household purifier for India.
+ceramic-filter-utp|Ceramic Filter UTP|Water treatment>Ceramic filtration|Universidad Tecnológica de Pereira|$244.26||6,3|OX|A silver-treated clay filter developed in Colombia.
+dayone-waterbag|DayOne Waterbag|Water treatment>Multibarrier water treatment|DayOne Response|$79.99|Worldwide|6,3||A backpack for carrying and purifying water with P&G sachets.
+yakupura-carbon-filter|YakuPura Carbon Filter|Water treatment>Ceramic filtration|YakuPura|$10|Worldwide|6,3||An activated carbon filter for any tap, made in Ecuador.
+electrochemical-arsenic-remediation-ecar|ElectroChemical Arsenic Remediation (ECAR)|Water treatment>Multibarrier water treatment|Gadgil Lab, UC Berkeley|||6,3||Uses electricity and iron to strip arsenic from groundwater cheaply.
+gravitypure-uf|GravityPure UF|Water treatment>Multibarrier water treatment|Healing Waters International|$6,700||6,3||A gravity-fed treatment unit for a community.
+janajal-safe-water-atm|JanaJal Safe Water ATM|Water supply & distribution>Water delivery services|JanaJal|||6,7||Community water ATMs that sell safe water cheaply.
+ape-jaldoot|Ape JalDoot|Water supply & distribution>Water delivery services|Membrane Filters India|||6,3||A three-wheeler that treats and delivers filtered water.
+the-village-drill|The Village Drill|Water supply & distribution>Borehole construction|Brigham Young University and WHOlives|$22,500|Worldwide|6,1||A human-powered rig for drilling boreholes in remote places.
+ideas-at-work-biosand-filter|Ideas at Work Biosand Filter|Water treatment>Sand filtration|Ideas at Work|||6,3|X|Household biosand filters sold in Cambodia.
+shipo-tube-well-drilling|SHIPO Tube Well Drilling|Water supply & distribution>Borehole construction|SHIPO|$500||6,1||A manual drilling method from Tanzania for shallow tube wells.
+hydraid-biosand-filter|Hydraid® BioSand Filter|Water treatment>Sand filtration|Hydraid|$75||6,3||A plastic-bodied biosand filter.
+oxfam-bucket|Oxfam Bucket|Storage>Safe water containers|Oxfam|$3|Worldwide|6,3|O|A 14-litre bucket with a lid and tap for keeping water clean.
+dhan-biosand-filters|DHAN Biosand Filters|Water treatment>Sand filtration|David Manz, University of Calgary|$20||6,3|O|Household biosand filters that remove bacteria, protozoa and viruses.
+bushproof-biosand-filter|BushProof Biosand Filter|Water treatment>Sand filtration|David Manz, University of Calgary|||6|O|A household slow-sand filter.
+issf-intermittently-operated-slow-sand-filtration-system|iSSF (Intermittently Operated Slow Sand Filtration System)|Water treatment>Sand filtration|CAWST|$1,000||6,3|O|A gravity-fed slow sand filter for community use.
+arcifiltro|Arcifiltro|Water treatment>Ceramic filtration|Asopafin|$40|South America|6,3|O|A silver-treated ceramic filter for household drinking water.
+jal-tara-water-filters|Jal-TARA Water Filters|Water treatment>Sand filtration|TARA|$2,900||6,3||A community-sized biosand filter in India.
+kohler-clarity-water-filter|Kohler Clarity Water Filter|Water treatment>Ceramic filtration|Kohler|$65|Worldwide|6,3||A tabletop filter with a silver-treated ceramic cartridge.
+ct-filtron|CT Filtron|Water treatment>Ceramic filtration|Potters for Peace|$13||6,3|O|A ceramic pot filter sold in Ghana.
+british-berkefeld-household-filter-kit|British Berkefeld Household Filter Kit|Water treatment>Ceramic filtration|Doulton||Worldwide|6,3||A two-bucket gravity filter with ceramic candles.
+caminos-de-agua-ceramic-filters|Caminos de Agua Ceramic filters|Water treatment>Ceramic filtration|Caminos de Agua|$29.39||6,3|O|Low-cost household ceramic filters made in Mexico.
+ceramaji|CeraMaji|Water treatment>Ceramic filtration|Kenya Ceramic Project|$15|East Africa|6,3|O|Ceramic pot filters made and sold in Kenya.
+living-water-treatment-systems|Living Water Treatment Systems|Water treatment>Multibarrier water treatment|Water Mission|$7,402||6,7||A small plant that makes about ten gallons of safe water a minute.
+solar-safe-water-system|Solvatten Solar Safe Water System|Water treatment>Multibarrier water treatment|Solvatten|||6,7||A jerrycan that filters and heats water in the sun, so it no longer needs boiling.
+wateroam-roamfilter-plus|WateROAM ROAMfilter Plus|Water treatment>Multibarrier water treatment|WateROAM|$250||6,7||A portable ultrafilter for villages and disaster areas without power.
+nvterra-nvaqua-uf-100|NVTerra NVAqua® UF-100|Water treatment>Multibarrier water treatment|NVterra|$464,860|Europe, Worldwide|6,7||An automatic plant that purifies 100 cubic metres of water a day.
+solarbag|Solarbag|Water treatment>Multibarrier water treatment|Puralytics|$99.92||6,3||A bag with a light-activated mesh that purifies 3.5 litres in sunlight.
+solarpure-uf|SolarPure UF|Water treatment>Multibarrier water treatment|Healing Waters International|$15,200||6,7||A compact solar water treatment and bottling plant.
+sunsaluter|SunSaluter|Water treatment>Multibarrier water treatment|SunSaluter|$50|Worldwide|6,7||A low-cost solar tracker whose water clock also filters water.
+sunspring-hybrid|SunSpring Hybrid|Water treatment>Multibarrier water treatment|Innovative Water Technologies|$20,000||6,7||A five-stage solar and wind purifier that makes up to 20,000 litres a day.
+wtc-500-ro-system|WTC 500 RO System|Water treatment>Multibarrier water treatment|Kärcher Futuretech|||6,3||A modular reverse osmosis unit that makes about 550 litres an hour.
+compartment-bag-test-cbt-i-kit|Compartment Bag Test (CBT) Kit|Testing, Monitoring, & Maintenance>Water testing methods|Aquagenx||Worldwide|6,3||A field test for E. coli in water that needs no lab.
+technorbital-tech-jal|Tech-Jal|Water treatment>Multibarrier water treatment|Technorbital|$3,276||6,3||A gravity-fed community filter with hollow-fibre membranes.
+waterguard|WaterGuard|Water treatment>Chemical disinfection|Population Services International|$0.33|Asia, Southern Africa|6,3|O|A dilute chlorine solution for treating household water.
+evenflow-water-saver-tap|Evenflow Water Saver Valves|Water supply & distribution>Taps|Evenproducts||Africa, Asia, Europe +|6,3||Self-closing taps that work at low water pressure.
+berkey-ceramic-filters|Berkey Ceramic Filters|Water treatment>Ceramic filtration|New Millennium Concepts|$730|Worldwide|6,3||Gravity filters in several sizes.
+andalyze-and1100-fluorimeter|ANDalyze AND1100 Fluorimeter|Testing, Monitoring, & Maintenance>Water testing methods|ANDalyze|$3,456|Worldwide|6,3||A portable sensor for heavy metals in water.
+aquatainer-10l-collapsible|Aquatainer 10L Collapsible|Storage>Safe water containers|NRSRelief|$2|Africa, Asia, Middle East|6,3||A folding 10-litre container with a tap and handle.
+cdc-sws-container|CDC SWS Container|Storage>Safe water containers|CDC Safe Water System|$5|Africa, Asia|6,3||A jerrycan with a narrow mouth and tap that keeps treated water clean.
+pumpmakers-diy-solar-pump|Pumpmakers DIY Solar Pump|Water supply & distribution>Water pumps|Pumpmakers|$12,000|Africa, Asia, Central America +|6,7|OX|An open-source solar pump that sits above ground.
+3m-petri%ef%ac%81lm-aqua-coliform-count-plates|3M™ Petriﬁlm™ Aqua Coliform Count Plates|Testing, Monitoring, & Maintenance>Water testing methods|3M|$989.90||6,3||Ready-made plates for counting coliform bacteria in water.
+practica-motorized-rope-pump|Practica Motorized Rope Pump|Water supply & distribution>Water pumps|Practica Foundation|$645|Central America, Sub-Saharan Africa|6,7|O|A rope pump driven by a small motor.
+sovema-universelle-extra-deep-hand-pump|SOVEMA Universelle Extra Deep Hand Pump|Water supply & distribution>Water pumps|SOVEMA||Africa, Asia|6,1||A lever hand pump for very deep wells.
+life-sack|Life Sack|Water treatment>Solar & thermal treatment|Jung Uk Park, Myeong Hoon Lee and Dae Youl Yoon||South Asia, Southeast Asia, Sub-Saharan Africa|6,3|XP|A grain sack that becomes a 20-litre solar water purifier once empty.
+extech-fl700-fluoride-meter|Extech FL700 Fluoride Meter|Testing, Monitoring, & Maintenance>Water testing methods|Extech Instruments|$242.24|Worldwide|6,3||A portable fluoride meter.
+hach-drinking-water-test-kit|Hach Drinking Water Test Kit|Testing, Monitoring, & Maintenance>Water testing methods|Hach|$2,639|Worldwide|6,3||A portable kit with four water quality tests.
+the-fred-system|The FRED System|Testing, Monitoring, & Maintenance>Water testing methods|FREDsense|$3,000|Worldwide|6,3||A field biosensor for detecting contaminants.
+oxfam-delagua-single-incubator-water-testing-kit|Oxfam-DelAgua Single Incubator Kit|Testing, Monitoring, & Maintenance>Water testing methods|University of Surrey and Oxfam|$1,750|Worldwide|6,3||A portable lab for six water quality tests in the field.
+folia-filter|Folia Filter|Water treatment>Synthetic membrane filtration|Folia Water|$0.24||6,3||Paper filters infused with silver nanoparticles.
+ntu-singapore-water-test|NTU Singapore Water Test|Testing, Monitoring, & Maintenance>Water testing methods|Nanyang Technological University||Worldwide|6,3||A portable detector for trace heavy metals.
+waterbackpack-paul|Waterbackpack PAUL|Water treatment>Synthetic membrane filtration|University of Kassel|$1,730|Africa, Asia, North America +|6,3||A backpack-sized membrane filter for a community.
+aguaclara-reach-full-scale-plant|AguaClara Reach Full Scale Plant|Water treatment>Multibarrier water treatment|AguaClara|$233,453||6,3|O|An open-source gravity treatment plant that needs no electricity.
+aguaclara-reach-pf-300|AguaClara Reach PF 300|Water treatment>Multibarrier water treatment|AguaClara|$3,000||6,3|O|A small gravity treatment unit for villages.
+aidgear-oasis-3-water-purification-system|AidGear Oasis-3 Water Purification System|Water treatment>Multibarrier water treatment|AidGear|||6,3|S|A portable purifier for humanitarian and disaster response.
+gift-water-filter|Gift of Water filter|Water treatment>Multibarrier water treatment|Gift of Water|$30||6,3||A two-bucket system that chlorinates and filters water in Haitian homes.
+splash-stations|Splash Stations|Water treatment>Multibarrier water treatment|Splash|$175|Africa, Asia|6,3||Child-friendly handwashing and drinking stations with filtered water for schools.
+slingshot|Slingshot|Water treatment>Desalination & evaporation|DEKA Research & Development|$2,000||6,3|S|A vapour-compression distiller that makes clean water from almost any source.
+pure-water-phone-box|Pure Water Phone Box|Water treatment>Synthetic membrane filtration|Waterologies|$1,250|Worldwide|6,3||A portable purifier for disasters and emergencies.
+spectra-aquifer-360|Spectra Aquifer 360|Water treatment>Synthetic membrane filtration|Katadyn|$15,462|Worldwide|6,7||A portable desalination and purification unit.
+bluebox-ro-ds|BlueBox RO DS|Water treatment>Desalination & evaporation|MuchMoreWater|$18,072|Worldwide|6,7||A portable desalination system.
+bluebox-600uf|BlueBox 600UF|Water treatment>Multibarrier water treatment|MuchMoreWater|$18,666||6,7|S|Turns tap and surface water into safe drinking water.
+bluebox-ro|BlueBox RO|Water treatment>Desalination & evaporation|MuchMoreWater|$8,236|Worldwide|6,3||A portable reverse osmosis system.
+bluebox-1200-ro-rors|BlueBox 1200 RO/RORS|Water treatment>Multibarrier water treatment|MuchMoreWater||Worldwide|6,3||A mobile water purification plant.
+warka-water-tower|Warka Water Tower|Water supply & distribution>Water delivery services|Warka Water|$2,000||6,3||A tall bamboo tower that collects water from fog, dew and rain.
+msr-stanford-venturi-doser|MSR/Stanford Venturi Doser|Water treatment>Chemical disinfection|MSR|$150||6,3||Adds a steady dose of chlorine at water kiosks.
+aquatabs-flo|Aquatabs Flo|Water treatment>Chemical disinfection|Medentech|$296|Worldwide|6,3||An automatic in-line chlorine dispenser.
+palintest-pooltester-kit|Palintest Pooltester Kit|Testing, Monitoring, & Maintenance>Water testing methods|Palintest|$58|Worldwide|6,3||A colour-matching kit for testing chlorine and pH.
+body-belt-incubator|Body Belt Incubator|Testing, Monitoring, & Maintenance>Water testing methods|Environment & Public Health Organization|$4.20|Worldwide|6,3||Uses body heat to incubate water samples for bacteria tests in the field.
+papa-pump|Papa Pump|Water supply & distribution>Water pumps|Water Powered Technologies|$1,911|Worldwide|6,2||A light, water-powered pump that pushes water far and high without fuel.
+filtro-purificador-pasivo-rural|Filtro Purificador Pasivo Rural|Water treatment>Ceramic filtration|Isla Urbana|$69||6,3||A stacked ceramic filter for rural homes.
+isla-urbana-tlaloc-kit|Isla Urbana Tlaloc Kit|Water treatment>Multibarrier water treatment|Isla Urbana|$408||6||Catches, filters and disinfects rainwater for homes in Mexico City.
+isla-urbana-chaac-kit|Isla Urbana Chaac Kit|Water treatment>Multibarrier water treatment|Isla Urbana|$408||6,3||A rainwater harvesting system for rural homes.
+purilight-portable-uvc-water-sterilizer|Purilight Portable UVC Water Sterilizer|Water treatment>Solar & thermal treatment|Puralytics|$75||6,3||A portable ultraviolet light that sterilises water.
+gravity-water|Gravity Water|Water supply & distribution>Water delivery services|Gravity Water|||6|O|Builds rainwater harvesting and filtration systems for schools.
+baptist-drilling-method|Baptist Drilling Method|Water supply & distribution>Borehole construction|Arrakis|$150||6|O|A low-cost manual drilling technique that mixes sludging and percussion.
+vayujal-vj-400-lpd-unit|Vayujal (VJ-400 Lpd Unit)|Water supply & distribution>Water delivery services|VayuJal|$6,150||6||Turns humidity in the air into up to 400 litres of drinking water a day.
+aqua-life-desalination-module|Aqua-life Desalination module|Water treatment>Desalination & evaporation|Aqua-life||Worldwide|6,9||Desalinates seawater using wave energy.
+abrimix|Abrimix|Water treatment>Flocculation & Sedimentation|Abrimix|||6,9||A high-shear mixer that makes flocculants work faster in water treatment.
+glanris|Glanris|Water treatment>Synthetic membrane filtration|Glanris|||6||A filter material made from rice husks.
+ctsuite|CTSuite|Water supply & distribution>Distribution Metering|CityTaps|||6,9||Prepaid smart water meters that let households pay a little at a time by phone.
+14r-model|14R Model|Storage>Community water storage|Deploy Tech||Worldwide|6||A water tank cast in concrete over an inflatable mould.
+naiade-mobile-solar-water-purifier|Naïade mobile solar water purifier|Water treatment>Solar & thermal treatment|Nedap|$3,600|Worldwide|6,7||A solar ultraviolet purifier for villages.
+african-tank-systems|African Tank Systems|Storage>Community water storage|Tank Connection||Africa|6||Custom bulk water storage tanks.
+calwave-hydronode|CalWave Hydronode|Water treatment>Desalination & evaporation|CalWave|||6,7|S|A wave-powered desalination system.
+aquatest-incubator|Aquatest Incubator|Testing, Monitoring, & Maintenance>Water testing methods|University of Bristol|$4|Worldwide|6,3|X|A low-cost portable incubator for testing water in the field.
+wellspring-g|Wellspring-G|Water treatment>Synthetic membrane filtration|PHILOS|$55|Worldwide|6,3||A portable membrane purifier with a storage bag.
+dhaara-smart|Dhaara Smart|Water supply & distribution>Distribution Metering|Dhaara Smart|$387.88||6,7||A battery ultrasonic meter that logs water use.
+pura-water-bucket|Pura Water Bucket|Storage>Safe water containers|NRSRelief||East Africa, Europe, West Africa|6,3||A household container for safe drinking water.
+mwater-field-test-kit|mWater Field Test Kit|Testing, Monitoring, & Maintenance>Water testing methods|mWater|$200|Worldwide|6,3||A field kit for E. coli, coliforms, nitrate and chlorine.
+dispensers-for-safe-water|Dispensers for Safe Water|Water treatment>Chemical disinfection|Innovations for Poverty Action||East Africa, Southern Africa||O|Free chlorine dispensers at water points so families treat water as they collect it.

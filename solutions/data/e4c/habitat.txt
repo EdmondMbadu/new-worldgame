@@ -1,0 +1,112 @@
+lift-house|LIFT House|Replicable designs>Permanent Building||$9,360||||Low-cost housing for crowded, flood-prone parts of Dhaka.
+blue-fema-specd-tarps|Blue FEMA-Spec’d Tarps|Replicable designs>Emergency Shelter||||||Heavy tarpaulins for temporary shelter and emergency roof cover.
+easy-shelter|Easy Shelter|Replicable designs>Permanent Building||$350||||A compact unit giving rural households a water basin and a toilet.
+oxacrete|Oxacrete|Best practices>Construction Methods||||||An additive for making concrete without cement.
+village-environment-circhouse|circHouse|Replicable designs>Temporary Shelter|||||O|A prototype modular yurt built from local plastic or wood panels.
+world-housing-encyclopedia-single-family-reinforced-concrete-frame-houses|World Housing Encyclopedia: Single-Family Reinforced Concrete Frame Houses|Best practices>Field Manuals|Earthquake Engineering Research Institute|||11|S|How concrete-frame houses behave in earthquakes, from engineers around the world.
+child-friendly-spaces-emergencies-handbook-save-children-staff|Child Friendly Spaces in Emergencies: A Handbook for Save the Children Staff|Best practices>Field Manuals|Save the Children|||4,11|S|How to set up safe spaces for children during emergencies.
+retrofitting-existing-vulnerable-school-buildings-assessment-retrofitting-part-ii|Retrofitting of Existing Vulnerable School buildings - Assessment to Retrofitting. Part II|Best practices>Field Manuals|Institute of Technology Bandung and Save the Children|||4,11|S|The second part of a guide to assessing and strengthening schools after earthquakes.
+handbook-gender-inclusive-urban-planning-design|Handbook for Gender-Inclusive Urban Planning and Design|Best practices>Field Manuals|World Bank|||5,11|S|The case for gender-inclusive cities, with practical steps for planners.
+home-builders-guide-earthquake-resistant-design-construction|Home Builder's Guide to Earthquake Resistant Design and Construction|Best practices>Field Manuals|FEMA|||11|S|Seismic design for one- and two-family houses, written for builders.
+haiti-earthquake-reconstruction-knowledge-notes|Haiti Earthquake Reconstruction: Knowledge Notes|Best practices>Field Manuals|GFDRR|||11|S|Lessons gathered to guide Haiti's recovery after the 2010 earthquake.
+handbook-typical-school-design|Handbook of Typical School Design|Best practices>Field Manuals|Save the Children|||4,11|S|Safe school construction, with drawings and material lists.
+sustainable-reconstruction-urban-areas-handbook|Sustainable Reconstruction in Urban Areas: A Handbook|Best practices>Field Manuals|Swiss Resource Centre and Consultancies for Development|||11|S|Step-by-step guidance for rebuilding housing in cities after disasters.
+guide-legal-sale-property-haiti|A how-to guide for the legal sale of property in Haiti|Best practices>Field Manuals|Habitat for Humanity Haiti|||11,8|S|Haitian land law and custom for buying and selling property.
+equity-arts-toolkit|Equity in the Arts Toolkit|Best practices>Field Manuals|Kounkuey Design Initiative|||11,10|S|A toolkit for making public arts and spaces more equitable.
+retrofitting-existing-vulnerable-school-buildings-assessment-retrofitting-part|Retrofitting of Existing Vulnerable School Buildings - Assessment and Retrofitting - Part I|Best practices>Field Manuals|Institute of Technology Bandung and Save the Children|||4,11|S|The first part of a guide to assessing and strengthening schools after earthquakes.
+participatory-approach-safe-shelter-awareness|Participatory Approach for Safe Shelter Awareness|Best practices>Field Manuals|IFRC|||11|S|A toolkit that helps communities learn to build safer shelters themselves.
+moladi-building-system|Moladi Building System|Best practices>Construction Methods|||||S|Reusable plastic moulds into which whole house walls are cast on site.
+aect-impact-2001a-compressed-earth-block-machine|AECT Impact 2001A Compressed Earth Block Machine|Construction>Construction Equipment|Advanced Earthen Construction Technologies||Worldwide|11,1||A hydraulic press that makes about 300 earth blocks an hour.
+better-shelter|Better Shelter|Replicable designs>Emergency Shelter||||||A flat-packed modular shelter for up to five people, used in emergencies and transitions.
+intershelter|InterShelter|Replicable designs>Temporary Shelter||||||A portable dome shelter for emergencies.
+bloqueplas-2|Bloqueplas|Construction>Building Component|Grupo Ecoplasso|$4.60||11,12||Interlocking blocks made from recycled plastic and rubber.
+fema-coastal-construction-manual|FEMA Coastal Construction Manual|Best practices>Field Manuals|FEMA|||11,13|S|A two-volume guide to planning, siting and designing buildings on the coast.
+bridges-prosperity-construction-manual|Bridges to Prosperity Construction Manual|Best practices>Field Manuals|Bridges to Prosperity|||11,1|S|How isolated communities can build their own footbridges.
+small-structure-demolition-manual|Small Structure Demolition Manual|Best practices>Field Manuals|All Hands and Hearts|||11,1|S|How to take down damaged buildings safely, written after the 2015 Nepal earthquake.
+bottle-bricks|Bottle Bricks|Construction>Building Component||$8|Worldwide|11,12|O|Plastic bottles packed with sand or plastic waste and used as bricks.
+habitat-humanity-construction-manual|Habitat For Humanity: Construction Manual|Best practices>Field Manuals|Habitat for Humanity|||11,1|S|A volunteer's guide to building and repairing simple, affordable homes.
+calearth-superadobe|CalEarth SuperAdobe|Construction>Building Component|California Institute of Earth Architecture|$1,150|Worldwide|11,12||Long earth-filled bags coiled into walls and domes.
+towards-safer-school-construction-community-based-approach|Towards Safer School Construction: A Community-Based Approach|Best practices>Field Manuals|GADRRRES|||11,4|S|Lessons from community-built school programmes around the world.
+corrugated-metal-panels|Corrugated Metal Panels|Construction>Building Component||$12|Worldwide|11,1|O|The cheap, widely made metal sheets used for roofs everywhere.
+flood-resistance-building-envelope|Flood Resistance of the Building Envelope|Best practices>Field Manuals|Whole Building Design Guide|||11,13|S|How to plan walls, floors and openings that stand up to floods.
+billionbricks-weatherhyde|weatherHYDE|Replicable designs>Emergency Shelter||$299||||A tent for homeless people that stays warm in the cold and cool in the heat.
+earthen-bag|Earthen Bag|Construction>Building Component||$16|Worldwide|11,12||Soil-filled bags stacked into walls, using material dug on site.
+earthenable-floors|EarthEnable Floors|Construction>Building Component|EarthEnable|$2.50||11,12||Compacted earth floors sealed with oil, a clean alternative to dirt floors.
+elemental-quinta-monroy|Elemental Quinta Monroy|Replicable designs>Permanent Building||||||Half-built social housing in Iquique, Chile, that families finish and extend themselves.
+good-earth-nepal-earthbag-construction|Good Earth Global Earthbag Construction|Replicable designs>Permanent Building||||||Walls of stacked soil-filled bags held with barbed wire, built in Nepal.
+aussie-mozzie-tube|Aussie Mozzie Tube|Replicable designs>Temporary Shelter||||||A netted sleeping tube that keeps out mosquitoes and snakes after disasters.
+emergency-floor|Emergency Floor|Construction>Building Component|Every Shelter|$15||3,11||Light interlocking floor tiles that lift refugee tents off cold, wet ground.
+thermoplan-mz70|ThermoPlan MZ70®|Construction>Building Component|Ziegelwerk Bellenberg|$8.61||11,13||A clay brick with mineral-wool insulation built in.
+hex-house|Hex House|Replicable designs>Temporary Shelter||$20,000||||A quickly built hexagonal home designed by Architects for Society.
+hexayurt|Hexayurt|Replicable designs>Temporary Shelter||$230||||An open design for a durable, low-cost shelter cut from standard panels.
+hydraform-m7e380|Hydraform M9|Construction>Construction Equipment|Hydraform|$14,810|Worldwide|11,12||A machine that makes interlocking blocks.
+comunal-taller-de-arquitectura-social-housing-production|Comunal: Taller de Arquitectura Social Housing Production|Replicable designs>Permanent Building||||||A modular social housing prototype developed with Mexican communities.
+hypar-thin-shell-concrete-roof|HyPar Thin Shell Concrete Roof|Construction>Building Component|George Nez and Albert Knott||Worldwide|11,1|OX|A strong, thin curved roof of cement mortar laid over mesh.
+i-beam-pallet-house|I-Beam Pallet House|Replicable designs>Temporary Shelter||$3,000||||A transitional house framed with wooden shipping pallets.
+ibuku-pemulung-housing-project|IBUKU Pemulung Housing Project|Replicable designs>Permanent Building||||||Healthy, orderly bamboo homes for families who collect waste in Bali.
+abari-transitional-classroom|Abari Transitional Classroom|Replicable designs>Permanent Building||$550||||A temporary classroom built from local and salvaged materials after disasters.
+interlocking-stabilized-soil-blocks-issb|Interlocking Stabilized Soil Blocks (ISSB)|Construction>Building Component||$10|Africa, Asia, Central America +|11,12|O|Compressed soil bricks that lock together and need little mortar.
+lumadome|Lumadome|Replicable designs>Temporary Shelter||||||A lockable dome shelter for short or long stays.
+makiga-stabilized-soil-block-press|Makiga Stabilized Soil Block Press|Construction>Construction Equipment|Makiga Engineering Services|$996.52|Africa, Asia, Latin America +|11,12||A manual press that makes about 500 soil blocks a day.
+earthtek-inc-blm-12-8m|BLM-12-8M by EarthTek Inc.|Construction>Construction Equipment|EarthTek|$9,000|Worldwide|11,12||Petrol-powered machines that press earth blocks.
+micro-concrete-roofing-tiles|Micro Concrete Roofing Tiles|Construction>Building Component||$5.33|Worldwide|11,12||Thin roof tiles of cement, sand and water, made locally.
+modroof|ModRoof|Construction>Building Component|ReMaterials|$3||11,12||Modular roof panels made from waste, a cooler alternative to tin.
+ifrc-shelter-kit|IFRC Shelter Kit|Replicable designs>Emergency Shelter||$60||||Tools and materials for families to repair damaged homes.
+lazarian-polystyrene-insulated-concrete-forms-2|Lazarian Polystyrene Insulated Concrete Forms|Construction>Building Component|Lazarian World Homes|$25||11,12||Interlocking foam blocks that are filled with concrete to make insulated walls.
+life-cube|Life Cube|Replicable designs>Temporary Shelter||||||A shelter that ships in a small crate, unfolds on a platform and inflates.
+nrs-relief-rex-hall-mobile-storage-units|NRS Relief Rex Hall Mobile Storage Units|Replicable designs>Emergency Shelter||||||Flexible warehouses that ship easily and go up in a day.
+nrs-relief-viva-family-tent|NRS Relief Viva Family Tent|Replicable designs>Emergency Shelter||$470||||A free-standing family tent that is quick to pitch.
+precast-concrete-beams-and-slabs|Precast Concrete Beams and Slabs|Construction>Building Component|Technology for Tomorrow (T4T) Africa|$80|Africa, Asia|11|O|Precast joists and planks that make floors and roofs quickly.
+prefabricated-engineered-bamboo-housing-east-africa|Prefabricated Engineered Bamboo Panels|Construction>Building Component|INBAR|$2.67|Worldwide|11,9||Building panels made from treated bamboo.
+makiga-stone-crusher|Makiga Stone Crusher|Construction>Construction Equipment|Makiga Engineering Services||Africa, Asia, Latin America +|11||A hand-operated crusher that makes gravel of adjustable size.
+vivienda-minga-valpo|Familia del Tío Beto|Replicable designs>Permanent Building||$3,255||||A permanent post-disaster house of pallets, straw and soil in Chile.
+nrg-insulated-block|NRG Insulated Block|Construction>Building Component|Francis Kennedy|$12|North America|11,12||Concrete blocks with insulation built inside.
+multipurpose-hall-kenya|Multipurpose Hall in Kenya|Replicable designs>Permanent Building||$10,000||||A bamboo hall for students at Maseno University.
+replast|RePlast|Construction>Building Component|ByFusion|$1.95|Worldwide|11,12||Blocks made by heating and compressing mixed plastic waste.
+safe-haven-bathhouse|Safe Haven Bathhouse|Replicable designs>Permanent Building||||||An easy-to-clean bathhouse for an orphanage in Thailand, built from affordable materials.
+nle-makoko-floating-school|NLÉ Makoko Floating School|Replicable designs>Permanent Building||||||A prototype floating school for the lagoon community of Makoko in Lagos.
+safe-haven-library|Safe Haven Library|Replicable designs>Permanent Building||$3,278||||A library of local blocks, wood and bamboo for an orphanage in Thailand.
+mts-domo-systems|MTS DOMO-Systems|Replicable designs>Emergency Shelter||||||A modular emergency shelter that is quick to pitch and can be joined into larger spaces.
+s-house-3|S House 3|Replicable designs>Permanent Building||$3,000||||A prefabricated house that owners carry to site and assemble themselves.
+temporary-dormitories|Temporary dormitories|Replicable designs>Temporary Shelter||||||Short-term sleeping quarters built with locally available materials.
+synthetic-sleeping-mat|Synthetic Sleeping Mat|Fittings>Furniture|NRSRelief|$56.27|Worldwide|11,3||A waterproof, tear-proof sleeping mat for relief distributions.
+sustainable-incremental-construction-unit-modular-housing-scheme|Sustainable Incremental Construction Unit (Modular Housing Scheme)|Replicable designs>Permanent Building||$6,400||||A deliberately unfinished house that grows as the family can afford it.
+urban-think-tank-empower-shack|Empower Shack|Replicable designs>Permanent Building||||||A self-built, two-storey upgrade of shacks in a Cape Town settlement.
+unifrc-woven-flexible-tarpaulin|UN/IFRC Woven Flexible Tarpaulin|Replicable designs>Emergency Shelter||||||Reinforced tarpaulins for temporary shelter.
+lifeshelter-ls5-ls6|Lifeshelter LS5-LS6|Replicable designs>Temporary Shelter||$5,000||||A temporary classroom for emergencies.
+unicefunhcr-plastic-tarpaulin|UNICEF/UNHCR Reinforced Plastic Tarpaulin|Replicable designs>Emergency Shelter||$12||||A fire-retardant, waterproof, UV-resistant relief tarpaulin.
+vivienda-social-rural-fnh|Vivienda Social Rural FNH|Replicable designs>Permanent Building||||||A social housing type for rural Chile.
+vissershok-container-classroom|Vissershok Container Classroom|Replicable designs>Permanent Building||||||A classroom and library made from shipping containers for a rural South African school.
+unhcr-family-tent|UNHCR Family Tent|Replicable designs>Temporary Shelter||||||The family tent distributed by the UN refugee agency.
+sandbag-houses|Sandbag Houses|Replicable designs>Permanent Building||||||Walls of sandbags built inside a timber frame.
+bahay-makabajan-modular-homes|Bahay Makabayan Modular Homes|Replicable designs>Permanent Building||$300||||A prefabricated, customisable modular house made in the Philippines.
+lifeshelter|Lifeshelter LS4|Replicable designs>Temporary Shelter||||||A temporary home for emergencies.
+e-crete|E-Crete|Best practices>Construction Methods||||||A cement-free concrete made from fly ash and steel slag.
+watershed-block|Watershed Block|Construction>Building Component|Watershed Materials||Worldwide|11,12||Building blocks made from local and recycled materials with less cement.
+biobo|Biobo|Construction>Building Component|Mycotech Lab|$20||11,12||Wall panels grown from mushroom mycelium and farm waste.
+eastgate-centre-harare-zimbabwe|Eastgate Centre, Harare, Zimbabwe|Replicable designs>Permanent Building||||||A large building that cools itself like a termite mound, using local materials.
+wricks-reinventing-brick-industry|Wricks - Reinventing Brick Industry|Construction>Building Component|Angirus|$0.08||11,12||Light, waterproof bricks made entirely from recycled waste.
+abari-transitional-shelter|Abari Transitional Shelter|Replicable designs>Permanent Building||$350||||A temporary house from local and salvaged materials after disasters.
+timbercrete|TIMBERCRETE|Construction>Building Component|Timbercrete|$9.10||11,9|S|Masonry blocks that mix sawdust with cement, lighter and better insulated.
+hempcrete|Hempcrete|Construction>Building Component|Hempitecture|$9.20||11,12||Hemp and lime mixed into insulating walls.
+transportable-emergency-cardboard-house-tech_04|Transportable Emergency Cardboard House (TECH_04)|Replicable designs>Temporary Shelter||||||An emergency shelter of cardboard that is easy to ship and assemble.
+college-amadou-hampate-ba|Collège Amadou Hampaté Bâ|Replicable designs>Permanent Building||||||A school in Mali refurbished with local materials and adapted traditional techniques.
+viva-thermal-sleeping-mat|Viva™ Thermal Sleeping Mat|Fittings>Furniture|NRSRelief|$2.20|Worldwide|11,3||An insulating mat that keeps out the cold from the ground in a tent.
+ogai-house|Oga'i House|Replicable designs>Permanent Building||$10,500||||Incremental housing for Mbya Guaraní communities in Paraguay.
+standard-prefab-house|Standard Prefab House|Best practices>Construction Methods||||||A prefabricated building rated to resist wind and earthquakes.
+gando-primary-school|Gando Primary School|Replicable designs>Permanent Building||||||Francis Kéré's clay-brick school in Burkina Faso, built with the village.
+puente-flotante-pontoon-bridge|Puente Flotante (Pontoon Bridge)|Construction>Building Component|Colectivo Aqua Alta|||11|O|A modular floating bridge for communities in flood-prone areas.
+cortex-shelter|Cortex Shelter|Replicable designs>Temporary Shelter||||||A shelter of concrete fabric that is unrolled and hardens once wetted.
+modular-houses|Modular Houses|Replicable designs>Permanent Building||$6,699||||Prefabricated modular homes that adapt to each family.
+terrabric-2b|Terrabric 2B|Construction>Construction Equipment|New Dawn Engineering|$542.84|Africa|11||A machine for making soil-cement bricks.
+fsi-qe-series-carbon-fiber-framed-shelters|FSI QE Series Carbon Fiber Framed Shelters|Replicable designs>Emergency Shelter||||||Pre-assembled emergency shelters on carbon-fibre frames that go up fast.
+meti-handmade-school|METI Handmade School|Replicable designs>Permanent Building||||||Anna Heringer's school of earth and bamboo in Rudrapur, Bangladesh, built by local hands.
+stramit-board|Stramit Board|Construction>Building Component|Straw Resource||Worldwide|11,12||Building panels of compressed straw between paper liners.
+tatiana-bilbao-sustainable-housing-model|TATIANA BILBAO SUSTAINABLE HOUSING MODEL|Replicable designs>Permanent Building||||||A flexible two-storey housing prototype that families can expand.
+sha-affordable-homes|SHA Affordable Homes|Replicable designs>Permanent Building||||||Homes of interlocking soil blocks that help meet Uganda's housing shortage.
+house-of-cards|House of Cards|Replicable designs>Temporary Shelter||||||A home made of paper components, meant to last five to twenty years.
+emergency-smart-pod|Emergency Smart Pod|Replicable designs>Emergency Shelter||||||An expandable container facility for disasters and epidemics.
+affordable-earth-housing|Affordable Earth Housing|Replicable designs>Permanent Building||$10,000||||A four-bedroom earth house prototype in Rwinkwavu, Rwanda.
+kalobeyei-settlement-planning|Kalobeyei Settlement Planning|Replicable designs>Permanent Building||||||A settlement in Kenya planned so refugees and hosts live and trade together.
+manual-child-friendly-schools|MANUAL: Child Friendly Schools|Best practices>Field Manuals|UNICEF|||4,11|S|Guidelines for schools that improve the quality of education in a community.
+adopress-5000|Adopress 5000|Construction>Construction Equipment|Ital Mexicana||Latin America|11,1||A machine that presses compressed earth blocks.

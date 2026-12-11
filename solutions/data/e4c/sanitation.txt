@@ -1,0 +1,102 @@
+banka-bioloo|Banka BioLoo|Fecal sludge management>Containment|Banka BioLoo|$1,500||6||Toilets built over small digesters that break waste down on the spot.
+ekolakay-toilet|EkoLakay toilet|Fecal sludge management>Containment|SOIL Haiti|$50||6|O|A household container toilet with weekly collection, turning waste into compost in Haiti.
+unni-compostable-trash-bags|UNNI Compostable Trash Bags|Solid waste management>Waste Management Tools|UNNI|$11.95|Worldwide|6||Fully compostable bags for kitchen and food waste.
+clean-team-waste-collection-service|Clean Team Toilet and Clean Team Toilet Waste Management Service|Fecal sludge management>Containment|Clean Team Ghana|$13||6|O|In-home toilets in Kumasi, Ghana, rented for a small monthly fee with regular emptying.
+aquatron-eco-toilet-system|Aquatron Eco Toilet System|Fecal sludge management>Containment|Aquatron|||6||Separates waste from an ordinary flush toilet and composts the solids.
+change-waterless-toilet|Change: Waterless toilet|Fecal sludge management>Containment|change: WATER Labs|$350|Middle East, North Africa|6||A stand-alone toilet that dries faeces and evaporates urine, with no plumbing.
+banza-toilet|Banza Toilet|Fecal sludge management>Containment|Banza Sanitation|||6|X|A mobile, waterless toilet that diverts urine.
+clivus-multrum-composting-toilet-systems|Clivus Multrum composting toilet systems|Fecal sludge management>Containment|Clivus Multrum|$8,800|Worldwide|6||Large waterless composting toilets for homes and public buildings.
+cranfield-nano-membrane-toilet|Cranfield Nano Membrane Toilet|Fecal sludge management>Containment|Cranfield University|$750||6||A dry toilet that treats waste on site with no water or power.
+crestanks-wonder-loo|AquaSanTec WonderLoo|Fecal sludge management>Containment|AquaSanTec|$20|East Africa|6||A low-cost urine-diverting dry toilet.
+ecodry-urine-diverting-dry-toilet|Ecodry Urine-Diverting Dry Toilet|Fecal sludge management>Containment|Wostman|$690|Worldwide|6||A water-saving toilet that separates urine for reuse.
+dutch-latrine-bag|Dutch Latrine Bag|Fecal sludge management>Containment|Aqua-Aero WaterSystems||Africa|6|X|A heavy plastic pit liner that keeps latrine waste out of groundwater.
+luritonnoir-dry-urinal|L'uritonnoir Dry Urinal|Fecal sludge management>Containment|Faltazi|$35||6||A funnel that turns a straw bale into a dry urinal for events, and the bale into compost.
+enviro-loo-domestic-d2010|Enviro Loo Domestic D2010|Fecal sludge management>Containment|Enviro Loo|$3,600||6||A waterless toilet that dries waste with wind and sun.
+laveo-dry-flush-toilet|Laveo Dry Flush Toilet|Fecal sludge management>Containment|Dry Flush|$895||6||A waterless toilet that seals each use into a bag for easy disposal.
+loowatt-toilet|Loowatt Toilet|Fecal sludge management>Containment|Loowatt|$20||6||Seals waste in biodegradable film for collection and processing into biogas and fertilizer.
+garv-toilet|GARV toilet|Fecal sludge management>Containment|GARV Toilets|||6|S|Smart public toilets that are free to use and run themselves on energy and water.
+mobilet|Mobilet|Fecal sludge management>Containment|AquaSanTec|$150||6||A toilet slab and hut that can be moved when the pit is full.
+mosan|Mosan|Fecal sludge management>Containment|Mosan|$5|Worldwide|||A portable dry toilet with a collection service for crowded settlements.
+r-k-technologies-economical-bio-toilet|R.K. Technologies Economical Bio Toilet|Fecal sludge management>Containment|R.K. Technologies|$258||6||A portable bio-toilet set up in an hour that serves up to 15 people.
+savvyloo|SavvyLoo|Fecal sludge management>Containment||||6||A solar-powered toilet that diverts urine and dries solids.
+s-p-u-d-toilet|S.P.U.D. Toilet|Fecal sludge management>Containment||||6|X|A solar-powered, urine-diverting toilet.
+secco-toilet|SECCO Toilet|Fecal sludge management>Containment|LEHO|$950||6||A portable toilet that needs no water, plumbing or electricity.
+separett-villa-9000-2|Separett Villa 9000|Fecal sludge management>Containment|Separett|$937|Worldwide|6,11||A urine-diverting dry toilet with an electric fan.
+sol-char-toilet|Sol Char Toilet|Fecal sludge management>Containment|University of Colorado|$11,000|Worldwide|6,11||Uses concentrated sunlight to turn waste into charcoal and fertilizer.
+the-crapper-composting-toilet|The TFP Composting Toilet|Fecal sludge management>Containment|Toilets for People|$895||6||A self-contained dry composting toilet.
+sun-mar-excel-ne-composting-toilet|Sun-Mar Excel NE Composting Toilet|Fecal sludge management>Containment|Sun-Mar|$1,765||6||A dry composting toilet that needs no electricity.
+toilet-integration-bus|Toilet Integration Bus|Fecal sludge management>Containment|3S India|||6||Old buses turned into mobile toilets and hygiene centres for women in Pune.
+ikotoilet-vip-trailer|Ikotoilet VIP Trailer|Fecal sludge management>Containment|Ikotoilet|||6||Mobile toilet trailers rented out for large events in Kenya.
+x-runner-waste-management-service|Sanima Waste Management Service|Fecal sludge management>Containment|Sanima|$13||6||A dry toilet for the home with regular waste collection, by subscription in Lima.
+dry-san-hygienic-rural-toilet|Dry-San Hygienic Rural Toilet|Fecal sludge management>Containment|IIT Bombay|$1,000||6|X|A dry squat toilet that separates urine, faeces and washing water.
+durasan-latrine|DuraSan Latrine|Fecal sludge management>Containment|Sanitation Solutions Group|$300||6|X|A modular toilet stall over a pit or with a flush toilet.
+easy-latrine|Easy Latrine|Fecal sludge management>Containment|iDE|$23||8|O|A low-cost pour-flush latrine designed for rural Cambodia.
+sato-pan|SaTo Pan|Fecal sludge management>Containment|American Standard|$5|Africa, Asia +|6||A pan with a self-closing trapdoor that seals pit latrines against flies and smell.
+namma-toilet|Namma Toilet|Fecal sludge management>Containment|Centroid Design|$18.70||6|O|Modular public toilets that help end open defecation in India.
+twin-pits-pour-flush|Twin Pits for Pour Flush|Fecal sludge management>Containment|Sustainable Sanitation and Water Management||Worldwide|6|O|Two pits used in turn, so one can rest and become safe to empty while the other fills.
+elephant-toilet|Elephant Toilet|Fecal sludge management>Containment|The Africa Trust|$127||6|O|A ventilated improved pit latrine for rural areas.
+envirosan-eazi-flush|Envirosan Eazi Flush|Fecal sludge management>Containment|Envirosan|$650||6||Converts a pit or dry latrine into a low-water flush toilet.
+xipoti-toilet|Xipoti toilet|Fecal sludge management>Containment|Schoon Water voor Mozambique|||6||A pedestal, plastic slab and wall kit that upgrades a pit latrine.
+mapet-system|MAPET System|Fecal sludge management>Containment|WASTE|$3,000||6|X|A hand-pushed cart and pump for emptying pit latrines.
+sulabh-flush-compost-toilet|Sulabh Flush Compost Toilet|Fecal sludge management>Containment|Sulabh International|$275||6||A two-pit pour-flush household toilet whose waste becomes compost.
+the-vacutug|The Vacutug|Fecal sludge management>Emptying & Transport|UN-Habitat|$5,100|Worldwide|6||A small vacuum tanker that empties pits in lanes too narrow for trucks.
+eaziwash-stations|EaziWash Station|Hygiene>Handwashing Station|Envirosan|||6||Handwashing basins with taps that close and clean themselves.
+pedaltap|PedalTap|Hygiene>Handwashing Station|PedalTap|$50||6||A foot pedal that runs a tap hands-free.
+spatap|SpaTap|Hygiene>Handwashing Station|SpaTap|$25|Worldwide|6||A silicone fitting that turns any bottle into a tap or shower.
+povu-poa|Povu Poa|Hygiene>Handwashing Station|Innovations for Poverty Action|$20||6|O|A portable handwashing station with a foam soap dispenser and a water-saving tap.
+envirosan-2l-handwashing-unit|Envirosan EazyWash 2L Handwashing Unit|Hygiene>Handwashing Station|Envirosan|||6||A bracket and self-closing valve that turn a 2-litre bottle into a handwashing tap.
+the-gulper|The Gulper|Fecal sludge management>Emptying & Transport|London School of Hygiene & Tropical Medicine|$160|Worldwide|6|O|A hand pump for emptying pit latrines, built from local materials.
+happytap|HappyTap|Hygiene>Handwashing Station|WaterSHED||South Asia, Southeast Asia|6||A mass-produced, portable sink designed to make handwashing appealing at home.
+tippytap|TippyTap|Hygiene>Handwashing Station|Tippy Tap|$4|Worldwide|6|O|A hands-free handwashing station built from a jerrycan, sticks and string.
+tye-works-advanced-hand-wash-system|Tye Works Advanced Hand Wash System|Hygiene>Handwashing Station|Tye Works|$79|North America|6||A portable, hands-free washing station.
+soapen|SoaPen|Hygiene>Hygiene Promotion|SoaPen|$19.99|Worldwide|6||Coloured soap pens that get children to wash their hands properly.
+de-montfort-medical-waste-incinerator|De Montfort Medical Waste Incinerator|Solid waste management>Incinerators|D.J. Picken|$1,500|Worldwide|6|O|A low-cost incinerator for clinic waste, built from bricks and local materials.
+nadep-composting|NADEP Composting|Solid waste management>Organic Waste to Fertilizer|Narayan Deotao Pandharipande||Worldwide|6|O|A brick-tank composting method for crop residue, weeds, litter and dung.
+t4t-mak-iv-incinerator|T4T Mak IV Incinerator|Solid waste management>Incinerators|Technology for Tomorrow (T4T) Africa|$4,900||6||A solid waste incinerator made in Kampala.
+sanitary-napkin-incinerator|Sanitary Napkin Incinerator|Solid waste management>Incinerators|HLL Lifecare|$367||6||Burns used sanitary pads to ash.
+vermicomposting|Vermicomposting|Solid waste management>Organic Waste to Fertilizer|||Worldwide|6|O|Using worms to turn organic waste into rich compost.
+rotary-drum-composting|Rotary Drum Composting|Solid waste management>Organic Waste to Fertilizer||$300|Worldwide|6|O|A rotating, well-ventilated drum that makes compost in two to three weeks.
+cleanbodia-bio-bags|Cleanbodia Bio Bags|Solid waste management>Waste Management Tools|Cleanbodia|$7||6||Compostable bags made in Cambodia to replace plastic.
+aquadisk-cloth-media-filter|AquaDisk Cloth Media Filter|Waste water management>Tertiary Treatment|Aqua-Aerobic Systems||North America, South America +|6||Cloth disks that polish wastewater in place of sand filters.
+decentralized-wastewater-treatment-systems-dewats|Decentralized Wastewater Treatment Systems (DEWATS)|Waste water management>Tertiary Treatment|BORDA|$50,000||6|O|Community-scale sewage treatment that runs without energy or chemicals.
+precious-plastics-plastic-shredder|Precious Plastics Plastic Shredder Pro|Solid waste management>Waste Management Tools|Precious Plastic|$2,508|Worldwide|6,14|O|An open-source shredder that turns plastic waste into flakes for new products.
+anoxkaldnes-moving-bed-biofilm-reactor|AnoxKaldnes Moving Bed Biofilm Reactor|Waste water management>Tertiary Treatment|AnoxKaldnes||Worldwide|6||Wastewater treatment in tanks of moving plastic carriers coated with microbes.
+sequential-batch-reactor|Sequential Batch Reactor|Waste water management>Secondary Treatment|||Europe, North America|6|O|Treats sewage in batches with activated sludge, all in one tank.
+struvite-reactor-tank|Struvite Reactor Tank|Waste water management>Primary Treatment|Eawag|$367||6|O|Turns urine into a phosphorus fertilizer.
+membrane-biofilm-reactor|Membrane Biofilm Reactor|Waste water management>Secondary Treatment|||Worldwide|6|O|Combines biological treatment with membrane filtration for very clean effluent.
+biopipe|Biopipe|Waste water management>Tertiary Treatment|Biopipe|||6||A compact system that treats wastewater for irrigation and other reuse.
+the-biofil-digester|The Biofil Digester|Waste water management>Primary Treatment|Biofilcom|$880||6||An on-site digester that replaces a septic tank.
+arborloo|Arborloo|Fecal sludge management>Containment||$22|Africa|6|O|A shallow pit toilet that is moved when full, and a tree planted in the old pit.
+glo-germ-gel|Glo Germ Gel|Hygiene>Hygiene Promotion|Glo Germ|$7||6||A gel that glows under UV light, showing where hands were missed when washing.
+johkasou|Johkasou|Waste water management>Secondary Treatment|Kubota||Asia|6||Japanese household treatment tanks for homes without sewers.
+ng-sepclean-next-generation-septic-tank|NG-SEPCLEAN (Next Generation Septic Tank)|Waste water management>Secondary Treatment|Emergy Enviro|||6||A septic tank that treats sewage well enough for safe discharge.
+amitoje-anti-covid-kit|Amitoje anti-COVID kit|Hygiene>Hygiene Promotion|Amitoje India|$46.77|Worldwide|3,6|O|A cardboard bed, foot-operated sanitiser dispenser and face shield for COVID-19 wards.
+bubble-barrier|Bubble Barrier|Solid waste management>Waste Management Tools|The Great Bubble Barrier||Worldwide|6||A curtain of bubbles across a river that guides plastic to the bank for capture.
+supertowel|Supertowel|Hygiene>Hygiene Promotion|Real Relief|$40|Middle East, North Africa|6||A reusable towel that cleans hands with water alone, no soap.
+the-living-machine|The Living Machine|Waste water management>Tertiary Treatment|Living Machine Systems|$1,000,000|Worldwide|6||Treats sewage in a series of planted tanks that work like a wetland.
+mr-trash-wheel|Mr. Trash Wheel|Solid waste management>Waste Management Tools|Clearwater Mills|$750,000|Worldwide|6,11||A water-wheel-powered collector that scoops rubbish out of a river before it reaches the sea.
+washem-toolkit|Wash'Em Toolkit|Hygiene>Hygiene Promotion|London School of Hygiene & Tropical Medicine||Worldwide|6,3||A fast way to design handwashing campaigns that fit each crisis.
+surprise-soap|Surprise Soap|Hygiene>Hygiene Promotion|London School of Hygiene & Tropical Medicine|||6|S|A clear soap with a toy inside to get children washing.
+styro-plastic-densifiers|Styro-plastic Densifiers|Solid waste management>Waste Management Tools|Green Pavers|$8,500||12,11||Machines that turn plastic foam waste into building materials.
+dry-waterless-composting-toilet|EcoSwell Dry Composting Toilet|Fecal sludge management>Containment|EcoSwell|||6||A waterless toilet that turns waste into compost.
+ecoloos-eco-basic-toilet-facilities|ECOLOO’s ECO BASIC toilet facilities|Fecal sludge management>Containment|Ecoloo|$3,000|Africa, Asia +|6||Self-contained toilets that treat waste biologically and produce fertilizer.
+anaerobic-baffled-reactor|Anaerobic Baffled Reactor|Waste water management>Secondary Treatment|||Worldwide|6|O|An improved septic tank whose baffles force wastewater through settled sludge.
+integrated-wetland-technology|Integrated Wetland Technology|Waste water management>Tertiary Treatment|Emergy Enviro||Worldwide|6||Natural sewage treatment with wetland plants, soils and microbes.
+aerated-static-pile|Aerated Static Pile|Solid waste management>Organic Waste to Fertilizer||$1,212|Worldwide|6|O|Composting city organic waste in air-fed piles into a saleable product.
+digni-loo|Digni-Loo|Fecal sludge management>Containment|Duraplast|$85||6||A plastic latrine slab that does not crack and is easy to clean.
+handypod|HandyPod|Waste water management>Primary Treatment|Wetlands Work!|$150||6||Treats sewage from floating homes and schools on Cambodia's lakes.
+jalodbust-sludge-remover|Jalodbust Sludge Remover|Fecal sludge management>Emptying & Transport|Jalodbust|$1,000||6||A portable battery machine that clears sludge from drains and sewers.
+silva-digester-bundle|Silva Digester Bundle - Paca digestora Silva|Solid waste management>Organic Waste to Fertilizer|Guillermo Silva Pérez||Worldwide|3,12|O|Compresses organic waste in layers so it composts into fertilizer.
+granito|Granito|Fecal sludge management>Containment|Plan International Vietnam|$4.30||6|X|A locally made pan for double-vault composting toilets.
+metal-drum-washing-station|Metal Drum Washing Station|Hygiene>Handwashing Station|Philippine Army|||6|O|Old metal drums refitted with a sink and tap for handwashing.
+sanitario-seco-solar-solar-dry-toilet|Sanitario Seco Solar (Solar Dry Toilet)|Fecal sludge management>Containment|CEDHA|$970||6||A dry toilet that uses the sun's heat to dehydrate waste.
+micro-sizer|Micro-Sizer|Solid waste management>Waste Management Tools|Donico Inter|||9,12||A crusher that turns waste glass into sand-like material.
+sanitap-handwasher|Sanitap Handwasher|Hygiene>Handwashing Station|SaniTap|$69.99|Worldwide|6,3|P|A hanging bag with a tap and soap for handwashing where there is no plumbing.
+spot-solutions-handwashing-station|On The Spot Solutions Handwashing Station|Hygiene>Handwashing Station|On the Spot Solutions|$69.99||6,3|S|A portable station with an easy-refill container.
+peepoo-collection-system|Peepoo Personal Toilet and Peepoo Collection System|Fecal sludge management>Containment|Peepoople Kenya|||6||A single-use biodegradable toilet bag, collected and turned into fertilizer.
+roboterr|Roboterr|Fecal sludge management>Emptying & Transport|Roboterr||Europe|6|X|A robot that helps build and repair sewers.
+sanergy-fresh-life-toilet|Sanergy Fresh Life Toilet and Sanergy Fresh Life Waste Management Service|Fecal sludge management>Containment|Sanergy|$588||6||Franchised dry toilets in Nairobi's settlements with daily collection, the waste turned into feed and fertilizer.
+blue-box-toilet|Blue Box Toilet and Sanivation Container-Based Sanitation (CBS) Waste Collection Service|Fecal sludge management>Containment|Sanivation|$65|East Africa|6||A home container toilet in Kenya, emptied regularly and turned into fuel.
+tiger-toilet|Tiger Toilet|Fecal sludge management>Containment|Easol|$350||6||A pour-flush toilet whose waste is eaten by tiger worms, so it rarely needs emptying.
+ecosan-grosan-toilets|EcoSan/GroSan toilets|Fecal sludge management>Containment|Sanitation First India|$700|Africa|6|O|Composting toilets that turn waste into soil conditioner.
+the-waterhub|The WaterHub|Waste water management>Primary Treatment|H2O Innovation||North America|6,3||Treats a building's wastewater on site for reuse in toilets, cooling and irrigation.

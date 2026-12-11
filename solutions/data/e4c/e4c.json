@@ -1,0 +1,99 @@
+{
+  "about": "A reading guide to the Engineering for Change (E4C) Solutions Library. Product names, makers, prices, regions, SDGs and status tags are E4C's, read from its public product reports at engineeringforchange.org; every one-line summary and every introduction is the Global Solutions Lab's own. Each sector's products are in <sector>.txt as: slug|name|chapter>category|maker|price|regions|sdgs|flags|summary. Flags: O open source, X discontinued, S data coming soon, T third-party tested, P philanthropic distribution.",
+  "source": { "name": "Engineering for Change", "short": "E4C", "url": "https://www.engineeringforchange.org/solutions-library/", "base": "https://www.engineeringforchange.org/solutions/product/", "read": "2026-12-11" },
+  "sectors": [
+    {
+      "id": "water", "name": "Water", "hue": "water",
+      "dek": "Filters, pumps, chlorinators and tests: the tools that bring safe water to a household, a school or a whole village.",
+      "intro": "Safe water is the sector where low-cost engineering has done the most. Most of these products treat water where it is used, in a home, a clinic or a school, because a pipe network can take decades to arrive. The others lift water out of the ground, store it cleanly, sell it by the litre, or test whether it is safe at all.",
+      "chapters": {
+        "Water treatment": "Ceramic pots, membranes, sand, chlorine, sunlight and heat: each removes or kills germs in a different way, at a different price and with different upkeep. The right one depends on how dirty the water is, how many people drink it, and whether anyone can replace a filter or buy chlorine next year.",
+        "Water supply & distribution": "Getting water from the ground to the people who need it. Hand and rope pumps that villages can fix themselves sit beside solar and wind pumps, water ATMs that sell treated water, smart meters and low-cost ways to drill a well.",
+        "Storage": "Clean water can be contaminated again in a dirty container. Narrow-necked jerrycans, buckets with taps and community tanks keep treated water safe until it is drunk.",
+        "Testing, Monitoring, & Maintenance": "Field kits and portable meters that tell you whether water is safe, from simple bacteria tests that need no lab to sensors for arsenic, fluoride and heavy metals."
+      }
+    },
+    {
+      "id": "sanitation", "name": "Sanitation", "hue": "health",
+      "dek": "Toilets, waste collection, handwashing and treatment, from a single household to a whole town.",
+      "intro": "Billions of people still lack a safe toilet, and most of the waste from those that exist is never treated. These solutions follow the whole chain: a toilet that contains waste safely, a way to empty and move it, a place to treat it, and the soap and water that stop disease spreading by hand.",
+      "chapters": {
+        "Fecal sludge management": "Where there are no sewers, the toilet has to do more of the work. Here are dry and composting toilets, urine-diverting designs, sealed pans for pit latrines, toilets rented with a collection service, and the pumps and carts that empty pits safely.",
+        "Hygiene": "Handwashing with soap is one of the cheapest ways to prevent disease. These stations make it possible without plumbing, and the promotion tools make it a habit, especially for children.",
+        "Solid waste management": "Rubbish, plastic and medical waste: compost systems that turn scraps into fertilizer, low-cost incinerators for clinics, shredders that give plastic a second life, and barriers that catch it before it reaches the sea.",
+        "Waste water management": "Treating sewage from a building, a neighbourhood or a town without a large central plant, through settling, biological treatment and planted wetlands."
+      }
+    },
+    {
+      "id": "energy", "name": "Energy", "hue": "energy",
+      "dek": "Clean cookstoves, solar lights and home systems, and small-scale power from sun, wind, water and waste.",
+      "intro": "Around the world, hundreds of millions of people still live without electricity and billions cook over smoky fires. Engineering for Change's energy reports cover both problems: stoves and fuels that cut smoke and firewood, and off-grid power that grows from a single solar lantern to a mini-grid.",
+      "chapters": {
+        "Cooking": "Smoke from open fires kills millions of people a year. Improved stoves burn less wood or charcoal and burn it more cleanly; gasifier, biogas, ethanol, electric and solar cookers go further. Cleaner fuels, from briquettes to pellets, complete the picture.",
+        "Household & Community Lighting": "The fastest-moving market in off-grid energy. Solar lanterns replace kerosene for a few dollars, and solar home systems, often paid for in small mobile-money instalments, run lights, phones, radios and TVs. Solar street lights bring safety after dark.",
+        "Energy production": "Power at the scale of a farm, a village or a small business: solar generators and kiosks, micro-hydro turbines on streams, small wind turbines, biomass gasifiers, and digesters that turn manure and food waste into cooking gas."
+      }
+    },
+    {
+      "id": "agriculture", "name": "Agriculture", "hue": "food",
+      "dek": "Irrigation, cold storage, drying, milling and the small machines that make a smallholder farm more productive.",
+      "intro": "Most of the world's food is grown on small farms, and much of it is lost after harvest. These tools help farmers water crops without rain, plant and weed faster, keep produce from spoiling, and process it into something worth more at market.",
+      "chapters": {
+        "Plant Production": "Getting more from each field: drip irrigation and treadle, solar and water-powered pumps, ways to harvest rain and fog, greenhouses and tunnels, seeders, weeders, fertilizer and soil sensors.",
+        "Post-harvest": "A large share of crops in poor countries spoils before it is eaten. Evaporative coolers and solar cold rooms, dryers, airtight bags and granaries, threshers, mills and oil presses protect the harvest and add value to it.",
+        "Harvest": "Shellers, harvesters and milking machines that replace hours of hand work.",
+        "Animal production & aquaculture": "Incubators for poultry, aerators that keep fish alive in ponds, and aquaponic systems that raise fish and vegetables together.",
+        "Food products": "Businesses that turn surplus, waste or wild harvests into food that keeps and sells."
+      }
+    },
+    {
+      "id": "health", "name": "Health", "hue": "rights",
+      "dek": "Medical devices built for clinics with little power, few specialists and tight budgets.",
+      "intro": "Much medical equipment is designed for well-funded hospitals and fails where power cuts are common and spare parts scarce. These devices are designed for those conditions: tougher, cheaper, simpler to use, and often able to run without mains electricity.",
+      "chapters": {
+        "Maternal & child health": "The first days of life are the most dangerous. Warmers and incubators for small babies, breathing and heart-rate monitors, clean birth kits, devices for difficult labours, and reusable menstrual products.",
+        "Diagnostic": "Finding out what is wrong, fast and close to the patient: rapid tests for malaria, TB and anaemia, pocket ultrasound, phone-based microscopes and eye tests, portable ECG and X-ray.",
+        "Therapeutic": "Treatment that works with little infrastructure: ventilators and CPAP, oxygen without cylinders, anaesthesia machines that keep running in a power cut, phototherapy for jaundice, and safer injections.",
+        "Assistive": "Limbs, wheelchairs, hearing aids and glasses that people can afford, and that stand up to rough roads.",
+        "General hospital equipment": "The essentials that keep a clinic safe: insecticidal bed nets, protective clothing, sterilisers, sharps safety and the cold chain that keeps vaccines potent."
+      }
+    },
+    {
+      "id": "habitat", "name": "Habitat", "hue": "shelter",
+      "dek": "Shelter after disasters, affordable building materials and machines, and the manuals that show how to build safely.",
+      "intro": "A safe home is the base for everything else. This part of the library ranges from tarpaulins and tents handed out in the first days of a disaster to permanent houses and schools built with local earth, bamboo and recycled plastic, and the guides that help people build them to survive the next earthquake or flood.",
+      "chapters": {
+        "Replicable designs": "Buildings you can learn from and adapt: emergency shelters, transitional homes, incremental housing that families finish themselves, and schools and halls designed with the communities that use them.",
+        "Construction": "Materials and machines for building cheaply and well: compressed earth blocks and the presses that make them, bricks from plastic waste, insulated blocks, light roofing and engineered bamboo.",
+        "Best practices": "Field manuals and methods from engineers and aid agencies on building safer homes and schools, rebuilding after disasters and planning more inclusive cities.",
+        "Fittings": "Sleeping mats and other basics for people living in shelters."
+      }
+    },
+    {
+      "id": "transport", "name": "Transport", "hue": "transport",
+      "dek": "Bicycles and electric motorbikes, ride-hailing, ambulances, delivery drones and better ways to carry water.",
+      "intro": "Distance decides who gets to school, to market and to a doctor in time. The products here move people and goods more cheaply and more cleanly, from bicycles built for rough roads and electric motorbike taxis to drones that fly blood to remote clinics.",
+      "chapters": {
+        "Getting around": "Bicycles, e-bikes, electric motorbikes and tuk-tuks built for local roads, and the apps that let people hail or share a ride.",
+        "Health on the move": "Bicycle and motorbike ambulances for rural patients, clinics on wheels, and drones that carry medicines, blood and samples.",
+        "Work and water": "Small tractors and utility trucks, solar food carts, and rollers and backpacks that make fetching water lighter work.",
+        "Roads and infrastructure": "Footbridges, battery-swapping networks and road-safety data."
+      }
+    },
+    {
+      "id": "ict", "name": "ICT", "hue": "governance",
+      "dek": "Information and communication technology: software, phones, sensors and networks for health, learning, farming, money and government.",
+      "intro": "A basic phone now reaches places that roads and banks do not. The tools in this part of the library use phones, cheap computers, sensors, satellites and drones to bring health care, lessons, farm advice, payments and public services to people who were out of reach, and to give the organisations serving them better data.",
+      "chapters": {
+        "Health and care": "Health records, referrals and remote consultations for clinics, and text and voice services that support mothers and patients directly.",
+        "Learning": "Digital lessons, libraries and revision tools, many designed for basic phones, offline use or local languages.",
+        "Farming": "Weather forecasts, market prices, advice, insurance and equipment hire, delivered to farmers' phones.",
+        "Money": "Mobile money, crowdfunded loans and the pay-as-you-go platforms that let families buy solar power in small instalments.",
+        "Data and evaluation": "Tools for collecting data in the field, often offline, and for making sense of it to measure what a programme achieves.",
+        "Maps, drones and sensing": "Open maps, drones and satellites, and sensors on pumps, stoves and fridges that report whether they are working.",
+        "Connectivity and devices": "Getting online where the network ends: rugged routers, offline libraries, community radio, satellite links, low-cost computers and tough phones.",
+        "Civic tech": "Platforms that let citizens report problems, track public works and hold services to account."
+      }
+    }
+  ]
+}

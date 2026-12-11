@@ -20,6 +20,21 @@ for (const d of idx) {
 // The Project Drawdown guide's solutions, so a search can point into it as well.
 const ddIdx = JSON.parse($('#dd-idx')?.textContent || '[]').map(([slug, name, parts]) => ({ slug, name, f: fold(`${name} ${parts}`) }));
 const DD = `${BASE}/drawdown/`;
+// Engineering for Change's products, fetched with the full text on first search.
+let e4c = null;
+let e4cLoading = null;
+function loadE4C() {
+  if (!e4cLoading) {
+    e4cLoading = fetch(__E4C_INDEX__)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((rows) => {
+        e4c = rows.map(([anchor, sector, name, extra]) => ({ anchor, sector, name, f: fold(name), x: extra }));
+        if (state.q) render();
+      })
+      .catch(() => { e4cLoading = null; });
+  }
+  return e4cLoading;
+}
 
 const ui = {
   q: $('#q'), form: $('#search-form'), clear: $('#clear'), status: $('#status'), flat: $('#flat'),
@@ -216,17 +231,35 @@ function render() {
       ? 'Searching the full text of every report…'
       : `No solution ${q.trim() ? `mentions “${q.trim()}”` : 'matches'}${where ? ` ${where}` : ''}. Try a broader word, or clear the filters.`;
   }
-  renderDrawdown(ts, q.trim());
+  renderGuides(ts, q.trim());
   if (ts.length && !full) loadFull();
+  if (ts.length && !e4c) loadE4C();
 }
 
-function renderDrawdown(ts, q) {
-  const found = ts.length ? ddIdx.filter((d) => ts.every((term) => hits(term.rx, d.f))) : [];
-  ui.ddHits.hidden = !found.length;
-  if (!found.length) return;
-  const shown = found.slice(0, 4).map((d) => `<a href="${DD}#dd-${d.slug}">${marked(d.name, ts) || escHtml(d.name)}</a>`).join(', ');
-  const more = found.length > 4 ? ` and <a href="${DD}?q=${encodeURIComponent(q)}">${found.length - 4} more</a>` : '';
-  ui.ddHits.innerHTML = `<span class="dd-hits-k">Project Drawdown, in brief</span> ${found.length === 1 ? 'One climate solution' : `${found.length} climate solutions`} in our guide to the Drawdown Explorer: ${shown}${more}.`;
+// Matches in the reading guides (Project Drawdown, Engineering for Change), shown above the results.
+function guideLine(label, href, found, link, moreHref, ts) {
+  const shown = found.slice(0, 4).map((d) => `<a href="${link(d)}">${marked(d.name, ts) || escHtml(d.name)}</a>`).join(', ');
+  const more = found.length > 4 ? ` and <a href="${moreHref}">${found.length - 4} more</a>` : '';
+  return `<span class="dd-hits-row"><a class="dd-hits-k" href="${href}">${label}</a> ${shown}${more}.</span>`;
+}
+function renderGuides(ts, q) {
+  const rows = [];
+  if (ts.length) {
+    const dd = ddIdx.filter((d) => ts.every((term) => hits(term.rx, d.f)));
+    if (dd.length) rows.push(guideLine('Project Drawdown, in brief', DD, dd, (d) => `${DD}#dd-${d.slug}`, `${DD}?q=${encodeURIComponent(q)}`, ts));
+    if (e4c) {
+      // Names first; maker and category only when the name alone finds nothing.
+      let found = e4c.filter((d) => ts.every((term) => hits(term.rx, d.f)));
+      if (!found.length) found = e4c.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
+      if (found.length) {
+        const sectors = [...new Set(found.map((d) => d.sector))];
+        const more = sectors.length === 1 ? `${BASE}/e4c-${sectors[0]}/?q=${encodeURIComponent(q)}` : `${BASE}/e4c/`;
+        rows.push(guideLine('Engineering for Change, in brief', `${BASE}/e4c/`, found, (d) => `${BASE}/e4c-${d.sector}/#${d.anchor}`, more, ts));
+      }
+    }
+  }
+  ui.ddHits.hidden = !rows.length;
+  ui.ddHits.innerHTML = rows.join('');
 }
 
 // ---------------------------------------------------------------- url state
@@ -264,7 +297,7 @@ ui.q.addEventListener('input', () => {
   render();
   typing = setTimeout(() => writeUrl(false), 300);
 });
-ui.q.addEventListener('focus', () => loadFull(), { once: true });
+ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); }, { once: true });
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   writeUrl(true);

@@ -29,7 +29,7 @@
     {
       "name": "Technology and innovation",
       "links": [
-        { "name": "Engineering for Change", "url": "https://www.engineeringforchange.org/solutions/products", "note": "A curated library of technologies for resource-constrained settings." },
+        { "name": "Engineering for Change", "url": "https://www.engineeringforchange.org/solutions-library/", "guide": "/solutions/e4c/", "note": "Over a thousand technologies for resource-constrained settings. Read our guide to every one, or open the" },
         { "name": "WIPO GREEN Database", "url": "https://wipogreen.wipo.int/wipogreen-database/database", "note": "Green technologies and the needs they can meet." },
         { "name": "WIPO Green Technology Book", "url": "https://www.wipo.int/en/web/green-technology-book", "note": "Technologies for climate challenges, with adaptation and migration editions." },
         { "name": "Green Technology Book: Energy", "url": "https://www.wipo.int/web-publications/green-technology-book-energy-solutions-for-climate-change/en/index.html", "note": "The energy edition of WIPO’s Green Technology Book." },

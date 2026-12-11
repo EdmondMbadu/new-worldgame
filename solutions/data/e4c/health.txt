@@ -1,0 +1,180 @@
+careplus|CarePlus|Maternal & child health>Kangaroo Mother Care|Laerdal Global Health|$7||3|O|A wrap that holds a premature baby skin-to-skin on the parent's chest.
+janma-clean-birth-kit|Janma Clean Birth Kit|Maternal & child health>Safe birth kit|AYZH|$5|Africa, Caribbean, Central Asia +|3||A low-cost kit of clean supplies to prevent infection at birth.
+sea-pap-high-oscillation-continuous-positive-airway-pressure-device|SEA-PAP High Oscillation Continuous Positive Airway Pressure Device|Therapeutic>Ventilators|Seattle Children's Hospital NeoRest team||Africa, Asia +|3||A bubble CPAP device that helps newborns breathe.
+embrace-infant-warmer|Embrace Infant Warmer|Maternal & child health>Neonatal thermal regulation|Embrace Innovations|$200|East Africa, West Africa|3||A portable sleeping bag that keeps small babies warm without steady power.
+integrated-resuscitation-systems|Integrated Resuscitation Systems|Therapeutic>Ventilators|GE|$4,070|Europe|3||An all-in-one station for resuscitating newborns quickly.
+laerdal-upright-newborn-bag-mask|Laerdal Upright Newborn Bag-Mask|Therapeutic>Ventilators|Laerdal Global Health|$100||3||A reusable hand-squeezed resuscitator for newborns.
+mtts-dolphin-cpap|MTTS Dolphin CPAP|Therapeutic>Ventilators|MTTS||Africa, Asia +|3||A bubble CPAP unit that keeps infants' airways open.
+neovent|Neovent|Therapeutic>Ventilators|Advanced Innovative Medical Technologies|$100||3||A low-cost ventilator that uses water pressure to set two breathing pressures.
+at-knee|AT-Knee|Assistive>Artificial limb|LegWorks||Worldwide|3||An all-terrain prosthetic knee for new and experienced amputees.
+icrc-polypropylene-technology|Polypropylene Prosthesis|Assistive>Artificial limb|International Committee of the Red Cross|||3|O|The Red Cross's method for making durable arm and leg prostheses from polypropylene.
+jaipur-foot|Jaipur Foot|Assistive>Artificial limb|Jaipur Foot (BMVSS)|$30||3|O|The famous low-cost rubber foot and limbs for below- and above-knee amputees.
+remotion-knee|ReMotion Knee V3|Assistive>Artificial limb|D-Rev|$80||3||An affordable prosthetic knee for above-knee amputees.
+pumani-bubble-continuous-positive-airway-pressure-bcpap-device|Pumani Bubble Continuous Positive Airway Pressure (bCPAP) Device|Therapeutic>Ventilators|Hadleigh Health Technologies and Rice 360°||Southeast Asia|3||A low-cost bubble CPAP machine for babies in respiratory distress.
+cure-prosthetics|CURE Prosthetics|Assistive>Artificial limb|Cure Tunisia|$3,000||3||A prosthetic arm controlled by the wearer's muscle signals.
+electronically-controlled-gravity-feed-ecgf-infusion-set|Electronically Controlled Gravity-feed (ECGF) Infusion Set|Therapeutic>Drug Delivery|Uganda Industrial Research Institute|$100||3||Monitors and controls the flow of IV fluids and medicine.
+uniject-nonreusable-syringe|Uniject Nonreusable Syringe|Therapeutic>Drug Delivery|PATH|||3||A prefilled, single-dose injection that cannot be reused.
+solar-ear-hd-424|Solar Ear HD-424|Assistive>Hearing Aid|Solar Ear|$224|Worldwide|3|O|A hearing aid whose batteries recharge from a solar charger.
+alimco-behind-the-ear-hearing-aid|ALIMCO Behind the Ear Hearing Aid|Assistive>Hearing Aid|ALIMCO|$106||3||A digital hearing aid for moderate to severe loss.
+solar-ear-hearing-aid-hd-48|Solar Ear Hearing Aid HD-48|Assistive>Hearing Aid|Solar Ear|$184.95|Worldwide|3|O|A behind-the-ear aid for mild to severe hearing loss, with solar charging.
+solar-ear-hearing-aid-hd-usb-43|Solar Ear Hearing Aid HD-USB-43|Assistive>Hearing Aid|Solar Ear|$100|Worldwide|3|O|An affordable hearing aid charged by USB.
+oto|CellScope Oto|Diagnostic>Hearing screening and diagnostic device|CellScope|$299||3|X|A smartphone otoscope for looking inside the ear.
+shoebox-audiometry|SHOEBOX Audiometry|Diagnostic>Hearing screening and diagnostic device|Clearwater Clinical||Africa, Asia +|3||A tablet hearing test played as a game.
+sohum-hearing-screening-device|Sohum Hearing Screening Device|Diagnostic>Hearing screening and diagnostic device|Sohum Innovation Lab|||3||Screens newborns' hearing by reading the brain's response to sound, with no needles.
+afripads-menstrual-kit|AFRIpads Menstrual Kit|Maternal & child health>Menstrual Hygiene|AFRIpads|$15||3||Four washable pads and a storage bag, sold in Uganda, Malawi and Kenya.
+begirl-panty|Be Girl PeriodPanty|Maternal & child health>Menstrual Hygiene|Be Girl|$12|Worldwide|3||Underwear with a pocket that holds any safe absorbent material.
+begirl-flexi-pads|Be Girl FlexiPads|Maternal & child health>Menstrual Hygiene|Be Girl|$9|Worldwide|3||Reusable, waterproof pads that last about two years.
+eco-femme-subsidized-pads|Eco Femme Subsidized Pads|Maternal & child health>Menstrual Hygiene|Eco Femme|$1||3|O|Washable cloth pads, each one replacing about 75 disposables.
+go-pads|go! Pads|Maternal & child health>Menstrual Hygiene|Sustainable Health Enterprises|||3||Low-cost pads made from banana fibre in Rwanda.
+smartcycle|SmartCycle®|Maternal & child health>Menstrual Hygiene|Be Girl|$5|Worldwide|3||A paper period tracker designed with and for adolescent girls.
+fitcup|FitCup™|Maternal & child health>Menstrual Hygiene|Be Girl|$28|Africa|3||A reusable menstrual cup with a sterilising case.
+makapads-sanitary-pads|MakaPads Sanitary Pads|Maternal & child health>Menstrual Hygiene|MakaPads|$0.68|Africa|3||Biodegradable pads made in Uganda from papyrus.
+real-relief-safepad|Real Relief Safepad|Maternal & child health>Menstrual Hygiene|Real Relief|$3.80||3|S|A reusable pad with antimicrobial fabric.
+star-id-device|Star ID device|Therapeutic>Drug Delivery|Star Syringe||Worldwide|3|X|A guide that makes intradermal injections consistent and accurate.
+path-disposable-syringe-jet-injector-dsji|PATH Disposable Syringe Jet Injector (DSJI)|Therapeutic>Drug Delivery|PATH|||3|S|Gives vaccinations without a needle.
+premiebreathe|PremieBreathe|Therapeutic>Ventilators|PremieBreathe|$350||3|X|A breathing aid for premature babies in low-resource hospitals.
+dose-right-syringe-clips|Dose Right syringe clips|Therapeutic>Drug Delivery|Hadleigh Health Technologies and Rice University|||3|S|Plastic clips that stop a syringe at the right dose of liquid medicine.
+life-arm|Life Arm|Assistive>Artificial limb|3D LifePrints|||3|S|A low-cost, 3D-printed prosthetic arm.
+confidence-socket|Confidence Socket|Assistive>Artificial limb|Amparo|$765|Africa, Europe, Latin America|3||A prosthetic socket that can be reshaped again and again for a good fit.
+the-victoria-hand|The Victoria Hand|Assistive>Artificial limb|Victoria Hand Project|$240|Central Africa, Central Asia, Latin America|3||A 3D-printed, body-powered prosthetic hand.
+gradian-comprehensive-care-ventilator-ccv|Gradian Comprehensive Care Ventilator (CCV)|Therapeutic>Ventilators|Gradian Health Systems||Africa, Asia, Central America +|3||A ventilator built to work where oxygen and electricity are unreliable.
+cryo-super-model-aa2|Cryo Super Model AA2|Therapeutic>Cryosurgical Equipment|Appasamy Associates|$1,110||3||A portable cryosurgery unit for eye procedures that needs no electricity.
+super-deluxe-silencer-gun-model-cryo-004|Super Deluxe Silencer Gun Model: CRYO-004|Therapeutic>Cryosurgical Equipment|BASCO India|$350||3||A handheld cryosurgery tool for gynaecology and ear, nose and throat procedures.
+zanaafrica-pads|ZanaAfrica Pads|Maternal & child health>Menstrual Hygiene|ZanaAfrica|$0.75|East Africa|3,5||Pads given free to girls through local organisations in Kenya.
+saathi-pads|Saathi Pads|Maternal & child health>Menstrual Hygiene|Saathi|$2|South Asia|3||Fully biodegradable pads made from banana fibre.
+interceptor|Interceptor|General hospital equipment>Mosquito Nets|BASF||Indian Ocean, Sub-Saharan Africa|3||A long-lasting insecticidal bed net.
+olyset-net|Olyset Net|General hospital equipment>Mosquito Nets|Sumitomo Chemical||East Africa, South Asia|3||A long-lasting net that releases insecticide slowly from its fibres.
+permanet-2-0|PermaNet 2.0|General hospital equipment>Mosquito Nets|Vestergaard||Africa, South Asia|3||A long-lasting insecticidal net of knitted polyester.
+quicksee|QuickSee|Diagnostic>Opthalmic Diagnostic Devices|PlenOptika|$2,000|South Asia|3||A portable, low-cost device that measures a person's glasses prescription.
+adspecs|Adspecs|Assistive>Optical lens|Centre for Vision in the Developing World|$19||3||Glasses that wearers adjust to their own prescription.
+eyejusters|Eyejusters|Assistive>Optical lens|Eyejusters|$59||3||Self-adjustable glasses with sliding lenses.
+onedollarglasses|OneDollarGlasses|Assistive>Optical lens|OneDollarGlasses|$7||3||Very low-cost glasses bent and fitted locally.
+sisu-global-hemafuse|Sisu Global Hemafuse|Therapeutic>Blood transfusion device|Sisu Global|$50|Sub-Saharan Africa|3||A hand-held tool that recovers a patient's own blood from internal bleeding for transfusion.
+ge-healthcare-carestation-620|GE Healthcare Carestation 620|Therapeutic>Anaesthesia Machine|GE Healthcare||North America|3||An anaesthesia machine for low-flow delivery.
+gradian-health-systems-universal-anaesthesia-machine|Gradian Health Systems Universal Anaesthesia Machine|Therapeutic>Anaesthesia Machine|Gradian Health Systems|$19,900|Africa, Asia, Caribbean +|3||An anaesthesia machine that keeps working without reliable electricity or bottled oxygen.
+smartcane|SmartCane|Assistive>Walking Aids|SmartCane|$90|South Asia, Southern Africa|3||A cane add-on that warns blind users of obstacles ahead.
+cryo-super-model-aa3|Cryo Super Model AA3|Therapeutic>Cryosurgical Equipment|Appasamy Associates|$999.99||3||A cryosurgery tool for eye surgery.
+cryopen-gy2-cervical-attachment|CryoPen GY2 Cervical Attachment|Therapeutic>Cryosurgical Equipment|CryoPen|$4,657|Africa, North America|3||Freezes precancerous cervical lesions without gas cylinders.
+dripassist-infusion-rate-monitor|DripAssist Infusion Rate Monitor|Therapeutic>Infusion Rate Monitor|Shift Labs|$395|Worldwide|3||Clips onto an IV drip and shows its flow rate.
+rice-university-iv-drip|Rice University IV DRIP|Therapeutic>Infusion Rate Monitor|Rice University|$80|Africa|3||A low-cost monitor for IV rehydration.
+kinnos-highlight-liquid-bleach|Kinnos Highlight for Liquid Bleach|General hospital equipment>Sterilization|Kinnos|$5|Worldwide|3||Tints bleach so health workers can see what they have disinfected, then fades.
+prepex-circumcision-device|Prepex Circumcision Device|Therapeutic>Male Circumcision Device|Circ MedTech|$20|Sub-Saharan Africa|3||A device for male circumcision without surgery, used in HIV prevention.
+uc-berkeley-cellscope|UC Berkeley CellScope|Diagnostic>Microscopy|CITRIS, UC Berkeley||West Africa|3||A phone-based microscope for diagnosing blood-borne disease remotely.
+smartppe|SmartPPE|General hospital equipment>Personal Protective Equipment|SmartPPE|$1,000|Worldwide|3||A reusable one-piece protective suit with built-in ventilation.
+toray-personal-protective-clothing|Toray LIVMOA (PPE)|General hospital equipment>Personal Protective Equipment|Toray Industries||North America, Southeast Asia|3||Limited-use protective clothing.
+little-sparrows-technologies-bili-hut-2|Little Sparrows Technologies Bili-Hut|Therapeutic>Phototherapy device|Little Sparrows Technologies||Africa, Southeast Asia|3||A battery-powered light hut for treating jaundice in newborns.
+ddopp|dDopp|Diagnostic>Portable Ultrasound|Uni-Com Medical|$16,000||3||A computer-based ultrasound with Doppler for point-of-care diagnosis.
+firefly-phototherapy-device|Firefly Phototherapy Device|Therapeutic>Phototherapy device|Design That Matters|$1,500|Africa, Asia, Caribbean|3||Phototherapy that treats newborn jaundice from above and below at once.
+ge-logiq-v2|GE LOGIQ V2|Diagnostic>Portable Ultrasound|GE Healthcare|$4,700|Worldwide|3||A compact, laptop-based ultrasound system.
+ge-vscan-pocket-ultrasound|GE VScan Pocket Ultrasound|Diagnostic>Portable Ultrasound|GE Healthcare|$8,500|Worldwide|3||A battery-powered ultrasound the size of a phone.
+clarius-ultrasound|Clarius Ultrasound|Diagnostic>Portable Ultrasound|Clarius|$4,900|Worldwide|||A wireless handheld scanner that displays on a phone or tablet.
+healcerion-sonon-300c|Healcerion Sonon 300C|Diagnostic>Portable Ultrasound|Healcerion|$6,000|Worldwide|3||A portable probe that shows ultrasound on iOS and Android devices.
+easynat-tb-cpa-diagnostic-kit|EasyNat TB-CPA Diagnostic Kit|Diagnostic>Rapid Diagnostics|USTAR Biotechnologies|$4.50||3||An early test for pulmonary tuberculosis in low-resource countries.
+fyodor-urine-malaria-test-umt-2|Fyodor Urine Malaria Test (UMT)|Diagnostic>Rapid Diagnostics|Fyodor Biotechnologies|$7|South America, Southeast Asia, Sub-Saharan Africa|3||A dipstick that detects malaria from urine instead of blood.
+hemocue-hb-201-data-management-system|HemoCue Hb 201 Data Management System|Diagnostic>Rapid Diagnostics|HemoCue|$2,120|Europe, Middle East|3||Point-of-care haemoglobin testing for anaemia, with data records.
+jana-care-aina|Jana Care Aina|Diagnostic>Rapid Diagnostics|Jana Care|$50|Europe|3||A smartphone add-on that tests blood sugar, haemoglobin, creatinine and lipids.
+hemocue-wbc-diff-system|HemoCue WBC DIFF System|Diagnostic>Rapid Diagnostics|HemoCue|$1,700|Africa|3||A fast white blood cell count from a drop of blood.
+lifebox-pulse-oximeter|Lifebox Pulse Oximeter|Diagnostic>Rapid Diagnostics|Lifebox|$250|Worldwide|3||A rugged, affordable oxygen monitor for operating theatres.
+q-poc-handheld-laboratory|Q-POC|Diagnostic>Rapid Diagnostics|QuantuMDx|$1,000|Africa, Asia|3||A portable rapid PCR tester, including for COVID-19.
+pointcheck|PointCheck|Diagnostic>Rapid Diagnostics|Leuko|||3||Checks white blood cells through the skin, without a blood draw.
+rubitect-assessment-system|Rubitect Assessment System|Diagnostic>Rapid Diagnostics|Rubitection|||3||A hand-held probe that spots early bedsores.
+visualize|Visualize|Diagnostic>Rapid Diagnostics|Visualize|$100||3|O|A low-cost model for training staff in cervical cancer screening.
+cathy-sip-clip-i-v-cannulas|Cathy Sip Clip I.V Cannulas|General hospital equipment>Sharps waste management|Hindustan Syringes & Medical Devices|$0.02|Europe, Middle East|3||An IV cannula with a clip that guards against needle-stick injuries.
+pinnix-light-safety-blood-lancet|PINNIX Light Safety Blood Lancet|General hospital equipment>Sharps waste management|Lightnix|$0.42|Africa, Southeast Asia|3||A single-use resin lancet for drawing blood safely.
+eniware-portable-sterilizer-ps-25|Eniware Portable Sterilizer PS-25|General hospital equipment>Sterilization|Eniware|$2,000|East Africa|3||Sterilises surgical instruments anywhere, without power.
+sterilux-steribox-and-control-station|Sterilux Steribox and Control Station|General hospital equipment>Sterilization|Sterilux|$27,520|Africa|3||Uses ultraviolet light to sanitise medical tools.
+d-rev-brilliance-pro|D-Rev Brilliance Pro|Therapeutic>Phototherapy device|Equalize Health|$500||3||An affordable phototherapy lamp for newborn jaundice.
+spandan-ecg|Spandan ECG|Diagnostic>Rapid Diagnostics|Sunfox Technologies|$85||3||A pocket ECG that detects heart problems and produces a report.
+surgibox|SurgiBox|General hospital equipment>Surgical Kits|SurgiBox|$132||3||A sterile operating field that packs into a backpack.
+3rd-stone-design-stone-cold-solar|3rd Stone Design Stone Cold Solar|General hospital equipment>Vaccine Management|Stone Cold Systems||West Africa|3|X|A solar cooler prototype for carrying vaccines safely.
+arktek-passive-vaccine-storage-device|Arktek Passive Vaccine Storage Device|General hospital equipment>Vaccine Management|Intellectual Ventures Lab|$2,400||3||Keeps 5 litres of vaccine cold for over a month on a single load of ice.
+isobar|Isobar|General hospital equipment>Vaccine Management|William Broadway||Southeast Asia|3||A portable fridge that keeps vaccines cold where power is scarce.
+vaccine-refrigerator-bfrv55|Vaccine Refrigerator BFRV55|General hospital equipment>Vaccine Management|SunDanzer|$3,599||3||A solar vaccine fridge that needs no battery.
+sure-chill-vaccine-refrigerator-blf100-dc|Sure Chill Vaccine Refrigerator BLF100 DC|General hospital equipment>Vaccine Management|Sure Chill|$3,450|Africa, Asia, Europe|3||A solar direct-drive fridge that holds 99 litres of vaccine.
+global-diagnostix|GlobalDiagnostiX|Diagnostic>X-ray systems|GlobalDiagnostiX||Africa|3||A robust, low-cost X-ray machine for district hospitals.
+duranet|DuraNet|General hospital equipment>Mosquito Nets||$1.85|Africa, South America +|3||A ready-to-use polyethylene net with insecticide built in.
+brilliance-phototherapy-device|Brilliance Phototherapy Device|Therapeutic>Phototherapy device|Equalize Health|$400|Africa, Asia, Europe +|3||An LED phototherapy lamp for newborn jaundice.
+ecosmart-pads|EcoSmart Pads|Maternal & child health>Menstrual Hygiene|EcoSmart|$0.42||3,5||Biodegradable pads made from local sugarcane fibre.
+flexmo-crutch|FlexMo Crutch|Assistive>Walking Aids|FlexMo|$107||3||A crutch for older people and others with limited mobility.
+cerebo|Cerebo|Diagnostic>Rapid Diagnostics|Bioscan Research||Worldwide|||A hand-held scanner that detects bleeding in the brain in about two minutes.
+ayusynk|AyuSynk|Diagnostic>Rapid Diagnostics|AyuSynk|$235.49||3||A digital stethoscope for diagnosing heart and lung disease.
+adjustable-prosthetic-limb|Adjustable prosthetic limb|Assistive>Artificial limb|NONSPEC|$200||3||An affordable leg that adjusts as the wearer, or a growing child, changes.
+ari-sanitary-pad-dispenser|Ari -Sanitary Pad Dispenser|Maternal & child health>Menstrual Hygiene|Inteco|$650||3,10||A pad dispenser that records how many pads are given out.
+grippy|Grippy|Assistive>Artificial limb||$3,500|Worldwide|3||A robotic hand that gives below-elbow amputees a sense of touch and grip.
+pocket-colposcope|Pocket Colposcope|Diagnostic>Rapid Diagnostics|Duke University|$500||3||A hand-held imaging device for cervical screening.
+hearing-aid-bw-265|Hearing Aid BW-265|Assistive>Hearing Aid|Solar Ear|$100|Worldwide|3|O|A body-worn hearing aid.
+ibreastexam|iBreastExam|Diagnostic>Rapid Diagnostics|UE LifeSciences|$10,000|Africa, South Asia|3||A hand-held scanner for early detection of breast lumps, with no radiation.
+eva-system|EVA System|Diagnostic>Rapid Diagnostics|MobileODT|$1,800||3||A colposcope built around a mobile phone.
+mozziquit|MozziQuit|General hospital equipment>Mosquito Nets|Leowin Solutions|$24||3||A mosquito trap that uses no ultraviolet light.
+irobo|iRobo|Diagnostic>Rapid Diagnostics|Autoyos|||3||An automated system for quick eye screening.
+okimo|OKIMO|Diagnostic>Opthalmic Diagnostic Devices|Gabriela Galilea|$1,824|Worldwide|3||Software that assesses reading from eye movements.
+envo-mask|Envo​®​ Mask|General hospital equipment>Personal Protective Equipment|Envo Mask and Sleepnet|$79|Worldwide|3||A reusable N95 mask.
+zika-paper-based-rapid-diagnostic-test|Zika paper-based rapid diagnostic test|Diagnostic>Rapid Diagnostics|Wyss Institute|$1|Caribbean, Central America, South America|3||A paper test that detects Zika virus cheaply.
+stanford-university-prakashlab-foldscope|Foldscope|Diagnostic>Microscopy|Foldscope Instruments and Prakash Lab|$1|Worldwide|3||A folding paper microscope that costs about a dollar.
+gazelle-diagnostic-device|Gazelle Diagnostic Device|Diagnostic>Rapid Diagnostics|Hemex Health|$1,200|Africa, South America, Southeast Asia|3||A rapid test for sickle cell disease and malaria.
+low-field-mri-scanner|Low Field MRI Scanner|Diagnostic>X-ray systems|Mbarara University of Science and Technology|$18,000|Africa|3||A low-cost MRI for diagnosing hydrocephalus in children.
+solar-powered-oxygen-delivery-spo2|Solar-Powered Oxygen Delivery (SPO2)|Therapeutic>Oxygen systems|Solar Oxygen|$10,000|Africa|3||Medical oxygen made from solar power for clinics without reliable electricity.
+carc-hybrid-wheelchair|CARC Hybrid Wheelchair|Assistive>Wheelchairs|BRAC University|||3||A solar-assisted electric wheelchair that can also be hand-pedalled.
+gen_1-design-wheelchair|GEN_1 Design Wheelchair|Assistive>Wheelchairs|Free Wheelchair Mission|$80|Africa, Asia +|3|O|A durable, low-cost wheelchair for rough ground.
+leveraged-freedom-chair|Leveraged Freedom Chair|Assistive>Wheelchairs|GRIT|$250||3||A three-wheeled chair driven by levers for travel over rough terrain.
+motivation-rough-terrain-wheelchair|Motivation Rough Terrain Wheelchair|Assistive>Wheelchairs|Motivation|$140||3||A three-wheeled wheelchair built for uneven ground.
+rough-rider-wheelchair|Rough Rider Wheelchair|Assistive>Wheelchairs|Whirlwind Wheelchair International|$875||3|O|A rugged wheelchair designed for difficult terrain.
+wheelchairs-of-hope|Wheelchairs of Hope|Assistive>Wheelchairs|Wheelchairs of Hope|$100|Africa, Asia, Central America +|3||A light, colourful wheelchair for children.
+shangring-circumcision-device|ShangRing Circumcision Device|Therapeutic>Male Circumcision Device|Jian Zhong Shang|$15|Sub-Saharan Africa|3||A disposable ring device for faster, simpler circumcision.
+bilisense-jaundice-treatment-pad|Bilisense Jaundice Treatment Pad|Therapeutic>Phototherapy device|Infantrust Parenting Solutions|$300||3|X|A low-cost light pad for treating jaundice at home.
+oxygen-reservoir-system|Oxygen Reservoir System|Therapeutic>Non-invasive ventilators|Diamedica|$2,300||3||Stores oxygen from a concentrator so it is available during power cuts.
+isave|iSAVE|Therapeutic>Invasive ventilators|Project Prana Foundation|$820||3||A low-cost adapter that lets one ventilator or CPAP machine serve two patients.
+bloom-standard-automated-ultrasound|Bloom Standard Automated Ultrasound|Diagnostic>Portable Ultrasound|Bloom Standard|$600|Worldwide|3||A portable, AI-guided ultrasound for babies and children.
+laerdal-servi-ventilator|Laerdal Servi Ventilator|Therapeutic>Invasive ventilators|Laerdal Global Health||Europe|3||An emergency ventilator developed during the COVID-19 pandemic.
+jute-cellulose-based-ppe|Jute Cellulose-based PPE|General hospital equipment>Personal Protective Equipment||$4||3||Protective gear made from a biodegradable polymer derived from jute.
+portable-respiratory-monitoring-system|Portable Respiratory Monitoring System|Therapeutic>Non-invasive ventilators|||Worldwide|3||Tracks changes in how a patient's lungs exchange gas.
+blumask|BluMask|General hospital equipment>Personal Protective Equipment|Recyclablu|||3||Face masks made from used surgical sterilisation wraps.
+o2-cube|O2 Cube|Therapeutic>Non-invasive ventilators|Lean Med|$7,000|Africa|3||A solar-powered supply of supplemental oxygen.
+impala-ventilator|Impala Ventilator|Therapeutic>Invasive ventilators|MTTS|$450|Worldwide|3||A ventilator for moving patients within and between hospitals.
+infrec-r-450-d|InfReC R-450 D|Maternal & child health>Neonatal monitoring devices|Nippon Avionics|$15,000|Africa|3||An infrared camera that screens for fever and temperature problems.
+cern-hev-ventilator|CERN HEV Ventilator|Therapeutic>Invasive ventilators|CERN|$3,000|Worldwide|3||An emergency pneumatic ventilator designed at CERN.
+pci-deployable-oxygen-concentration-systems|PCI Deployable Oxygen Concentration Systems|Therapeutic>Oxygen systems|Pacific Consolidated Industries|$163,800|Worldwide|3||Mobile oxygen plants for field hospitals and emergency clinics.
+mvm-ventilator|MVM Ventilator|Therapeutic>Invasive ventilators|Mechanical Ventilator Milano|$6,000|Worldwide|3||A ventilator designed in response to COVID-19.
+mirola-rescue-fido|Mirola Rescue FIDO|Therapeutic>Non-invasive ventilators|Mirola Rescue|$2,700|Europe|3||A portable oxygen system for patients outside clinics.
+neobeat-newborn-heart-rate-meter|NeoBeat Newborn Heart Rate Meter|Maternal & child health>Neonatal monitoring devices|Laerdal Global Health|$149.99|Africa|3||Shows a newborn's heart rate within seconds of birth, to guide resuscitation.
+ddg-rapid-assessment-of-malaria-ram-device|DDG Rapid Assessment of Infectious Diseases (RAID) Device|Diagnostic>Rapid Diagnostics|Disease Diagnostic Group|$1,000||3|S|A reusable device that detects malaria from the magnetic traces the parasite leaves in blood.
+somatoinfra-diagnostic-system|SOMATOINFRA Diagnostic System|Diagnostic>Rapid Diagnostics|OrthoTrauma|$18,000||3|S|An infrared imager for medicine in disaster zones.
+dfa-paper-based-liver-function-test-aids-tb|DFA Paper-based liver function test (AIDS, TB)|Diagnostic>Rapid Diagnostics|Diagnostics For All|$1||3|S|A paper test that checks liver function in people on HIV and TB drugs.
+coolar|Coolar|General hospital equipment>Vaccine Management|Coolar|||3||A vaccine fridge that runs on heat rather than electricity.
+cosense-etco-monitor|CoSense ETCO Monitor|Diagnostic>Blood Pressure Measuring Device|Capnia|||3||Measures carbon monoxide in newborns' breath to help spot severe jaundice.
+medecins-sans-frontieres-steam-sterilizer|Médecins Sans Frontières Steam Sterilizer|General hospital equipment>Sterilization|Médecins Sans Frontières|$25,000||3|S|A steam steriliser for surgical instruments in field hospitals.
+sanketlife|SanketLife|Diagnostic>Electrocardiograph|Agatsa|$125|Worldwide|3||A pocket wireless ECG that records several heart readings.
+steramist|SteraMist|General hospital equipment>Sterilization||||||A hand-held mist sprayer that disinfects rooms with hydrogen peroxide.
+e-nable-3d-printing-prosthetic-devices|e-NABLE 3D-printed prosthetic devices|Assistive>Artificial limb|Enabling the Future|$35|Worldwide|3|O|A global volunteer network that 3D-prints hands and arms for free.
+uchek|uChek|Diagnostic>Rapid Diagnostics|Biosense|$19.99||3||Turns a smartphone into a reader for urine test strips.
+esvendo-sip-sanitary-vending-machine|EsVendo Sanitary Vending Machine|General hospital equipment>Medical Supplies Dispensary|EsVendo|$310||3,6|X|A vending machine for pads and other hygiene products.
+cardio-pad-kit|Cardio-Pad|Diagnostic>Electrocardiograph|Himore Medical|$3,299|Worldwide|3||A tablet that records heart exams and sends them to distant cardiologists.
+fetal-heart-rate-monitor|Freeplay FHRM|Maternal & child health>Fetal Monitoring Devices|Ultrasound Technologies|$850|Africa, Central America +|3||A wind-up fetal heart monitor that needs no electricity.
+butterfly|Butterfly iQ|Maternal & child health>Fetal Monitoring Devices|Butterfly Network|$1,999||3||A whole-body handheld ultrasound that plugs into a phone.
+vein-locator|A-Lite Vein Locator|Diagnostic>Blood Pressure Measuring Device|Emmanuel Kamuhire|$40||3||LEDs that light up children's veins to make IV lines easier.
+odon-device|Odon Device|Maternal & child health>Assisted Vaginal Delivery Device|Jorge Odón|$50|Africa, Asia +|3||A simple air-cuff device that helps deliver a baby during a stalled labour.
+moyo-fetal-heart-rate-monitor|Moyo Fetal Heart Rate Monitor|Maternal & child health>Fetal Monitoring Devices|Laerdal Global Health|$198|Worldwide|3||A rugged fetal heart monitor designed for busy, low-resource labour wards.
+umbiflow|Umbiflow|Maternal & child health>Fetal Monitoring Devices|South African Medical Research Council|$2,400||3|S|A low-cost Doppler that checks blood flow to the baby in the womb.
+miracradle|MiraCradle|Maternal & child health>Neonatal Asphyxiation Prevention|Pluss Advanced Technologies|$2,258|Worldwide|3||An affordable cooling cradle for treating babies after birth asphyxia.
+apneboot|ApneBoot|Maternal & child health>Neonatal monitoring devices|Bempu Health||Central Africa, South America, West Africa|3||A bootie that detects pauses in a baby's breathing and gently stimulates them.
+charm|ChARM|Maternal & child health>Neonatal monitoring devices|Philips|$99|East Africa|3|X|A battery breathing-rate counter for diagnosing child pneumonia.
+neopenda-vital-signs-monitor-for-newborns|neoGuard Vital Signs Monitor for Newborns|Maternal & child health>Neonatal monitoring devices|Neopenda|$75|Africa|3||A sensor band that tracks a newborn's vital signs and alerts nurses.
+bempu-hypothermia-alert-device|Bempu TempWatch|Maternal & child health>Neonatal monitoring devices|Bempu Health|$33|Worldwide|3||A bracelet that alerts parents when a baby is getting too cold.
+optibp|OptiBP|Maternal & child health>Neonatal monitoring devices|Biospectal|||3||Measures blood pressure optically through a phone's camera.
+thermospot|ThermoSpot|Maternal & child health>Neonatal monitoring devices|Maternova|$0.50||3||A skin sticker that changes colour when a baby gets too cold.
+globalneonat-infant-incubator|GlobalNeoNat Infant Incubator|Maternal & child health>Neonatal thermal regulation|GlobalNeoNat|||3|S|A prototype incubator with phototherapy and an adjustable mattress.
+mom-incubator|mOm Incubator|Maternal & child health>Neonatal thermal regulation|mOm Incubator|||3||A collapsible, portable incubator for conflict zones and disasters.
+incubaby-neonatal-incubator|Incubaby Neonatal Incubator|Maternal & child health>Neonatal thermal regulation|Rice University|$350||3||A low-cost, flat-packed incubator made from simple materials.
+incublanket-2|Incublanket|Maternal & child health>Neonatal thermal regulation|Warmilu|$189.99|Africa|3||A reusable warming blanket for premature babies that needs no electricity at use.
+__trashed-2|NIFTY Feeding Cup|Maternal & child health>Neonatal feeding|Laerdal Global Health|$1|Worldwide|3||A soft silicone cup for feeding breast milk to babies who cannot breastfeed.
+safesnip-infaclip|SafeSnip (InfaClip)|Maternal & child health>Safe birth kit|NOvate Medical Technologies||Africa, Southeast Asia|3||Clamps and cuts the umbilical cord in one sterile action.
+otter-newborn-warmer|Otter Newborn Warmer|Maternal & child health>Neonatal thermal regulation|Design That Matters|$350||3||A warming bassinet for premature and low-birthweight babies.
+mamaope|MamaOpe|Diagnostic>Rapid Diagnostics|MamaOpe|||3||A smart vest and app that help detect and monitor pneumonia in children.
+path-safe-delivery-kit|PATH Safe Delivery Kit|Maternal & child health>Safe birth kit|PATH|$3|Africa|3|O|The essentials for a clean, safe birth in one kit.
+teheca-prepared-mama-bag|Teheca Prepared Mama Bag|Maternal & child health>Safe birth kit|Teheca|$17.50||3||A bag of supplies an expectant mother brings for a safe birth.
+diamedica-helix-portable-ventilator|Diamedica Helix Portable Ventilator|Therapeutic>Non-invasive ventilators|Diamedica|$4,900|Africa, Asia +|3||A portable gas-driven ventilator.
+freo2-siphon|FREO2-SIPHON|Therapeutic>Non-invasive ventilators|FREO2 Foundation|||3|S|An oxygen concentrator that works without electricity.
+disposable-delivery-kits|Disposable Delivery Kits|Maternal & child health>Safe birth kit|Birthing Kit Foundation|$5|East Africa, South Asia|3||Simple kits that prevent infection during childbirth.
+diamedica-baby-cpap|Diamedica Baby CPAP|Therapeutic>Non-invasive ventilators|Diamedica|$3,900|Africa|3||A CPAP for newborns driven by an oxygen concentrator rather than gas cylinders.
+lamp-disc-covid-19-test|LAMP on Disc COVID-19 Test|Diagnostic>Rapid Diagnostics|Karolinska Institutet|$500|Africa, Latin America|3||A COVID-19 test that amplifies DNA at a single temperature, without a lab.
+reveal-35c-x-ray-detector|Reveal 35C X-Ray Detector|Diagnostic>X-ray systems|KA Imaging||Worldwide|3||A portable X-ray detector for lung screening.

@@ -1,0 +1,227 @@
+sahara-energy-portable-solar-generator|Sahara Energy Portable Solar Generator|Household & Community Lighting>Solar home systems||$1,500||||Portable solar generators built in Ethiopia.
+netpro-biomass-plant|NETPRO biomass plant|Energy production>Biomass power|NETPRO Renewable Energy (India)|$200,000||7||A biomass gasification power plant for villages and small industry in India.
+onil-stove|ONIL Stove|Cooking>Griddle & Plancha stoves|Helps International|$150||7,3||A semi-portable griddle stove whose removable rings also heat pots directly.
+kuniokoa-stove|Kuniokoa Stove|Cooking>Wood stoves|BURN Design Lab|$40||7,3||A natural-draft rocket stove that burns wood efficiently.
+selco-50w-module|SELCO 50W Module|Household & Community Lighting>Solar home systems|SELCO|$400||7||A 50 W panel, battery, lights and a fan for one home.
+sunturtle|SunTurtle|Household & Community Lighting>Lanterns|BRIGHT Products|$31|Worldwide|7||A solar LED lamp that clips onto any plastic bottle as a stand.
+trony-sundial-tsl02|Trony Sundial TSL02|Household & Community Lighting>Lanterns|Trony Solar|$67|Africa, Middle East, South America, Southeast Asia|7||A small solar light with its own panel, controller and battery.
+flexigester-v10|Flexigester V10|Energy production>Waste to energy|Sustainable OneWorld Technologies|$5,000||7,8||A flexible digester that turns organic waste into biogas and fertilizer.
+sun-king-pro-sk-301-solar-lantern|Sun King Pro SK-301 Solar Lantern|Household & Community Lighting>Lanterns|Sun King|$49.95|Worldwide|7||A multi-purpose solar lantern.
+sunbell-smart|SunBell Smart|Household & Community Lighting>Lanterns|BRIGHT Products|$82.19||7||A solar lamp that can stand, hang or be carried, and charges phones.
+d-light-d180|d.Light D180|Household & Community Lighting>Solar home systems|d.light|$151.71|Worldwide|7,8||A plug-and-play solar kit with three lights, paid for in instalments.
+sunspot-electric-stove|Sunspot Electric Stove|Cooking>Electric stoves|Sunspot PV||Worldwide|7,3||Solar-powered electric cooking, sold on pay-as-you-go terms.
+solsuffit-sunicook|SolSuffit SuniCook|Cooking>Solar Cookers|SolSuffit|$192.03||7,3||A solar cooker that passes 250 °C and boils a litre in under 20 minutes.
+kenyan-domestic-ceramic-jiko-stove|Kenyan Domestic Ceramic Jiko Stove|Cooking>Charcoal stoves|Kenya Energy and Environment Organisations|$10||7||The classic lightweight Kenyan charcoal stove with a ceramic liner.
+enerdrape-geothermal-panels|Enerdrape Geothermal Panels|Energy production>Wind power|Enerdrape|$180|Worldwide|7||Modular panels mounted indoors that recover heat from the ground and from waste heat.
+dtw-lotus-biogas-burner|DTW Lotus Biogas Burner|Cooking>Gas & liquid burning stoves|Development Technology Workshop|$24.50||7|X|A biogas burner for off-grid households in Cambodia.
+montals-f2-m-biogas-stove|Montals F2-m Biogas Stove|Cooking>Gas & liquid burning stoves|Montals Engineering|$55||7|X|A single burner that runs on biogas or bottled LPG.
+bio-moto|Bio Moto|Cooking>Gas & liquid burning stoves|International Research & Development Africa|$48||7,3||A stove for liquid biofuel with adjustable power and five burner set-ups.
+g2e-biomass-gasification-plant|G2E Biomass Gasification Plant|Energy production>Biomass power|Green to Energy (G2E)|$100,000||7||Turns biomass waste into gas for power in Mexican industry and villages.
+hps-biomass-gasification-power-plant|HPS Biomass Gasification Power Plant|Energy production>Biomass power|Husk Power Systems|$30,000|North America|7||Gasifier mini power plants, run on rice husks and other crop waste, with maintenance included.
+pp20-power-pallets|PP20 Power Pallets|Energy production>Biomass power|All Power Labs|$40,000||7||A compact gasifier that turns biomass into heat and electricity.
+ewb-cincinnatis-briquette-press|Micro Compound Lever Briquette Press|Cooking>Cooking fuels|Engineers Without Borders USA|$18|Worldwide|7|O|A simple lever press for making fuel briquettes from wood waste.
+ecostufa|Ecostufa|Cooking>Griddle & Plancha stoves|EcoStufa|$156||7,3||A griddle-top biomass stove designed for Mexican homes.
+burn-jikokoa|Burn Jikokoa|Cooking>Charcoal stoves|Burn Stoves|$40||7,15||A Kenyan charcoal stove that uses much less fuel than a traditional jiko.
+burro-gari-elephant|Burro Gari Elephant|Cooking>Griddle & Plancha stoves|Burro|$195||7,8||A chimney stove with a large pan for frying gari, sold in Ghana.
+ecozoom-plancha|EcoZoom Plancha|Cooking>Griddle & Plancha stoves|EcoZoom|$451||7||A two-burner chimney stove for wood, charcoal or briquettes.
+jiko-raha|Jiko Raha|Cooking>Charcoal stoves|STAMP Investments|$35||7,6||A charcoal stove with a water jacket that boils water while you cook.
+charcoal-stove|JikoJoy Charcoal Stove|Cooking>Charcoal stoves|Kenya Stove Works|$20||7,3|X|A charcoal stove designed and made in Nairobi.
+puxin-jzz2-a13|Puxin JZZ2-A13|Cooking>Gas & liquid burning stoves|Shenzhen Puxin Technology|$25|Worldwide|7||A two-burner biogas stove.
+smarthome-stove|SmartHome Stove|Cooking>Charcoal stoves|Green Bio Energy|$11||7,3||A ceramic-lined stove for charcoal or briquettes.
+turbococina|Turbococina|Cooking>Wood stoves|René Núñez Suárez and Soter AG|$140|Caribbean, Latin America|7,3||A steel biomass stove with a fan that controls the air and gas flow.
+luxor-cp500|Luxor CP500|Cooking>Gas & liquid burning stoves|BriteLyt|$449.95|Worldwide|7,3||A kerosene stove that doubles as a lantern.
+briketi-briquettes|Briketi Briquettes|Cooking>Cooking fuels|Green Bio Energy|$0.35||7,3||Ugandan cooking briquettes made from banana peel and cassava flour.
+kike-green-cook-kd1|KIKE Green Cook KD1|Cooking>Gas & liquid burning stoves|GEBiofuels and SMEFunds|$25.40||7||A single burner for ethanol gel fuel.
+kencoco-ltd-charcoal-briquettes|Kencoco Ltd Charcoal Briquettes|Cooking>Cooking fuels|Kencoco|$10||7,3||Smoke-free briquettes from coconut waste and charcoal dust.
+el-fuego-del-sol-recycled-briquettes|El Fuego del Sol Recycled Briquettes|Cooking>Cooking fuels|El Fuego del Sol|$0.08||7,3||Briquettes made from waste paper, sawdust and crop residue in Haiti and the Dominican Republic.
+kokopoint-fuel-dispenser|KOKOpoint Fuel Dispenser|Cooking>Cooking fuels|KOKO Networks|$0.85|Africa|7,3||Neighbourhood machines that sell clean bioethanol cooking fuel by the litre, cash-free.
+estufa-palermo|Estufa Palermo|Cooking>Griddle & Plancha stoves|Abastecedora Palermo|$171||7,3||A wood-burning griddle stove with a chimney.
+ace-1-ultra-clean-biomass-cookstove|ACE-1 Ultra Clean Biomass Cookstove|Cooking>Gasifier stoves|African Clean Energy|$165||7,3||A portable fan stove with a solar panel that also charges phones and runs a light.
+agni-star-rice-husk-gas-stove|AGNI Star Rice Husk Gas Stove|Cooking>Gasifier stoves|NDMI Renewable Energy|$110||7,3|O|A top-lit gasifier stove that burns rice husks.
+chispa-hogar|Chispa Hogar|Cooking>Griddle & Plancha stoves|Soluciones Analíticas|$175||7||A biomass stove made and sold in Guatemala.
+wisdom-stove-m2|Wisdom Stove M2|Cooking>Gasifier stoves|Wisdom Stoves|$37||7,3||A natural-draft gasifier that can burn biomass and then the charcoal it makes.
+mimi-moto|Mimi Moto|Cooking>Gasifier stoves|Mimi Moto|$33.50||7,3||A fan-assisted gasifier stove with a battery and solar panel.
+hope-lvb-energy-efficient-stoves|HoPE LVB Energy Efficient Stoves|Cooking>Wood stoves|Pathfinder International|$5.56||7,3|O|Smokeless mud stoves built by trained local women from local materials.
+jiko-tosha|Jiko Tosha|Cooking>Charcoal stoves|F & M Industries|$50||7,3||An improved stove that takes several fuels.
+philips-fan-stove-hd4012|Philips Fan Stove HD4012|Cooking>Gasifier stoves|Philips|$89||7,3|X|A fan stove with a rechargeable battery that burns very little fuel.
+prakti-single-burner-wood-stove|Prakti Single Burner Wood Stove|Cooking>Wood stoves|Prakti Design|$39||7,3||A light, portable rocket stove.
+seachar-deluxe-estufa-finca-farm-stove|SeaChar Deluxe Estufa Finca Farm Stove|Cooking>Gasifier stoves|SeaChar|$150||7,3|O|A top-lit gasifier that cooks and leaves biochar behind for the fields.
+koko-cooker|Koko Cooker|Cooking>Gasifier stoves|KOKO Networks|$10.92||7,3||A two-burner stove for liquid bioethanol.
+aest-agricultural-waste-charcoal-briquettes|AEST Agricultural Waste Charcoal Briquettes|Cooking>Cooking fuels|Appropriate Energy Saving Technologies|||7,3||Ugandan briquettes made from recycled farm waste.
+inyenyeri-fuel-pellets|Inyenyeri Fuel Pellets|Cooking>Cooking fuels|Inyenyeri|$6.50||7,13||Dense biomass pellets made for gasifier stoves.
+deciwatt-gravitylight|Deciwatt GravityLight|Household & Community Lighting>Lanterns|Deciwatt|$25||7|X|An LED lamp powered by a slowly falling weight, as a replacement for kerosene.
+tlud-champion|TLUD Champion|Cooking>Gasifier stoves|Paul Anderson (Dr TLUD)|$160||7,3|O|A top-lit gasifier stove that people can build themselves.
+soccket|Soccket|Household & Community Lighting>Lanterns|Uncharted Power|$75|Worldwide|7||A football that stores energy while it is played with and powers a lamp afterwards.
+powerspout-plt|PowerSpout PLT|Energy production>Hydro power|EcoInnovation (PowerSpout)|$2,243|Worldwide|7,8||A small turbine that makes electricity from a stream.
+rotor-river-swim-power-plant|Mobile Hydro Rotor|Energy production>Hydro power|Mobile Hydro||Worldwide|7,8|O|A small floating power plant driven by a river's current.
+smart-hydro-power-turbine|SMART Turbine|Energy production>Hydro power|Smart Hydro Power|$14,964|Worldwide|7,8||A river turbine with debris protection and a patented anchoring system.
+pivot-fuel|Pivot Fuel|Cooking>Cooking fuels|Pivot Works|$117||7,3|X|Solid fuel for local industry made from human faecal sludge in Kigali.
+turbulent-vortex-turbine|Turbulent Vortex Turbine|Energy production>Hydro power|Turbulent|$1,100,000|Worldwide|7,8||A 15–70 kW turbine that works where rivers drop only a little.
+watter-buddy|Watter Buddy|Energy production>Hydro power|Energy Systems & Design|$875|Worldwide|7,8||A packaged turbine that makes DC power from running water.
+berkeley-darfur-stove-v-14|Berkeley-Darfur Stove V.14|Cooking>Wood stoves|Potential Energy|$20||7,3||An efficient wood stove designed with families in Darfur.
+ecozoom-dura|EcoZoom Dura|Cooking>Wood stoves|EcoZoom|$199.95||7,3||A rocket stove for wood, charcoal and briquettes.
+wisdom-stoves-mj|Wisdom Stoves MJ|Cooking>Gasifier stoves|Wisdom Stoves|$34.62||7,3||A top-lit gasifier that lets you keep cooking on the charcoal it leaves.
+ecozoom-jet|EcoZoom Jet|Cooking>Wood stoves|EcoZoom|$132.50||7,3||A rocket stove for wood, charcoal and briquettes.
+envirofit-g-3300|Envirofit G-3300|Cooking>Wood stoves|Envirofit International|$115||7,3||A light rocket stove for cooking with wood.
+ezystove-wood-cookstove|EzyStove Wood Cookstove|Cooking>Wood stoves|Veryday|$75||7,3||A rocket stove shipped as parts and assembled locally.
+gogle-energy-saving-stove|Gogle Energy Saving Stove|Cooking>Wood stoves|Gogle|$12.50||7,3||Rocket stoves made and sold in Ethiopia.
+lucia-stove|Lucia Stove|Cooking>Gasifier stoves|WorldStove|||7,3||An efficient gasifier stove adapted to each customer's needs.
+greenway-smart-stove|Greenway Smart Stove|Cooking>Wood stoves|Greenway|$50||7,3||A single-burner rocket stove sized for a family of four to six.
+instove-60-l-cookstove|InStove 60-L Cookstove|Cooking>Wood stoves|InStove|$895||7,3|X|A smokeless institutional rocket stove with a 60-litre pot built in.
+zama-zama|Zama Zama|Cooking>Wood stoves|Rocket Works|$38|Worldwide|7,3||An insulated stainless-steel stove that burns several fuels cleanly.
+scode-sp-fl-portable|SCODE SP-FL Portable|Cooking>Gasifier stoves|SCODE|$65||7,3||A micro-gasifier stove with a small fan for smoke-free burning.
+scode-sp-fl-concrete-body|SCODE SP-FL Concrete Body|Cooking>Gasifier stoves|SCODE|$78||7,3||A fixed, concrete-bodied version of the SCODE fan gasifier.
+biolite-blxl-solar-kit|BioLite BLXL Solar Kit|Energy production>Solar power|BioLite|$199.95|Europe|7||A 5 W solar charging station for lights and phones.
+forty2|Forty2|Energy production>Solar power|Peppermint Energy|$2,499||7||Portable solar power for disaster response and preparedness.
+solar-suitcase|Solar Suitcase|Energy production>Solar power|We Care Solar|$1,645|Africa, Caribbean, Central Asia +|7,3|O|A complete solar power system for lights and medical devices in off-grid clinics and maternity wards.
+solarturtle-kiosk|SolarTurtle Kiosk|Energy production>Solar power|SolarTurtle|$35,619||7,1||A solar charging business that fits inside a lockable shipping container.
+powerpal-t1-turgo-micro-hydroelectric-generator|PowerPal T1 Turgo Micro-hydroelectric Generator|Energy production>Hydro power|Asian Phoenix Resources|$2,325|Worldwide|7,8|X|A small Turgo turbine with its generator attached.
+ntn-micro-hydro-turbine|NTN Micro Hydro Turbine|Energy production>Hydro power|NTN Global|||7,11||A propeller turbine that sits in an irrigation channel or stream.
+mera-gao-power-micro-grids|Mera Gao Power Micro Grids|Energy production>Solar power|Mera Gao Power|$900||7||Automated solar micro-grids that serve small villages.
+sunrun-brightbox|Sunrun Brightbox|Household & Community Lighting>Solar home systems|Sunrun|$7,000||7,13||A home battery that stores solar power.
+envirofit-m-5000|Envirofit M-5000|Cooking>Wood stoves|Envirofit International|$110|Worldwide|7,3||A light rocket stove that boils a litre of water in five minutes.
+biolite-homestove|BioLite HomeStove|Cooking>Wood stoves|BioLite|$60||7,3||A fan stove that turns its own waste heat into electricity for charging phones.
+ies-60-l-cookstove|IES 60 L Cookstove|Cooking>Wood stoves|Institutional Energy Solutions||East Africa|7||A 60-litre wood stove for schools, hospitals and other institutions.
+little-sun-charge|Little Sun Charge|Energy production>Solar power|Little Sun|$92|Worldwide|7,3||A pocket solar charger with a built-in light.
+solsource-solar-cooker|SolSource Solar Cooker|Cooking>Solar Cookers|SolSource|$648||7||A parabolic cooker that passes 280 °C and boils a litre in ten minutes.
+ovsolar-home-power|ovSolar Home Power|Household & Community Lighting>Solar home systems|ovSolar||Africa, South Asia|7||A panel and battery that run up to five lights, phones, a radio and a TV.
+azuri-10w-quad-solar-home-system|Azuri 10W Quad Solar Home System|Household & Community Lighting>Solar home systems|Azuri Technologies|$242.55|Africa|7||Four lights, phone charging and a radio from one small panel.
+solarkiosk-e-hubb|SOLARKIOSK E-HUBB|Energy production>Solar power|Graftlab|||7,3||A secure solar kiosk with panels, batteries and appliances, run as a small shop.
+azuri-15w-quad-600-solar-home-system|Azuri 15W Quad 600 Solar Home System|Household & Community Lighting>Solar home systems|Azuri Technologies||Africa|7||Four lights, phone charging and a radio, on a larger panel.
+sunzilla-solar-generator-3-1|SunZilla Solar Generator 3.0|Energy production>Solar power|Sunzilla|$2,900|Europe|7|O|A modular solar generator that pops up where power is needed.
+azuri-duo-solar-home-system|Azuri Duo Solar Home System|Household & Community Lighting>Solar home systems|Azuri Technologies|$199||7,1||Two lights and phone charging for African homes.
+bboxx-bb17-kit|BBOXX Kit|Household & Community Lighting>Solar home systems|Bboxx|$400||7||A plug-and-play kit for lights, TV, radio and phone charging.
+ieee-smart-village-sunblazer-ii|IEEE Smart Village SunBlazer IV|Energy production>Solar power|IEEE Smart Village|$6.50||7|O|A modular solar power station that is quick to set up.
+biolite-solar-home-620|Biolite Solar Home 620|Household & Community Lighting>Solar home systems|BioLite|$150|East Africa|7,1||A 6 W panel with four LED lights and phone charging.
+d-light-d30|d.Light D30|Household & Community Lighting>Solar home systems|d.light|$177.68||7||A solar kit with lights and a charging battery, paid for in instalments.
+ecozoom-multi-light|EcoZoom: The Multi Light|Household & Community Lighting>Solar home systems|EcoZoom|$61.25||7||Three pendant bulbs, a battery and a 6 W panel.
+fosera-blue-line-pshs-3000|Fosera Blue Line PSHS 3000|Household & Community Lighting>Solar home systems|Fosera|$50|Africa, Asia, Latin America +|7,12||A battery box that runs lights, a radio, a fan and phone charging.
+health-center-kit-sdd|Health Center Kit SDD|Household & Community Lighting>Solar home systems|B Medical Systems|||7,3||An integrated solar power kit for remote, off-grid health centres.
+gosun-solar-cooker-sport|GoSun Solar Cooker Sport|Cooking>Solar Cookers|GoSun|$249|Worldwide|7||A portable tube-shaped solar oven.
+solar-pv-cook-stove|Solar PV Cook-stove|Cooking>Solar Cookers|Solar Urja|$925|Worldwide|7,13||An induction stove that cooks day and night on stored solar power.
+sun-king-home-120|Sun King Home 120|Household & Community Lighting>Solar home systems|Sun King|$111|Worldwide|7,8||A panel, battery and three dimmable lights.
+io-starter-set|io Starter Set|Household & Community Lighting>Solar home systems|Shamba Technologies|$26.95||7,8|S|A 3 W solar starter kit sold in Tanzania.
+kingo-light|Kingo Light|Household & Community Lighting>Solar home systems|Kingo Energy|$300|Central America|7,8||A pay-as-you-go kit with three bulbs and phone charging.
+lifelight-home|LifeLight Home|Household & Community Lighting>Solar home systems|Philips|$98.37|Africa|7,8||Two dimmable lights and a USB port, on solar.
+hot-spot-concentrating-dish|Hot Spot Concentrating Dish|Cooking>Solar Cookers|A Better Focus Company|$280|Worldwide|7||An aluminium dish that focuses sunlight into a very hot cooking spot.
+azuri-50w-tv120-solar-home-system|Azuri 50W, TV120 Solar Home System|Household & Community Lighting>Solar home systems|Azuri Technologies||Africa|7||A 50 W system for four lights, a television, a radio and phone charging.
+m-kopa-iv-solar-home-system|M-KOPA IV Solar Home System|Household & Community Lighting>Solar home systems|M-KOPA|$218||7,8||A solar kit paid off in small mobile-money instalments.
+bright-box-2|Bright Box 2|Household & Community Lighting>Solar home systems|One Degree Solar|$80|Worldwide|7||An all-in-one portable unit for four lights and phone charging.
+mobisol-solar-home-system-2|Mobisol Solar Home System|Household & Community Lighting>Solar home systems|ENGIE Mobisol|$36||7,8||Larger 40–200 W systems that can run businesses and bigger appliances.
+devergy-solar-home-system|Devergy Solar Home System|Household & Community Lighting>Solar home systems|Devergy|$20||7,1||A low-cost solar micro-grid whose capacity grows with demand.
+mss-modular-solar-systems|Niwa Modular Solar Systems|Household & Community Lighting>Solar home systems|Niwa|$114.34|Africa, South Asia +|7||Modular home systems that add lights and chargers as needed.
+barefoot-connect-620|Barefoot Connect 620|Household & Community Lighting>Solar home systems|Barefoot Power|$100||7||Solar lighting with phone charging.
+okra-pod|Okra Pod|Household & Community Lighting>Solar home systems|Okra Solar|||7|S|Links neighbouring homes so they can share solar power as a mini-grid.
+rahimafrooz-solar-home-system|Rahimafrooz Solar Home System|Household & Community Lighting>Solar home systems|Rahimafrooz Bangladesh||Africa|7,12||A panel, batteries and accessories as one home system.
+off-grid-electric-solar-home-system|Off-Grid Electric Solar Home System|Household & Community Lighting>Solar home systems|Off-Grid Electric|$800||7||Panels, batteries and appliances in one package.
+homaya-shso1|Homaya SHSO1|Household & Community Lighting>Solar home systems|Schneider Electric|$61|Worldwide|7,8||A battery box with USB ports, two fixed lamps and a portable lamp.
+rural-spark-energy-kit|Rural Spark Energy Kit|Household & Community Lighting>Solar home systems|Rural Spark|$300||7||A modular kit that lets villagers run a small energy business.
+homaya-shso2|Homaya SHSO2|Household & Community Lighting>Solar home systems|Schneider Electric|$135|Africa|7,8||A larger Homaya kit for fixed and portable LED lamps and DC appliances.
+simpa-solar-home-system|Simpa Solar Home System|Household & Community Lighting>Solar home systems|Simpa Networks|$80||7,8||A pay-as-you-go home system sold in India.
+solar-smart-one-solar-shelter-kit|Solar Shelter Kit|Household & Community Lighting>Solar home systems|NRSRelief|$20|Worldwide|7||A panel, battery, light and phone charger for emergency shelters.
+solectric-30|Solectric 30|Household & Community Lighting>Solar home systems|Orb Energy|$134||7,8||A home system sold in India and Kenya.
+solectric-15|Solectric 15|Household & Community Lighting>Solar home systems|Orb Energy|$134||7,8|X|A smaller home system once sold in Kenya and India.
+lumos-kit|Lumos Kit|Household & Community Lighting>Solar home systems|Lumos|$75||7,8||A home system paid for in instalments.
+m-kopa-iii-solar-home-system|M-KOPA III Solar Home System|Household & Community Lighting>Solar home systems|M-KOPA|$218||7,8|X|An earlier M-KOPA pay-as-you-go kit.
+niwa-office-200-x2|Niwa Office 200 X2|Household & Community Lighting>Solar home systems|Niwa|$100|Africa, South Asia|7||Lighting and phone charging for an office or small shop.
+renewit-solar-home-power-station-rnt022-model|Renewit Solar Home Power Station- RNT022 model|Household & Community Lighting>Solar home systems|Renewit||Africa, Middle East|7,3||A 10 W kit that runs a torch, phones and an FM radio.
+readyset-power-system|ReadySet Power System|Household & Community Lighting>Solar home systems|Fenix International|$199||7||A self-regulating battery system charged by solar.
+the-1kwp-pack|The 1kWp Pack|Household & Community Lighting>Solar home systems|SolarNow|||7,8||A 1 kW system of four panels and four batteries for larger homes, sold in Uganda and Kenya.
+wowsolar-100|WOWsolar 100|Household & Community Lighting>Solar home systems|Amped Innovation||East Africa, West Africa|7,8||A pay-as-you-go solar home system.
+readypay-10w-home-starter-kit|ReadyPay 10W Home Starter Kit|Household & Community Lighting>Solar home systems|Fenix International|$179.64||7||A starter solar kit paid by mobile money in Uganda.
+a-light-s|A-Light S|Household & Community Lighting>Lanterns|Ambros Huber|$93||7,8||A multi-purpose LED lantern with solar charging.
+d-light-s2|d.Light S2|Household & Community Lighting>Lanterns|d.light|$7.21|East Africa|7||A very low-cost personal solar light, since replaced by the S3.
+firefly-mini-gen-2-5|Firefly Mini Gen 2.5|Household & Community Lighting>Lanterns|Barefoot Power|$36.99|Africa|7||A solar lantern for reading and close work.
+eccodiva-118|ECCODiva 118|Household & Community Lighting>Lanterns|ECCO Electronics|$26.41||7|X|A solar LED light that charges phones.
+enlight-essential|Enlight Essential|Household & Community Lighting>Lanterns|NRSRelief||Worldwide|7|X|A solar lamp that works as a torch and a room light, with USB charging.
+g1-solar-power-lantern|G1 Solar Power Lantern|Household & Community Lighting>Lanterns|Renewit|$22|Africa, Asia, Middle East +|7||A solar lantern that charges phones.
+little-sun-original|Little Sun Original|Household & Community Lighting>Lanterns|Little Sun|$26|Africa|7||A hand-held solar lamp shaped like a flower, charged by day for use at night.
+ser-resilient-energy-systems|SER (Resilient Energy Systems)|Household & Community Lighting>Solar home systems|Box Synergy|$6,000||7,6||A unit that supplies drinking water, electricity and heat, adapted to local needs.
+mobiya-ts170s-ts170l|Mobiya TS170S/TS170L|Household & Community Lighting>Solar home systems|Schneider Electric|$40|Worldwide|7||A panel, long-life battery, LED lamp and phone charger.
+sun-king-home-60|Sun King Home 60|Household & Community Lighting>Solar home systems|Sun King||Africa, Latin America|7,8||A pay-as-you-go home system.
+sun-king-home-40z|Sun King Home 40Z|Household & Community Lighting>Solar home systems|Sun King|$80|Africa|7,8||Two ceiling lamps, a portable lamp and phone charging.
+nokero-n200|Nokero N200|Household & Community Lighting>Lanterns|Nokero Solar|$26.99||7||Nokero's first solar bulb, for indoors or out.
+nokero-n202|Nokero N202|Household & Community Lighting>Lanterns|Nokero Solar|$24.24||7||The second-generation Nokero solar bulb.
+nokero-n233|Nokero N233|Household & Community Lighting>Lanterns|Nokero Solar|$19.99|Caribbean, Central America|7||The third-generation Nokero solar bulb.
+solarnow-welcome-pack|SolarNow Welcome Pack|Household & Community Lighting>Solar home systems|SolarNow|$371||7,8||A 50 W panel, battery, light and phone charger.
+consol-solar-jar|Consol Solar Jar|Household & Community Lighting>Lanterns|Suntoy|$31.99|Africa, Asia, Europe +|7||A glass jar lantern with a solar lid and battery.
+enviro-sl36|Enviro SL36|Household & Community Lighting>Lanterns|Havells India|$9||7|S|A lantern with its panel and battery built in.
+d-light-s20|d.Light S20|Household & Community Lighting>Lanterns|d.light|$18.95|Africa, South Asia|7|X|A light, portable solar lantern.
+strauss-energy-bipv-tiles|Strauss Stima Tile|Energy production>Solar power|Strauss Energy|$240||7,11||Roof tiles with solar cells built in, able to power a home and sell surplus back.
+sm100|SM100|Household & Community Lighting>Lanterns|SolarAid|$12.70||7||A solar lamp for the desk or for hanging.
+sun-king-boom|Sun King Boom|Household & Community Lighting>Lanterns|Sun King|$95|Africa|7||A solar lantern with a speaker and phone charging.
+mpowerd-luci-original|MPOWERD Luci Original|Household & Community Lighting>Lanterns|MPOWERD|$19.95|Worldwide|7,3||An inflatable, waterproof solar lantern that packs flat.
+multi-100-plus|Multi 100 Plus|Household & Community Lighting>Lanterns|Niwa|$33|Africa, South Asia +|7,3||A solar lantern with one light and a phone charger.
+multi-300-xl|Multi 300 XL|Household & Community Lighting>Lanterns|Niwa|$42|Africa, South Asia +|7||A brighter Niwa lantern with phone charging.
+pro-x-plus|Pro X Plus|Household & Community Lighting>Lanterns|Greenlight Planet|$50|Africa, South Asia +|7,3||A solar lantern that charges phones.
+solar-street-universal-solar|Solar Street Universal Solar|Household & Community Lighting>Solar Street Lighting|Solar Street Lights Africa|$1,500|Africa|7||An off-grid solar street light.
+ovcatch-300-night-fishing-light|ovCatch 300 Night Fishing Light|Household & Community Lighting>Lanterns|Omnivoltaic Energy Solutions||Africa, Asia +|7,2||A rugged solar lamp that replaces kerosene for night fishing.
+aptech-solar-street-light|ApTech Solar Street Light|Household & Community Lighting>Solar Street Lighting|Soleil Power||East Africa|7||A street light that runs entirely on its own solar panel.
+kavita-solar-led-street-lights|Kavita Solar LED Street Lights|Household & Community Lighting>Solar Street Lighting|Kavita Solar|$10.88|Asia|7||A weatherproof, low-maintenance solar street light.
+sunbell-smart-y|Sunbell Smart Y|Household & Community Lighting>Lanterns|BRIGHT Products|$79.95|Worldwide|7||A solar lamp with battery and phone charger.
+home-mate-h1-h1g|Home Mate H1/H1G|Household & Community Lighting>Solar home systems|Jua Energy|$120|Africa|7,8||Three lamps, a panel and a controller.
+sun-king-eco|Sun King Eco|Household & Community Lighting>Lanterns|Sun King|$19.95|Worldwide|7,8||A solar study lamp, paid for in instalments.
+solray|Solray|Energy production>Solar water heating|Technology for Tomorrow (T4T) Africa|$1,800||7,6||Heats water with the sun to 83 °C, hot enough to make it safer to drink.
+crush-light|Crush Light|Household & Community Lighting>Lanterns|Goal Zero|$19.95|East Africa, Europe|7||A collapsible solar lantern that folds flat for carrying.
+toughstuff-desk-lamp-kit|ToughStuff Desk Lamp Kit|Household & Community Lighting>Lanterns|ToughStuff International|$20||7,8||A desk lamp in a modular family of small solar products.
+adra-cold-climate-biodigester|ADRA Cold Climate Biodigester|Energy production>Waste to energy|ADRA|$800||7|O|An insulated digester that makes biogas from straw and manure in cold places.
+arti-biogas-plant|ARTI Biogas Plant|Energy production>Waste to energy|Appropriate Rural Technology Institute|$137||7|O|A household digester that runs mostly on cattle dung.
+homebiogas|HomeBiogas|Energy production>Waste to energy|HomeBiogas|$1,090|Worldwide|7||Turns food waste and manure into cooking gas at home.
+mbsa-biogas-plant|MBSA Biogas Plant|Energy production>Waste to energy|Mali Biocarburant|$200||7,8||Makes biogas from the waste of jatropha oil pressing.
+nopalimex|Nopalimex|Energy production>Waste to energy|Nopalimex|$2,170,000||7,8||A large digester that runs on nopal cactus, common across Mexico.
+pee-power-urinal|Pee-Power Urinal|Energy production>Waste to energy|Bristol Robotics Laboratory and Oxfam|$850||7||Urinals whose microbial fuel cells turn urine into electricity for lighting.
+solar-flyhorse-light|Solar Flyhorse Light|Household & Community Lighting>Solar Street Lighting|RoadSmart||Worldwide|7||A solar street light with smart power control.
+reppie-waste-energy|Reppie Waste-to-Energy|Energy production>Waste to energy|Cambridge Industries and China National Electric|$110,981,240||7,9||A large power station in Addis Ababa that burns city waste.
+kavita-solar-led-lantern|Kavita Solar LED Lantern|Household & Community Lighting>Lanterns|Kavita Solar|$14.29|Asia|7||A portable solar lantern in several models.
+sistema-biobolsa-bb40|Sistema Biobolsa|Energy production>Waste to energy|Sistema.bio|$7,568||7,8||A prefabricated digester that turns farm waste into energy and fertilizer.
+tinytech-portable-biogas-plant|TINYTECH Portable Biogas Plant|Energy production>Waste to energy|Tinytech Plants|$362|Worldwide|7,8||A small digester that makes methane-rich gas from household waste.
+engo-tower|EnGo Tower|Household & Community Lighting>Solar Street Lighting|EnGo Planet||Africa, Europe, Middle East, North America|7||A solar street light that also measures air quality, temperature and noise.
+luminaid-packlite-nova-usb|LuminAID PackLite Nova USB|Household & Community Lighting>Lanterns|LuminAID|$24.99|Worldwide|7,3||A light, inflatable solar lantern that can also be charged by USB.
+vip-v-10-steam-engine|VIP 10-40 Steam Engine|Energy production>Biomass power|Village Industrial Power|$12,500||7||Burns farm waste to supply heat, electricity and mechanical power together.
+bpack|(B)pack|Energy production>Waste to energy|(B)energy|$61.48|Africa, Asia, Latin America +|7||A backpack for carrying and selling biogas to stoves elsewhere.
+atec-biodigestor|ATEC Biodigestor|Energy production>Waste to energy|ATEC Biodigesters International|$650||7,8||Turns green waste into cooking gas and fertilizer for crops.
+biro-air-turbine|Biro Air Turbine|Energy production>Wind power|Biro Air Energy|||7|X|A compact turbine with two sets of blades spinning in opposite directions.
+bornay-inclin-600|Bornay Inclin 600|Energy production>Wind power|Bornay|$3,023||7,8||A small two-bladed wind turbine.
+piggott-axial-flux-alternator-wind-turbine|Piggott Axial Flux Alternator Wind Turbine|Energy production>Wind power|Hugh Piggott|$1,500|Worldwide|7,8|O|An open design for a wind turbine that users build themselves.
+quietrevolution-qr5|Qr6 Vertical Axis Wind Turbine|Energy production>Wind power|VWT Power (QuietRevolution)|$44,684||7,8||A helical vertical-axis turbine designed for cities.
+rutland-910-4-furlmantic-windcharger|Rutland FM910-4 Furlmatic Windcharger|Energy production>Wind power|Marlec Engineering|$1,055|Worldwide|7,8||A micro turbine for charging batteries at off-grid sites.
+flexi-biogas-bg5|Flexi Biogas BG5|Energy production>Waste to energy|Biogas International|$691.95||7,8||An above-ground plastic digester that makes cooking gas.
+d-light-s30|d.Light S30|Household & Community Lighting>Lanterns|d.light|$9.90|Worldwide|7||A low-cost portable solar lantern that lights all round.
+solav-system|Solav Water Heating System|Energy production>Solar water heating|Solav Energy||Africa, Latin America|7||A polymer solar water heater that circulates water by natural convection.
+puxin-px-abs-3-4m3|Puxin PX-ABS-3.4M3|Energy production>Waste to energy|Shenzhen Puxin Technology|$850|Worldwide|7,8||A digester that turns organic waste and manure into gas and fertilizer.
+simgas-gesishamba|SimGas GesiShamba|Energy production>Waste to energy|SimGas|$1,200|Africa|7,8||A modular fixed-dome biogas system for farms and homes.
+parabolic-solar-cooker|Parabolic Solar Cooker|Cooking>Solar Cookers|Women Barefoot Solar Cooker Engineers Society|$199.55||7,1|O|Parabolic cookers handmade by women trained as solar engineers.
+breezergy-micro-wind-turbine|Breezergy Micro Wind Turbine|Energy production>Wind power|SkyWind Energy|$549|Africa|7,8||A 1 kW micro wind turbine.
+gosun-fusion|GoSun Fusion|Cooking>Solar Cookers|GoSun|$447|Worldwide|7||A portable solar oven with a battery for cooking after dark.
+green-heat-biogas-digester|Green Heat Biogas Digester|Energy production>Waste to energy|Green Heat|||7,3||Digesters that separate the slurry for easier waste management.
+kps-technology|KPS Technology|Energy production>Wind power|Kite Power Systems|||7||Generates power from two kites flying in strong high-altitude winds.
+solesyto|Solesyto|Energy production>Solar water heating|Energryn|$286||7,3||A hybrid solar-electric water heater paid for by the month.
+go-250|Go 250|Household & Community Lighting>Lanterns|Barefoot Power|$35|Africa, South Pacific|7||A small solar lantern that also charges devices.
+offgridbox|OffGridBox|Energy production>Solar power|OffGridBox|$34,000||6,7||A box that supplies both solar electricity and purified water.
+ecookstove|eCookstove|Cooking>Solar Cookers|Sustainable OneWorld Technologies|||7|S|A cooker that runs on solar electricity.
+solarmill|SolarMill|Energy production>Solar power|WindStream Energy Technologies||Worldwide|7||Wind turbines and solar panels combined in one unit.
+teslas-powerwall|Tesla's Powerwall|Household & Community Lighting>Solar home systems|Tesla|$7,600|Worldwide|7||A home battery that stores solar power and reduces reliance on the grid.
+climatesmart-solar-energy-system|ClimateSmart™ Solar Energy System|Household & Community Lighting>Solar home systems|SunCulture|$1,185||7||Solar-powered irrigation with data for precision farming.
+roadpower-systems|RoadPower Systems|Energy production>Waste to energy|RoadPower||Worldwide|7||Captures energy from vehicles driving over the road.
+cleancook-comet-1-2|CleanCook Comet 1 & 2|Cooking>Gas & liquid burning stoves|CLEANCOOK Sweden|$41|Africa, Caribbean, South America|7||Low-cost, portable alcohol stoves with one or two burners.
+d-light-x-series|d.Light X-series|Household & Community Lighting>Solar home systems|d.light|$600|Worldwide|7||A family of larger home systems that can power appliances.
+designpro-renewables-hydrokinetic-turbine|Hydrokinetic Turbine|Energy production>Hydro power|DesignPro Renewables||Europe|7||A floating turbine for rivers and estuaries.
+yucel-o-200|Yücel O-200|Cooking>Gas & liquid burning stoves|Femaş|$57||7||A portable two-burner stove for LPG or natural gas.
+bioqube|BioQube|Energy production>Waste to energy|QUBE Renewables|||7,8|S|Compact digesters for small amounts of organic waste.
+canamake-ivuguruye|Canamake Ivuguruye|Cooking>Charcoal stoves|ADJR Cooperative|$7|Sub-Saharan Africa|7,13||A low-cost charcoal stove made from clay, sand and cement.
+biku|BiKu|Energy production>Solar power|Canadian Solar||Worldwide|7||A two-sided solar module for large solar farms.
+wowsolar-hub-6400|WOWSOLAR HUB 6400|Energy production>Solar power|Amped Innovation|$530|Africa, Southeast Asia|7,8||A solar generator with AC and DC power for TVs, fans and stereos.
+ge-ethanol-cooking-gel|GE Ethanol Cooking Gel|Cooking>Cooking fuels|Green Energy BioFuels|$1.15|West Africa|7,2||A cooking gel made from biomass ethanol.
+eco-rocket-stove|Eco Rocket Stove|Cooking>Wood stoves|Himalayan Rocket Stove|$395||7,3|O|A rocket stove that cooks and heats the room at the same time.
+anren-commercial-solar-power-system|Anren Commercial Solar Power System|Energy production>Solar power|Guangzhou Anern Energy Technology||Worldwide|7,8||A large off-grid solar system for buildings with high demand.
+dasol-ssl200|DaSol SSL200|Household & Community Lighting>Lanterns|Anji DaSol||Africa, Asia, Latin America +|7||A solar lighting kit for the home.
+human-waste-bioreactor|Human Waste Bioreactor|Energy production>Waste to energy|Greenpact|||7||A digester fed by human and animal waste, built for Kenyan institutions.
+biochar|BioChar|Energy production>Waste to energy|BioChar Maroc|||7,13|O|Biochar and briquettes made from greenhouse crop waste in Morocco.
+m-kopa-5|M-KOPA 5|Household & Community Lighting>Solar home systems|M-KOPA|$222||7,8||M-KOPA's solar lighting kit, made and sold in Kenya.
+cl-t-160-trough|CL-06 Solar Thermal Technology|Energy production>Solar power|CLIMATENZA|$550||7,13||A solar heat concentrator built from common materials.
+powercone|PowerCone|Energy production>Wind power|Biome Renewables||Worldwide|7,9||A retrofit nose cone that helps existing wind turbines produce more.
+s1-product|S1 Product|Household & Community Lighting>Solar home systems||$735||||A lithium solar battery with an inverter and two bulbs.
+ecoca|ECOCA|Cooking>Electric stoves|Pesitho|$450|East Africa|7,2||A solar-powered home cooking unit.
+biodome-sarl|Biodome.Sarl|Energy production>Waste to energy|Biodôme du Maroc|$5,819||7,15||A composter and digester for Moroccan farms that turns waste into biogas.
+saja-kiosk|Saja Kiosk|Energy production>Solar power|Saja|||7||A portable solar phone-charging station.
+lean-briqs-and-pellets|Lean Briqs and Pellets|Energy production>Waste to energy|Lean Energy Solutions||Africa, East Asia|7,12||Fuel bars and pellets pressed from farm waste.

@@ -56,11 +56,12 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------- filter
-const entries = $$('.dd-s').map((el) => ({ el, v: el.dataset.v, f: el.dataset.f }));
-const segs = $$('.dd-seg');
-const ui = { q: $('#dd-q'), clear: $('#dd-clear'), status: $('#dd-status'), form: $('#dd-find') };
-const LABEL = Object.fromEntries(segs.map((b) => [b.dataset.v, $('.dd-seg-l', b).textContent.toLowerCase()]));
-// Shown on narrow screens, where the full verdict names do not fit side by side.
+// Entries carry space-separated tokens in data-v (a Drawdown verdict, or E4C's status);
+// buttons with data-filter show one token at a time.
+const entries = $$('.dd-s').map((el) => ({ el, v: el.dataset.v.split(' '), f: el.dataset.f }));
+const segs = $$('[data-filter]');
+const ui = { q: $('#dd-q'), clear: $('#dd-clear'), status: $('#dd-status'), form: $('#dd-find'), tools: $('#dd-tools') };
+const LABEL = Object.fromEntries(segs.map((b) => [b.dataset.filter, b.dataset.label]));
 const state = { v: '', q: '' };
 
 function words(q) {
@@ -70,17 +71,19 @@ function words(q) {
 const rx = (t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
 function render() {
+  if (!ui.tools) return;
   const ts = words(state.q).map(rx);
   let shown = 0;
   for (const e of entries) {
-    const on = (!state.v || e.v === state.v) && ts.every((r) => r.test(e.f));
+    const on = (!state.v || e.v.includes(state.v)) && ts.every((r) => r.test(e.f));
     e.el.hidden = !on;
     if (on) shown++;
   }
   for (const tier of $$('.dd-tier')) {
     const n = $$('.dd-s', tier).filter((x) => !x.hidden).length;
     tier.hidden = !n;
-    $('.dd-tier-n', tier).textContent = String(n);
+    const count = $('.dd-tier-n', tier);
+    if (count) count.textContent = String(n);
   }
   const active = Boolean(state.v || ts.length);
   document.body.classList.toggle('is-narrowed', active);
@@ -88,18 +91,19 @@ function render() {
   for (const ch of $$('.dd-ch')) ch.hidden = active && !$$('.dd-s', ch).some((x) => !x.hidden);
   $('#dd-none').hidden = !active || shown > 0;
   for (const b of segs) {
-    const on = b.dataset.v === state.v;
+    const on = b.dataset.filter === state.v;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
   }
-  $('.dd-spectrum', $('#dd-tools')).classList.toggle('has-on', Boolean(state.v));
+  $('.dd-spectrum', ui.tools)?.classList.toggle('has-on', Boolean(state.v));
   ui.clear.hidden = !state.q;
   ui.status.hidden = !active;
   if (active) {
     const what = [state.v && LABEL[state.v], ts.length && `matching “${state.q.trim()}”`].filter(Boolean).join(', ');
     ui.status.innerHTML = '';
     const b = document.createElement('b');
-    b.textContent = shown ? `${shown} ${shown === 1 ? 'solution' : 'solutions'}` : 'No solutions';
+    const noun = ui.tools.dataset.noun || 'solution';
+    b.textContent = shown ? `${shown} ${shown === 1 ? noun : `${noun}s`}` : `No ${noun}s`;
     const all = document.createElement('button');
     all.type = 'button';
     all.className = 'dd-reset';
@@ -127,43 +131,47 @@ function reset() {
 }
 function jumpToResults() {
   const first = entries.find((e) => !e.el.hidden)?.el;
-  const tools = $('#dd-tools');
+  const tools = ui.tools;
   const target = first || tools;
   if (target.getBoundingClientRect().top > innerHeight * 0.75 || target.getBoundingClientRect().top < 0) {
     tools.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
 }
 
-for (const b of segs) {
-  b.addEventListener('click', () => {
-    state.v = state.v === b.dataset.v ? '' : b.dataset.v;
+// The hub page has no filter; only pages with tools wire them up.
+if (ui.tools) {
+  for (const b of segs) {
+    b.addEventListener('click', () => {
+      state.v = state.v === b.dataset.filter ? '' : b.dataset.filter;
+      render();
+      writeUrl();
+      jumpToResults();
+    });
+  }
+  let typing = 0;
+  ui.q.addEventListener('input', () => {
+    state.q = ui.q.value;
     render();
-    writeUrl();
-    jumpToResults();
+    clearTimeout(typing);
+    typing = setTimeout(writeUrl, 300);
   });
-}
-let typing = 0;
-ui.q.addEventListener('input', () => {
-  state.q = ui.q.value;
-  render();
-  clearTimeout(typing);
-  typing = setTimeout(writeUrl, 300);
-});
-ui.form.addEventListener('submit', (e) => { e.preventDefault(); ui.q.blur(); writeUrl(); jumpToResults(); });
-ui.clear.addEventListener('click', () => { state.q = ''; ui.q.value = ''; render(); writeUrl(); ui.q.focus(); });
-ui.status.addEventListener('click', (e) => { if (e.target.closest('.dd-reset')) { reset(); $('#dd-tools').scrollIntoView({ block: 'start' }); } });
-ui.q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (ui.q.value) ui.clear.click(); else ui.q.blur(); } });
+  ui.form.addEventListener('submit', (e) => { e.preventDefault(); ui.q.blur(); writeUrl(); jumpToResults(); });
+  ui.clear.addEventListener('click', () => { state.q = ''; ui.q.value = ''; render(); writeUrl(); ui.q.focus(); });
+  ui.status.addEventListener('click', (e) => { if (e.target.closest('.dd-reset')) { reset(); ui.tools.scrollIntoView({ block: 'start' }); } });
+  ui.q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (ui.q.value) ui.clear.click(); else ui.q.blur(); } });
 
-// Arriving with ?v= or ?q= (shared links), or at a solution's #anchor from a library search.
-{
-  const p = new URLSearchParams(location.search);
-  const v = p.get('v');
-  if (segs.some((b) => b.dataset.v === v)) state.v = v;
-  state.q = p.get('q') || '';
-  ui.q.value = state.q;
+  // Arriving with ?v= or ?q= (shared links), or at a solution's #anchor from a library search.
+  {
+    const p = new URLSearchParams(location.search);
+    const v = p.get('v');
+    if (v && segs.some((b) => b.dataset.filter === v)) state.v = v;
+    state.q = p.get('q') || '';
+    ui.q.value = state.q;
+  }
+  render();
+  if (state.v || state.q) requestAnimationFrame(() => ui.tools.scrollIntoView({ block: 'start' }));
 }
-render();
-if (state.v || state.q) requestAnimationFrame(() => $('#dd-tools').scrollIntoView({ block: 'start' }));
+onScroll();
 const landed = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
 if (landed?.classList.contains('dd-s')) {
   landed.classList.add('flash');

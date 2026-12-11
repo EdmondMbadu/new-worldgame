@@ -193,7 +193,7 @@ function ddAreaLink(dd, chapter) {
   return `<a class="dd-link" href="${href}"><span class="dd-link-k">Project Drawdown, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
 }
 
-function libraryPage(solutions, beyond, dd, S, assets) {
+function libraryPage(solutions, beyond, dd, e4c, S, assets) {
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   const words = solutions.reduce((n, s) => n + s.words, 0);
@@ -223,7 +223,7 @@ function libraryPage(solutions, beyond, dd, S, assets) {
   const groups = byArea.map((g) => `<section class="group" id="${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue})">
   <header class="group-h"><h2><i aria-hidden="true"></i>${esc(g.name)}</h2><span class="count">${g.items.length} ${g.items.length === 1 ? 'solution' : 'solutions'}</span><p>${esc(AREAS[g.name].blurb)}</p></header>
   <div class="grid">${g.items.map((s) => card(s)).join('\n')}</div>
-${g.name in DD_AREA_CHAPTER ? ddAreaLink(dd, DD_AREA_CHAPTER[g.name]) : ''}
+${guideLinks(dd, e4c, g.name)}
 </section>`).join('\n');
 
   const beyondHtml = beyond.groups.map((g) => `<div class="b-col"><h3>${esc(g.name)}</h3><ul>${g.links.map((l) => (l.guide
@@ -290,10 +290,16 @@ ${groups}
     <p class="eyebrow">Beyond our library</p>
     <h2 id="beyond-h">More places to look for ideas.</h2>
     <p class="lede">Other solution libraries and databases the Global Solutions Lab recommends for technologies, evidence and examples to use in your strategy.</p>
-    <a class="dd-feature" href="${DD_URL}">
+    <div class="dd-features">
+      <a class="dd-feature" href="${DD_URL}">
       <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Project Drawdown, in brief</strong><span>All ${dd.solutions.length} climate solutions in the Drawdown Explorer, each in a few plain lines with Drawdown’s verdict and a link to the full assessment. The whole field in one sitting.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
-      ${ddSpectrum(dd)}
-    </a>
+        ${ddSpectrum(dd)}
+      </a>
+      <a class="dd-feature" href="${E4C_URL}">
+        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Engineering for Change, in brief</strong><span>${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming, shelter and more, each in a plain line with a link to its full E4C report.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
+        ${e4cBar(e4c)}
+      </a>
+    </div>
     <div class="b-grid">${beyondHtml}</div>
   </div>
 </section>
@@ -577,7 +583,7 @@ function ddSpectrum(dd, { buttons = false } = {}) {
     const inner = `<span class="dd-seg-n">${n}</span><span class="dd-seg-l">${DD_VERDICTS[v].label}</span><span class="dd-seg-s" aria-hidden="true">${DD_VERDICTS[v].short}</span>`;
     const style = `--v:var(--${DD_VERDICTS[v].hue});flex:${n} 1 0`;
     return buttons
-      ? `<button class="dd-seg" type="button" data-v="${v}" aria-pressed="false" aria-label="${n} ${DD_VERDICTS[v].label.toLowerCase()}" style="${style}" title="Show only ${DD_VERDICTS[v].label.toLowerCase()} (${n} of ${total})">${inner}</button>`
+      ? `<button class="dd-seg" type="button" data-filter="${v}" data-label="${DD_VERDICTS[v].label.toLowerCase()}" aria-pressed="false" aria-label="${n} ${DD_VERDICTS[v].label.toLowerCase()}" style="${style}" title="Show only ${DD_VERDICTS[v].label.toLowerCase()} (${n} of ${total})">${inner}</button>`
       : `<span class="dd-seg" style="${style}">${inner}</span>`;
   }).join('')}</div>`;
 }
@@ -678,6 +684,221 @@ ${foot()}
 </html>`;
 }
 
+// ---------------------------------------------------------------- Engineering for Change, in brief
+// A reading guide to the E4C Solutions Library: one page per sector, every product in a line
+// of our own, with E4C's facts and a link to its full product report on engineeringforchange.org.
+const E4C_SLUG = 'e4c';
+const E4C_URL = `${BASE}/${E4C_SLUG}/`;
+const e4cSectorUrl = (id) => `${BASE}/${E4C_SLUG}-${id}/`;
+const E4C_FLAGS = { O: 'Open source', X: 'Discontinued', S: 'Data coming soon', T: 'Third-party tested', P: 'Philanthropic distribution' };
+// Library areas that an E4C sector speaks to, and the chapter to open at.
+const E4C_AREA = { Water: [['water'], ['sanitation']], Energy: [['energy']], Food: [['agriculture']], Health: [['health']], Shelter: [['habitat']], Transportation: [['transport']], Education: [['ict', 'Learning']], Governance: [['ict', 'Civic tech']] };
+const chapterId = (name) => name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+export function loadE4C() {
+  const meta = JSON.parse(readFileSync(at('data/e4c/e4c.json'), 'utf8'));
+  const seen = new Set();
+  for (const sec of meta.sectors) {
+    const rows = readFileSync(at('data/e4c', `${sec.id}.txt`), 'utf8').split('\n').filter((l) => l.trim());
+    sec.items = rows.map((line, k) => {
+      const f = line.split('|');
+      if (f.length !== 9) throw new Error(`E4C ${sec.id}.txt line ${k + 1} has ${f.length} fields.`);
+      const [slug, name, path, maker, price, regions, sdgs, flags, note] = f.map((x) => x.trim());
+      const [chapter, category] = path.split('>');
+      if (!slug || !name || !note || !category || !(chapter in sec.chapters)) throw new Error(`E4C ${sec.id}.txt line ${k + 1} is incomplete (${slug}).`);
+      if (seen.has(slug)) throw new Error(`E4C product listed twice: ${slug}`);
+      seen.add(slug);
+      return {
+        slug, name, chapter, category, maker, price, regions, note, flags: [...flags].filter((c) => E4C_FLAGS[c]),
+        sdgs: sdgs ? sdgs.split(',').map(Number).filter((n) => SDGS[n]) : [],
+        url: meta.source.base + slug + '/', anchor: `e4c-${slug.replace(/[^a-z0-9-]/gi, '')}`, sector: sec.id,
+      };
+    });
+    sec.url = e4cSectorUrl(sec.id);
+    sec.chapterList = Object.keys(sec.chapters).map((name) => {
+      const items = sec.items.filter((p) => p.chapter === name);
+      const cats = [...new Set(items.map((p) => p.category))].map((c) => ({ name: c, items: items.filter((p) => p.category === c).sort((a, b) => Number(a.flags.includes('X')) - Number(b.flags.includes('X')) || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })) }));
+      cats.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+      return { name, id: chapterId(name), intro: sec.chapters[name], items, cats };
+    }).filter((c) => c.items.length);
+  }
+  meta.total = meta.sectors.reduce((n, s) => n + s.items.length, 0);
+  meta.all = meta.sectors.flatMap((s) => s.items);
+  return meta;
+}
+
+const e4cCount = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+function e4cEntry(p) {
+  const tokens = [p.flags.includes('X') ? 'gone' : 'avail', ...(p.flags.includes('O') ? ['open'] : []), ...(p.flags.includes('T') ? ['tested'] : [])];
+  const facts = [p.maker && `<span>${esc(p.maker)}</span>`, p.price && `<span class="e4c-price">${esc(p.price)}</span>`, p.regions && `<span>${esc(p.regions)}</span>`].filter(Boolean);
+  const pills = p.flags.map((c) => `<span class="e4c-flag" data-flag="${c}">${E4C_FLAGS[c]}</span>`).join('');
+  const find = fold([p.name, p.maker, p.category, p.note, p.regions].join(' '));
+  return `<article class="dd-s e4c-s${p.flags.includes('X') ? ' is-gone' : ''}" id="${p.anchor}" data-v="${tokens.join(' ')}" data-f="${esc(find)}">
+<h3><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}${ICON.out}</a></h3>
+<p class="dd-note">${esc(p.note)}</p>
+<p class="dd-fig">${facts.join('')}${pills}${p.sdgs.length ? `<span class="sdgs" aria-label="SDGs ${p.sdgs.join(', ')}">${sdgChips(p.sdgs)}</span>` : ''}</p>
+</article>`;
+}
+
+function e4cBar(meta) {
+  return `<div class="e4c-bar" role="img" aria-label="${meta.sectors.map((s) => `${s.items.length} ${s.name.toLowerCase()}`).join(', ')}">${meta.sectors.map((s) => `<span style="--area:var(--${s.hue});flex:${s.items.length} 1 0"><b>${s.items.length}</b><small>${esc(s.name)}</small></span>`).join('')}</div>`;
+}
+
+function e4cHead(meta, { title, description, url, image }) {
+  return head({
+    title, description, url, css: meta.assets.css, type: 'article', image: `${SITE}%S%/images/${image}.jpg`,
+    fonts: ['instrument-serif-400', 'source-serif-400', 'dm-sans-400'],
+    jsonld: {
+      '@context': 'https://schema.org', '@type': 'Article', headline: title.split(' · ')[0], description, url: `${SITE}${url}`, inLanguage: 'en',
+      author: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE }, publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE },
+      isBasedOn: { '@type': 'WebPage', name: 'E4C Solutions Library', url: meta.source.url, publisher: { '@type': 'Organization', name: 'Engineering for Change' } },
+    },
+  });
+}
+
+const E4C_KEY = `<dl class="dd-key e4c-key"><div><dt><span class="e4c-flag" data-flag="O">Open source</span></dt><dd>The design is published for anyone to build or adapt.</dd></div><div><dt><span class="e4c-flag" data-flag="X">Discontinued</span></dt><dd>No longer made or sold. Kept because the design and the lessons are still useful; listed last in each group.</dd></div><div><dt><span class="e4c-flag" data-flag="S">Data coming soon</span></dt><dd>E4C is still completing the report.</dd></div></dl>`;
+
+function e4cCredits(meta, read) {
+  return `<section class="sec dd-credits" id="credits" aria-labelledby="credits-h">
+        <h2 id="credits-h">About this guide</h2>
+        <p>Product names, makers, prices, regions, SDGs and status come from the <a href="${esc(meta.source.url)}" target="_blank" rel="noopener">E4C Solutions Library</a>, read in ${read}. Prices are E4C’s suggested retail prices in US dollars and change often. The one-line summaries and introductions are the Global Solutions Lab’s own, written to help you find your way in. E4C’s product reports go much further, into specifications, manufacturing, standards and field use, so open a report before you choose a technology.</p>
+        <p>Ready to use one of these in a strategy of your own? <a href="/start-a-solution">Start a solution</a> in the Global Solutions Lab builder, or see how Lab teams have done it in the <a href="${BASE}/">Solutions Library</a>.</p>
+      </section>`;
+}
+
+function e4cHubPage(meta, S, assets) {
+  const read = new Date(`${meta.source.read}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const open = meta.all.filter((p) => p.flags.includes('O')).length;
+  const gone = meta.all.filter((p) => p.flags.includes('X')).length;
+  const cards = meta.sectors.map((s) => `<a class="e4c-card" href="${s.url}" style="--area:var(--${s.hue})">
+  <span class="e4c-card-top"><span class="area"><i aria-hidden="true"></i>${esc(s.name)}</span><span class="min">${e4cCount(s.items.length, 'product', 'products')}</span></span>
+  <strong>${esc(s.name)}</strong>
+  <span class="e4c-card-dek">${esc(s.dek)}</span>
+  <span class="e4c-card-ch">${s.chapterList.map((c) => `<span>${esc(c.name)} <b>${c.items.length}</b></span>`).join('')}</span>
+  <span class="dd-feature-go">Read the ${esc(s.name.toLowerCase())} guide ${ICON.arrow}</span>
+</a>`).join('\n');
+  const description = `A plain-language guide to all ${meta.total.toLocaleString('en-US')} technologies in the Engineering for Change Solutions Library, by sector, each summarised in a line and linked to its full product report.`;
+  meta.assets = assets;
+  return `${e4cHead(meta, { title: 'Engineering for Change, in brief · Solutions Library', description, url: E4C_URL, image: 'energy' })}
+<body class="read guide e4c" style="--area:var(--water)">
+<a class="skip" href="#text">Skip to the guide</a>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+${bar({ back: true })}
+<article class="doc">
+  <header class="doc-h">
+    <p class="crumbs"><a href="${BASE}/#beyond" class="area"><i aria-hidden="true"></i>Beyond our library</a><span class="kind">A reading guide</span></p>
+    <h1>Engineering for Change, in brief</h1>
+    <p class="subtitle">${meta.total.toLocaleString('en-US')} technologies for people living without reliable water, power or care, each in a plain line, with a link to the full report.</p>
+    <p class="meta"><span>${meta.total.toLocaleString('en-US')} products</span><span>${meta.sectors.length} sectors</span><span>${open} open source</span><a href="${esc(meta.source.url)}" target="_blank" rel="noopener">Open the E4C library${ICON.out}</a></p>
+  </header>
+  <figure class="doc-cover"><img src="%S%/images/energy.jpg" width="960" height="640" alt="" decoding="async" fetchpriority="high"><figcaption>Illustration from the Solutions Library’s energy collection.</figcaption></figure>
+  <div class="doc-body e4c-hub">
+    <div class="text" id="text">
+      <section class="brief" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" class="brief-l">How to read this guide</h2>
+        <p><a href="https://www.engineeringforchange.org" target="_blank" rel="noopener">Engineering for Change</a> (E4C) is a nonprofit knowledge platform for engineers working on sustainable development. Its Solutions Library documents more than a thousand products, from ceramic water filters and solar lanterns to infant warmers and earth-block presses, in technical reports written by specialists. This guide turns that catalogue into something you can read: one page per sector, organised into chapters, with every product described in a line and linked to its report.</p>
+        <p class="dd-small">Each entry shows the maker, E4C’s suggested retail price where there is one, the regions where it is used, and the Sustainable Development Goals it serves. ${gone} products are marked discontinued.</p>
+        ${E4C_KEY}
+      </section>
+      ${e4cBar(meta)}
+      <div class="e4c-cards">${cards}</div>
+      ${e4cCredits(meta, read)}
+    </div>
+  </div>
+</article>
+${foot()}
+<button class="toc-fab is-empty" id="toc-fab" type="button" aria-controls="toc-sheet" aria-expanded="false">${ICON.list}<span>Contents</span></button>
+<div class="sheet" id="toc-sheet" hidden><div class="sheet-in"><ol></ol></div></div>
+<script type="module" src="${assets.guide}"></script>
+</body>
+</html>`;
+}
+
+function e4cSectorPage(meta, sec, S, assets) {
+  const read = new Date(`${meta.source.read}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const n = (t) => sec.items.filter((p) => t(p)).length;
+  const open = n((p) => p.flags.includes('O'));
+  const gone = n((p) => p.flags.includes('X'));
+  const toc = [['how', 'About this sector'], ...sec.chapterList.map((c) => [c.id, c.name]), ['credits', 'About this guide']].map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('');
+  const nav = meta.sectors.map((s) => (s.id === sec.id ? `<span class="is-here" aria-current="page">${esc(s.name)}</span>` : `<a href="${s.url}">${esc(s.name)}</a>`)).join('');
+  const chapters = sec.chapterList.map((c) => `<section class="sec dd-ch" id="${c.id}" data-kind="dd">
+<h2><a class="anchor" href="#${c.id}" aria-hidden="true" tabindex="-1">#</a>${esc(c.name)}</h2>
+<p class="dd-count">${e4cCount(c.items.length, 'product', 'products')}${c.cats.length > 1 ? ` in ${c.cats.length} groups` : ''}</p>
+<p>${esc(c.intro)}</p>
+${c.cats.map((g) => `<div class="dd-tier">${c.cats.length > 1 || g.name !== c.name ? `<h4 class="dd-tier-h" style="--v:var(--area)"><i aria-hidden="true"></i>${esc(g.name)} <span class="dd-tier-n">${g.items.length}</span></h4>` : ''}${g.items.map(e4cEntry).join('\n')}</div>`).join('\n')}
+</section>`).join('\n');
+  const description = `${sec.items.length} ${sec.name.toLowerCase()} technologies from the Engineering for Change Solutions Library, each summarised in a line and linked to its full product report.`;
+  meta.assets = assets;
+  const filters = [['', 'All', sec.items.length], ['avail', 'Still available', sec.items.length - gone], ['open', 'Open source', open], ['gone', 'Discontinued', gone]]
+    .filter(([, , c], k) => k === 0 || c)
+    .map(([v, l, c]) => `<button class="chip${v ? '' : ' is-on'}" type="button" data-filter="${v}" data-label="${l.toLowerCase()}" aria-pressed="${v ? 'false' : 'true'}">${l} <b>${c}</b></button>`).join('');
+  return `${e4cHead(meta, { title: `${sec.name} · Engineering for Change, in brief`, description, url: sec.url, image: { water: 'water', sanitation: 'health', energy: 'energy', agriculture: 'food', health: 'health', habitat: 'shelter', transport: 'transportation', ict: 'education' }[sec.id] })}
+<body class="read guide e4c" style="--area:var(--${sec.hue})">
+<a class="skip" href="#text">Skip to the guide</a>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+${bar({ back: true })}
+<article class="doc">
+  <header class="doc-h">
+    <p class="crumbs"><a href="${E4C_URL}" class="area"><i aria-hidden="true"></i>Engineering for Change, in brief</a><span class="kind">Sector ${meta.sectors.indexOf(sec) + 1} of ${meta.sectors.length}</span></p>
+    <h1>${esc(sec.name)}</h1>
+    <p class="subtitle">${esc(sec.dek)}</p>
+    <p class="meta"><span>${e4cCount(sec.items.length, 'product', 'products')}</span><span>${sec.chapterList.length} chapters</span>${open ? `<span>${open} open source</span>` : ''}<a href="${esc(meta.source.url)}" target="_blank" rel="noopener">Open the E4C library${ICON.out}</a></p>
+    <nav class="e4c-nav" aria-label="Sectors">${nav}</nav>
+  </header>
+  <div class="doc-body">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-in">
+        <p class="toc-l">Contents</p>
+        <ol id="toc">${toc}</ol>
+        <a class="toc-build" href="${E4C_URL}">All sectors ${ICON.arrow}</a>
+      </div>
+    </aside>
+    <div class="text" id="text">
+      <section class="brief" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" class="brief-l">About this sector</h2>
+        <p>${esc(sec.intro)}</p>
+        <p class="dd-small">Every product links to its full report on Engineering for Change. Under each summary: the maker, E4C’s suggested price, where it is used, and the SDGs it serves.</p>
+      </section>
+      <div class="dd-tools" id="dd-tools" data-noun="product">
+        <div class="e4c-filters" role="group" aria-label="Show products">${filters}</div>
+        <form class="dd-find" role="search" id="dd-find">
+          <label class="sr" for="dd-q">Find a product in this sector</label>
+          ${ICON.search}
+          <input id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a product, maker or place" enterkeyhint="search">
+          <button class="clear" type="button" id="dd-clear" hidden>Clear</button>
+        </form>
+        <p class="dd-status" id="dd-status" aria-live="polite" hidden></p>
+      </div>
+${chapters}
+      <p class="dd-none" id="dd-none" hidden>Nothing in this sector matches. Try a broader word, or <a href="${sec.url}">show every product</a>.</p>
+      <nav class="e4c-next" aria-label="More sectors">${meta.sectors.filter((s) => s.id !== sec.id).map((s) => `<a href="${s.url}" style="--area:var(--${s.hue})"><i aria-hidden="true"></i>${esc(s.name)} <b>${s.items.length}</b></a>`).join('')}</nav>
+      ${e4cCredits(meta, read)}
+    </div>
+  </div>
+</article>
+${foot()}
+<button class="toc-fab" id="toc-fab" type="button" aria-controls="toc-sheet" aria-expanded="false">${ICON.list}<span>Contents</span></button>
+<div class="sheet" id="toc-sheet" hidden><div class="sheet-in"><p class="toc-l">Contents</p><ol>${toc}</ol></div></div>
+<script type="module" src="${assets.guide}"></script>
+</body>
+</html>`;
+}
+
+// The guides at the foot of a library area: Drawdown's chapter and E4C's sectors that speak to it.
+function guideLinks(dd, e4c, area) {
+  const links = [];
+  if (area in DD_AREA_CHAPTER) links.push(ddAreaLink(dd, DD_AREA_CHAPTER[area]));
+  for (const [id, chapter] of E4C_AREA[area] || []) {
+    const sec = e4c.sectors.find((s) => s.id === id);
+    const ch = chapter && sec.chapterList.find((c) => c.name === chapter);
+    const count = ch ? ch.items.length : sec.items.length;
+    const what = ch ? `${ch.name.toLowerCase()} tools` : `${sec.name.toLowerCase()} technologies`;
+    links.push(`<a class="dd-link" href="${sec.url}${ch ? `#${ch.id}` : ''}" style="--area:var(--${sec.hue})"><span class="dd-link-k">Engineering for Change, in brief</span><span class="dd-link-t">${count} ${esc(what)} from the E4C library, each summarised in a line.</span>${ICON.arrow}</a>`);
+  }
+  return links.length ? `<div class="dd-links">${links.join('')}</div>` : '';
+}
+
 // ---------------------------------------------------------------- build
 function walk(dir) {
   return readdirSync(dir).sort().flatMap((name) => {
@@ -711,7 +932,9 @@ export async function buildSolutions({ quiet = false } = {}) {
   }
   const beyond = JSON.parse(readFileSync(at('data/beyond.json'), 'utf8'));
   const dd = loadDrawdown();
-  if (solutions.some((s) => s.slug === DD_SLUG)) throw new Error(`A solution's slug clashes with the Drawdown guide at ${DD_URL}.`);
+  const e4c = loadE4C();
+  const guideSlugs = [DD_SLUG, E4C_SLUG, ...e4c.sectors.map((s) => `${E4C_SLUG}-${s.id}`)];
+  for (const s of solutions) if (guideSlugs.includes(s.slug)) throw new Error(`A solution's slug clashes with a reading guide at ${BASE}/${s.slug}/.`);
   const dist = at('dist');
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist, { recursive: true });
@@ -728,17 +951,21 @@ export async function buildSolutions({ quiet = false } = {}) {
   const hash = createHash('sha256');
   for (const f of walk(at('public'))) hash.update(path.relative(here, f)).update(readFileSync(f));
   hash.update(fullJson);
+  hash.update(readFileSync(at('data/e4c/e4c.json')));
+  for (const f of readdirSync(at('data/e4c')).sort()) hash.update(readFileSync(at('data/e4c', f)));
   const S = `${BASE}/s-${hash.digest('hex').slice(0, 10)}`;
   const sdir = path.join(dist, S.slice(BASE.length + 1));
   cpSync(at('public'), sdir, { recursive: true });
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
+  // The E4C products, so a library search can point into that guide; fetched on first search.
+  writeFileSync(path.join(sdir, 'e4c-index.json'), JSON.stringify(e4c.all.map((p) => [p.anchor, p.sector, p.name, fold(`${p.category} ${p.maker}`)])));
 
   const result = await build({
     entryPoints: { library: at('src/library.js'), reader: at('src/reader.js'), guide: at('src/guide.js') },
     bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020',
     outdir: path.join(dist, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'shared-[hash]',
     legalComments: 'none', metafile: true, logLevel: 'warning',
-    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`) },
+    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`) },
   });
   const out = Object.keys(result.metafile.outputs);
   const pick = (name) => `${BASE}/assets/${path.basename(out.find((f) => path.basename(f).startsWith(`${name}-`) && f.endsWith('.js')))}`;
@@ -748,7 +975,13 @@ export async function buildSolutions({ quiet = false } = {}) {
   const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader'), guide: pick('guide') };
 
   const fill = (html) => html.replaceAll('%S%', S);
-  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, S, assets)));
+  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, e4c, S, assets)));
+  mkdirSync(path.join(dist, E4C_SLUG), { recursive: true });
+  writeFileSync(path.join(dist, E4C_SLUG, 'index.html'), fill(e4cHubPage(e4c, S, assets)));
+  for (const sec of e4c.sectors) {
+    mkdirSync(path.join(dist, `${E4C_SLUG}-${sec.id}`), { recursive: true });
+    writeFileSync(path.join(dist, `${E4C_SLUG}-${sec.id}`, 'index.html'), fill(e4cSectorPage(e4c, sec, S, assets)));
+  }
   mkdirSync(path.join(dist, DD_SLUG), { recursive: true });
   writeFileSync(path.join(dist, DD_SLUG, 'index.html'), fill(drawdownPage(dd, S, assets)));
   for (const s of solutions) {
@@ -765,7 +998,7 @@ ${foot()}
 </html>`));
 
   // Search engines: a sitemap of every page.
-  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`];
+  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
   writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   if (!quiet) {
@@ -773,6 +1006,7 @@ ${foot()}
     const sizes = solutions.map((s) => gzipSync(readFileSync(path.join(dist, s.slug, 'index.html'))).byteLength / 1024);
     console.log(`Solutions Library built: ${solutions.length} solutions`);
     console.log(`  library page ${gz(path.join(dist, 'index.html'))} KiB gzip · css ${gz(path.join(dist, 'assets', cssName))} KiB · library js ${gz(path.join(dist, assets.library.slice(BASE.length)))} KiB · reader js ${gz(path.join(dist, assets.reader.slice(BASE.length)))} KiB`);
+    console.log(`  E4C guide ${e4c.total} products · hub ${gz(path.join(dist, E4C_SLUG, 'index.html'))} KiB · sector pages ${e4c.sectors.map((s) => gz(path.join(dist, `${E4C_SLUG}-${s.id}`, 'index.html'))).join(' / ')} KiB gzip`);
     console.log(`  drawdown guide ${gz(path.join(dist, DD_SLUG, 'index.html'))} KiB gzip · ${dd.solutions.length} solutions · guide js ${gz(path.join(dist, assets.guide.slice(BASE.length)))} KiB`);
     console.log(`  solution pages ${Math.min(...sizes).toFixed(1)}–${Math.max(...sizes).toFixed(1)} KiB gzip · search text ${gz(path.join(sdir, 'fulltext.json'))} KiB gzip (loaded on first search)`);
   }

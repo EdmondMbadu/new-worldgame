@@ -1,0 +1,134 @@
+aqualonis-cloudfisher|Aqualonis CloudFisher|Plant Production>Water harvesting|Aqualonis|$12,000|North America|6,13||Mesh nets that pull drinking water out of coastal fog.
+zeromass-water-source|Zeromass Water SOURCE|Plant Production>Water harvesting|SOURCE|$6,500|Africa, Asia, Middle East, North America, Oceania|6,7||Solar panels that draw water vapour from the air and mineralise it for drinking, off the grid.
+rwc-rainwater-harvesting-system|RWC Rainwater Harvesting System|Plant Production>Water harvesting|RainWater Cambodia|$1,500||6|O|Rooftop rain collection and storage sized for a home or a community.
+matabi-super-agro-16-knapsack-sprayer|Matabi Evolution 16|Plant Production>Pest Management|Matabi|$113.99|Africa, Asia, Europe, Middle East, North America|2,8||A 16-litre pressurised backpack sprayer for applying crop treatments.
+bhungroo|Bhungroo|Plant Production>Water harvesting|Naireeta Services|$4,411|Africa, Southeast Asia|2,1|O|Channels flood and storm water underground so farmers can pump it back in the dry season.
+phytoponics|Phytoponics|Plant Production>Hydroponics|Phytoponics||Europe|2||Hydroponic growing systems in which plant roots sit fully in nutrient water.
+werlwind|WERLWind|Animal production & aquaculture>Pond aerators|University of Toronto WERL|||1,2|S|A floating, wind-driven aerator that adds oxygen to fish ponds without electricity.
+aeration-technology|WERL Aeration Technology|Animal production & aquaculture>Pond aerators|University of Toronto WERL||South Asia|2,14||Raises oxygen in fish ponds so more of the stock survives and grows.
+coolbot-walk-cooler|CoolBot Walk-in Cooler|Post-harvest>Cooling system|CoolBot|$4,200|Central America|2,9||Turns an ordinary air conditioner into a walk-in cold room that reaches near freezing.
+mitticool|Mitticool Clay Refrigerator|Post-harvest>Cooling system|MittiCool|$136|South Asia|2,12||A clay fridge that keeps food cool by evaporation, with no power at all.
+ecofrost-micro-cold-storage|EcoFrost Micro Cold Storage|Post-harvest>Cooling system|Ecofrost Technologies|$18,058|Southeast Asia|2,7||A solar-powered cold room for farm produce.
+simgas-biogas-milk-chiller-2|SimGas Biogas Milk Chiller|Post-harvest>Cooling system|SimGas||Africa|1,2||Cools milk with biogas for small dairy farms that have no grid power.
+promethean-rapid-milk-chiller|Promethean Rapid Milk Chiller|Post-harvest>Cooling system|Promethean|$7,912|South Asia|2,1||A modular chiller that brings fresh milk from body heat to 4 °C almost at once.
+thermogenn-cooler|EvaKuula|Post-harvest>Cooling system|Smallholder Fortunes and Thermogenn|$573|East Africa|2,13||An off-grid milk cooler that holds milk at 4–6 °C for half a day.
+zeer-pot|Zeer Pot|Post-harvest>Cooling system|Mobah Rural Horizons and Practical Action|$20|Worldwide|2|O|Two nested clay pots with wet sand between them: an open design for cooling food at home.
+evaporative-cooling-chambers|Evaporative Cooling Chambers|Post-harvest>Cooling system|D.S. Khuridiya and Susanta K. Roy|$100|Worldwide|2,1|O|Brick-and-sand chambers, built from local materials, that keep fruit and vegetables cool.
+charcoal-cooler|Charcoal Cooler|Post-harvest>Cooling system|Open source|$126.45||2,8|O|A store room lined with wet charcoal that cools perishable crops by evaporation.
+evaptainers-ev-8|Evaptainers EV-8|Post-harvest>Cooling system|Evaptainers|$30|Africa|2||A portable evaporative cooler for keeping produce and dairy fresh in hot weather.
+zero-emission-fridge-for-rural-africa-zefra|Zero Emission Fridge for Rural Africa (ZEFRA)|Post-harvest>Crop Storage Systems|HELVETAS Swiss Intercooperation|$50|Africa|2||A bamboo-and-clay grain silo that stays cool and keeps vermin out.
+cold-hubs|Cold Hubs|Post-harvest>Cooling system||$28,000|Africa|1,2||Solar-powered walk-in cold rooms where farmers and traders rent space to store produce.
+chotukool|Chotukool|Post-harvest>Cooling system|Godrej|$69|Southeast Asia|2,1||A small, portable fridge that uses about half the power of a conventional one.
+agrosolar-irrigation-system|AgroSolar Irrigation System|Plant Production>Drip irrigation system|SunCulture|$2,401|Africa, East Africa|2,7|X|A solar-powered irrigation package for smallholder farms.
+wakati-one|Wakati One|Post-harvest>Cooling system|Wakati|$100|Africa|2,8|X|A solar-powered tent that keeps fruit and vegetables fresh with humidity.
+fenik-yuma-60-l|Fenik Yuma 60 L|Post-harvest>Cooling system|Fenik|$149.95|North Africa|2,13||A portable 60-litre evaporative cooler for food, with no electricity needed.
+purdue-improved-cowpea-storage-pics-bags|Purdue Improved Cowpea Storage (PICS) Bags|Post-harvest>Crop Storage Systems|Purdue University|$4|Central Africa, East Africa, West Africa|2,1||Triple-layer airtight bags that protect stored grain from insects without pesticides.
+groasis-waterboxx|Groasis Waterboxx|Plant Production>Drip irrigation system|Groasis|$34|Africa, Europe, North America, South America|2||A cocoon around a seedling that catches rain and dew and feeds it to the roots.
+mnyunyizi-drip-irrigation-kit|Mnyunyizi Drip Irrigation Kit|Plant Production>Drip irrigation system|Illuminum Greenhouses Kenya|$1,490|East Africa, Sub-Saharan Africa|6,2|X|A complete one-acre drip system for small farms in dry areas.
+sunculture-drip-irrigation-kit|SunCulture Drip Irrigation Kit|Plant Production>Drip irrigation system|SunCulture|$856.49|East Africa|1,2||Solar pumping paired with drip lines, sold as one kit.
+issb-granaries|ISSB Granaries|Post-harvest>Crop Storage Systems|Technology for Tomorrow (T4T) Africa|$204|Africa, East Africa|2,1||Low-cost, secure grain stores built from interlocking soil blocks.
+nucleario|Disco D'Agua|Plant Production>Drip irrigation system|Nucleário||South America|15||A collar for young trees that releases rainwater slowly and shields them from weeds and pests.
+proximity-designs-drip-irrigation-system|Proximity Designs Drip Irrigation System|Plant Production>Drip irrigation system|Proximity Designs|$31|Southeast Asia|2,1||Gravity drip irrigation that works from a tank raised only a metre.
+sparky-dryer|Sparky Dryer|Post-harvest>Drying system|Sparky Social Enterprise|$328|Africa|1,2||A food dehydrator fuelled by solar heat and crop waste.
+claphijo-enterprises-solar-dryer|Claphijo Enterprises Solar Dryer|Post-harvest>Drying system|Claphijo Enterprises|$700|East Africa|2,7||A solar dryer for fruit and vegetables after harvest.
+drylobag|Drylobag|Post-harvest>Drying system|Drylobag International|$7|Worldwide|2,1||A cheap, portable bag for drying grain in the sun and then storing it.
+easydry-m500-maize-dryer|EasyDry M500 Maize Dryer|Post-harvest>Drying system|Aflastop|$1,660|East Africa|2,1|O|A portable dryer that brings maize to a safe moisture level for storage.
+orenda-solar-food-dehydrator|Kinosol Orenda Food Dehydrator|Post-harvest>Drying system|KinoSol|$130|Africa, Asia, Latin America|2,1||A natural-convection solar dryer that keeps food for up to six months.
+solar-conduction-dryer|Solar Conduction Dryer|Post-harvest>Drying system|Science for Society|$5,120|East Africa, South Asia|2,1||A solar food dryer that combines conduction, convection and radiation to dry faster.
+drip-kit-solar-pump|Jain Drip Kit with Solar Pump|Plant Production>Drip irrigation system|Jain Irrigation Systems|$147|South Asia|6,2||A gravity drip kit, with a solar pump to fill the tank.
+sunworks-solar-food-dryer|SunWorks Solar Food Dryer|Post-harvest>Drying system|SunWorks|$549|Africa, North Africa, Oceania|2,7|O|A solar dryer whose airflow design improves on drying in the open sun.
+saecsa-solar-food-dryer|SAECSA Solar Food Dryer|Post-harvest>Drying system|SAECSA|$3,822|Latin America|2,7||A solar drying chamber for fruit, vegetables and grain.
+driptech-micro-irrigation-kit|Driptech Micro-Irrigation Kit|Plant Production>Drip irrigation system|Godrej|$250|South Asia|2,1||Drip irrigation designed and priced for smallholders.
+sol5-oven|SOL5 Oven|Post-harvest>Drying system|GoSol Solar||Worldwide|2,7||A solar concentrator for roasting, baking and drying farm produce.
+raheja-solar-dryer|Raheja Solar Dryer|Post-harvest>Drying system||$984|South Asia|2,7||A tunnel dryer heated by the sun.
+e48-egg-incubator|E48 Egg Incubator|Animal production & aquaculture>Egg Incubator|Engoho Kuku Farmer|$200|East Africa|2,1||An electric incubator that hatches up to 48 eggs.
+netafim-family-drip-system|Netakit|Plant Production>Drip irrigation system|Netafim|$416|Africa, South Asia, Southeast Asia|2,8||Low-volume gravity drip irrigation for family plots.
+eos-international-drip-irrigation|EOS International Drip Irrigation|Plant Production>Drip irrigation system|EOS International|$20|Central America|2,1|X|Affordable drip irrigation for one-acre farms.
+ksnm-rain-hose|KSNM Rain Hose|Plant Production>Drip irrigation system|KSNM|$19.99|South Asia|2,1||A flexible perforated hose that sprinkles water along crop rows.
+djilemo-oven|Djilemo Oven|Post-harvest>Drying system|Louis Djilemo|$2,668|West Africa|2,7|X|An oven for heating and drying fruit, vegetables and other produce.
+chimney-solar-dryer|Chimney Solar Dryer|Post-harvest>Drying system|UC Davis D-Lab|$58.84|Worldwide|2,7|O|An efficient, very low-cost solar dryer whose chimney draws air through the produce.
+solar-drier-model-sd-22-3|Solar Dryer - Model SD 22-3|Post-harvest>Drying system|Alvan Blanch|$4,163|East Africa, West Africa|2||A low-maintenance solar dryer for a wide range of crops.
+futurepump-sf2|Futurepump SF2|Plant Production>Irrigation Pumps|Futurepump|$899|Africa, South Asia, Southeast Asia|1,2||A portable solar pump that lifts surface water for smallholder irrigation.
+lifeway-solar-poultry-incubator|Lifeway Solar Poultry Incubator|Animal production & aquaculture>Egg Incubator|Lifeway Solar|$350|Africa, South Asia|1,7||An automated, solar-powered egg incubator for farms off the grid.
+farmers-hope-organic-fertilizer|Farmers Hope Organic Fertilizer|Plant Production>Fertilizer|Farmers Hope||West Africa|2,1||Organic farm inputs made by a Ghanaian agricultural company.
+maya-pedal-bicycle-mill|Maya Pedal Bicycle Mill|Post-harvest>Grain Mills|Maya Pedal||Central America|2,8|O|A pedal-powered machine, built from bicycles, that drives a grain mill or corn thresher.
+solar-milling-small-scale-system|Solar Milling Small-Scale System|Post-harvest>Grain Mills|Solar Milling Company||Africa|2,7||Grinds cereals and grains on solar power.
+shaktiman-square-fertilizer-broadcaster|Shaktiman Square Fertilizer Broadcaster|Plant Production>Fertilizer Spreader|Shaktiman||South Asia|2,9||A tractor implement that spreads fertilizer evenly across a field.
+amiran-shade-nets|Amiran Shade Nets|Plant Production>Greenhouse|Amiran|$1.75|Africa|2,13||Netting that shades crops, keeps pests off and holds in moisture.
+kadogo-greenhouse|Kadogo Greenhouse|Plant Production>Greenhouse|Illuminum Greenhouses Kenya|$1,380|East Africa|2,1|X|A greenhouse scaled for farmers with very small plots.
+macrotunnel|Macrotunnel|Plant Production>Greenhouse|Universidad del Valle de Guatemala|$1,293||2,1|O|A simple tunnel that covers a large growing area to protect crops.
+xinpeng-peanut-harvester-4hs-600|Xinpeng Peanut Harvester 4HS-600|Harvest>Harvester|Weifang Public Machinery||Africa, East Asia, Middle East|9,2|X|Digs, cleans and lays out peanuts in a single pass.
+agriworks-mobile-irrigation-systems|Agriworks Mobile Irrigation Systems|Plant Production>Irrigation Pumps|Agriworks|$800|East Africa|2||A mobile irrigation rig that smallholders can move between plots.
+gf1-submersible-solar-pump|GF1 Submersible Solar Pump|Plant Production>Irrigation Pumps|Graduate Farmer|$324|East Africa|2,7|X|A submersible solar pump sized for irrigation.
+grundfos-crflex-3-9|Grundfos Solar Surface Pump|Plant Production>Irrigation Pumps|Grundfos|$3,145|Worldwide|2,7||A multistage surface pump that runs on solar, grid or generator power.
+fopo-food-powder|Fopo Food Powder|Food products>Food products|FOPO|$8.39|Europe, Worldwide|2,1||Turns food near its expiry date into long-lasting powders, cutting waste.
+ide-treadle-pump|iDE Treadle Pump|Plant Production>Irrigation Pumps|International Development Enterprises|$35|South Asia|1,2|OX|A foot-operated pump that lifts water from shallow wells and ponds.
+mahindra-fertilizer-spreader|Mahindra Fertilizer Spreader|Plant Production>Fertilizer Spreader|Mahindra|$300|South Asia|2,12||A tractor-mounted fertilizer spreader.
+kickstart-moneymaker-max|KickStart MoneyMaker Max Pump|Plant Production>Irrigation Pumps|KickStart International|$170|East Africa, Southern Africa|1,2||A low-cost treadle pump for small-scale irrigation.
+moneymaker-hip-pump|KickStart MoneyMaker Hip Pump|Plant Production>Irrigation Pumps|KickStart International|$70|East Africa, Southern Africa|2,1||A light, portable hand pump for watering small plots.
+sunculture-sp-300-solar-pumping-system|SunCulture SP-300 Solar Pumping System|Plant Production>Irrigation Pumps|SunCulture|$1,496|East Africa|2,7|X|Solar pumping from any water source, without batteries.
+dankoff-solar-force-piston-pump|Dankoff Solar Force Piston Pump|Plant Production>Irrigation Pumps|Dankoff|$5,241|Africa, Europe, North America, South America|2||A solar piston pump for high lifts.
+rocker-water-pump|Rocker Water Pump|Plant Production>Irrigation Pumps|Full Belly Project|$249.99|Africa, Caribbean, Southeast Asia|2,1|OX|A foot pump worked by rocking your weight from side to side.
+bioguaviare|Bioguaviare|Food products>Food products|Bioguaviare||Worldwide|2,1||A Colombian company making pulp and oils from wild Amazon fruits.
+vip-maize-processing-technology|VIP Maize Processing Technology|Post-harvest>Drying system|VIP|||2,7||A unit that shells and dries maize in one system.
+cti-ewing-grinder|Multi-Crop Ewing Grinder|Post-harvest>Grain Mills|Compatible Technology International|$370|Africa|2,1|O|A hand mill for flours and pastes from grains and nuts.
+piteba-oil-expeller|Piteba Oil Expeller Press|Post-harvest>Oil expeller|Piteba|$157|Worldwide|2||A hand-cranked press for making cooking oil at home.
+tinytech-mechanical-screw-press|TinyTech Mechanical Screw Press|Post-harvest>Oil expeller|Tinytech Plants|$1,250||8|OX|A manual screw press for extracting palm oil.
+alvan-blanch-groundnut-lifterinverter|Alvan Blanch Groundnut Lifter/Inverter|Harvest>Harvester|Alvan Blanch|$24,149|East Africa, West Africa|2,9|X|A tractor attachment that digs, lifts, shakes and windrows groundnuts in one pass.
+futurepump-sf1-solar-pump|Futurepump SF1 Solar Pump|Plant Production>Irrigation Pumps|Futurepump|$610|East Africa|1,2|X|A solar surface pump for smallholder irrigation.
+zerofly-storage-bag|ZeroFly Storage Bag|Plant Production>Pest Management|Vestergaard|$1.14|Worldwide|2,1||A grain bag with insecticide built into the fabric.
+ksnm-direct-paddy-seeder|KSNM Direct Paddy Seeder|Plant Production>Seeder|KSNM|$70|Africa, East Asia|2,8||Sows germinated rice seed straight into wet fields.
+ndume-ndogo-air-seeder|Ndume Ndogo Air Seeder|Plant Production>Seeder|Ndume Kenya|$15,000|Africa|2,8||A pneumatic seed drill that places seed and fertilizer together, fast and in straight rows.
+john-deere-seed-cum-fertilizer-drill|John Deere Seed Cum Fertilizer Drill|Plant Production>Seeder|John Deere|$1,149|Worldwide|2,12||Plants seed and applies fertilizer in the same pass.
+zero-till-seed-fertilizer-drill|Zero Till Seed Fertilizer Drill|Plant Production>Seeder|Agro Vision|$1,087|Worldwide|2,12||Drills seed and fertilizer at different depths without ploughing first.
+red-rhino|Proximity Designs Red Rhino Pump|Plant Production>Irrigation Pumps|Proximity Designs|$31|Asia|1,2||A stepping pump, worked like an elliptical trainer, for drawing irrigation water.
+lorentz-ps600-cs-f|Lorentz PS600 CS-F|Plant Production>Irrigation Pumps|Lorentz|$2,460|Worldwide|2,7||A high-flow solar surface pump.
+bici-desgranadora-de-maiz|Bici Desgranadora de Maíz|Harvest>Sheller|Bici-Tec|$277|Latin America|2,8|O|A pedal-powered corn sheller.
+groundnut-sheller-model-gs100|Alvan Blanch Groundnut Sheller Model GS100|Harvest>Sheller|Alvan Blanch|$894|East Africa, West Africa|8|X|A simple, inexpensive groundnut sheller for small producers.
+lifeway-solar-cow-milking-machine|Lifeway Solar Cow Milking Machine|Harvest>Milking machine|Lifeway Solar|$980|Southeast Asia|2,7||A solar-powered milking machine.
+alvan-blanch-oil-expeller-press-xp100-e|Alvan Blanch Oil Expeller Press XP100-E|Post-harvest>Oil expeller|Alvan Blanch|$12,190|Africa|8||A cold press for oil from seeds such as rapeseed and linseed.
+coco-jack|Coco Jack|Harvest>Sheller|Coco Jack|$88.95|Africa, Caribbean, Europe, Latin America|2||A hand tool for opening green and brown coconuts safely.
+d-lab-corn-shellers|D-Lab Corn Sheller|Harvest>Sheller|MIT D-Lab||Africa, Asia, Caribbean, Latin America|2,1|O|A do-it-yourself tool that shells corn much faster than by hand.
+chameleon-soil-moisture-sensor|Chameleon Soil Moisture Sensor|Plant Production>Soil Analyzation|Australian Centre for International Agricultural Research|$210|Africa|2,9||Colour-coded soil sensors that tell farmers when to irrigate.
+universal-nut-sheller|Universal Nut Sheller|Harvest>Sheller|Full Belly Project|$30|Africa|2,8|OX|A hand-cranked sheller for peanuts and other nuts.
+soildoc|SoilDoc|Plant Production>Soil Analyzation|Earth Institute, Columbia University||Africa|2,8|X|A field kit that lets extension officers test soil on the spot.
+imara-tech-multi-crop-thresher|Imara Tech Multi-Crop Thresher|Post-harvest>Thresher|MIT D-Lab|$700|East Africa|2,8||Threshes rice, maize, wheat, sorghum and barley far faster than by hand.
+camartec-oil-press-machine|CAMARTEC Oil Press Machine|Post-harvest>Oil expeller|CAMARTEC|$106|East Africa|8||A manual oil press for many kinds of seed.
+magnificent-engineers-cono-weeder|Magnificent Engineers Cono Weeder|Plant Production>Weeder|Magnificent Engineers|$21|Southeast Asia|2,8||A push weeder for rice fields.
+barrix-catch-vegetable-fly-trap|Barrix Catch Vegetable Fly Trap|Plant Production>Pest Management|Barrix|$2.45|Worldwide|2||A pheromone trap that protects fruit and vegetables from fruit flies.
+compadre-coffee-roaster|Compadre Coffee Roaster|Post-harvest>Roaster|Compadre||South America|1,7||Roasts coffee beans with concentrated sunlight.
+cti-grain-thresher|Pearl Millet Thresher|Post-harvest>Thresher|Compatible Technology International|$42|Africa|2,5||Threshes millet much faster than traditional pounding.
+paddy-thresher|Paddy thresher|Post-harvest>Thresher|Agro Vision|$71.71|Asia|2,9||A manual rice thresher with a looped drum.
+iketsetse-single-stroke-maize-sheller|Iketsetse Single Stroke Maize Sheller|Harvest>Sheller|Elliot Litsebe Tsiame and Terry Ellard|$41|Sub-Saharan Africa|2,8||Strips the kernels from a maize cob in one stroke.
+sayetech-multi-crop-thresher|SAYeTECH Multi-Crop Thresher|Post-harvest>Thresher|SAYeTECH|$2,956|West Africa|2,9||One machine for threshing beans, soy, sorghum, millet, maize and more.
+solar-agro-processing-power-stations|Solar Agro-Processing Power Stations|Post-harvest>Grain Mills|Village Infrastructure Angels|$2,000|Asia, North Pacific|5,7||Solar-powered village mills for grain and other crops.
+safi-sarvi|Safi Sarvi|Plant Production>Fertilizer|Safi Organics|$15|East Africa|2,8||A fertilizer made from rice husks that would otherwise go to waste.
+the-barsha-pump|The Barsha Pump|Plant Production>Irrigation Pumps|aQysta|$2,241|South Asia|2,7||A waterwheel pump driven by the river it draws from, with no fuel or power.
+city-compost|City Compost|Plant Production>Fertilizer|Agpulse Organics||Africa, Europe, Southeast Asia|2,1||An organic soil enricher made from plant material.
+bhungroo-water-harvesting-system|Bhungroo Water Harvesting System|Plant Production>Water harvesting|Naireeta Services|$4,095|Africa, Southeast Asia|1,2|O|Stores excess floodwater underground for use in the dry months.
+hello-tractor|Smart Tractor|Plant Production>Weeder|Hello Tractor|$7,500|West Africa|2,5||Low-cost, connected tractors that smallholders can buy or book by the hour.
+the-greenhouse-technology|The Greenhouse Technology|Plant Production>Greenhouse|Greenhouse Ventures|$881.83|Africa|2,1||A greenhouse frame for growing vegetables, fruit and seedlings in Cameroon.
+ksnm-cono-weeder|KSNM Cono Weeder|Plant Production>Weeder|KSNM|$37.27|Africa, Asia|2,9||A manual weeder for paddy fields.
+mobile-fruit-juice-processing-plant|Mobile Fruit Juice Processing Plant|Post-harvest>Grain Mills|Alvan Blanch|$416,000|Africa, North Africa, South America|2,9||A juice factory on wheels that can process fruit where it is grown.
+drymac|DryMac|Post-harvest>Drying system|Innovative Drying Solutions|$29,060|Africa|2||A dryer that brings produce to a set moisture content.
+containerized-maize-mill|Containerized Maize Mill|Post-harvest>Grain Mills|ABC Hansen Africa|$65,000|Africa|2||Storage and milling of grain inside a shipping container.
+soilsense-soil-sensor|SoilSense Soil Sensor|Plant Production>Soil Analyzation|SoilSense|$500|South America|2,6||Measures soil moisture electromagnetically to guide irrigation.
+water-governance-institute-aquaponics-system|Water Governance Institute Aquaponics System|Animal production & aquaculture>Aquaponics|Water Governance Institute||East Africa|1,2||A fish tank and plant bed combined, each feeding the other.
+tulua-aquaponics|Tulua Aquaponics|Animal production & aquaculture>Aquaponics|Jonathan Reyes||Middle East|2,1|X|Designs and runs aquaponic systems.
+rainmaker-2|RainMaker 2|Plant Production>Irrigation Pumps|SunCulture|$1,185|Africa|7||A submersible irrigation pump run from a solar battery.
+alvan-blanch-midget-crop-thresher|Alvan Blanch Midget Crop Thresher|Post-harvest>Thresher|Alvan Blanch|$2,152|Africa, Asia, Caribbean|2,9||A portable thresher for many kinds of grain.
+haygrove-garden-tunnels|Haygrove Garden Tunnels|Plant Production>Greenhouse|Haygrove||Africa, Asia, Europe, South America|2,13||Tunnels that shield crops from heat, cold and humidity so they yield more.
+mini-milking-machine|Mini-Milking Machine|Harvest>Milking machine|Dairy Dynamics||Africa, Southern Africa|2,8||A small electric milking machine.
+siri|Siri|Plant Production>Drip irrigation system|Flybird Farm Innovations|$277|Africa, Worldwide|2,6||Automates irrigation and fertigation to use water more efficiently.
+hydroponics-kenya-fodder-system|Hydroponics Kenya Fodder System|Plant Production>Hydroponics|Hydroponics Africa|$4,800|Central Africa, East Africa|2,1||A hydroponic room that sprouts grain into fresh livestock feed.
+drip-irrigation-system|Greenhouse Venture Drip Irrigation System|Plant Production>Drip irrigation system|Greenhouse Ventures||West Africa|2,12||A micro-irrigation system for greenhouse growers.
+modular-bamboo-greenhouse-structure|Modular Bamboo Greenhouse Structure|Plant Production>Greenhouse|Matthew Baldwin||South Asia|2,1||A greenhouse framed in treated bamboo.
+greenhouse-in-a-box|Greenhouse in a Box|Plant Production>Greenhouse|Kheyti|$799|Southeast Asia|1,2||A modular greenhouse that gives small Indian farmers a year-round income.
+gro-greenhouses|GRO Greenhouses|Plant Production>Greenhouse|Penn State HESE|$1,450|Africa|2,1||Greenhouses that save water and speed up growing, for year-round produce.
+jang-jp-1|Jang JP-1|Plant Production>Seeder|Jang Automation|$599|Europe, North America, Oceania|2,8||A push planter that sows one seed at a time.
+underground-buried-diffuser|Underground Buried Diffuser|Plant Production>Drip irrigation system|Chahtech||Sub-Saharan Africa|2,6||A buried emitter that waters the roots of trees and vegetables directly.
+amar-multicrop-thresher|AMAR Multicrop Thresher|Post-harvest>Thresher|Amaragri|$1,200|Africa, Asia, South America|2,9||Threshes wheat, soy, maize, chickpeas, beans, sorghum and more.
+solar-pv-rice-huller|Solar PV Rice Huller|Post-harvest>Grain Mills|Project Support Services|$2,500|Africa, Oceania|2,7||A solar-powered rice huller kit that also runs lights and charges phones.
+futurepump-se1|Futurepump SE1|Plant Production>Irrigation Pumps|Futurepump|$495|Africa, Asia|2,6||A solar irrigation pump.
+veggie-grow-polytunnel-greenhouse|Veggie Grow Polytunnel Greenhouse|Plant Production>Greenhouse||$4,564|West Africa|1,2||A polytunnel for growing under controlled conditions in Nigeria.
+agsol-solar-powered-mill|Agsol Solar-Powered Mill|Post-harvest>Grain Mills|Agsol||East Africa|2,7||A solar mill for maize, cassava, sorghum and millet.

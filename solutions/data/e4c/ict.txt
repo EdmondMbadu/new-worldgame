@@ -1,0 +1,204 @@
+outernet-lantern|Outernet Lantern|Connectivity and devices>Off-grid connectivity|Outernet|$169||||A solar satellite receiver that downloaded free news and books for places without internet; the company is now Othernet.
+greencast-turf-app|The GreenCast Turf App|Farming>Farm data and services|Syngenta|||2|O|Works out spray doses, water volumes and tank loads for turf and crops.
+dharma-platform|Dharma Platform|Data and evaluation>Monitoring and evaluation||||||A platform for collecting and managing programme data in the field.
+referral-app-vula-mobile|Referral App (Vula Mobile)|Health and care>eHealth|Vula Mobile|||3||Lets health workers send patient details securely to specialists for advice and referral.
+voto-mobile|Viamo|Data and evaluation>Mobile data collection|Viamo||Worldwide|9||Reaches people on any phone with voice and SMS messages and surveys.
+picterus|Picterus|Health and care>mHealth|Picterus|||3||A phone app that screens newborns for jaundice from a photo of the skin.
+oneplatform|OnePlatform|Data and evaluation>Big data|RedRose|||9,11||Runs aid programmes end to end, from registering people to digital cash transfers.
+internet-of-life|Internet of Life|Health and care>eHealth||||3||A global system for sharing genomic data to track pathogens.
+engagespark|engageSPARK|Data and evaluation>Mobile data collection|engageSPARK||Worldwide|3,4||Runs automated voice, SMS and chatbot conversations at scale.
+akvo-rsr|Akvo RSR|Data and evaluation>Big data|Akvo||Worldwide|||A simple online tool for publishing and reporting on development projects.
+fairphone-2|Fairphone 2|Connectivity and devices>Phones|Fairphone|$592|Europe|||A modular smartphone built for repair, from fairly sourced materials.
+smart-brooder|Smart Brooder|Farming>Farm apps on the phone|Arinifu|$375|Worldwide|9,11||Controls heat and conditions for chicks and alerts poultry farmers by phone.
+abalobi|Abalobi|Farming>Farm apps on the phone|Abalobi and University of Cape Town|||1,12|O|Apps co-designed with small-scale fishers to log catches, sell fish and manage fisheries.
+afriscout|AfriScout|Farming>Farm apps on the phone|Project Concern International|||8,1||Shows herders where pasture and water are, using satellite maps on a phone.
+myagro|myAgro|Farming>Farm apps on the phone|myAgro|||1,2||Lets West African farmers save for seed and fertilizer bit by bit through phone credit.
+esoko|Esoko|Farming>Farm apps on the phone|Esoko||Africa|2,1||Sends farmers prices, weather and advice by text and voice.
+icow|iCow|Farming>Farm apps on the phone|iCow|||2,1||Farming advice for smallholders by SMS and voice, starting with dairy cows.
+dhis-2|DHIS 2|Health and care>eHealth|University of Oslo||Worldwide|3|O|Open-source software that many countries use to run their health information systems.
+cropster-origin|Cropster Origin|Farming>Farm apps on the phone|Cropster|$219|Worldwide|1,8||Tracks coffee quality from farm to mill.
+agrikaab|Agrikaab|Farming>Farm data and services|Mohamed M. Jimale||East Africa|2,8|O|A Somali agrifood start-up that lets people invest in farms.
+atlan-collect|Atlan Collect|Data and evaluation>Monitoring and evaluation|SocialCops||Worldwide|9,11||Web and mobile surveys for field data collection.
+impactmapper|ImpactMapper|Data and evaluation>Monitoring and evaluation|ImpactMapper||Worldwide|17,9||Tracks social impact metrics from qualitative and quantitative data.
+kinaki|Kinaki|Data and evaluation>Monitoring and evaluation|Salanga||Worldwide|17,9||A tool for monitoring and evaluating projects as they run.
+rainforest-connection|Rainforest Connection|Farming>Farm apps on the phone|Rainforest Connection|||13,9|O|Old phones in the treetops that listen for chainsaws and alert rangers.
+coconut-surveillance|Coconut Surveillance|Data and evaluation>Mobile data collection|RTI International|||3,9|O|Free software for tracking malaria cases and following them up.
+formhub|Formhub|Data and evaluation>Mobile data collection|Formhub||Worldwide|9,8|O|Open-source tools for building and running mobile surveys.
+magpi|Magpi|Data and evaluation>Mobile data collection|DataDyne||Worldwide|9,8||Mobile data collection, text messaging and dashboards in one service.
+commcare|CommCare|Data and evaluation>Mobile data collection|Dimagi||Worldwide|3,9||Lets non-programmers build apps for community health workers and field staff.
+frontlinesms|FrontlineSMS|Data and evaluation>Mobile data collection|FrontlineSMS||Worldwide|11,8||Software for sending and collecting information by text message, with no internet.
+ushahidi|Ushahidi|Data and evaluation>Mobile data collection|Ushahidi|||||Crowdsources reports by SMS, email and web and maps them, first used in Kenya's 2008 crisis.
+epicollect5|Epicollect5|Data and evaluation>Mobile data collection|Imperial College London||Worldwide|9,8|O|Free mobile and web forms for collecting data in the field.
+surveycto|SurveyCTO|Data and evaluation>Mobile data collection|Dobility||Worldwide|9,11||Secure surveys on phones, tablets and computers, built for research.
+iformbuilder|iFormBuilder|Data and evaluation>Mobile data collection|Zerion Software||Worldwide|9,8||Builds data collection forms that work online and offline.
+rapidpro|RapidPro|Data and evaluation>Mobile data collection|UNICEF||Worldwide|9,8|O|Builds SMS and voice services that work on the most basic phones.
+open-data-kit|Open Data Kit|Data and evaluation>Mobile data collection|University of Washington||Worldwide|9,8|O|Free tools for collecting data offline on Android phones.
+taroworks-offline-crm|TaroWorks offline CRM|Data and evaluation>Mobile data collection|TaroWorks||Africa, Asia, Latin America|1,9||Manages field sales and service teams where there is no connection.
+simprints|Simprints|Data and evaluation>Mobile data collection|Simprints||Africa, Asia|8,9||Fingerprint ID that links people to their health and aid records.
+field-papers|Field Papers|Data and evaluation>Mobile data collection|Stamen Design||Worldwide|1,11|O|Prints map atlases to mark up by hand in the field, then scans them back in.
+almhar|Almhar|Health and care>eHealth|||Worldwide|3||An Android app supporting refugees with mental health needs.
+sema-doc|Sema Doc|Health and care>eHealth|Hello Doctor, NCBA and Safaricom|||3||Lets people save and borrow for medical bills by phone, with doctor advice.
+emocha|emocha|Health and care>eHealth|emocha Mobile Health||Worldwide|3,9||Patients record themselves taking medicine on video, for remote treatment support.
+eyenaemia|Eyenaemia|Health and care>mHealth|||Worldwide|3||Screens for anaemia from a photo of the inside of the eyelid.
+cipher|Cipher|Connectivity and devices>Internet of things||$150|Sub-Saharan Africa|3||A 3D-printed phone camera attachment and AI that spots malarial retinopathy.
+medic-mobile|Medic Mobile|Health and care>eHealth|Medic||Africa, Asia, Latin America|3|O|Open-source tools that connect community health workers in remote places.
+mhero|mHero|Health and care>eHealth|IntraHealth International and UNICEF||West Africa|3|O|Two-way text messaging between health ministries and health workers, used in the Ebola response.
+mychild-card|MyChild Card|Health and care>eHealth|Shifo|$3.50||3||A paper child health card that is scanned into a digital record.
+openmrs|OpenMRS|Health and care>eHealth|Partners In Health and Regenstrief Institute||Worldwide|3|O|Open-source medical records for clinics in low-resource settings.
+bahmni|Bahmni|Health and care>eHealth|Bahmni Coalition|||3||An open hospital system that joins records, lab and billing for low-resource hospitals.
+vecna-cares-clinipak|Vecna Cares CliniPAK|Health and care>eHealth|Vecna Cares|$3,500||3||A solar-powered server for electronic health records in off-grid clinics.
+satmed|SATMED|Health and care>eHealth|SES|||3,9||Satellite-connected e-health tools for remote and crisis settings.
+tricefy|Tricefy|Health and care>eHealth|Trice Imaging|$2,783|Africa, Europe +|3||Stores and shares ultrasound images in the cloud.
+epilert|Epilert|Health and care>eHealth|Firas Rhaiem|||3,9||A wristband that detects epileptic seizures and alerts carers and doctors.
+clickmedix|ClickMedix|Health and care>eHealth|ClickMedix||Worldwide|3||Connects frontline health workers with remote doctors.
+mobile-obstetrics-monitoring-mom|Mobile Obstetrics Monitoring (MOM)|Health and care>eHealth|Philips||Worldwide|3||Helps community health workers spot high-risk pregnancies early.
+momconnect|MomConnect|Health and care>mHealth|Reach Digital Health|||3||South Africa's national service sending health messages to pregnant women and new mothers.
+thinkmd-medsinc|Thinkmd - Medsinc|Health and care>mHealth|THINKMD||Worldwide|3||A phone app that guides anyone through a clinical assessment of a sick child.
+giftedmom|GiftedMom|Health and care>mHealth|GiftedMom|||3,9||Phone reminders and advice for pregnant women and new mothers in Cameroon.
+aponjon|Aponjon|Health and care>mHealth|MAMA Bangladesh|||3,9||Weekly voice and SMS health messages for expectant and new mothers in Bangladesh.
+touch-surgery|Touch Surgery|Health and care>mHealth|Medtronic|||3,10||Practise surgical procedures step by step in a phone simulator.
+kio-kit|Kio Kit|Learning>Digital learning|BRCK|$5,000||4,10||A rugged case of tablets and a server that brings digital lessons to schools.
+kawok|Kawok|Health and care>mHealth|TulaSalud|||3||A mobile platform for community health workers in Guatemala.
+mobistation-digischool|Mobistation (DigiSchool)|Learning>Digital learning|UNICEF||Africa|4,10|O|A solar multimedia classroom in a case: laptop, projector, scanner and speakers.
+sghartoon|Sghartoon|Learning>Digital learning|Sghartoon||Worldwide|4,10|O|E-learning for children with learning difficulties.
+fundacion-capital-finance-education|Fundación Capital [Finance Education]|Learning>Digital learning|Fundación Capital||Worldwide|4,10||Tablet apps that teach families in poverty how to save and manage money.
+hello-hope-merhaba-umut|Hello Hope - Merhaba Umut|Learning>Digital learning|Turkcell|||11,16||An app that helps Syrian refugees learn Turkish and settle in.
+sign-io|Sign-IO|Learning>Digital learning|TuvaTech||Africa|4,10||A glove that turns sign language into speech.
+tablab|TabLab|Learning>Digital learning|iDream Education|||4,10||A tablet learning lab with lessons for every grade and subject.
+hadithi-hadithi|Hadithi! Hadithi!|Learning>Digital learning|eLimu|||4,10||Kiswahili and English stories that get five-to-seven-year-olds reading.
+khan-academy|Khan Academy|Learning>Digital learning|Khan Academy||Worldwide|4,10||Free lessons and practice for anyone, anywhere.
+kcpe-revision|KCPE Revision|Learning>Digital learning|eLimu|||4,10||Revision material for Kenya's primary school exams.
+eneza-education|Eneza Education|Learning>Digital learning|Eneza Education||Africa|4,10|O|Quizzes and lessons by SMS for students without internet.
+nabu-org|Nabu.org|Learning>Digital learning|Nabu|||4,10||A digital library of children's books in their mother tongues.
+future-school|Future School|Learning>Digital learning|Future School||Worldwide|4,10||Online maths and English classes for school years 1 to 12.
+ekitabu|eKitabu|Learning>Digital learning|eKitabu|||4,10|O|Digital textbooks and accessible books for schools in Africa.
+mobile-technology-teachers-mt4t|Mobile Technology For Teachers (MT4T)|Learning>Digital learning|SEAMEO INNOTECH||Southeast Asia|4,10|O|A mobile resource kit for teachers' own learning and lessons.
+edutrac|EduTrac|Learning>Digital learning|RapidSMS|||4,10|O|Collects school data by text message, piloted in Uganda.
+ustad-mobile|Ustad Mobile|Learning>Digital learning|Ustad Mobile|||4,10||An open-source learning app that runs on almost any phone, even offline.
+open-learning-exchange-ole|Open Learning Exchange - OLE|Learning>Digital learning|Open Learning Exchange|||4,10|O|Delivers courses and learning resources from a local server, online or off.
+idream-learning-app|iDream Learning App|Learning>Digital learning|iDream Education|||4,10||An Android learning app with lessons in English, Hindi and other Indian languages.
+m-lugha|M-Lugha|Learning>Digital learning|M-Lugha|||4,10||Early-childhood lessons in local languages for rural Kenya.
+kytabu|Kytabu|Learning>Digital learning|Kytabu|||4,10||Rent Kenyan textbooks on a phone by the day or week.
+m-shule|M-Shule|Learning>Digital learning|M-Shule||Africa|4,10||Personalised lessons by SMS for students across Kenya and beyond.
+revofarm|Revofarm|Data and evaluation>Monitoring and evaluation|Revofarm|||1,8||Alerts farmers to new practices, such as climate-smart farming.
+6th-grain|6th Grain|Farming>Farm data and services|6th Grain|||2,1||Online GIS tools for managing crops.
+acre-africa-weather-index-covers|ACRE Africa Weather Index Covers|Farming>Farm data and services|Syngenta Foundation|||2,1||Crop insurance that pays out automatically when the weather turns bad, sold by phone.
+myanga|MyAnga|Farming>Farm apps on the phone|Amfratech||East Africa|13,9||Weather and drought information for pastoralists.
+agropestalert-trampas-inteligentes|Agropestalert|Farming>Farm data and services|Agropestalert||Worldwide|2,1||A network of smart traps that detect crop pests early.
+nano-ganesh|Nano Ganesh|Farming>Farm data and services|Ossian Agro Automation|$120||9,15||Lets farmers switch irrigation pumps on and off from a phone.
+akorion-ezyagric-app|Akorion EzyAgric App|Farming>Farm data and services|Akorion|||2,1||Digitises farm value chains, from inputs and advice to markets.
+agrieye|Agrieye|Maps, drones and sensing>Drones and robots|Agrieye||Worldwide|12,1||AI crop analysis from remote sensing and soil data.
+netbeat|NetBeat|Farming>Farm data and services|Netafim||Worldwide|2,8||Monitors and automates irrigation and fertigation in one system.
+ignitia|Ignitia|Farming>Farm data and services|Ignitia||Africa, Latin America +|2,8||Tropical weather forecasts sent to farmers by SMS for their exact location.
+ageagle-rx40|AgEagle RX40|Maps, drones and sensing>Drones and robots|AgEagle|$8,766||2,1||A drone that maps fields for precision farming.
+matternet-m2|Matternet M2|Maps, drones and sensing>Drones and robots|Matternet|$7,500||3||Drones that carry medicines and lab samples between health sites.
+sensefly|SenseFly|Maps, drones and sensing>Drones and robots|Parrot||Worldwide|2,9||The autonomous eBee drone for high-resolution aerial mapping.
+delair-dt18-ag|Delair DT18 AG|Maps, drones and sensing>Drones and robots|Delair||Worldwide|2,9||A drone that surveys and inspects farmland.
+skyefish-m6-uav|Skyfish M6 UAV|Maps, drones and sensing>Drones and robots|Skyfish||Worldwide|11,9||A drone for mapping and inspecting infrastructure.
+wings-for-aid|Wings for Aid|Maps, drones and sensing>Drones and robots|Wings for Aid|||3,11||A cargo drone prototype that drops relief supplies in hard-to-reach places.
+parrot-bluegrass|Parrot Bluegrass|Maps, drones and sensing>Drones and robots|Parrot|$4,980|Worldwide|2,9||A quadcopter for scouting crops.
+drones-development-dr-one|Drones for Development Dr.One|Maps, drones and sensing>Drones and robots|Drones for Development|||3,8|S|Small drones for last-mile delivery.
+wadi-drone|Wadi Drone|Maps, drones and sensing>Drones and robots|Wadi Drone|||15,9||A fixed-wing drone that monitors wildlife in a protected wadi in the UAE.
+zipline-drone-medical-delivery-service|Zipline|Maps, drones and sensing>Drones and robots|Zipline|||3,9||Fixed-wing drones that parachute blood, vaccines and medicines to clinics.
+digital-matatus|Digital Matatus|Maps, drones and sensing>Maps|MIT, Columbia University and University of Nairobi|||9,11|O|The first open map of Nairobi's informal minibus routes.
+thirdeye|ThirdEye|Maps, drones and sensing>Maps|ThirdEye|||8,11||Near-infrared images from small drones that show farmers where crops are stressed.
+mapbox|Mapbox|Maps, drones and sensing>Maps|Mapbox||Worldwide|16||A mapping platform for building maps into apps and websites.
+social-tenure-domain-model|Social Tenure Domain Model|Maps, drones and sensing>Maps|Global Land Tool Network|||10,11|O|Records land rights that formal registries miss, protecting tenure.
+poimapper|Poimapper|Maps, drones and sensing>Maps|Pajat Solutions||Worldwide|16,8||Collects and maps field data on mobile devices.
+pix4dfields|Pix4Dfields|Maps, drones and sensing>Maps|Pix4D|$2,600|Worldwide|2,1||Turns drone images into crop health maps quickly.
+arcgis|ArcGIS|Maps, drones and sensing>Maps|Esri||Worldwide|16,8||The widely used software for making and analysing maps.
+resource-map|Resource Map|Maps, drones and sensing>Maps|InSTEDD||Worldwide|16,8|O|Tracks and maps the state of resources such as clinics or water points.
+rachel|RACHEL|Connectivity and devices>Off-grid connectivity|World Possible|$749|Worldwide|9,4|O|A small server loaded with free educational content for places without internet.
+kiwix|Kiwix|Connectivity and devices>Off-grid connectivity|Kiwix||Worldwide|9|O|Free software for reading Wikipedia and other sites offline.
+portable-network-kit-pnk|Portable Network Kit (PNK)|Connectivity and devices>Off-grid connectivity|New America|$2,576|Worldwide|3,9|O|A kit for setting up a local Wi-Fi network anywhere.
+hitch|Hitch|Connectivity and devices>Off-grid connectivity|Flexfinity||Worldwide|9||Routers that link into community Wi-Fi and pre-load useful content.
+o3b-networks|O3b Networks|Connectivity and devices>Off-grid connectivity|SES||Worldwide|9,11||Satellites in medium Earth orbit that bring fast internet to remote regions.
+brck|BRCK|Connectivity and devices>Off-grid connectivity|BRCK|||||A rugged, battery-backed router that keeps people online through power cuts.
+rokespot|ROKESpot|Connectivity and devices>Off-grid connectivity|Roke Telkom|||9,11||Pay-as-you-go Wi-Fi points in Uganda.
+internet-in-a-box|Internet-in-a-box|Connectivity and devices>Off-grid connectivity|Internet-in-a-Box||Worldwide|9,8|O|Free software that puts Wikipedia, maps and courses on a small local server.
+moja|Moja|Connectivity and devices>Off-grid connectivity|BRCK|||9,11||Free public Wi-Fi in buses and public places, paid for by content partners.
+global-xpress|Global Xpress|Connectivity and devices>Off-grid connectivity|Inmarsat||Worldwide|9,8||A satellite network for high-speed mobile broadband anywhere.
+qlik-sense|Qlik Sense|Data and evaluation>Big data|Qlik||Worldwide|9,8||Software for exploring and visualising data.
+datahero|DataHero|Data and evaluation>Big data|DataHero||Worldwide|9,8||Builds dashboards from data held in cloud services.
+upande-washmis|Upande WaSHMIS|Data and evaluation>Big data|Upande|||6,9||Helps water utilities track and cut water lost before it is billed.
+tableau-desktop|Tableau Desktop|Data and evaluation>Monitoring and evaluation|Tableau||Worldwide|9,11||Desktop software for visual data analysis.
+flowminder|Flowminder|Data and evaluation>Big data|Flowminder||Worldwide|16,11||A non-profit that maps population movement from mobile data to guide aid.
+maya|Maya|Health and care>mHealth|||Worldwide|3||A health assistant app for women.
+premise-data|Premise Data|Data and evaluation>Big data|Premise||Worldwide|16,17||Pays a crowd of contributors to gather local data such as prices and services.
+oxwater-smart-handpump|Oxwater Smart Handpump|Maps, drones and sensing>Sensors|University of Oxford||Africa, Asia|6||Sensors that report hand-pump use and groundwater levels by mobile network.
+mobilized-construction|Mobilized Construction|Connectivity and devices>Internet of things||||||Software that organises communities to maintain their own rural roads.
+powerhive|Powerhive|Connectivity and devices>Internet of things|Powerhive||Africa, Asia|7,10||Builds and runs solar mini-grids in rural Kenya.
+lumeter-payg-technology|Lumeter PAYG Technology|Money>Pay-as-you-go platforms|Lumeter Networks||Africa, South Asia|7,10||Hardware and software that add pay-as-you-go billing to energy products and mini-grids.
+whereismytransport|WhereIsMyTransport|Data and evaluation>Big data|WhereIsMyTransport||Africa, Middle East|11,9|O|Maps formal and informal public transport in emerging cities.
+nexleaf-stovetrace|Nexleaf StoveTrace|Maps, drones and sensing>Sensors|Nexleaf|$125||3,5||Sensors that track how often improved cookstoves are used.
+mobenzi|Mobenzi|Data and evaluation>Monitoring and evaluation|Mobenzi Technologies||Worldwide|17,8||Mobile data collection for measuring programme impact.
+code-for-america|Code for America|Civic tech>Civic tech|Code for America|||9,11|O|Volunteers and staff who build software to make public services simpler.
+nexleaf-coldtrace5|Nexleaf ColdTrace|Maps, drones and sensing>Sensors|Nexleaf|$77||3,5||Wireless monitors that watch vaccine fridge temperatures and send alerts.
+planet-monitoring|Planet Monitoring|Maps, drones and sensing>Sensors|Planet Labs||Worldwide|2,3||Frequent satellite imagery of the whole planet.
+xo-laptop|XO Laptop|Connectivity and devices>Computers|One Laptop Per Child|$229|Worldwide|9,4||The rugged, repairable low-cost laptop designed for children.
+vodafone-m-pesa|Vodafone M-Pesa|Money>Mobile money|Vodafone and Safaricom|||||Mobile money for storing, sending and paying, born in Kenya.
+goldkeys|GoldKeys|Data and evaluation>Mobile data collection|mPedigree||West Africa|3,12||Text a code on the pack to check that a medicine is genuine.
+asanka|ASANKA|Connectivity and devices>Internet of things|TECHAiDE|$700|Africa|4,9||A low-power box that serves learning content to devices over local Wi-Fi.
+mwater-explorer-mobile-app|mWater Surveyor App|Maps, drones and sensing>Sensors|mWater||Worldwide|6,3||Free tools for mapping and monitoring water and sanitation sites.
+afd-1-water-flow-sensor|AFD-1 Water Flow Sensor|Maps, drones and sensing>Sensors|charity: water|$105||6,3|O|A sensor inside a hand pump that reports water flow and breakdowns.
+momo-remote-sensor|MoMo Remote Sensor|Maps, drones and sensing>Sensors|WellDone|$100||6,11|O|A low-power cellular sensor for monitoring pumps and other infrastructure.
+tiny-totos|Tiny Totos|Health and care>mHealth|Tiny Totos|||2,3||An app that helps daycare owners in Nairobi track fees and attendance.
+fixmystreet|FixMyStreet|Civic tech>Civic tech|mySociety|||11,16|O|Open-source software for reporting local problems such as potholes to the council.
+u-report|U-Report|Civic tech>Civic tech|UNICEF|||10,16|O|A free SMS platform for young people to speak out on issues that matter to them.
+angaza-payg-platform|Angaza PAYG Platform|Money>Pay-as-you-go platforms|Angaza||Africa, Asia, Latin America|7,10||Lets makers of solar products sell them on pay-as-you-go terms.
+amp-impact|Amp Impact|Data and evaluation>Monitoring and evaluation|Amp Impact|||||Software for measuring programme impact and collecting data.
+openstreetmap|Openstreetmap|Maps, drones and sensing>Maps|OpenStreetMap community||Worldwide|16||The free, editable map of the world, built by volunteers.
+sparkmeter|SparkMeter|Connectivity and devices>Internet of things|SparkMeter|$80|Africa, Asia, North America|7,9||Low-cost smart meters for rural mini-grids and city utilities.
+ruggear-rg160-pro|RugGear RG160 Pro|Connectivity and devices>Phones|RugGear|$130|Worldwide|9,11||A rugged Android phone for harsh work conditions.
+ruggear-rg740|RugGear RG740|Connectivity and devices>Phones|RugGear|$475|Worldwide|9,11||A water-, dust- and drop-proof smartphone with push-to-talk.
+rootio-radio-station|Rootio Radio Station|Connectivity and devices>Radio|RootIO|$1,800||9,16|O|A low-cost community radio station run from phones and the cloud.
+bluetown|Bluetown|Connectivity and devices>Internet of things|Bluetown|||9,4||Local Wi-Fi and content hubs for rural and remote areas.
+pocket-fm|Pocket FM|Connectivity and devices>Radio|MiCT|$2,943|Worldwide|9,16||A portable FM transmitter that sets up a radio station anywhere.
+satsleeve|SatSleeve+|Connectivity and devices>Phones|Thuraya|$550|Africa, Asia, Europe|9,11||A case that turns a smartphone into a satellite phone.
+raspberry-pi-3-model-b|Raspberry Pi 3 Model B|Connectivity and devices>Computers|Raspberry Pi Foundation|$39.95|Worldwide|4,9||A credit-card-sized, low-cost computer for learning and building.
+raspberry-pi-zero-w|Raspberry Pi Zero W|Connectivity and devices>Computers|Raspberry Pi Foundation|$10|Worldwide|4,9||A tiny, wireless-ready computer for about ten dollars.
+publicstuff|PublicStuff|Civic tech>Civic tech|PublicStuff||Worldwide|11,16||A portal and apps for citizens to report issues to their city.
+myanmar-information-management-unit-mimu|Myanmar Information Management Unit (MIMU)|Data and evaluation>Big data|MIMU and UNDP|||16,9||A shared database of maps and data for aid agencies in Myanmar.
+caminos-de-la-villa|Caminos de la Villa|Civic tech>Civic tech|ACIJ and Wingu|||10,11|O|Lets residents of Buenos Aires slums map problems and track public works.
+tu-servicio-bogota|A Tu Servicio Bogotá|Civic tech>Civic tech|Corona Foundation and Wingu|||3,10||Open data on the quality of health providers in Bogotá.
+seeclickfix|SeeClickFix|Civic tech>Civic tech|SeeClickFix||Worldwide|11,16||An app for reporting broken streetlights, potholes and other local problems.
+milicom-tigo-money|Milicom Tigo Money|Money>Mobile money|Millicom||Africa, Latin America|1,8||Mobile money for people without bank accounts.
+mon-cash-haiti|Mon Cash Haiti|Money>Mobile money|Digicel|||16||Digicel's mobile money for saving and sending money in Haiti.
+mobikwik|MobiKwik|Money>Mobile money|MobiKwik|||9,8||An Indian digital wallet and mobile payments service.
+up-noah|UP Noah|Maps, drones and sensing>Sensors|University of the Philippines|||11,9||Hazard maps and forecasts that help the Philippines prepare for storms and floods.
+humanitarian-data-exchange|Humanitarian Data Exchange|Data and evaluation>Big data|OCHA||Worldwide|10,11|O|An open platform for sharing data across humanitarian crises.
+hidrosonico|Hidrosonico|Maps, drones and sensing>Sensors|DAI Maker Lab|$109.95|Worldwide|6,11||An open, low-cost river sensor that warns of floods.
+lumkani-early-warning-fire-detection-system|Lumkani - Early Warning Fire Detection System|Connectivity and devices>Internet of things|Lumkani|$10|Africa|||Networked heat detectors that warn whole shack settlements of fire.
+sormas-surveillance-outbreak-response-management-analysis-system|SORMAS (Surveillance Outbreak Response Management & Analysis System)|Health and care>mHealth|Helmholtz Centre for Infection Research|||3,10|O|Free software for detecting and managing disease outbreaks.
+sweetsense-technologies|SWEETSense Technologies|Maps, drones and sensing>Sensors|SweetSense|$100||6,3||Sensors that show whether pumps, stoves and filters are actually being used.
+cgnet-swara|CGNet Swara|Connectivity and devices>Radio|CGNet Swara|||9,16|O|A phone line where forest communities in central India report and hear local news.
+plantix|Plantix|Farming>Farm apps on the phone|Plantix||Worldwide|2,1||Diagnoses crop pests and diseases from a photo.
+idpoor|IDPoor|Civic tech>Civic tech|GIZ|||1,10||Cambodia's national system for identifying poor households for support.
+covid-19-tele-education-series|COVID-19 Tele-Education Series|Health and care>eHealth|Assist International||Worldwide|3,4|O|Online sessions sharing best practice in treating COVID-19.
+plantsat|PlantSat|Farming>Farm apps on the phone|Seed Innovation|||2,8||Lets Nepali farmers enrol in crop insurance digitally, using satellite data.
+encore-player-mp3|Encore Player MP3|Connectivity and devices>Off-grid connectivity|Freeplay Energy|$85|Worldwide|3,7||A solar and wind-up radio and media player that also charges phones.
+stan-valet-airport-parking-robot|Stan Valet Airport Parking Robot|Maps, drones and sensing>Drones and robots|Stanley Robotics|||11,9||A robot that parks cars at busy airports.
+vaccine-management-solution-using-e-voucher|Vaccine Management Solution using e-voucher|Health and care>eHealth|||Worldwide|3,9||Digital vouchers that manage access to vaccination.
+starship-robot|Starship Robot|Maps, drones and sensing>Drones and robots|Starship Technologies|$5,500||11,9||A six-wheeled robot that delivers groceries and parcels by itself.
+exgbuds|EXGbuds|Connectivity and devices>Internet of things|Ker-Jiun Wang||Worldwide|3,9||Earbuds that let people control devices with eye and facial movements.
+cad-intergraph-computer-aided-dispatch|I/CAD (Intergraph Computer-Aided Dispatch)|Civic tech>Civic tech|Hexagon|||11,9||Map-based dispatch software for police, fire and ambulance services.
+echo-mobile|Echo Mobile|Data and evaluation>Mobile data collection|Echo Mobile||Africa, Asia, Central America +|8,10|O|SMS and voice tools for organisations to reach and survey the people they serve.
+girl-effect-mobile|Girl Effect Mobile|Learning>Digital learning|Girl Effect and Praekelt||Africa, Asia|3,4||Mobile content and services built for adolescent girls.
+kiva|Kiva|Money>Lending|Kiva||Worldwide|1,10|O|Crowdfunded loans to small entrepreneurs around the world.
+tambula-gps-tracking|Tambula GPS Tracking|Maps, drones and sensing>Maps||||8,9|S|GPS tracking designed to work with basic phones and little internet.
+honeycomb-agdrone|Honeycomb AgDrone|Maps, drones and sensing>Drones and robots|Honeycomb|$10,000||2,9||A drone and software for farm mapping and surveying.
+awhere-2|aWhere|Farming>Farm data and services|aWhere||Worldwide|2||Agricultural weather intelligence drawn from more than a billion data points.
+agribotix-farmlens|Agribotix FarmLens|Farming>Farm data and services|Agribotix|$159|Worldwide|2,1||Cloud processing of drone images into crop health maps.
+microsoft-farmbeats|Microsoft FarmBeats|Farming>Farm data and services|Microsoft||Worldwide|2,1||An Internet of Things platform for data-driven farming.
+rml-farmer-krishi-mitr|RML Farmer - Krishi Mitr|Farming>Farm apps on the phone|RML AgTech|||1,8||Crop, price and weather advice that helps Indian farmers decide what to grow and when to sell.
+wefarm|WeFarm|Farming>Farm apps on the phone|WeFarm|||2,1||Farmers ask and answer each other's questions by SMS, with no internet needed.
+m-farm|M-Farm|Farming>Farm data and services|M-Farm|||2||Current market prices for Kenyan farmers, and links to buyers.
+trringo|Trringo|Farming>Farm apps on the phone|Mahindra|||2,9||Hire a tractor and implements by app or phone call.
+loop|Loop|Farming>Farm apps on the phone|Digital Green|||8,2|O|Pools farmers' produce for transport to the best market and handles payment.
+vetafrica|VetAfrica|Farming>Farm apps on the phone|Cojengo|||15,2|O|An app that helps diagnose livestock disease and track outbreaks.
+grainmate|GrainMate|Maps, drones and sensing>Sensors|SESI Technologies|$86|Sub-Saharan Africa|1,2||A handheld meter that tells farmers if grain is dry enough to store.
+rainforest-alliance-farmer-training-app|Rainforest Alliance Farmer Training App|Farming>Farm apps on the phone|Rainforest Alliance||Latin America|1,2|O|Delivers training to farmers and connects them with trainers.
+plantvillage|PlantVillage|Farming>Farm data and services|Penn State (David Hughes)||Sub-Saharan Africa|2,1|O|An open library on crop health, with AI tools that diagnose plant disease.
+akvo-flow|Akvo Flow|Data and evaluation>Mobile data collection|Akvo||Worldwide|6,9|O|A field survey tool for collecting and showing data, widely used in water projects.
+ujuzikilimo-kit|UjuziKilimo Kit|Farming>Farm data and services|UjuziKilimo|$100|Africa|2,8||A soil-testing kit and service that tells farmers what their land needs.
+cavex-carbon-value-exchange|CaVeX (Carbon Value Exchange)|Money>Pay-as-you-go platforms|4R Digital||Africa, Southeast Asia +|13,8||Uses digital finance to reward climate-friendly practices with carbon value.

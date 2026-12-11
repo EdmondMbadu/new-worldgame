@@ -1,0 +1,79 @@
+evat-bangkok-model-electric-tuk-tuk|EVAT Bangkok Model Electric Tuk Tuk|Getting around>Personal vehicles|Electric Vehicle Association of Thailand|||7,8||An electric version of Bangkok's tuk-tuk, developed in Thailand.
+ola-cabs|Ola Cabs|Getting around>Ride hailing and sharing|ANI Technologies (Ola)|||8,9||India's ride-hailing app for cabs, auto-rickshaws and bikes.
+tryctor-2|Tryctor|Work and water>Utility vehicles|Bespoke Design Concepts|$3,880||2,9||A Nigerian mini tractor that ploughs, plants and doubles as a generator.
+bridges-to-prosperity-suspension-footbridges|Suspension Footbridges|Roads and infrastructure>Infrastructure|Bridges to Prosperity||Africa, Central America, South America +|1,11|O|Footbridges built with communities over rivers that cut them off from school, clinics and markets.
+shekab|SheKab|Getting around>Ride hailing and sharing|SheKab|||8,9||A shared taxi service for women in Islamabad and Rawalpindi.
+hospitainer|Hospitainer|Health on the move>Medical transport|Hospitainer||Worldwide|3,9||Hospitals and clinics built into shipping containers for emergencies and remote areas.
+safe-boda|Safe Boda|Getting around>Ride hailing and sharing|SafeBoda||Africa|8,9||Book a trained motorbike-taxi rider, with a helmet, by app.
+gojek|Gojek|Getting around>Ride hailing and sharing|Gojek||Southeast Asia|8,9||Southeast Asia's app for rides, deliveries and payments.
+maramoja|Maramoja|Getting around>Ride hailing and sharing|Maramoja Transport|||8,9||A ride-hailing app in Nairobi built on trusted, recommended drivers.
+mobike|Mobike|Getting around>Ride hailing and sharing|Mobike||Worldwide|13,8||Dockless bike sharing for short city trips, unlocked by phone.
+okoa-ambulance|Okoa Ambulance|Health on the move>Patient transport|The Okoa Project|||3,9||A motorcycle trailer ambulance for rural Tanzania.
+gokada|Gokada|Getting around>Ride hailing and sharing|Gokada|||8,9||Motorbike rides and deliveries in Lagos, booked by app.
+mobius-2|Mobius II|Getting around>Personal vehicles|Mobius Motors|$12,500||8,9||A tough, simple car built for African roads and loads.
+vayu-drones-for-medical-delivery|Vayu Drones|Health on the move>Medical transport|Vayu|||3,8||Drones that take off vertically to deliver health supplies to remote villages.
+clinic-in-a-can|Clinic In A Can|Work and water>Mobile kiosks|Clinic in a Can|||3,7||A clinic built inside a container that can be moved where it is needed.
+off-road-mobile-clinic|Off Road Mobile Clinic|Health on the move>Medical transport|Mobile Clinics & Hospitals|$198,851|Worldwide|3,8||A clinic on wheels built for rough and unpaved roads.
+mobile-general-medicine-clinic|Mobile General Medicine Clinic|Health on the move>Medical transport|Odulair|$150,000|Worldwide|3,7||A vehicle fitted out to deliver a wide range of primary care.
+safemotos|SafeMotos|Getting around>Ride hailing and sharing|SafeMotos||Central Africa, East Africa|8,9||Car and motorbike hailing that scores drivers' safety from phone sensor data.
+philips-rhiza-foundation-mobile-clinic|Philips and Rhiza Foundation Mobile Clinic|Health on the move>Medical transport|Philips South Africa and Rhiza Foundation|||3,9||A pilot mobile clinic to improve primary care in South Africa.
+little-rider|Little Rider|Getting around>Ride hailing and sharing|Craft Silicon|||8,11||A ride-hailing app operating in Kenya, Ghana and other African countries.
+e-tuk-tuk|E Tuk Tuk|Getting around>Personal vehicles|Solar E-Cycles|$1,000|Africa|7,8|O|A solar-charged electric tuk-tuk for Africa.
+suncycles-deliver-e-bike|SunCycles Deliver-E-Bike|Getting around>Personal vehicles|SunCycles|$1,679|Africa|7,9||An electric cargo bike made in Namibia.
+suncycles-electric-fatbike|SunCycles Electric Fatbike|Getting around>Personal vehicles|SunCycles|$2,167|Africa|7,9||A fat-tyred electric bike made in Namibia.
+ampersand-e-moto|Ampersand e-moto|Getting around>Personal vehicles|Ampersand|$1,600||||An electric motorbike for Rwanda's moto-taxis, with battery swapping.
+emrax-electric-motors|Emrax Electric Motors|Getting around>Personal vehicles|Emrax||Worldwide|7||Compact electric motors for aircraft, cars and boats.
+getboda|GetBoda|Getting around>Ride hailing and sharing|GetBoda|||8,9||On-demand delivery and courier services by motorbike.
+opibus|Opibus|Getting around>Personal vehicles|Opibus|$37,000|East Africa|7||Converts diesel vehicles to electric drive.
+ox-truck|OX Truck|Work and water>Utility vehicles|OX Global|$19,500|Sub-Saharan Africa|9,11||A flat-packed, rugged truck built for rural roads.
+indriver|inDriver|Getting around>Ride hailing and sharing|inDrive||Worldwide|8,9||A ride-hailing app where riders propose their own fare.
+kibo-k150-bike|Kibo K150 Bike|Getting around>Personal vehicles|Kibo|$4,013|Africa|8,9||A motorbike designed for Africa's roads and rough tracks.
+hippo-water-roller|Hippo Water Roller|Work and water>Carrying water|Hippo Roller|$125|Africa|3,6||A barrel you push along the ground, carrying about five times more water than a bucket.
+boogaali-bikes|Boogaali Bikes|Getting around>Personal vehicles|Boogaali Bikes|$450||8,12||Bicycles built on bamboo frames in Uganda.
+wello-water-wheel|Wello WaterWheel|Work and water>Carrying water|Wello|$50||3,6||A rolling drum that makes it easier to fetch water from far away.
+mozambikes|Mozambikes|Getting around>Personal vehicles|Mozambikes|||3,4||Quality bicycles for low-income Mozambicans, part-funded by advertising on the frames.
+buffalo-bike|Buffalo Bicycle|Getting around>Personal vehicles|World Bicycle Relief|$205|Africa, South America, Southeast Asia|3,4||A rugged bicycle built for long rural distances and heavy loads.
+namibia-bicycle-ambulance|Namibian Bicycle Ambulance|Health on the move>Patient transport|Bicycle Empowerment Network Namibia|$530|Africa|3,8|O|A bicycle trailer that takes patients to clinics.
+mellowcabs|Mellowcabs|Getting around>Personal vehicles|Mellowcabs|||7,8||Small electric cabs, booked by app, now turned to delivery vans.
+eranger-ambulance|eRanger Ambulance|Health on the move>Patient transport|eRanger|$5,900||3,8||A motorcycle ambulance for rural patient transport.
+motivo-harvest-electric-tractor|Motivo HARVEST Electric Tractor|Work and water>Utility vehicles|Motivo Engineering|$10,000||2,1||A shareable electric power unit that drives farm tools and vehicles.
+aguapallet|AguaPallet|Work and water>Carrying water|LoooP Creative|$100|Worldwide|3,6|O|A moulded pallet that stores and moves water and supplies in disasters.
+q-drum|Q Drum|Work and water>Carrying water|Q Drum|$65|Africa, East Asia|6||A doughnut-shaped drum that is rolled along with a rope.
+agrover|AgRover|Work and water>Utility vehicles|MAPS|$3,900|Sub-Saharan Africa|2,8||A three-wheeled farm truck that also powers attachable tools.
+bajaj-re-4s-tuc-tuc|Bajaj RE 4S Tuk Tuk|Getting around>Personal vehicles|Bajaj Auto|$1,460|Africa, Asia, South America|7,8||The familiar three-passenger auto-rickshaw.
+musana-cart|Musana Cart|Work and water>Mobile kiosks|Musana Carts|$135||7,8||A solar-powered street food cart for vendors in Uganda.
+kayoola-solar-bus|Kayoola Solar Bus|Getting around>Personal vehicles|Kiira Motors|$100,000||11,9||A solar electric bus prototype built in Uganda.
+kiira-ev-smack|Kiira EV SMACK|Getting around>Personal vehicles|Kiira Motors|||7,8||A hybrid electric car designed in Uganda.
+star-8-luxury-trike|Star 8 Luxury Trike|Getting around>Personal vehicles|Star 8 Green|$18,182||7,11||A tuk-tuk for taxi services.
+gogoro-2|Gogoro 2|Getting around>Personal vehicles|Gogoro|$2,455||7,8||A smart electric scooter from Taiwan with swappable batteries.
+carpolo|Carpolo|Getting around>Ride hailing and sharing|Carpolo|||11,12||Community carpooling in Lebanon that rewards people for sharing rides.
+halisi-trolley|Halisi Trolley|Work and water>Mobile kiosks||$500|Africa|7,8||A solar-powered street food trolley.
+muvmi-tuk-tuk|MuvMi Tuk Tuk|Getting around>Ride hailing and sharing|MuvMi|||7,11||Shared electric tuk-tuk rides in Bangkok, booked by app.
+loop-scooters|Loop Scooters|Getting around>Personal vehicles|LOOP|||7,9||Shared electric scooters in Beirut.
+careem|Careem|Getting around>Ride hailing and sharing|Careem||Middle East, North Africa|8,9||Ride-hailing across the Middle East, North Africa and Pakistan.
+gogoro-network-battery-swapping-platform|Gogoro Network Battery Swapping Platform|Roads and infrastructure>Infrastructure|Gogoro|||7,8||Stations where scooter riders swap a flat battery for a full one in seconds.
+zembo|Zembo|Getting around>Personal vehicles|Zembo|||7,11||Electric motorbikes for Kampala's boda boda riders, with battery swapping.
+glovo|Glovo|Getting around>Personal vehicles|Glovo|||8,11||An app for ordering anything from local shops and having it delivered.
+evum-acar|EVUM aCar|Work and water>Utility vehicles|EVUM Motors|$34,137||7,9||An all-electric utility vehicle from Germany built for rural work.
+mamabird|MamaBird|Health on the move>Medical transport|MamaBird||Africa|3||Drones that carry medical supplies to mothers giving birth in remote Malawi.
+gogoro-3|Gogoro 3|Getting around>Personal vehicles|Gogoro|$3,000||7,9||The next Gogoro smart electric scooter.
+bodawerk-e-boda-electric-motorcycle|Bodawerk E-boda Electric Motorcycle|Getting around>Personal vehicles|Bodawerk|$1,500||7,8||An electric motorbike made in Kampala.
+etukusa-etuk-classic|etukusa etuk classic|Getting around>Personal vehicles|eTuk USA|$18,900||11||An electric rickshaw for three passengers with a range of about 60 miles.
+sun-mobility-quick-interchange-station|Sun Mobility Quick Interchange Station|Roads and infrastructure>Infrastructure|Sun Mobility|||7,9||Battery swap stations for electric vehicles in India.
+derq|Derq|Roads and infrastructure>Infrastructure|Derq|||9||AI that predicts road collisions from traffic data.
+kite-tm|Kite (TM)|Health on the move>Medical transport|Swoop Aero||Worldwide|3,9||A drone for medical and other deliveries.
+intigo|Intigo|Getting around>Ride hailing and sharing|Intigo|||11||Scooter taxis with trained riders in Cairo.
+ebee|eBee|Getting around>Personal vehicles|eBee Africa||Sub-Saharan Africa|8,11||Electric bikes for Sub-Saharan Africa.
+nuuva-v300|Nuuva V300|Health on the move>Medical transport|Pipistrel||Worldwide|3,9||A long-range cargo drone for medical supplies.
+voly-10|Voly 10|Health on the move>Medical transport|Volansi||Worldwide|3||Point-to-point drone delivery for urgent shipments over long distances.
+yallabus|YallaBus|Getting around>Ride hailing and sharing|YallaBus|||11||Real-time bus tracking for riders in Lebanon.
+camartec-fastrucktor|Camartec Fastrucktor|Work and water>Utility vehicles|CAMARTEC|||2||A small 22 hp multi-purpose tractor for Tanzanian farms.
+skydrop|SkyDrop|Health on the move>Medical transport|SkyDrop|||9||A delivery drone, formerly Flirtey.
+zambulance|Zambulance|Health on the move>Patient transport|Zambikes|$1,000||3,9|O|A bicycle-trailer ambulance that carries rural patients to clinics.
+lifeway-solar-e-rickshaw|Lifeway Solar E-Rickshaw|Getting around>Personal vehicles|Lifeway Solar|$2,700||11,12||A three-wheeled, solar-charged rickshaw for city transport.
+ambulance-drone|Ambulance Drone|Health on the move>Medical transport|TU Delft|$18,000|Europe, North America|3,9|O|A drone that flies a defibrillator to cardiac arrests ahead of the ambulance.
+tuktukfactory-e-tuk-classico|Limo GT|Getting around>Personal vehicles|Tuk Tuk Factory|$24,900||7,9||An electric tuk-tuk built in the Netherlands.
+partners-for-development-taxi-service|Partners for Development Taxi Service|Health on the move>Patient transport|Partners for Development|||3,9||A taxi service that takes rural Cambodians to health care.
+greif-packh2o-water-backpack|Greif PackH2O Water Backpack|Work and water>Carrying water|Greif||Worldwide|3,6||A backpack for carrying 20 litres of water more comfortably than on the head.
+bandha-bikes|Bandha Bikes|Getting around>Personal vehicles|Hatch International|$249.99||11,9||Bamboo bicycles made in Uganda.
+gtt-icon|GTT Icon|Getting around>Personal vehicles|tuk-tuk|$12,000|Europe|7,9||An auto-rickshaw designed in Thailand and built in the Netherlands, diesel or electric.
