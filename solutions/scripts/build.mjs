@@ -249,8 +249,12 @@ ${bar()}
     <p class="lede">${total} solutions designed by Global Solutions Lab teams. Each one starts from the problem as it is today, pictures a preferred state, and sets out a strategy to get there. Search them, browse by area, and read every one here in full.</p>
     <div class="spectrum" aria-label="Solutions by area">${spectrum}</div>
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
-    <nav class="hero-guides" aria-label="Reading guides to other libraries"><span class="hero-guides-l">Reading guides</span><a href="${DD_URL}" style="--area:var(--climate)"><i aria-hidden="true"></i><span><b>Project Drawdown</b> ${dd.solutions.length} climate solutions</span>${ICON.arrow}</a><a href="${E4C_URL}" style="--area:var(--water)"><i aria-hidden="true"></i><span><b>Engineering for Change</b> ${e4c.total.toLocaleString('en-US')} technologies</span>${ICON.arrow}</a></nav>
   </div>
+  <nav class="hero-guides" aria-labelledby="guides-h">
+    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Two more libraries, every entry summarised in plain words.</p></div>
+    <a href="${DD_URL}" style="--area:var(--climate)"><span class="hg-t"><i aria-hidden="true"></i>Project Drawdown, in brief</span><span class="hg-d">${dd.solutions.length} climate solutions, each with Drawdown’s verdict and impact.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
+    <a href="${E4C_URL}" style="--area:var(--water)"><span class="hg-t"><i aria-hidden="true"></i>Engineering for Change, in brief</span><span class="hg-d">${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
+  </nav>
 </section>
 
 <nav class="area-explorer" aria-labelledby="explore-h">
