@@ -10,6 +10,8 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { User } from 'src/app/models/user';
 import {
@@ -46,7 +48,8 @@ const MAIN_REACTION_OPTIONS: ReactionOption[] = [
     selector: 'app-direct-message',
     templateUrl: './direct-message.component.html',
     styleUrls: ['./direct-message.component.css'],
-    standalone: false
+    standalone: true,
+    imports: [CommonModule, FormsModule],
 })
 export class DirectMessageComponent implements OnInit, OnChanges, OnDestroy {
   @Input() recipient: User | null = null;

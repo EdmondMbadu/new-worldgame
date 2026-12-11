@@ -1,0 +1,14 @@
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.lab-action { background: var(--lab-panel); box-shadow: 0 2px 8px #1233; }
+.actions .primary { background: var(--lab-teal); }
+.actions .primary:hover { background: var(--lab-ink); }
+.actions p { background: var(--lab-panel); color: var(--lab-danger); padding: 8px; border-radius: 10px; font-size: 14px; }
+.waiting { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 20px; color: var(--lab-ink); background: var(--lab-paper); }
+.waiting h1 { font: 400 36px var(--lab-serif); }
+@container(max-width: 490px) {
+  .actions .lab-action { padding-inline: 12px; gap: 5px; min-height: 38px; }
+  .actions svg { width: 16px; }
+}
+@container(max-width: 360px) {
+  .actions svg { display: none; }
+}

@@ -4,9 +4,11 @@ import {
   Component,
   Input,
   OnChanges,
-  OnInit,
+  OnDestroy,
   SimpleChanges,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { ActivityService } from 'src/app/services/activity.service';
 
 interface DayCell {
@@ -32,9 +34,10 @@ interface MonthLabel {
     templateUrl: './activity-heatmap.component.html',
     styleUrls: ['./activity-heatmap.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+    standalone: true,
+    imports: [CommonModule],
 })
-export class ActivityHeatmapComponent implements OnInit, OnChanges {
+export class ActivityHeatmapComponent implements OnDestroy, OnChanges {
   @Input() uid: string | null | undefined = null;
 
   /** Anchor date — the right-most week of the grid is the week containing this date. */
@@ -55,25 +58,39 @@ export class ActivityHeatmapComponent implements OnInit, OnChanges {
     private cdr: ChangeDetectorRef
   ) {}
 
-  ngOnInit(): void {
-    if (this.uid) this.load();
+  private activitySubscription?: Subscription;
+
+  ngOnDestroy(): void {
+    this.activitySubscription?.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['uid'] && this.uid) this.load();
+    if (!changes['uid']) return;
+    this.activitySubscription?.unsubscribe();
+    if (this.uid) this.load();
   }
 
-  private load() {
+  failed = false;
+
+  load() {
+    this.failed = false;
     if (!this.uid) return;
     this.loading = true;
-    this.activity.getActivityForUser(this.uid, 800).subscribe((docs) => {
-      this.activityByKey = {};
-      for (const d of docs || []) {
-        if (d?.date) this.activityByKey[d.date] = d;
-      }
-      this.loading = false;
-      this.rebuild();
-      this.cdr.markForCheck();
+    this.activitySubscription = this.activity.getActivityForUser(this.uid, 800).subscribe({
+      next: docs => {
+        this.activityByKey = {};
+        for (const d of docs || []) {
+          if (d?.date) this.activityByKey[d.date] = d;
+        }
+        this.loading = false;
+        this.rebuild();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loading = false;
+        this.failed = true;
+        this.cdr.markForCheck();
+      },
     });
   }
 

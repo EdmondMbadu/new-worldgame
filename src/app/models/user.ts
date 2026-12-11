@@ -10,6 +10,7 @@ export class User {
   lastNameLower?: string;
   status?: string;
   profilePicture?: Avatar;
+  profileCoverUrl?: string;
   profileCredential?: string;
   profileDescription?: string;
   employement?: string;

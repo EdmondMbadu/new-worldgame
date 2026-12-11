@@ -435,6 +435,35 @@ export class DataService implements OnInit {
     }
   }
 
+  updateProfileCover(uid: string, profileCoverUrl: string) {
+    return this.afs.doc<User>('users/' + uid).set({ profileCoverUrl }, { merge: true });
+  }
+
+  // Both counts and both membership lists change together, even with concurrent follows.
+  setProfileFollow(viewerUid: string, memberUid: string, follow: boolean) {
+    const viewer = this.afs.doc<User>('users/' + viewerUid).ref;
+    const member = this.afs.doc<User>('users/' + memberUid).ref;
+    const updated = (list: string[] | undefined, uid: string) => {
+      const ids = new Set(list || []);
+      if (follow) ids.add(uid);
+      else ids.delete(uid);
+      return [...ids];
+    };
+    return this.afs.firestore.runTransaction(async transaction => {
+      const [me, them] = await Promise.all([transaction.get(viewer), transaction.get(member)]);
+      const followingArray = updated(me.data()?.followingArray, memberUid);
+      const followersArray = updated(them.data()?.followersArray, viewerUid);
+      transaction.update(viewer, { followingArray, following: String(followingArray.length) });
+      transaction.update(member, { followersArray, followers: String(followersArray.length) });
+    });
+  }
+
+  updateProfileDetails(uid: string, changes: Pick<User,
+    'profileCredential' | 'profileDescription' | 'employement' | 'education' | 'location'
+  >) {
+    return this.afs.doc<User>('users/' + uid).set(changes, { merge: true });
+  }
+
   uploadPictureToCloudStorage(user: User, avatar: Avatar) {
     const userRef: AngularFirestoreDocument<User> = this.afs.doc(
       `users/${user.uid}`

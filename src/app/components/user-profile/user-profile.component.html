@@ -1,220 +1,32 @@
-<app-navbar
-  [sideBarSmall]="true"
-  [sideBarBig]="false"
-  [email]="auth.currentUser?.email"
-  [firstName]="auth.currentUser?.firstName"
-  [lastName]="auth.currentUser?.lastName"
-  [path]="'home'"
-  current="''">
-</app-navbar>
-
-<div class="min-h-screen bg-slate-50 dark:bg-slate-950">
-  <!-- widened container -->
-  <div class="mx-auto max-w-7xl px-6 pt-24 pb-10">
-    <!-- PROFILE HEADER CARD -->
-    <section
-      class="relative isolate overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm
-             dark:border-slate-800 dark:bg-slate-900">
-      <!-- subtle gradient banner -->
-      <div class="h-24 rounded-t-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-sky-500/20
-                  dark:from-emerald-500/15 dark:via-teal-500/10 dark:to-sky-500/15"></div>
-
-      <div class="-mt-12 px-6 pb-6 sm:px-8">
-        <div class="flex flex-col gap-6 md:flex-row md:items-end">
-          <!-- AVATAR -->
-          <div class="relative shrink-0">
-            <ng-container *ngIf="avatarMode === 'initials'; else avatarNonInitials">
-              <div
-                class="grid h-24 w-24 place-items-center rounded-2xl ring-4 ring-white shadow-md
-                       bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-3xl font-semibold
-                       dark:ring-slate-900">
-                {{ initials }}
-              </div>
-            </ng-container>
-
-            <ng-template #avatarNonInitials>
-              <ng-container *ngIf="avatarMode === 'photo'; else avatarSilhouette">
-                <img
-                  [src]="profilePicturePath"
-                  alt="Profile picture"
-                  class="h-24 w-24 rounded-2xl object-cover ring-4 ring-white shadow-md
-                         dark:ring-slate-900" />
-              </ng-container>
-              <ng-template #avatarSilhouette>
-                <div
-                  class="grid h-24 w-24 place-items-center rounded-2xl bg-slate-100 text-slate-400
-                         ring-4 ring-white shadow-md dark:bg-slate-800 dark:text-slate-500 dark:ring-slate-900">
-                  <svg class="h-12 w-12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                  </svg>
-                </div>
-              </ng-template>
-            </ng-template>
-          </div>
-
-          <!-- IDENTITY + ACTION -->
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div class="min-w-0">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  <span *ngIf="namePresent">{{ user?.firstName }} {{ user?.lastName }}</span>
-                  <span *ngIf="!namePresent">{{ user?.email }}</span>
-                </h1>
-                <div *ngIf="user?.profileCredential" class="mt-1 text-base text-slate-700 dark:text-slate-300">
-                  {{ user!.profileCredential }}
-                </div>
-                <div class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {{ user?.email }}
-                </div>
-                <div class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {{ user!.followers }} followers · {{ user!.following }} following
-                </div>
-              </div>
-
-              <div class="flex shrink-0 flex-wrap gap-2">
-                <button *ngIf="canFollowProfile && !followingThisUser"
-                        (click)="followThisUser()"
-                        class="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600
-                               px-5 py-2 text-sm font-medium text-white shadow-sm hover:shadow-md hover:from-emerald-500 hover:to-teal-500
-                               transition active:scale-[.98]">
-                  Follow
-                </button>
-                <button *ngIf="canFollowProfile && followingThisUser"
-                        (click)="UnFollowThisUser()"
-                        class="inline-flex items-center gap-2 rounded-full border border-slate-300
-                               bg-white px-5 py-2 text-sm font-medium text-slate-700
-                               hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                  Following
-                </button>
-                <button *ngIf="canMessageProfile"
-                        (click)="openDirectMessage()"
-                        class="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white
-                               px-5 py-2 text-sm font-medium text-slate-800 shadow-sm transition
-                               hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
-                  </svg>
-                  Message
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- META ROW -->
-        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
-          <div *ngIf="user!.employement !== ''" class="inline-flex items-center gap-1.5">
-            <svg width="15" height="15" class="text-slate-400 dark:fill-slate-500" viewBox="0 0 512 512" fill="currentColor">
-              <path d="M277.333 0L298.667 21.333V64H426.667V362.667H0V64H128V21.333L149.333 0H277.333ZM42.667 220.935V320H384V220.935C341.375 233.13 298.702 240.759 256 243.809V277.333H170.667V243.809C127.965 240.759 85.292 233.131 42.667 220.935ZM384 106.667H42.667V176.433C99.639 193.933 156.507 202.667 213.333 202.667S327.028 193.933 384 176.433V106.667ZM256 42.667H170.667V64H256V42.667Z"/>
-            </svg>
-            <span>{{ user!.employement }}</span>
-          </div>
-
-          <div *ngIf="user!.education !== ''" class="inline-flex items-center gap-1.5">
-            <svg width="15" height="15" class="text-slate-400 dark:fill-slate-500" viewBox="0 0 1024 1024" fill="currentColor">
-              <path d="M197.8 791.8l60.7-286.9c2.3-11.1-4.7-21.9-15.8-24.3s-21.9 4.7-24.3 15.8l-60.7 286.9c-2.3 11.1 4.7 21.9 15.8 24.3 11.1 2.3 21.9-4.7 24.3-15.8zm571.1-286.8l61.8 287.1c2.4 11.1 13.3 18.1 24.3 15.7 11.1-2.4 18.1-13.3 15.7-24.3l-61.8-287.1c-2.4-11.1-13.3-18.1-24.3-15.7-11.1 2.4-18.1 13.3-15.7 24.3z"/>
-              <path d="M967.5 386.9L535.9 208.1c-10.6-4.4-30.6-4.4-41.2-.1L57.8 386.9l436.9 178.9c10.6 4.4 30.6 4.3 41.2-.1l431.6-178.8z"/>
-            </svg>
-            <span>{{ user!.education }}</span>
-          </div>
-
-          <div *ngIf="user!.location !== ''" class="inline-flex items-center gap-1.5">
-            <svg width="15" height="15" class="text-slate-400 dark:fill-slate-500" viewBox="0 0 64 64" fill="currentColor">
-              <path d="M32 0C18.7 0 8 10.7 8 24c0 5.7 2.5 10.7 5.3 15L30.4 63.2c.3.5.9.8 1.6.8s1.3-.3 1.6-.8L50.7 39C53.4 35.4 56 29.7 56 24 56 10.7 45.3 0 32 0zM48.1 39L32 61 15.9 39C13.5 35.5 10 29.8 10 24 10 11.8 19.8 2 32 2s22 9.8 22 22c0 5.8-3.7 11.5-5.9 15z"/>
-            </svg>
-            <span>{{ user!.location }}</span>
-          </div>
-
-          <div class="inline-flex items-center gap-1.5">
-            <svg width="15" height="15" class="text-slate-400 dark:fill-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-              <line x1="16" y1="2" x2="16" y2="6"/>
-              <line x1="8" y1="2" x2="8" y2="6"/>
-              <line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-            <span>Joined {{ dateJoined }}</span>
-          </div>
-        </div>
-
-        <!-- BIO -->
-        <p *ngIf="user?.profileDescription"
-           class="mt-5 max-w-3xl leading-relaxed text-slate-700 dark:text-slate-300">
-          {{ user!.profileDescription }}
-        </p>
-
-        <!-- ACHIEVEMENTS -->
-        <div *ngIf="completedSolutions.length > 0 || points !== 0"
-             class="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
-          <span class="text-sm font-medium text-slate-500 dark:text-slate-400">Achievements</span>
-
-          <div *ngIf="completedSolutions.length > 0" class="relative">
-            <img (mouseenter)="onHoverImageToggle('solution-completed')"
-                 (mouseleave)="onHoverImageToggle('solution-completed')"
-                 class="h-12 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1.5
-                        dark:border-slate-700 dark:bg-slate-800"
-                 src="../../../assets/img/solution-completed-badge.png"
-                 alt="Solution Completed badge" />
-            <div *ngIf="showSolutionCompletedBadge"
-                 class="absolute left-0 top-14 z-50 w-72 rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900">
-              <img class="mb-3 h-24 w-full rounded-lg object-contain" src="../../../assets/img/solution-completed-badge.png" alt="" />
-              <h3 class="mb-1 text-base font-semibold text-slate-900 dark:text-white">Solution Completed</h3>
-              <p class="text-slate-600 dark:text-slate-300">
-                You completed a solution—first milestone toward real-world impact.
-              </p>
-            </div>
-          </div>
-
-          <div *ngIf="points !== 0" class="relative">
-            <img (mouseenter)="onHoverImageToggle('points')"
-                 (mouseleave)="onHoverImageToggle('points')"
-                 class="h-12 w-12 cursor-pointer rounded-full border border-slate-200 bg-white p-1.5
-                        dark:border-slate-700 dark:bg-slate-800"
-                 src="../../../assets/img/nwg-solution-badge.png"
-                 alt="Points badge" />
-            <div *ngIf="showSolutionWithPointsBadge"
-                 class="absolute left-0 top-14 z-50 w-72 rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900">
-              <img class="mb-3 h-24 w-full rounded-lg object-contain" src="../../../assets/img/nwg-solution-badge.png" alt="" />
-              <h3 class="mb-1 text-base font-semibold text-slate-900 dark:text-white">You Got Points</h3>
-              <p class="text-slate-600 dark:text-slate-300">
-                Your solution earned points—iterate to reach top scores for the tournament.
-              </p>
-            </div>
-          </div>
-
-          <span class="ml-auto text-sm text-slate-500 dark:text-slate-400">
-            Points <strong class="text-slate-700 dark:text-slate-200">{{ points || '__' }}</strong>
-          </span>
-        </div>
+@let p = 'profile.page' | translate;
+@if (user) {
+  <app-profile [member]="user">
+    @if (viewer?.uid !== user.uid) {
+      <div class="actions">
+        <button type="button" class="lab-action primary" [attr.aria-pressed]="following" [disabled]="pending" (click)="toggleFollow()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="following ? 'M4 12l5 5L20 6' : 'M12 4v16M4 12h16'"/></svg>
+          {{ following ? p.unfollow : p.follow }}
+        </button>
+        <button type="button" class="lab-action" (click)="message()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13 8l-6 2 2-6a9 9 0 1 1 17-4Z"/></svg>
+          {{ p.message }}
+        </button>
+        @if (followError) { <p role="alert">{{ p.followError }}</p> }
       </div>
-    </section>
-
-    <!-- ACTIVITY HEATMAP -->
-    <section class="mt-6" *ngIf="user?.uid">
-      <app-activity-heatmap [uid]="user!.uid"></app-activity-heatmap>
-    </section>
-
-    <!-- SOLUTIONS -->
-    <section class="mt-10">
-      <div class="flex items-center gap-4">
-        <h2 class="text-xl font-semibold text-slate-900 dark:text-white">
-          Solutions ({{ completedSolutions.length }})
-        </h2>
-        <div class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></div>
-      </div>
-
-      <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        <div *ngFor="let solution of completedSolutions; let i = index"
-             class="min-w-0 transition-transform duration-200 hover:scale-[1.01]">
-          <app-solution [user]="user" [solution]="solution"></app-solution>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <app-footer class="md:hidden"></app-footer>
-</div>
-
-<app-direct-message
-  [recipient]="user"
-  [(open)]="dmOpen"
-></app-direct-message>
+    } @else {
+      <a class="lab-action" routerLink="/profile">{{ p.edit }}</a>
+    }
+  </app-profile>
+  @if (viewer?.uid && viewer?.uid !== user.uid) {
+    @defer (when dmOpen) {
+      <app-direct-message [recipient]="user" [(open)]="dmOpen" />
+    }
+  }
+} @else {
+  <main class="waiting">
+    @if (unavailable) {
+      <h1>{{ p.unavailable }}</h1>
+      <a class="lab-action" routerLink="/home">{{ p.home }}</a>
+    } @else { <p role="status">{{ p.profileLoading }}</p> }
+  </main>
+}

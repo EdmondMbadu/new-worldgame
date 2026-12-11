@@ -22,6 +22,14 @@ const routes: Routes = [
     loadChildren: () => import('./components/solution-details/solution-details.routes').then(m => m.solutionDetailsRoutes),
   },
   {
+    path: 'user-profile/:id',
+    loadComponent: () => import('./components/user-profile/user-profile.component').then(m => m.UserProfileComponent),
+  },
+  {
+    path: 'profile',
+    loadChildren: () => import('./components/profile/profile.routes').then(m => m.profileRoutes),
+  },
+  {
     path: 'dashboard/:id',
     loadChildren: () => import('./protected/dashboard-page.module').then((m) => m.DashboardPageModule),
   },

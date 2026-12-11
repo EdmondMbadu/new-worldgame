@@ -667,6 +667,13 @@ export class SolutionService {
       })
     );
   }
+  getMemberProfileSolutions(email: string): Observable<Solution[]> {
+    return this.afs.collection<Solution>('solutions', ref => ref
+      .where('isPrivate', '==', false)
+      .where('participants', 'array-contains', { name: email })
+    ).valueChanges({ idField: 'solutionId' });
+  }
+
   getAllSolutionsOfThisUser(email: string) {
     return this.afs
       .collection<Solution>(`solutions`, (ref) =>

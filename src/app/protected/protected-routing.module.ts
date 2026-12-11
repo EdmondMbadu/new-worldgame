@@ -5,12 +5,10 @@ import { AuthGuard } from '../services/auth.guard';
 import { GameComponent } from '../game/game/game.component';
 import { MiniGameComponent } from '../game/mini-game/mini-game.component';
 import { DiscoverComponent } from '../components/discover/discover.component';
-import { ProfileComponent } from '../components/profile/profile.component';
 import { StartChallengeComponent } from '../components/start-challenge/start-challenge.component';
 import { JoinSolutionComponent } from '../components/join-solution/join-solution.component';
 import { WhiteboardComponent } from '../components/whiteboard/whiteboard.component';
 import { TeamBuildingComponent } from '../components/team-building/team-building.component';
-import { UserProfileComponent } from '../components/user-profile/user-profile.component';
 import { SolutionViewComponent } from '../components/solution-view/solution-view.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
@@ -41,7 +39,6 @@ const routes: Routes = [
   { path: 'game', component: GameComponent },
   { path: 'mini-game', component: MiniGameComponent },
   { path: 'discover', component: DiscoverComponent },
-  { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
   {
     path: 'start-challenge',
     component: StartChallengeComponent,
@@ -57,10 +54,6 @@ const routes: Routes = [
     path: 'team-building/:id',
     component: TeamBuildingComponent,
     canActivate: [AuthGuard],
-  },
-  {
-    path: 'user-profile/:id',
-    component: UserProfileComponent,
   },
   { path: 'solution-view/:id', component: SolutionViewComponent },
   {

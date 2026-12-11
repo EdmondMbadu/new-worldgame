@@ -1,3 +1,43 @@
 :host {
   display: block;
 }
+
+:host(.profile-calendar) {
+  container-type: inline-size;
+  color: var(--lab-ink);
+}
+:host(.profile-calendar) .calendar {
+  padding: 22px 24px;
+  border-color: var(--lab-line);
+  background: var(--lab-panel);
+  border-radius: 20px;
+  box-shadow: none;
+}
+:host(.profile-calendar) h3 {
+  font: 400 32px/1.1 var(--lab-serif);
+  letter-spacing: -.015em;
+  color: inherit;
+  margin-bottom: 5px;
+}
+:host(.profile-calendar) h3 + p,
+:host(.profile-calendar) .controls button { color: var(--lab-muted); font-size: 13px; }
+:host(.profile-calendar) .controls button { border-radius: 10px; min-height: 36px; }
+:host(.profile-calendar) .controls button:hover:enabled { background: var(--lab-tint); color: var(--lab-teal); }
+:host(.profile-calendar) .controls button:first-child { color: var(--lab-teal); }
+/* Open on the latest week on narrow screens, preserving chronological order. */
+.timeline { direction: rtl; }
+.year { direction: ltr; display: block; width: max-content; }
+.days { width: 24px; }
+.weeks { flex: 1; justify-content: space-between; }
+.months { position: relative; }
+.months span { left: min(calc(var(--week) * 100% / 53), 100% - 24px); }
+.bubble {
+  width: max-content;
+  max-width: min(215px, 100%);
+  left: clamp(0px, var(--cell) - 85px, 100% - 215px);
+}
+@container (max-width: 490px) {
+  :host(.profile-calendar) .calendar { padding: 18px; }
+  .controls { width: 100%; }
+  .controls button:first-child { margin-right: auto; padding-inline: 0; }
+}

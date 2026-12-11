@@ -6,12 +6,10 @@ import { RouterModule } from '@angular/router';
 import { ProtectedRoutingModule } from './protected-routing.module';
 import { SharedModule } from '../shared/shared.module';
 
-import { ProfileComponent } from '../components/profile/profile.component';
 import { PostComponent } from '../components/solution/solution.component';
 import { ProblemListFeedbackComponent } from '../components/problem-list-feedback/problem-list-feedback.component';
 import { ProblemFeedbackComponent } from '../components/problem-feedback/problem-feedback.component';
 import { TextPopupComponent } from '../components/text-popup/text-popup.component';
-import { UserProfileComponent } from '../components/user-profile/user-profile.component';
 import { SolutionViewComponent } from '../components/solution-view/solution-view.component';
 import { EvaluationSummaryComponent } from '../components/evaluation-summary/evaluation-summary.component';
 import { SolutionViewExternalComponent } from '../components/solution-view-external/solution-view-external.component';
@@ -49,20 +47,16 @@ import { JoinSuccessComponent } from '../components/join-success/join-success.co
 import { BroadcastedSolutionsComponent } from '../components/broadcasted-solutions/broadcasted-solutions.component';
 import { UnsubscribeComponent } from '../game/unsubscribe/unsubscribe.component';
 import { AvatarDetailComponent } from '../components/avatar-detail/avatar-detail.component';
-import { ActivityHeatmapComponent } from '../components/activity-heatmap/activity-heatmap.component';
-import { DirectMessageComponent } from '../components/direct-message/direct-message.component';
 import { ChallengeCardModule } from './challenge-card.module';
 import { DropZoneModule } from './drop-zone.module';
 import { ProblemListCardModule } from './problem-list-card.module';
 
 @NgModule({
   declarations: [
-    ProfileComponent,
     PostComponent,
     ProblemListFeedbackComponent,
     ProblemFeedbackComponent,
     TextPopupComponent,
-    UserProfileComponent,
     SolutionViewComponent,
     EvaluationSummaryComponent,
     SolutionViewExternalComponent,
@@ -100,8 +94,6 @@ import { ProblemListCardModule } from './problem-list-card.module';
     BroadcastedSolutionsComponent,
     UnsubscribeComponent,
     AvatarDetailComponent,
-    ActivityHeatmapComponent,
-    DirectMessageComponent,
   ],
   imports: [
     CommonModule,
