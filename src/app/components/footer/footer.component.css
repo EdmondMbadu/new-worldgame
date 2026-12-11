@@ -1,0 +1,7 @@
+#footer footer {background:#122321;font-family:var(--lab-sans);color:#dbe4df}
+#footer footer > div:first-child {background:#81c6ae;opacity:1}
+#footer footer .text-transparent {background:none;color:#f9f7f2;font:400 32px/1.15 var(--lab-serif)}
+#footer footer .text-slate-400 {color:#b2c4c0}
+#footer footer a:hover {color:#99e6d6}
+#footer footer img {box-shadow:none}
+#footer footer .border-slate-800 {border-color:#35504b}

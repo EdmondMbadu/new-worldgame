@@ -1,814 +1,159 @@
-<!-- problem-list-view.component.html -->
-<div class="min-h-screen px-4 pb-16 dark:bg-slate-900">
-  <!-- wrapper shifts when the sidebar opens -->
-  <div
-    [ngClass]="{ 'lg:ml-64': isSidebarOpen, 'lg:ml-0': !isSidebarOpen }"
-    class="transition-all duration-300"
-  >
-    <!-- NAVBAR -->
-    <app-navbar
-      [hoveredPendingPath]="'bg-gray-100 dark:bg-gray-700'"
-      [email]="auth.currentUser.email"
-      [firstName]="auth.currentUser.firstName"
-      [lastName]="auth.currentUser.lastName"
-      [path]="'home'"
-      [currentPagePending]="true"
-      (toggleAsideEvent)="toggleAside()"
-    >
-    </app-navbar>
+<div class="lab-workspace" [class.expanded]="isSidebarOpen">
+  <app-navbar [hoveredPendingPath]="'bg-gray-100 dark:bg-gray-700'"
+    [sideBarSmall]="!isSidebarOpen" [sideBarBig]="isSidebarOpen"
+    [email]="auth.currentUser.email" [firstName]="auth.currentUser.firstName"
+    [lastName]="auth.currentUser.lastName" [path]="'home'" [currentPagePending]="true"
+    (toggleAsideEvent)="toggleAside()"></app-navbar>
 
-    <!-- PAGE CONTENT -->
-    <section class="max-w-6xl w-full mx-auto mt-20 px-2 md:px-0">
-      <!-- Tabs -->
-      <div class="flex flex-wrap justify-center gap-3 my-8" role="group">
-        <button
-          type="button"
-          (click)="setSolutionFilter('all')"
-          [attr.aria-pressed]="solutionFilter === 'all'"
-          class="px-4 py-2 text-sm font-medium border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 dark:focus:ring-blue-500 transition-colors"
-          [ngClass]="
-            solutionFilter === 'all'
-              ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
-              : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
-          "
-        >
-          {{ "problemListView.tabs.all" | translate }} ({{ solutions.length }})
-        </button>
-
-        <button
-          type="button"
-          (click)="setSolutionFilter('pending')"
-          [attr.aria-pressed]="solutionFilter === 'pending'"
-          class="px-4 py-2 text-sm font-medium border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 dark:focus:ring-blue-500 transition-colors"
-          [ngClass]="
-            solutionFilter === 'pending'
-              ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
-              : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
-          "
-        >
-          {{ "problemListView.tabs.pending" | translate }} ({{ pending }})
-        </button>
-
-        <button
-          type="button"
-          (click)="setSolutionFilter('submitted')"
-          [attr.aria-pressed]="solutionFilter === 'submitted'"
-          class="px-4 py-2 text-sm font-medium border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 dark:focus:ring-blue-500 transition-colors"
-          [ngClass]="
-            solutionFilter === 'submitted'
-              ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
-              : 'border-gray-200 bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
-          "
-        >
-          {{ "problemListView.tabs.submitted" | translate }} ({{ submittedCount }})
-        </button>
-      </div>
-
-      <!-- Title, Search & View Toggle -->
-      <div class="flex flex-col gap-6 mb-10 dark:text-white">
-        <div
-          class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
-        >
-          <div class="text-center md:text-left">
-            <h1 class="text-xl md:text-3xl font-bold font-Nunito">
-              {{ selectedTitle | translate }} ({{ filteredSolutions.length }})
-            </h1>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              {{ "problemListView.subtitle" | translate }}
-            </p>
-          </div>
-
-          <div class="flex items-center justify-center md:justify-end gap-2">
-            <span
-              class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 hidden md:inline"
-            >
-              {{ "problemListView.view.label" | translate }}
-            </span>
-            <button
-              type="button"
-              (click)="setViewMode('list')"
-              [attr.aria-pressed]="viewMode === 'list'"
-              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-slate-900 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500 dark:hover:border-blue-500"
-              [ngClass]="{
-                'bg-blue-50 text-blue-600 border-blue-500 dark:bg-blue-500/10 dark:text-blue-300':
-                  viewMode === 'list'
-              }"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.5"
-                  d="M9 4.5H21M9 9.75H21M9 15H21M4.5 4.5h.009M4.5 9.75h.009M4.5 15h.009"
-                />
-              </svg>
-              {{ "problemListView.view.list" | translate }}
-            </button>
-            <button
-              type="button"
-              (click)="setViewMode('grid')"
-              [attr.aria-pressed]="viewMode === 'grid'"
-              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-slate-900 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500 dark:hover:border-blue-500"
-              [ngClass]="{
-                'bg-blue-50 text-blue-600 border-blue-500 dark:bg-blue-500/10 dark:text-blue-300':
-                  viewMode === 'grid'
-              }"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="1.5"
-                  d="M4.5 4.5h7v7h-7zM12.5 4.5h7v7h-7zM4.5 12.5h7v7h-7zM12.5 12.5h7v7h-7z"
-                />
-              </svg>
-              {{ "problemListView.view.grid" | translate }}
-            </button>
-          </div>
-        </div>
-
-        <div class="relative w-full md:w-2/3 lg:w-1/2 max-w-xl mx-auto md:mx-0">
-          <span
-            class="absolute inset-y-0 left-3 flex items-center text-gray-400"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-                d="m21 21-4.35-4.35M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"
-              />
-            </svg>
-          </span>
-          <input
-            type="text"
-            [ngModel]="searchTerm"
-            (ngModelChange)="onSearchTermChange($event)"
-            placeholder="{{ 'problemListView.searchPlaceholder' | translate }}"
-            class="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:border-gray-600 dark:text-white"
-          />
-        </div>
-
-        <div
-          class="rounded-xl border p-4 md:p-5"
-          [ngClass]="
-            weeklyBriefFromEmailLink
-              ? 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/30'
-              : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-slate-800'
-          "
-        >
-          <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
-                Weekly intelligence brief
-              </p>
-              <h2 class="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                Choose which solution receives your weekly brief
-              </h2>
-              <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                The weekly email will use your saved solution. If no choice is saved, Global Solutions Lab will use the weekly fallback rule.
-              </p>
-              <a
-                routerLink="/blogs/features"
-                class="mt-3 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-blue-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:focus:ring-offset-slate-900"
-              >
-                <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
-                See what the weekly briefing includes
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-3.5 w-3.5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                </svg>
-              </a>
-            </div>
-            <div class="w-full md:w-auto md:min-w-[280px]">
-              <div
-                class="rounded-xl border px-4 py-3 shadow-sm"
-                [ngClass]="
-                  weeklyBriefSolutionId
-                    ? 'border-blue-300 bg-white dark:border-blue-600 dark:bg-blue-950/40'
-                    : 'border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30'
-                "
-              >
-                <p
-                  class="text-xs font-semibold uppercase tracking-wide"
-                  [ngClass]="
-                    weeklyBriefSolutionId
-                      ? 'text-blue-700 dark:text-blue-300'
-                      : 'text-amber-700 dark:text-amber-300'
-                  "
-                >
-                  Current weekly brief solution
-                </p>
-                <p class="mt-1 max-w-sm text-lg font-bold leading-tight text-gray-950 dark:text-white">
-                  {{
-                    weeklyBriefSelectedSolution?.title ||
-                      auth.currentUser.weeklyBriefSolutionTitle ||
-                      "No solution selected"
-                  }}
-                </p>
-              </div>
-              <button
-                *ngIf="weeklyBriefSolutionId"
-                type="button"
-                (click)="clearWeeklyBriefSolution($event)"
-                [disabled]="weeklyBriefSavingId === '__clear__'"
-                class="mt-2 rounded-md px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 disabled:opacity-50 dark:text-gray-200 dark:ring-gray-600 dark:hover:bg-slate-700"
-              >
-                {{ weeklyBriefSavingId === "__clear__" ? "Clearing..." : "Clear choice" }}
-              </button>
-            </div>
-          </div>
-          <div class="mt-4">
-            <button
-              type="button"
-              (click)="openWeeklyBriefModal($event)"
-              class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
-            >
-              Change weekly brief solution
-            </button>
-          </div>
-          <p *ngIf="weeklyBriefMessage" class="mt-3 text-sm text-emerald-700 dark:text-emerald-300">
-            {{ weeklyBriefMessage }}
-          </p>
-          <p *ngIf="weeklyBriefError" class="mt-3 text-sm text-red-700 dark:text-red-300">
-            {{ weeklyBriefError }}
-          </p>
-        </div>
-      </div>
-
-      <div *ngIf="loadingSolutions" role="status" class="mt-12 text-center text-slate-600 dark:text-slate-300">
-        {{ 'home.community.loadingMore' | translate }}
-      </div>
-      <div *ngIf="solutionsLoadFailed" role="status" class="mt-12 space-y-3 text-center text-slate-600 dark:text-slate-300">
-        <p>{{ 'home.community.error.message' | translate }}</p>
-        <button type="button" class="font-semibold underline" (click)="loadSolutions()">{{ 'home.community.error.retry' | translate }}</button>
-      </div>
-      <div *ngIf="!loadingSolutions && !solutionsLoadFailed && !filteredSolutions.length" class="mt-12 text-center">
-        <div
-          class="inline-flex flex-col items-center gap-3 px-8 py-12 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-white/60 dark:bg-slate-800/60"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-8 w-8 text-gray-400 dark:text-gray-500"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="1.5"
-              d="M7 8h10M7 12h6m-6 4h4M4 6v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.828a2 2 0 0 0-.586-1.414l-3.828-3.828A2 2 0 0 0 14.172 3H6a2 2 0 0 0-2 2Z"
-            />
-          </svg>
-          <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200">
-            {{
-              (solutionFilter === "submitted"
-                ? "listFinished.empty.title"
-                : "problemListView.empty.title") | translate
-            }}
-          </h2>
-          <p class="text-sm text-gray-500 dark:text-gray-400 max-w-md">
-            {{
-              (solutionFilter === "submitted"
-                ? "listFinished.empty.desc"
-                : "problemListView.empty.desc") | translate
-            }}
-          </p>
-        </div>
-      </div>
-
-      <div *ngIf="filteredSolutions.length" class="space-y-10">
-        <div *ngIf="viewMode === 'list'">
-          <app-problem-list
-            [path]="'/dashboard'"
-            [solutions]="filteredSolutions"
-            [margin]="'p-4'"
-            [memberCountBySolutionId]="memberCountBySolutionId"
-            [onlineCountBySolutionId]="onlineCountBySolutionId"
-            (deleteSolutionEvent)="receiveConfirmationDelete($event)"
-            (leaveSolutionEvent)="receiveLeaveSolution($event)"
-          >
-          </app-problem-list>
-        </div>
-
-        <div *ngIf="viewMode === 'grid'">
-          <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            <article
-              *ngFor="let solution of filteredSolutions; let i = index; trackBy: trackSolution"
-              class="group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-800 shadow hover:shadow-xl hover:-translate-y-1 transition-transform transition-shadow"
-              (click)="openSolution(solution)"
-            >
-              <div class="relative h-36">
-                <div
-                  class="absolute inset-0 bg-gradient-to-br"
-                  [ngClass]="getCardAccent(i)"
-                ></div>
-                <div
-                  class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.45),_transparent_60%)]"
-                ></div>
-                <div
-                  class="absolute inset-0 flex flex-col justify-between p-4 text-white"
-                >
-                  <div class="flex items-center justify-between">
-                    <span
-                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/25 backdrop-blur font-semibold"
-                    >
-                      {{ tileInitial(solution) }}
-                    </span>
-                    <span
-                      class="text-xs font-medium uppercase tracking-widest text-white/70"
-                    >
-                      {{ solutionStatusKey(solution) | translate }}
-                    </span>
-                  </div>
-                  <div class="text-lg font-semibold leading-tight clamp-2">
-                    {{
-                      solution.title || ("problemListView.untitled" | translate)
-                    }}
-                  </div>
-                </div>
-              </div>
-
-              <div class="p-5 flex flex-col gap-4">
-                <p
-                  class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed clamp-3"
-                >
-                  {{ previewText(solution) }}
-                </p>
-
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                    <svg
-                      class="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm6 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
-                    </svg>
-                    {{ memberLabel(solution) }}
-                  </span>
-                  <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200">
-                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                    {{ onlineLabel(solution) }}
-                  </span>
-                </div>
-
-                <p
-                  *ngIf="onlineMembers(solution).length"
-                  class="text-xs text-emerald-700 dark:text-emerald-300 truncate"
-                >
-                  Online now:
-                  <span class="font-semibold">
-                    {{ onlineMemberNames(solution) }}
-                  </span>
-                </p>
-
-                <div
-                  class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400"
-                >
-                  <div class="inline-flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-4 w-4 opacity-70"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2Z"
-                      />
-                    </svg>
-                    <span
-                      >{{
-                        (isSubmitted(solution)
-                          ? "listFinished.submittedLabel"
-                          : "problemListView.created") | translate
-                      }}
-                      {{ getSolutionDate(solution) }}</span
-                    >
-                  </div>
-                  <div class="inline-flex items-center gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      class="h-4 w-4 opacity-70"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="1.5"
-                        d="M17 20h5v-2a3 3 0 0 0-3-3h-1v5Zm-5 0H7v-2a3 3 0 0 1 3-3h2v5Zm0 0h5v-2a3 3 0 0 0-3-3h-2v5Zm-5 0H2v-2a3 3 0 0 1 3-3h2v5Zm10-9.5a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z"
-                      />
-                    </svg>
-                    <span>{{
-                      "problemListView.collaborators"
-                        | translate : { count: participantCount(solution) }
-                    }}</span>
-                  </div>
-                </div>
-
-                <div
-                  class="flex items-center justify-between border-t border-gray-100 dark:border-gray-700 pt-4 text-sm"
-                >
-                  <span class="text-gray-500 dark:text-gray-400 truncate">
-                    {{
-                      solution.authorName ||
-                        auth.currentUser.firstName +
-                          " " +
-                          auth.currentUser.lastName
-                    }}
-                  </span>
-                  <div class="flex items-center gap-2">
-                    <button
-                      *ngIf="!isSubmitted(solution)"
-                      type="button"
-                      (click)="saveWeeklyBriefSolution(solution, $event)"
-                      [disabled]="weeklyBriefSavingId === solution.solutionId"
-                      class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 font-semibold disabled:opacity-50"
-                      [ngClass]="
-                        isWeeklyBriefSelected(solution)
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
-                          : 'text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-500/10'
-                      "
-                    >
-                      {{
-                        weeklyBriefSavingId === solution.solutionId
-                          ? "Saving..."
-                          : isWeeklyBriefSelected(solution)
-                          ? "Weekly brief"
-                          : "Use for brief"
-                      }}
-                    </button>
-                    <button
-                      *ngIf="isOwnerOfSolution(solution)"
-                      type="button"
-                      (click)="
-                        receiveConfirmationDelete(solution);
-                        $event.stopPropagation()
-                      "
-                      class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="1.5"
-                          d="M6 7h12m-9 4v6m6-6v6m-7-10V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m4 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7h12Z"
-                        />
-                      </svg>
-                      {{ "problemListView.actions.delete" | translate }}
-                    </button>
-                    <button
-                      *ngIf="solution.authorAccountId !== auth.currentUser.uid"
-                      type="button"
-                      (click)="
-                        receiveLeaveSolution(solution); $event.stopPropagation()
-                      "
-                      class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-500/10"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="1.5"
-                          d="m18 12-3.5 3.5M18 12l-3.5-3.5M18 12H9m-5 5h8a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z"
-                        />
-                      </svg>
-                      {{ "problemListView.actions.leave" | translate }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- (Your two modal blocks remain unchanged below) -->
-  </div>
-</div>
-
-<div
-  *ngIf="weeklyBriefModalOpen"
-  class="fixed inset-0 z-[120] flex items-center justify-center p-4 dark:text-white"
->
-  <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" (click)="closeWeeklyBriefModal()"></div>
-  <div
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="weeklyBriefModalTitle"
-    class="relative w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:ring-white/10"
-  >
-    <div class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+  <main class="lab-wrap">
+    <header class="lab-mast">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
-          Weekly intelligence brief
-        </p>
-        <h2 id="weeklyBriefModalTitle" class="mt-1 text-xl font-semibold text-gray-900 dark:text-white">
-          Choose your weekly brief solution
-        </h2>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          Pick the solution you want future weekly intelligence briefs to focus on.
-        </p>
+        <p class="lab-kicker">{{ 'problemListView.workspace' | translate }}</p>
+        <h1>{{ 'problemListView.my' | translate }} <em>{{ 'problemListView.solutions' | translate }}</em></h1>
       </div>
-      <button
-        type="button"
-        (click)="closeWeeklyBriefModal()"
-        class="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-300 dark:hover:bg-slate-800"
-        aria-label="Close"
-      >
-        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </button>
-    </div>
-
-    <div class="space-y-4 px-5 py-5">
-      <div class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-slate-800">
-        <p class="text-xs text-gray-500 dark:text-gray-400">Current choice</p>
-        <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
-          {{
-            weeklyBriefSelectedSolution?.title ||
-              auth.currentUser.weeklyBriefSolutionTitle ||
-              "No solution selected"
-          }}
-        </p>
+      <div class="mast-actions">
+        <button type="button" class="lab-action" (click)="openWeeklyBriefModal()" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+          {{ 'problemListView.brief' | translate }}
+          <i *ngIf="weeklyBriefSolutionId" class="lab-dot"></i>
+        </button>
+        <a class="lab-action primary" routerLink="/start-a-solution">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+          {{ 'home.community.startSolution' | translate }}
+        </a>
       </div>
-
-      <div class="relative">
-        <label class="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          Search solutions
-        </label>
-        <div class="relative mt-2">
-          <input
-            type="text"
-            [value]="weeklyBriefPickerValue"
-            (focus)="openWeeklyBriefPicker()"
-            (input)="onWeeklyBriefPickerInput($event)"
-            placeholder="Type a solution title, description, or area..."
-            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 pr-10 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-slate-950 dark:text-white"
-          />
-          <svg
-            class="pointer-events-none absolute right-3 top-3 h-4 w-4 text-gray-400"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m6 9 6 6 6-6" />
-          </svg>
-        </div>
-
-        <div class="mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-slate-950">
-          <button
-            type="button"
-            (click)="selectWeeklyBriefFallback($event)"
-            class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm hover:bg-gray-50 dark:hover:bg-slate-800"
-          >
-            <span class="font-medium text-gray-900 dark:text-white">
-              Use Global Solutions Lab fallback
-            </span>
-            <span
-              *ngIf="!weeklyBriefSolutionId"
-              class="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
-            >
-              Current
-            </span>
+    </header>
+    <div class="tools">
+      <div class="filters" role="group" [attr.aria-label]="'home.community.filterLabel' | translate">
+        @for (key of filters; track key) {
+          <button type="button" [attr.aria-pressed]="solutionFilter === key" (click)="setSolutionFilter(key)">
+            {{ (key === 'all' ? 'home.community.filters.all' : 'problemListView.status.' + key) | translate }}
+            <span>{{ key === 'all' ? solutions.length : key === 'pending' ? pending : submittedCount }}</span>
           </button>
-
-          <div class="max-h-80 overflow-y-auto border-t border-gray-100 dark:border-gray-800">
-            <button
-              *ngFor="let solution of filteredWeeklyBriefSolutions; trackBy: trackSolution"
-              type="button"
-              (click)="selectWeeklyBriefSolution(solution, $event)"
-              class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-blue-50 dark:hover:bg-blue-500/10"
-            >
-              <span
-                class="mt-0.5 inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xs font-semibold text-gray-600 dark:bg-slate-800 dark:text-gray-300"
-              >
-                {{ tileInitial(solution) }}
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-semibold text-gray-900 dark:text-white">
-                  {{ solution.title || "Untitled Solution" }}
-                </span>
-                <span class="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
-                  {{ solution.solutionArea || getSolutionDate(solution) }}
-                </span>
-              </span>
-              <span
-                *ngIf="isWeeklyBriefSelected(solution)"
-                class="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
-              >
-                Current
-              </span>
-            </button>
-
-            <div
-              *ngIf="filteredWeeklyBriefSolutions.length === 0"
-              class="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400"
-            >
-              No solutions match that search.
+        }
+      </div>
+      <label class="lab-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" [ngModel]="searchTerm" (ngModelChange)="onSearchTermChange($event)"
+          [placeholder]="'problemListView.searchPlaceholder' | translate" [attr.aria-label]="'problemListView.searchPlaceholder' | translate">
+      </label>
+      <div class="views" role="group" [attr.aria-label]="'problemListView.view.label' | translate">
+        <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" (click)="setViewMode('grid')" [attr.aria-label]="'problemListView.view.grid' | translate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button type="button" [attr.aria-pressed]="viewMode() === 'list'" (click)="setViewMode('list')" [attr.aria-label]="'problemListView.view.list' | translate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m-1 7h1m-1 7h1M9 5h12M9 12h12M9 19h12"/></svg>
+        </button>
+      </div>
+    </div>
+    @if (!weeklyBriefModalOpen) {
+      <p *ngIf="weeklyBriefMessage" class="feedback" role="status">{{ weeklyBriefMessage }}</p>
+      <p *ngIf="weeklyBriefError" class="feedback danger" role="alert">{{ weeklyBriefError }}</p>
+    }
+    @if (loadingSolutions) {
+      <div class="lab-grid" role="status"><span class="sr-only">{{ 'home.community.loadingMore' | translate }}</span>
+        @for (n of [1,2,3]; track n) { <div class="lab-skeleton" aria-hidden="true"></div> }
+      </div>
+    } @else if (solutionsLoadFailed) {
+      <div class="lab-empty" role="alert"><h2>{{ 'home.community.error.title' | translate }}</h2>
+        <button type="button" class="lab-action" (click)="loadSolutions()">{{ 'home.community.error.retry' | translate }}</button>
+      </div>
+    } @else if (!filteredSolutions.length) {
+      <div class="lab-empty" role="status">
+        <h2>{{ (solutions.length ? 'problemListView.noResults' : 'problemListView.empty.title') | translate }}</h2>
+        @if (solutions.length) {
+          <button type="button" class="lab-action" (click)="searchTerm = ''; setSolutionFilter('all')">{{ 'home.community.empty.showAll' | translate }}</button>
+        } @else {
+          <p>{{ 'problemListView.empty.desc' | translate }}</p>
+          <a routerLink="/challenge-spaces" class="lab-action">{{ 'challengeSpaces.title' | translate }} →</a>
+        }
+      </div>
+    } @else {
+      <div class="lab-grid" [class.as-list]="viewMode() === 'list'">
+        @for (item of visibleSolutions; track item.solutionId || item) {
+          @let card = cardInfo(item);
+          <article class="lab-card">
+            <figure #cover>
+              @defer (on viewport(cover)) {
+                <img [src]="card.image" alt="" width="720" height="390" decoding="async" (error)="coverFailed($event,item)">
+              }
+            </figure>
+            <div class="card-body">
+              <div class="meta">
+                <span class="status"><i class="lab-dot" [class.pending]="!card.submitted"></i>{{ solutionStatusKey(item) | translate }}</span>
+                <span *ngIf="item.isPrivate || item.communityVisibility === 'private'">{{ 'challengeSpaces.status.private' | translate }}</span>
+                <span *ngIf="isWeeklyBriefSelected(item)" class="brief-label">{{ 'problemListView.brief' | translate }}</span>
+              </div>
+              <h2><a [routerLink]="['/dashboard', item.solutionId]">{{ item.title || ('problemListView.untitled' | translate) }}</a>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </h2>
+              <p *ngIf="card.excerpt" class="summary">{{ card.excerpt }}</p>
+              <p class="author">{{ item.authorName || auth.currentUser.firstName }} <span *ngIf="card.date">· {{ card.date }}</span></p>
+              <footer>
+                <div class="people" [title]="onlineMemberNames(item)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 6"/></svg>
+                  {{ (card.count === 1 ? 'challengeSpaces.members.one' : 'challengeSpaces.members.other') | translate:{count:card.count} }}
+                  @if (onlineMembers(item).length; as online) {
+                    <i class="lab-dot"></i>{{ 'challengeSpaces.online.other' | translate:{ count:online } }}
+                  }
+                </div>
+                <button *ngIf="!card.submitted" [class.chosen]="isWeeklyBriefSelected(item)" type="button"
+                  [attr.aria-pressed]="isWeeklyBriefSelected(item)" [disabled]="!!weeklyBriefSavingId"
+                  [title]="'problemListView.setBrief' | translate" [attr.aria-label]="'problemListView.setBrief' | translate"
+                  (click)="saveWeeklyBriefSolution(item, $event)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+                </button>
+                <button *ngIf="card.public" type="button" (click)="share(item)" aria-haspopup="dialog"
+                  [title]="'problemListView.share' | translate" [attr.aria-label]="('problemListView.share' | translate) + ' ' + item.title">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 12v7q0 2 2 2h12q2 0 2-2v-7"/></svg>
+                </button>
+                @if (card.owned) {
+                  <button type="button" class="remove" (click)="receiveConfirmationDelete(item)" [title]="'problemListView.actions.delete' | translate" [attr.aria-label]="'problemListView.actions.delete' | translate">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+                  </button>
+                } @else if (item.authorAccountId !== auth.currentUser.uid) {
+                  <button type="button" class="remove" (click)="receiveLeaveSolution(item)" [title]="'problemListView.actions.leave' | translate" [attr.aria-label]="'problemListView.actions.leave' | translate">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h13m-5-5 5 5-5 5"/></svg>
+                  </button>
+                }
+              </footer>
             </div>
-          </div>
-        </div>
+          </article>
+        }
       </div>
-
-      <p *ngIf="weeklyBriefMessage" class="text-sm text-emerald-700 dark:text-emerald-300">
-        {{ weeklyBriefMessage }}
-      </p>
-      <p *ngIf="weeklyBriefError" class="text-sm text-red-700 dark:text-red-300">
-        {{ weeklyBriefError }}
-      </p>
-    </div>
-
-    <div class="flex items-center justify-end gap-2 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-      <button
-        type="button"
-        (click)="closeWeeklyBriefModal()"
-        class="rounded-lg px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 dark:text-gray-200 dark:ring-gray-600 dark:hover:bg-slate-800"
-      >
-        Done
-      </button>
-    </div>
-  </div>
+      <div *ngIf="visibleSolutions.length < filteredSolutions.length" class="more">
+        <button class="lab-action" type="button" (click)="showMore()">{{ 'home.community.showMore' | translate }}</button>
+      </div>
+    }
+  </main>
 </div>
 
-<!-- (your two modal blocks stay exactly as they are) -->
-
-<!-- Modal for deleting a solution  -->
-<div id="popup-modal" class="p-4" *ngIf="confirmationDeleteSolution">
-  <div
-    class="w-full max-w-md max-h-full fixed inset-x-0 mx-auto top-[10rem] z-50 p-4 flex"
-  >
-    <div
-      class="border-gray-200 dark:border-gray-700 border-2 relative dark:bg-slate-700 bg-white rounded-lg shadow"
-    >
-      <button
-        type="button"
-        class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center"
-        (click)="toggleConfirmationDeleteSolution()"
-      >
-        <svg
-          class="w-3 h-3"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 14 14"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-          />
-        </svg>
-        <span class="sr-only">Close modal</span>
+<dialog #briefDialog class="lab-dialog" aria-labelledby="brief-title" (close)="closeWeeklyBriefModal()">
+  <button type="button" class="close" (click)="briefDialog.close()" [attr.aria-label]="'challengeSpaces.actions.cancel' | translate">×</button>
+  <p class="lab-kicker">{{ 'problemListView.brief' | translate }}</p>
+  <h2 id="brief-title">{{ 'problemListView.chooseBrief' | translate }}</h2>
+  <a class="info" routerLink="/blogs/features">{{ 'problemListView.briefInfo' | translate }} ↗</a>
+  @if (weeklyBriefModalOpen) {
+    <input type="search" class="brief-search" [placeholder]="'problemListView.searchPlaceholder' | translate" [attr.aria-label]="'problemListView.searchPlaceholder' | translate" [(ngModel)]="weeklyBriefSolutionSearch">
+    <div class="brief-options">
+      <button type="button" [attr.aria-pressed]="!weeklyBriefSolutionId" [disabled]="!!weeklyBriefSavingId" (click)="selectWeeklyBriefFallback()">
+        {{ 'problemListView.automatic' | translate }}<span *ngIf="!weeklyBriefSolutionId">✓</span>
       </button>
-      <div class="p-6 text-center">
-        <svg
-          class="mx-auto mb-4 text-gray-400 w-12 h-12"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 20 20"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M10 11V6m0 8h.01M19 10a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-          />
-        </svg>
-        <h3 class="mb-5 text-lg font-normal text-gray-500 dark:text-gray-200">
-          {{ "problemListView.modal.deleteConfirm" | translate }}
-        </h3>
-        <button
-          type="button"
-          class="text-white bg-red-600 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 dark:focus:ring-red-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center mr-2"
-          (click)="submitDeleteSolution()"
-        >
-          {{ "problemListView.modal.yes" | translate }}
+      @for (item of filteredWeeklyBriefSolutions; track item.solutionId || item) {
+        <button type="button" [attr.aria-pressed]="isWeeklyBriefSelected(item)" [disabled]="!!weeklyBriefSavingId" (click)="selectWeeklyBriefSolution(item)">
+          {{ item.title || ('problemListView.untitled' | translate) }}<span *ngIf="isWeeklyBriefSelected(item)">✓</span>
         </button>
-        <button
-          (click)="toggleConfirmationDeleteSolution()"
-          type="button"
-          class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10"
-        >
-          {{ "problemListView.modal.no" | translate }}
-        </button>
-      </div>
+      } @empty { <p>{{ 'problemListView.noResults' | translate }}</p> }
     </div>
+    <p role="status">{{ weeklyBriefMessage }}</p>
+    <p class="danger" *ngIf="weeklyBriefError" role="alert">{{ weeklyBriefError }}</p>
+  }
+</dialog>
+<dialog #confirmDialog class="lab-dialog" aria-labelledby="confirm-title" (close)="confirmationDeleteSolution = confirmationLeaveSolution = false">
+  <p class="lab-kicker">{{ currentSolution?.title }}</p>
+  <h2 id="confirm-title">{{ (confirmationDeleteSolution ? 'problemListView.modal.deleteConfirm' : 'problemListView.modal.leaveConfirm') | translate }}</h2>
+  <div class="mast-actions">
+    <button autofocus type="button" class="lab-action" (click)="confirmDialog.close()">{{ 'problemListView.modal.no' | translate }}</button>
+    <button type="button" class="lab-action destructive" (click)="confirmationDeleteSolution ? submitDeleteSolution() : submitLeaveSolution()">{{ (confirmationDeleteSolution ? 'problemListView.actions.delete' : 'problemListView.actions.leave') | translate }}</button>
   </div>
-</div>
-
-<!-- Modal for leaving this solution  -->
-<div id="popup-modal" class="p-4" *ngIf="confirmationLeaveSolution">
-  <div
-    class="w-full max-w-md max-h-full fixed inset-x-0 mx-auto top-[10rem] z-50 p-4 flex"
-  >
-    <div
-      class="border-gray-200 dark:border-gray-700 border-2 relative dark:bg-slate-700 bg-white rounded-lg shadow"
-    >
-      <button
-        type="button"
-        class="absolute top-3 right-2.5 text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ml-auto inline-flex justify-center items-center"
-        (click)="toggleConfirmationLeaveSolution()"
-      >
-        <svg
-          class="w-3 h-3"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 14 14"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-          />
-        </svg>
-        <span class="sr-only">Close modal</span>
-      </button>
-      <div class="p-6 text-center">
-        <svg
-          class="mx-auto mb-4 text-gray-400 w-12 h-12"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 20 20"
-        >
-          <path
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M10 11V6m0 8h.01M19 10a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-          />
-        </svg>
-        <h3 class="mb-5 text-lg font-normal text-gray-500 dark:text-gray-200">
-          {{ "problemListView.modal.leaveConfirm" | translate }}
-        </h3>
-        <button
-          type="button"
-          class="text-white bg-red-600 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 dark:focus:ring-red-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center mr-2"
-          (click)="submitLeaveSolution()"
-        >
-          {{ "problemListView.modal.yes" | translate }}
-        </button>
-        <button
-          (click)="toggleConfirmationLeaveSolution()"
-          type="button"
-          class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5 hover:text-gray-900 focus:z-10"
-        >
-          {{ "problemListView.modal.no" | translate }}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+</dialog>

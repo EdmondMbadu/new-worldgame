@@ -12,3 +12,8 @@
 .challenge-card-description {
   -webkit-line-clamp: 3;
 }
+:host {display:block}
+:host > div:first-child {background:var(--lab-panel);color:var(--lab-ink);border-color:var(--lab-line);box-shadow:none}
+:host .challenge-card-title {font:400 28px/1.12 var(--lab-serif);letter-spacing:-.012em;color:var(--lab-ink)}
+:host .challenge-card-description {font:400 15px/1.55 var(--lab-sans);color:var(--lab-copy)}
+:host :is(button.bg-teal-700,button.bg-emerald-600) {border-radius:24px;color:var(--lab-paper);background:var(--lab-teal)}

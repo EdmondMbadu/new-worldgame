@@ -1,15 +1,64 @@
-.clamp-2,
-.clamp-3 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  word-break: break-word;
+.mast-actions,.filters,.tools,.views,.meta,.status,.people {display:flex;align-items:center}
+.mast-actions {gap:10px;flex-wrap:wrap}
+.tools {gap:16px;border-block:1px solid var(--lab-line);padding:15px 0;margin-bottom:26px}
+.filters {gap:6px;flex-wrap:wrap}
+.filters button,.views button,footer button,.close {display:inline-flex;align-items:center;justify-content:center;color:var(--lab-copy);border-radius:50%;width:36px;height:36px}
+.filters button {width:auto;min-height:38px;gap:7px;padding:6px 14px;border-radius:22px;font-size:14px;font-weight:500}
+.filters button span {font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.filters button:hover,.views button:hover,footer button:hover,.views [aria-pressed="true"],.close {background:var(--lab-soft);color:var(--lab-ink)}
+.filters [aria-pressed="true"] {background:var(--lab-ink);color:var(--lab-paper)}
+.lab-search {width:clamp(168px,25cqw,300px);margin-left:auto}
+.views {gap:2px;position:relative;padding-left:16px}
+.views::before {content:"";position:absolute;left:0;width:1px;height:22px;background:var(--lab-line)}
+.meta {font-size:12px;gap:10px;color:var(--lab-muted);flex-wrap:wrap}
+.status {gap:7px;color:var(--lab-copy)}
+.pending {background:#cf9135}
+.brief-label,footer button.chosen {color:var(--lab-teal);background:var(--lab-tint)}
+.brief-label {margin-left:auto;padding:2px 8px;border-radius:15px}
+.lab-card h2 {display:flex;align-items:start;justify-content:space-between;gap:12px}
+.lab-card h2 svg {margin-top:5px;color:var(--lab-teal)}
+.lab-card h2 a::after {content:"";position:absolute;inset:0;border-radius:18px}
+.author {margin-top:auto;overflow-wrap:anywhere;padding-top:5px;font-size:13px;font-weight:500}
+.author span {color:var(--lab-muted);font-weight:400}
+.lab-card footer {padding-top:8px;margin-bottom:-7px;gap:1px}
+.people {margin-right:auto;gap:6px;font-size:12px;flex-wrap:wrap}
+.people svg {width:16px;height:16px}
+.people .lab-dot {margin-left:4px}
+footer button {position:relative;flex:none}
+.danger,footer button.remove:hover {color:var(--lab-danger)}
+.lab-grid.as-list {grid-template-columns:1fr;gap:13px}
+.as-list article {flex-direction:row}
+.as-list figure {width:24%;aspect-ratio:auto;border-radius:17px 0 0 17px}
+.as-list figure img {position:absolute;inset:0}
+.as-list .card-body {gap:8px}
+.as-list h2 {font-size:28px}
+.as-list .summary {-webkit-line-clamp:1}
+.more,.feedback {text-align:center;margin:22px 0}
+.lab-dialog {position:fixed;inset:0;margin:auto;width:min(510px,92vw);max-height:88dvh;overflow:auto;background:var(--lab-panel);color:var(--lab-ink);padding:clamp(20px,5vw,32px);border-radius:22px;border:1px solid var(--lab-line);font:400 15px/1.5 var(--lab-sans);overflow-wrap:anywhere}
+.lab-dialog::backdrop {background:#061f2180}
+.lab-dialog h2 {font:400 36px/1.08 var(--lab-serif);margin:10px 0 14px}
+.close {float:right;font-size:23px}
+.info {font-size:14px;color:var(--lab-teal)}
+.brief-search {display:block;width:100%;border:1px solid var(--lab-line);border-radius:12px;background:var(--lab-paper);padding:12px 14px;margin:18px 0;font:inherit;color:inherit}
+.brief-options {overflow:auto;max-height:38dvh;margin-bottom:14px}
+.brief-options button {display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;padding:12px;border-radius:10px}
+.brief-options button:hover {background:var(--lab-soft)}
+.brief-options button[aria-pressed=true] {color:var(--lab-teal);background:var(--lab-tint)}
+.destructive {background:var(--lab-danger);color:var(--lab-panel)}
+@container(max-width:730px) {
+  .tools {display:grid;grid-template-columns:1fr auto;gap:12px 8px;margin-bottom:19px}
+  .filters {grid-column:1/-1;gap:2px}
+  .filters button {padding-inline:clamp(7px,2.7cqw,14px);gap:5px;font-size:13px}
+  .lab-search {width:100%}
+  .views {padding:0}.views::before {display:none}
 }
-
-.clamp-2 {
-  -webkit-line-clamp: 2;
-}
-
-.clamp-3 {
-  -webkit-line-clamp: 3;
+@container(max-width:500px) {
+  .mast-actions {gap:7px}
+  .as-list .card-body {padding:12px}
+  .as-list .summary,.as-list .author,.as-list h2 svg,.people svg {display:none}
+  .as-list h2 {font-size:23px}
+  .as-list .meta {gap:5px}
+  .as-list .brief-label {margin:0}
+  .as-list .people {font-size:11px;gap:3px}
+  .as-list footer {margin-top:auto}
 }

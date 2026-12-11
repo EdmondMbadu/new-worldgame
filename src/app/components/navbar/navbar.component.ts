@@ -25,10 +25,9 @@ import {
   Subject,
 } from 'rxjs';
 import { Solution } from 'src/app/models/solution';
-import { ChallengePage, User } from 'src/app/models/user';
+import { User } from 'src/app/models/user';
 import { SolutionService } from 'src/app/services/solution.service';
 import { DataService } from 'src/app/services/data.service';
-import { ChallengesService } from 'src/app/services/challenges.service';
 import { DiscussionNotificationsService } from 'src/app/services/discussion-notifications.service';
 import { SchoolService } from 'src/app/services/school.service';
 import { LanguageService } from 'src/app/services/language.service';
@@ -145,7 +144,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     public auth: AuthService,
     private solution: SolutionService,
     private data: DataService,
-    private challenge: ChallengesService,
     private schoolService: SchoolService,
     private languageService: LanguageService,
     private discussionNotifications: DiscussionNotificationsService,
@@ -177,8 +175,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @Output() showMoreOrLessChange = new EventEmitter<boolean>();
   @Output() toggleAsideEvent = new EventEmitter<void>();
 
-  userChallengePages: ChallengePage[] = [];
-  showMyPages: boolean = false; // Control visibility of "My Pages"
 
   toggleMoreOrLess() {
     this.showMoreOrLess = !this.showMoreOrLess;
@@ -252,34 +248,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
       .subscribe((results) => {
         this.filteredItems = results;
         this.isSearching = false;
-      });
-
-    // these are the challengePages that this user has if they have any.
-
-    // Combine challenges (authored + participant) without duplicates
-    combineLatest([
-      this.challenge.getAllChallengePagesByThisUser(),
-      this.challenge.getAllChallengesWhereUserIsParticipant(),
-    ])
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(([authoredChallenges, participantChallenges]) => {
-      // Merge the two arrays
-      const merged = [...authoredChallenges, ...participantChallenges];
-
-      // Remove duplicates (assuming ChallengePage has an 'id' property)
-      // Option 1: Using Map
-      const uniqueChallenges = [
-        ...new Map(
-          merged.map((challenge) => [challenge.challengePageId, challenge])
-        ).values(),
-      ];
-
-      // Option 2: Using a Set (if 'id' is guaranteed unique)
-      // const uniqueChallenges = Array.from(new Set(merged.map(ch => ch.id)))
-      //   .map(id => merged.find(ch => ch.id === id)!);
-
-      this.userChallengePages = uniqueChallenges;
-      this.showMyPages = this.userChallengePages.length > 0;
       });
 
     this.isSchoolAdmin = this.auth.currentUser?.role === 'schoolAdmin';
@@ -382,7 +350,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
       | 'beta'
       | 'solutionDropDown'
       | 'guideDropDown'
-      | 'showMyPages'
       | 'lab'
       | 'gsl2026'
   ) {

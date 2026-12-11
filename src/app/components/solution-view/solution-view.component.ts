@@ -1,3 +1,4 @@
+import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { DOCUMENT } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
@@ -12,7 +13,7 @@ import { TimeService } from 'src/app/services/time.service';
 import { isSolutionOwner } from 'src/app/utils/solution-ownership';
 import { prepareReaderContent, ReaderContent, READER_METHOD, safeReturnPath, solutionParticipantEmails } from './solution-reader-content';
 
-type DialogMode = 'share' | 'contents' | 'edit' | 'delete' | 'publish' | 'comment' | null;
+type DialogMode = 'contents' | 'edit' | 'delete' | 'publish' | 'comment' | null;
 interface ReaderParticipant { email: string; name: string; user: User | null; }
 
 @Component({
@@ -66,7 +67,6 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   private oldTitle: string;
   private previousOverflow: string | null = null;
   private previousGutter = '';
-  private copyTimer?: ReturnType<typeof setTimeout>;
   private readonly goalColors = ['#E5243B','#DDA63A','#4C9F38','#C5192D','#FF3A21','#26BDE2','#FCC30B','#A21942','#FD6925','#DD1367','#FD9D24','#BF8B2E','#3F7E44','#0A97D9','#56C02B','#00689D','#19486A'];
 
   @ViewChild('actionDialog') actionDialog?: ElementRef<HTMLDialogElement>;
@@ -129,7 +129,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     this.document.defaultView?.removeEventListener('resize', this.onResize);
     this.document.defaultView?.cancelAnimationFrame(this.frame);
     this.document.defaultView?.cancelAnimationFrame(this.setupFrame);
-    clearTimeout(this.copyTimer);
+    this.shareDialog?.close();
     this.actionDialog?.nativeElement.close();
     this.restoreScrolling();
     this.document.documentElement.style.scrollbarGutter = this.previousGutter;
@@ -149,7 +149,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
 
   loadSolutionData(id: string): void {
     this.solutionSub?.unsubscribe(); this.generation++;
-    clearTimeout(this.copyTimer);
+    this.shareDialog?.close();
     this.routeCancel$.next();
     this.solutionId = id; this.state = 'loading'; this.currentSolution = {};
     this.document.title = this.oldTitle;
@@ -396,33 +396,28 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     catch { if (id === this.solutionId) this.notice = 'Could not update your like. Please try again.'; }
     finally { if (id === this.solutionId) this.likePending = false; }
   }
-  get shareUrl(): string { return `${this.document.location.origin}/solution-view/${encodeURIComponent(this.solutionId)}`; }
-  async copyToClipboard(): Promise<void> {
-    const generation = this.generation;
+  get readerUrl(): string { return `${this.document.location.origin}/solution-view/${encodeURIComponent(this.solutionId)}`; }
+  get shareUrl(): string { return communityShareUrl('/solution-view', this.solutionId); }
+  private shareDialog?: HTMLDialogElement;
+  get canShare(): boolean {
+    const item = this.currentSolution;
+    return item.isPrivate !== true && item.communityVisibility !== 'private' && item.feedEligible !== false;
+  }
+
+  shareSolution(): void {
+    if (!this.canShare || !this.solutionId) return;
     const snapshot = { ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) };
-    try {
-      const clipboard = this.document.defaultView?.navigator.clipboard;
-      if (!clipboard) throw new Error('Clipboard unavailable');
-      await clipboard.writeText(this.shareUrl);
-      if (generation !== this.generation || this.destroyed) return;
-      this.notice = 'Link copied.';
-      if (this.isLoggedIn) void this.solution.addNumShare(snapshot).catch(() => {});
-    } catch { if (generation !== this.generation || this.destroyed) return; this.notice = 'Copy the link from your browser’s address bar.'; }
-    clearTimeout(this.copyTimer); this.copyTimer = setTimeout(() => this.notice = '', 4000);
+    this.shareDialog = openSolutionShare({
+      title: this.currentSolution.title || 'Community solution',
+      image: this.coverUrl,
+      url: this.shareUrl,
+      dark: this.readerTheme === 'dark',
+      onShare: () => {
+        if (this.isLoggedIn) void this.solution.addNumShare(snapshot).catch(() => {});
+      },
+    });
   }
-  share(social: string): void {
-    const url = encodeURIComponent(this.shareUrl); const title = encodeURIComponent(this.currentSolution.title || 'Global Solutions Lab solution');
-    const destinations: Record<string, string> = {
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
-      twitter: `https://twitter.com/intent/tweet?url=${url}&text=${title}`,
-      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
-      email: `mailto:?subject=${title}&body=${url}`,
-    };
-    if (destinations[social]) {
-      this.document.defaultView?.open(destinations[social], '_blank', 'noopener,noreferrer');
-      if (this.isLoggedIn) void this.solution.addNumShare({ ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) }).catch(() => {});
-    }
-  }
+
   addComment(): void {
     if (!this.currentUser.uid) { this.redirectToLogin('comment'); return; }
     if (!this.comment.trim()) return;
@@ -459,7 +454,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   }
   private notifyComment(): void {
     const send = this.fns.httpsCallable('commentNotificationEmail');
-    for (const member of this.teamMembers) if (member.email) send({ email: member.email, subject: `${this.getCommentAuthorName(this.currentUser)} has commented on your Global Solutions Lab solution: ${this.currentSolution.title}`, path: this.shareUrl }).pipe(take(1)).subscribe({ error: () => {} });
+    for (const member of this.teamMembers) if (member.email) send({ email: member.email, subject: `${this.getCommentAuthorName(this.currentUser)} has commented on your Global Solutions Lab solution: ${this.currentSolution.title}`, path: this.readerUrl }).pipe(take(1)).subscribe({ error: () => {} });
   }
   private notifyPublication(): void {
     this.fns.httpsCallable('solutionEvaluationInvite')({ email: 'newworld@newworld-game.org', subject: 'Call for Publication: Evaluation of Global Solutions Lab Solution', title: this.currentSolution.title, description: `${this.currentSolution.title} by ${this.currentSolution.authorName}`, path: `${this.document.location.origin}/problem-feedback/${this.solutionId}` }).pipe(take(1)).subscribe({ error: () => {} });

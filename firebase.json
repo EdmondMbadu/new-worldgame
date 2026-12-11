@@ -367,6 +367,13 @@
         "destination": "/solutions/404.html"
       },
       {
+        "source": "/share/@(solution-view|solution-preview)/**",
+        "function": {
+          "functionId": "serveSolutionShare",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/campaigns/power-drc-clinics",
         "destination": "/index.html"
       },

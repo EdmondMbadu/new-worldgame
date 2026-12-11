@@ -1,8 +1,10 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, timeout } from 'rxjs';
+import { communityCover, fallbackCover } from '../../../../functions/src/solution-cover';
+import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { Solution } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
@@ -32,14 +34,47 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   solutions: Solution[] = [];
   pendingSolutions: Solution[] = [];
   filteredSolutions: Solution[] = [];
-  gradientPalette = [
-    'from-sky-500 via-indigo-500 to-purple-500',
-    'from-emerald-500 via-cyan-500 to-blue-500',
-    'from-orange-500 via-rose-500 to-pink-500',
-    'from-amber-500 via-yellow-500 to-lime-500',
-    'from-fuchsia-500 via-purple-500 to-blue-500',
-    'from-blue-500 via-slate-500 to-neutral-600',
-  ];
+  @ViewChild('briefDialog', { static: true }) briefDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild('confirmDialog', { static: true }) confirmDialog!: ElementRef<HTMLDialogElement>;
+  readonly filters = ['all', 'pending', 'submitted'] as const;
+  visibleSolutions: Solution[] = [];
+  private limit = 18;
+  private shareDialog?: HTMLDialogElement;
+  private presenceTimer?: ReturnType<typeof setTimeout>;
+  private readonly cards = new WeakMap<Solution, {
+    image: string; excerpt: string; date: string; count: number;
+    submitted: boolean; owned: boolean; public: boolean;
+  }>();
+
+  cardInfo(item: Solution) {
+    let card = this.cards.get(item);
+    if (!card) {
+      card = {
+        image: communityCover(item), excerpt: this.previewText(item), date: this.getSolutionDate(item),
+        count: this.participantCount(item), submitted: this.isSubmitted(item), owned: this.isOwnerOfSolution(item),
+        public: item.feedEligible === true && item.isPrivate === false && item.communityVisibility !== 'private',
+      };
+      this.cards.set(item, card);
+    }
+    return card;
+  }
+
+  coverFailed(event: Event, item: Solution): void {
+    const image = event.target as HTMLImageElement;
+    const fallback = fallbackCover(item);
+    if (image.getAttribute('src') === fallback) image.hidden = true;
+    else image.src = fallback;
+  }
+
+  share(item: Solution): void {
+    if (!item.solutionId || !this.cardInfo(item).public) return;
+    this.shareDialog = openSolutionShare({
+      title: item.title || 'Community solution', image: this.cardInfo(item).image,
+      url: communityShareUrl(this.isSubmitted(item) ? '/solution-view' : '/solution-preview', item.solutionId),
+      french: document.documentElement.lang.startsWith('fr'),
+    });
+  }
+
   private readonly dateFormatter = new Intl.DateTimeFormat(undefined, {
     year: 'numeric',
     month: 'short',
@@ -54,19 +89,15 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   confirmationLeaveSolution: boolean = false;
   currentSolution?: Solution;
   pending: number = 0;
-  /** 🆕 bound to the search box */
   searchTerm = '';
   solutionFilter: SolutionFilter = 'all';
-  viewMode: 'list' | 'grid' = 'grid';
+  readonly viewMode = signal<'list' | 'grid'>('grid');
   weeklyBriefSolutionId = '';
   weeklyBriefSavingId = '';
   weeklyBriefMessage = '';
   weeklyBriefError = '';
-  weeklyBriefFromEmailLink = false;
-  weeklyBriefPickerOpen = false;
   weeklyBriefSolutionSearch = '';
   weeklyBriefModalOpen = false;
-  memberCountBySolutionId = new Map<string, number>();
   onlineCountBySolutionId = new Map<string, number>();
   onlineMembersBySolutionId = new Map<string, SolutionMember[]>();
   private memberByEmail = new Map<string, SolutionMember | null>();
@@ -97,13 +128,15 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     this.solutionsSub = this.solution.getAuthenticatedUserAllSolutions(
       this.auth.currentUser?.email,
       true
-    ).subscribe({
+    ).pipe(timeout({ first: 15000 })).subscribe({
       next: (solutions) => {
         this.solutions = solutions;
         this.findPendingSolutions();
         this.applySolutionFilters();
         this.loadingSolutions = false;
-        void this.refreshPresenceForSolutions();
+        // Coalesce the four progressive queries before looking up member profiles.
+        clearTimeout(this.presenceTimer);
+        this.presenceTimer = setTimeout(() => void this.refreshPresenceForSolutions(), 180);
       },
       error: (error) => {
         console.warn('Unable to load your solutions:', error);
@@ -114,10 +147,10 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
   ngOnInit(): void {
     window.scroll(0, 0);
+    try { if (localStorage.getItem('gsl.solutions.view') === 'list') this.viewMode.set('list'); } catch {}
     this.loadSolutions();
     this.pageSubscriptions.add(this.route.queryParamMap.subscribe((params) => {
-      this.weeklyBriefFromEmailLink = params.get('weeklyBrief') === '1';
-      if (this.weeklyBriefFromEmailLink) {
+      if (params.get('weeklyBrief') === '1') {
         this.openWeeklyBriefModal();
       }
     }));
@@ -128,6 +161,8 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.presenceTimer);
+    this.shareDialog?.close();
     this.pageSubscriptions.unsubscribe();
     this.solutionsSub?.unsubscribe();
     this.presenceSub?.unsubscribe();
@@ -137,10 +172,7 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     return isSolutionOwner(solution, this.auth.currentUser);
   }
 
-  trackSolution(index: number, solution: Solution): string {
-    return solution.solutionId || solution.title || String(index);
-  }
-  async findPendingSolutions() {
+  findPendingSolutions() {
     this.pendingSolutions = [];
 
     for (let s of this.solutions) {
@@ -151,11 +183,14 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     this.pending = this.pendingSolutions.length;
   }
   toggleConfirmationDeleteSolution() {
-    console.log('button clicked ');
     this.confirmationDeleteSolution = !this.confirmationDeleteSolution;
+    if (this.confirmationDeleteSolution) this.confirmDialog.nativeElement.showModal();
+    else this.confirmDialog.nativeElement.close();
   }
   toggleConfirmationLeaveSolution() {
     this.confirmationLeaveSolution = !this.confirmationLeaveSolution;
+    if (this.confirmationLeaveSolution) this.confirmDialog.nativeElement.showModal();
+    else this.confirmDialog.nativeElement.close();
   }
   submitDeleteSolution() {
     this.solution.deleteSolution(this.currentSolution!.solutionId!);
@@ -207,7 +242,7 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     this.currentSolution = eventData;
     this.toggleConfirmationLeaveSolution();
   }
-  isSidebarOpen = true;
+  isSidebarOpen = window.innerWidth >= 1024;
 
   /** search */
   applySolutionFilters() {
@@ -221,22 +256,26 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
         !t || (solution.title || '').toLowerCase().includes(t);
       return matchesStatus && matchesSearch;
     });
+    this.visibleSolutions = this.filteredSolutions.slice(0, this.limit);
+  }
+
+  showMore(): void {
+    this.limit += 18;
+    this.visibleSolutions = this.filteredSolutions.slice(0, this.limit);
   }
 
   onSearchTermChange(value: string) {
+    this.limit = 18;
     this.searchTerm = value;
     this.applySolutionFilters();
   }
 
   get submittedCount(): number {
-    return this.solutions.filter((solution) => this.isSubmitted(solution)).length;
-  }
-
-  get selectedTitle(): string {
-    return `problemListView.tabs.${this.solutionFilter}`;
+    return this.solutions.length - this.pending;
   }
 
   setSolutionFilter(filter: SolutionFilter) {
+    this.limit = 18;
     this.solutionFilter = filter;
     this.applySolutionFilters();
   }
@@ -261,35 +300,12 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
 
   setViewMode(mode: 'list' | 'grid') {
-    this.viewMode = mode;
-  }
-
-  openSolution(solution: Solution) {
-    if (!solution.solutionId) {
-      return;
-    }
-    this.router.navigate(['/dashboard', solution.solutionId]);
+    this.viewMode.set(mode);
+    try { localStorage.setItem('gsl.solutions.view', mode); } catch {}
   }
 
   isWeeklyBriefSelected(solution: Solution): boolean {
     return !!solution.solutionId && solution.solutionId === this.weeklyBriefSolutionId;
-  }
-
-  get weeklyBriefSelectedSolution(): Solution | undefined {
-    if (!this.weeklyBriefSolutionId) {
-      return undefined;
-    }
-    return this.pendingSolutions.find(
-      (solution) => solution.solutionId === this.weeklyBriefSolutionId
-    );
-  }
-
-  get weeklyBriefPickerLabel(): string {
-    return (
-      this.weeklyBriefSelectedSolution?.title ||
-      this.auth.currentUser.weeklyBriefSolutionTitle ||
-      'Use Global Solutions Lab fallback'
-    );
   }
 
   get filteredWeeklyBriefSolutions(): Solution[] {
@@ -309,40 +325,16 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     });
   }
 
-  get weeklyBriefPickerValue(): string {
-    return this.weeklyBriefPickerOpen
-      ? this.weeklyBriefSolutionSearch
-      : this.weeklyBriefPickerLabel;
-  }
-
-  openWeeklyBriefPicker() {
-    this.weeklyBriefPickerOpen = true;
-    this.weeklyBriefSolutionSearch = '';
-  }
-
   openWeeklyBriefModal(event?: Event) {
     event?.stopPropagation();
     this.weeklyBriefModalOpen = true;
-    this.openWeeklyBriefPicker();
+    this.briefDialog.nativeElement.showModal();
+    this.weeklyBriefSolutionSearch = '';
   }
 
   closeWeeklyBriefModal() {
     this.weeklyBriefModalOpen = false;
-    this.weeklyBriefPickerOpen = false;
     this.weeklyBriefSolutionSearch = '';
-  }
-
-  onWeeklyBriefPickerInput(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.weeklyBriefSolutionSearch = input.value || '';
-    this.weeklyBriefPickerOpen = true;
-  }
-
-  closeWeeklyBriefPickerSoon() {
-    window.setTimeout(() => {
-      this.weeklyBriefPickerOpen = false;
-      this.weeklyBriefSolutionSearch = '';
-    }, 120);
   }
 
   async saveWeeklyBriefSolution(solution: Solution, event?: Event) {
@@ -385,30 +377,14 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     }
   }
 
-  saveWeeklyBriefSolutionById(solutionId: string) {
-    if (!solutionId) {
-      void this.clearWeeklyBriefSolution();
-      return;
-    }
-    const solution = this.pendingSolutions.find(
-      (item) => item.solutionId === solutionId
-    );
-    if (!solution) {
-      return;
-    }
-    void this.saveWeeklyBriefSolution(solution);
-  }
-
   selectWeeklyBriefSolution(solution: Solution, event?: Event) {
     event?.stopPropagation();
-    this.weeklyBriefPickerOpen = false;
     this.weeklyBriefSolutionSearch = '';
     void this.saveWeeklyBriefSolution(solution, event);
   }
 
   selectWeeklyBriefFallback(event?: Event) {
     event?.stopPropagation();
-    this.weeklyBriefPickerOpen = false;
     this.weeklyBriefSolutionSearch = '';
     void this.clearWeeklyBriefSolution(event);
   }
@@ -458,18 +434,6 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     return this.solutionMemberEmails(solution).length || (solution.authorAccountId ? 1 : 0);
   }
 
-  memberLabel(solution: Solution): string {
-    const count =
-      this.memberCountBySolutionId.get(this.solutionKey(solution)) ??
-      this.participantCount(solution);
-    return `${count} member${count === 1 ? '' : 's'}`;
-  }
-
-  onlineLabel(solution: Solution): string {
-    const count = this.onlineCountBySolutionId.get(this.solutionKey(solution)) || 0;
-    return `${count} online`;
-  }
-
   onlineMembers(solution: Solution): SolutionMember[] {
     return this.onlineMembersBySolutionId.get(this.solutionKey(solution)) || [];
   }
@@ -484,32 +448,16 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   previewText(solution: Solution): string {
     const text = solution.description ?? solution.content;
     if (typeof text !== 'string') {
-      return 'No description provided yet.';
+      return '';
     }
-    const withoutTags = text.replace(/<[^>]*>/g, ' ');
+    const withoutTags = text.slice(0, 4096).replace(/<[^>]*>/g, ' ');
     const normalized = withoutTags.replace(/\s+/g, ' ').trim();
     if (!normalized || /^(true|false|null|undefined)$/i.test(normalized)) {
-      return 'No description provided yet.';
+      return '';
     }
     return normalized.length > 160
       ? `${normalized.slice(0, 157)}…`
       : normalized;
-  }
-
-  getCardAccent(index: number): string {
-    return this.gradientPalette[index % this.gradientPalette.length];
-  }
-
-  tileInitial(solution: Solution): string {
-    const title = solution.title?.trim();
-    if (title) {
-      return title[0].toUpperCase();
-    }
-    const author = solution.authorName?.trim();
-    if (author) {
-      return author[0].toUpperCase();
-    }
-    return 'S';
   }
 
   private formatFriendlyDate(raw: unknown): string {
@@ -626,10 +574,6 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     this.rosterKey = rosterKey;
     const request = ++this.presenceRequest;
     const emails = [...new Set(roster.flatMap((entry) => entry.emails))];
-    roster.forEach(({ key, emails, owner }) => {
-      this.memberCountBySolutionId.set(key, emails.length || Number(!!owner?.authorAccountId));
-    });
-
     await this.resolveMembersByEmail(emails);
     if (this.pageSubscriptions.closed || request !== this.presenceRequest) return;
 

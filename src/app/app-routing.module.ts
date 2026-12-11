@@ -107,6 +107,10 @@ const routes: Routes = [
       ),
   },
   {
+    path: 'home-challenge',
+    loadChildren: () => import('./protected/home-challenge-page.module').then(m => m.HomeChallengePageModule),
+  },
+  {
     path: 'challenge-spaces',
     loadChildren: () =>
       import('./protected/challenge-spaces-page.module').then(

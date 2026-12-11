@@ -83,6 +83,33 @@ describe('SolutionViewComponent reader', () => {
     expect(auth.getUserFromEmail).not.toHaveBeenCalled();
     expect(auth.getAUser).not.toHaveBeenCalled();
   });
+  it('shares a public solution without account or return parameters', async () => {
+    service.getPublicCommunitySolutionPreview.and.resolveTo(report('a'));
+    await openAsGuest();
+    fixture.nativeElement.querySelector('.reader-meta button').click();
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.gsl-share[open]')!;
+    expect(dialog.querySelector('input')!.value).toBe('https://globalsolutionlab.com/share/solution-view/a');
+    expect(dialog.querySelectorAll('nav a').length).toBe(5);
+    expect(dialog.textContent).toContain('Report a');
+    const copy = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    dialog.querySelector<HTMLButtonElement>('.gsl-link button')!.click();
+    await fixture.whenStable();
+    expect(copy).toHaveBeenCalledOnceWith('https://globalsolutionlab.com/share/solution-view/a');
+    expect(dialog.querySelector('[role=status]')!.textContent).toBe('Link copied.');
+    copy.and.rejectWith(new Error('Permission denied'));
+    dialog.querySelector<HTMLButtonElement>('.gsl-link button')!.click();
+    await fixture.whenStable();
+    const input = dialog.querySelector('input')!;
+    expect(input.selectionEnd).toBe(input.value.length);
+    expect(input.selectionStart).toBe(0);
+    expect(dialog.querySelector('[role=status]')!.textContent).toContain('selected link');
+    dialog.close();
+  });
+  it('does not offer public sharing for a private team report', async () => {
+    await emit('a', report('a', { isPrivate: true }));
+    expect(fixture.nativeElement.querySelector('.reader-meta button')).toBeNull();
+    expect(component.canShare).toBeFalse();
+  });
   it('clears a private report on logout and respects the public visibility check', async () => {
     await emit('a',report('a',{title:'Members only'}));
     expect(service.getPublicCommunitySolutionPreview).not.toHaveBeenCalled();

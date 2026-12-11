@@ -11,8 +11,8 @@ import { ChatbotModule } from './chatbot.module';
 import { NavbarModule } from './navbar.module';
 
 @NgModule({
-  declarations: [ToastComponent],
   imports: [
+    ToastComponent,
     CommonModule,
     RouterModule,
     FormsModule,

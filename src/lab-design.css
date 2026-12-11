@@ -1,0 +1,98 @@
+/* The library's type and paper palette, shared across Angular routes. */
+@font-face {font-family:LabSans;src:url('/assets/fonts/solution-reader/dm-sans-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face {font-family:LabSans;src:url('/assets/fonts/solution-reader/dm-sans-500.woff2') format('woff2');font-weight:500 600;font-display:swap}
+@font-face {font-family:LabDisplay;src:url('/assets/fonts/solution-reader/instrument-serif-400.woff2') format('woff2');font-display:swap}
+@font-face {font-family:LabDisplay;src:url('/assets/fonts/solution-reader/instrument-serif-400-italic.woff2') format('woff2');font-style:italic;font-display:swap}
+:root {
+  --lab-sans: LabSans, "DM Sans", system-ui, sans-serif;
+  --lab-serif: LabDisplay, Georgia, serif;
+  --lab-paper: #faf9f6; --lab-panel: #fff; --lab-ink: #191d1d; --lab-copy: #434b4b;
+  --lab-muted: #626a69; --lab-line: #dedfd9; --lab-soft: #efeee8; --lab-tint: #e6f1ec;
+  --lab-teal: #10685f; --lab-danger: #ab4336; --lab-shadow: 0 9px 26px #172b2510;
+}
+.dark {
+  --lab-paper: #111517; --lab-panel: #191e20; --lab-ink: #f9f8f3; --lab-copy: #d1d8d8;
+  --lab-muted: #a6b1b1; --lab-line: #353e3e; --lab-soft: #273031; --lab-tint: #193734;
+  --lab-teal: #86d9c9; --lab-danger: #ffaea5; --lab-shadow: 0 9px 26px #0002;
+}
+body {font-family: var(--lab-sans); -webkit-font-smoothing: antialiased}
+:where(app-root) :focus-visible {outline: 2px solid var(--lab-teal); outline-offset: 3px}
+:where(app-root) :is(button, a, input, select, textarea) {touch-action: manipulation}
+:where(app-root) :is(button, a) {text-underline-offset: .2em}
+::selection {background: #8ed4c676}
+:where(app-root) :where(main,section,article,header) > h1:where(.text-3xl,.text-4xl,.text-5xl,.text-6xl) {
+  font-family: var(--lab-serif); text-wrap: balance;
+}
+.lab-workspace, .space-room, .space-wait {
+  font: 400 16px/1.5 var(--lab-sans); color: var(--lab-ink); background: var(--lab-paper); min-height:100vh;
+}
+.lab-workspace {padding: 82px 0 68px}
+.lab-wrap {width: min(92%, 1216px); margin-inline: auto; container-type: inline-size}
+.lab-mast {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; padding:clamp(26px,4cqw,50px) 0 27px}
+.lab-kicker {font: 550 11px/1.45 var(--lab-sans); color:var(--lab-teal); text-transform:uppercase; letter-spacing:.16em; margin:0 0 10px}
+.lab-mast h1 {font:400 clamp(48px,6.4cqw,80px)/1 var(--lab-serif); color:var(--lab-ink); letter-spacing:-.026em; margin:0}
+.lab-mast h1 em {color:var(--lab-teal)}
+.lab-action,.lab-search {display:inline-flex;align-items:center;gap:9px;font:500 14px/1.25 var(--lab-sans);min-height:44px;padding:10px 17px;border-radius:25px;color:var(--lab-ink);border:1px solid var(--lab-line);background:var(--lab-panel)}
+.lab-action {justify-content:center; text-decoration:none}
+.lab-action:hover {border-color:var(--lab-teal);color:var(--lab-teal)}
+.lab-action.primary {background:var(--lab-teal);color:var(--lab-paper);border-color:transparent}
+.lab-action.primary:hover {background:var(--lab-ink)}
+.lab-search {color:var(--lab-muted);min-width:0; padding:0 14px}
+.lab-search input,.lab-search input:focus {font:400 14px/1.3 var(--lab-sans);color:var(--lab-ink);border:0;background:none;box-shadow:none;padding:0;min-width:0;width:100%;height:42px;outline:none}
+.lab-search:focus-within {border-color:var(--lab-teal);box-shadow:0 0 0 3px var(--lab-tint)}
+.lab-search input::placeholder {color:var(--lab-muted)}
+.lab-wrap svg,.lab-dialog svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.lab-card {position:relative;min-width:0;display:flex;flex-direction:column;background:var(--lab-panel);border:1px solid var(--lab-line);border-radius:18px;color:var(--lab-ink);transition:box-shadow .18s,border-color .18s}
+.lab-card:hover,.lab-card:focus-within {border-color:color-mix(in srgb,var(--lab-teal) 55%,var(--lab-line));box-shadow:var(--lab-shadow)}
+.lab-card figure {position:relative;overflow:hidden;isolation:isolate;aspect-ratio:2.12;border-radius:17px 17px 0 0;background:var(--lab-soft);margin:0}
+.lab-card figure img {height:100%;width:100%;object-fit:cover}
+.lab-card .card-body {display:flex;flex-direction:column;gap:12px;flex:1;min-width:0;padding:20px}
+.lab-card :is(h2,h3) {margin:0;font:400 clamp(27px,2.75cqw,34px)/1.08 var(--lab-serif);letter-spacing:-.012em;overflow-wrap:anywhere}
+.lab-card .summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--lab-copy)}
+.lab-card footer {border-top:1px solid var(--lab-line);padding-top:12px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lab-muted)}
+.lab-dot {display:inline-block;width:7px;height:7px;background:#30907c;border-radius:50%;flex:none}
+.lab-empty {text-align:center;padding:64px 12px;display:grid;gap:15px;justify-items:center;color:var(--lab-muted)}
+.lab-empty h2 {font:400 36px/1.1 var(--lab-serif);color:var(--lab-ink)}
+.lab-skeleton {height:315px;border-radius:18px;background:linear-gradient(var(--lab-soft) 48%,var(--lab-panel) 48%);border:1px solid var(--lab-line)}
+@media(min-width:640px){.lab-workspace {padding-left:64px}.lab-workspace.expanded{padding-left:256px}}
+@media(max-width:639px){.lab-workspace {padding-top:70px}.lab-wrap {width:calc(100% - 34px)}}
+@container(max-width:890px){.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+@container(max-width:574px){.lab-grid{grid-template-columns:1fr}.lab-card .card-body{padding:17px}.lab-mast{padding-block:22px;gap:18px}.lab-action{padding-inline:13px;font-size:13px}.lab-search input,.lab-search input:focus{font-size:16px}}
+body:has(.lab-dialog[open]) {overflow:hidden}
+
+/* Account and workspace pages that still use the utility-based layouts. */
+:is(app-login,app-signup,app-forgot-password,app-verify-email) > .min-h-screen {
+  background:var(--lab-paper); color:var(--lab-ink);
+}
+:is(app-login,app-forgot-password) > .min-h-screen > .pointer-events-none.fixed {display:none}
+:is(app-login,app-forgot-password) > .min-h-screen form,
+app-signup .min-h-screen > .container > div > div:first-child {
+  background:var(--lab-panel);border:1px solid var(--lab-line);border-radius:22px;box-shadow:var(--lab-shadow);backdrop-filter:none;
+}
+app-signup .min-h-screen > .container {background:none;padding-top:86px;max-width:820px}
+:is(app-login,app-forgot-password) .min-h-screen form h1,app-signup .min-h-screen .container h1:first-child {
+  font:400 clamp(38px,4.6vw,52px)/1.08 var(--lab-serif);color:var(--lab-ink);background:none;letter-spacing:-.02em;
+}
+:is(app-login,app-forgot-password,app-signup) .min-h-screen input:not([type=checkbox],[type=radio]) {
+  background:var(--lab-paper);border-color:var(--lab-line);color:var(--lab-ink);border-radius:12px;
+}
+:is(app-login,app-forgot-password,app-signup) .min-h-screen button[type="submit"] {
+  background:var(--lab-teal);color:var(--lab-paper);border-radius:25px;box-shadow:none;
+}
+:is(app-landing-page,app-landing-college,app-landing-un,app-landing-community,app-landing-test) :is(h1.hero-title,h2.text-3xl,h2.text-4xl) {
+  font-family:var(--lab-serif);font-weight:400;letter-spacing:-.017em;line-height:1.08;text-wrap:balance;
+}
+app-landing-page .landing-page,app-landing-page .landing-page #main {background:var(--lab-paper)}
+app-landing-page .landing-page h1.hero-title {font-size:clamp(45px,5.2vw,78px);color:var(--lab-ink)}
+app-landing-page .hero-title .typed-word {color:var(--lab-teal);font-style:italic}
+app-landing-page .landing-page :is(h2.text-3xl,h2.text-4xl) {font-size:clamp(36px,4vw,56px)}
+:is(app-discover,app-profile,app-user-profile,app-team-building,app-document-files,app-problem-list-feedback,app-generate-challenges,app-message-notifications,app-invitations,app-active-tournaments,app-past-tournaments,app-your-tournaments,app-broadcasted-solutions,app-operating-manual) > .min-h-screen {
+  background:var(--lab-paper);color:var(--lab-ink);font-family:var(--lab-sans)
+}
+:is(app-discover,app-profile,app-user-profile,app-team-building,app-document-files,app-problem-list-feedback,app-generate-challenges,app-message-notifications,app-invitations,app-active-tournaments,app-past-tournaments,app-your-tournaments,app-broadcasted-solutions,app-operating-manual) h1:is(.text-2xl,.text-3xl,.text-4xl,.text-5xl) {
+  font:400 clamp(36px,4.3vw,62px)/1.06 var(--lab-serif);letter-spacing:-.02em;text-wrap:balance
+}
+@media(prefers-reduced-motion:reduce) {
+  .lab-workspace *, .space-room *, app-navbar *, .lab-dashboard * {transition:none!important; animation:none!important}
+}

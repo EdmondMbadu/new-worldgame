@@ -1,3 +1,4 @@
+import './share.js';
 // The library page: search, area and SDG filters, kept in the URL.
 // The page arrives complete; without this script every solution is still listed and linked.
 import { themeToggle } from './theme.js';
@@ -8,7 +9,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = document.documentElement;
 
 const idx = JSON.parse($('#idx').textContent);
-const cards = new Map($$('#groups .card').map((c) => [Number(c.dataset.id), c]));
+const cards = new Map($$('#groups .card-shell').map((c) => [Number(c.dataset.id), c]));
 const areaBySlug = new Map([...new Set(idx.map((d) => d.a))].map((a) => [areaSlug(a), a]));
 for (const d of idx) {
   d.f = {

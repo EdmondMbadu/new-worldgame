@@ -27,7 +27,6 @@ import { PastTournamentsComponent } from '../components/past-tournaments/past-to
 import { ProblemFeedbackComponent } from '../components/problem-feedback/problem-feedback.component';
 import { EvaluationSummaryComponent } from '../components/evaluation-summary/evaluation-summary.component';
 import { GenerateChallengesComponent } from '../components/generate-challenges/generate-challenges.component';
-import { HomeChallengeComponent } from '../components/home-challenge/home-challenge.component';
 import { SchedulerComponent } from '../game/scheduler/scheduler.component';
 import { PresentationViewerComponent } from '../presentations/presentation-viewer/presentation-viewer.component';
 import { BroadcastedSolutionsComponent } from '../components/broadcasted-solutions/broadcasted-solutions.component';
@@ -145,11 +144,6 @@ const routes: Routes = [
     component: GenerateChallengesComponent,
     canActivate: [AuthGuard],
     data: { requireAdminOrSchoolAdmin: true },
-  },
-  {
-    path: 'home-challenge/:id',
-    component: HomeChallengeComponent,
-    canActivate: [AuthGuard],
   },
   { path: 'scheduler', component: SchedulerComponent },
   {

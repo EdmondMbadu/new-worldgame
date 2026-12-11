@@ -136,6 +136,7 @@ main :is(button,a) {touch-action: manipulation}
 }
 .list-view .community-card-grid {grid-template-columns: 1fr; gap: 16px}
 .list-view .community-card {flex-direction: row}
+.list-view .gsl-share-card {top: auto; right: auto; left: 11px; bottom: 11px}
 .list-view .cover {flex: 0 0 28%; border-radius: 16px 0 0 16px; aspect-ratio: auto}
 .list-view .cover img {position: absolute; inset: 0}
 .list-view .excerpt {-webkit-line-clamp: 2}

@@ -53,6 +53,7 @@ import {
   isImageGenerationRequest,
 } from './image-request';
 import { isLikelyReportingBot } from './reporting-user-filter';
+export { serveSolutionShare } from './solution-share';
 export { translateCommunityContent } from './community-translation';
 export {
   getPublicCommunitySolution,

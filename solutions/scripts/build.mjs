@@ -17,7 +17,8 @@ import { AREAS, BASE, METHOD, SDGS, areaSlug, fold } from '../src/model.js';
 
 const here = fileURLToPath(new URL('../', import.meta.url));
 const at = (...p) => path.join(here, ...p);
-const SITE = 'https://newworld-game.org';
+const SITE = 'https://globalsolutionlab.com';
+const shareIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H4a1 1 0 0 0-1 1v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a1 1 0 0 0-1-1h-1"/></svg>';
 const FN = '\u2063';
 
 // ---------------------------------------------------------------- data
@@ -108,14 +109,14 @@ function clip(text, n) {
 function card(s, { tag = 'h3' } = {}) {
   const a = AREAS[s.area];
   const by = s.authors.length ? (s.authors.length > 2 ? `${esc(s.authors[0].name)} and ${s.authors.length - 1} others` : esc(authorsText(s.authors))) : 'Global Solutions Lab';
-  return `<a class="card" href="${BASE}/${s.slug}/" data-id="${s.id}" style="--area:var(--${a.hue})">
+  return `<div class="card-shell" data-id="${s.id}"><a class="card" href="${BASE}/${s.slug}/" style="--area:var(--${a.hue})">
 <span class="card-cover" aria-hidden="true"><img src="%S%/${s.artwork.thumbnail}" srcset="%S%/${s.artwork.thumbnail} 480w, %S%/${s.artwork.image} 960w" sizes="(max-width: 680px) 100vw, (max-width: 1000px) 50vw, 384px" width="960" height="640" alt="" loading="lazy" decoding="async"></span>
 <span class="card-top"><span class="area"><i aria-hidden="true"></i>${esc(s.area)}</span><span class="min">${s.minutes} min read</span></span>
 <${tag} class="card-title">${esc(s.title)}</${tag}>
 ${s.subtitle ? `<span class="card-sub">${esc(s.subtitle)}</span>` : ''}
 <span class="card-sum">${esc(dek(s))}</span>
 <span class="card-foot"><span class="by">${by}</span><span class="sdgs" aria-label="Sustainable Development Goals ${s.sdgs.join(', ')}">${sdgChips(s.sdgs)}</span></span>
-</a>`;
+</a><button type="button" class="gsl-share-card" aria-label="Share ${esc(s.title)}" title="Share" aria-haspopup="dialog" data-share>${shareIcon}</button></div>`;
 }
 
 // ---------------------------------------------------------------- shared chrome
@@ -138,6 +139,9 @@ function head({ title, description, url, css, fonts, extra = '', type = 'website
 <meta property="og:url" content="${SITE}${url}">
 <meta property="og:site_name" content="Global Solutions Lab">
 <meta property="og:image" content="${image}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${image}">
 <meta name="twitter:card" content="${type === 'article' ? 'summary_large_image' : 'summary'}">
 <link rel="icon" type="image/png" href="%S%/gsl-logo.png">
 ${fonts.map((f) => `<link rel="preload" href="%S%/fonts/${f}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
@@ -445,7 +449,7 @@ ${bar({ back: true })}
     ${s.subtitle ? `<p class="subtitle">${esc(s.subtitle)}</p>` : ''}
     <div class="byline${many ? ' many' : ''}" id="byline"><span class="by-l">By</span>${authorsHtml}${many ? `<button class="more" type="button" id="more-authors">Show all ${s.authors.length}</button>` : ''}</div>
     ${s.credit ? `<p class="credit">${esc(s.credit)}</p>` : ''}
-    <p class="meta"><span>${s.minutes} min read</span><a href="${s.pdf}" target="_blank" rel="noopener">${s.pages}-page original (PDF)${ICON.out}</a></p>
+    <p class="meta"><span>${s.minutes} min read</span><a href="${s.pdf}" target="_blank" rel="noopener">${s.pages}-page original (PDF)${ICON.out}</a><button class="gsl-share-text" type="button" aria-haspopup="dialog" data-share>${shareIcon}Share</button></p>
     ${s.sdgs.length ? `<ul class="goals" aria-label="Sustainable Development Goals">${s.sdgs.map((n) => `<li><a href="${BASE}/?sdg=${n}" style="--sdg:${SDGS[n][1]}"><b>${n}</b><span>${esc(SDGS[n][0])}</span></a></li>`).join('')}</ul>` : ''}
   </header>
 
@@ -470,7 +474,7 @@ ${bar({ back: true })}
         <p class="eyebrow">Your turn</p>
         <h2 id="build-h">Build on this solution.</h2>
         <p>Open the Global Solutions Lab solution builder with this report’s problem, preferred state and strategy as a starting point. Every answer is yours to change. It’s free, and you don’t need an account to begin.</p>
-        <p class="build-a"><a class="btn primary" id="build-btn" href="/start-a-solution">Start building ${ICON.arrow}</a><a class="btn" href="${s.pdf}" target="_blank" rel="noopener">Original PDF ${ICON.out}</a><button class="btn" type="button" id="cite-btn" data-cite="${esc(citation)}">Copy citation</button><button class="btn" type="button" id="share-btn">Share</button></p>
+        <p class="build-a"><a class="btn primary" id="build-btn" href="/start-a-solution">Start building ${ICON.arrow}</a><a class="btn" href="${s.pdf}" target="_blank" rel="noopener">Original PDF ${ICON.out}</a><button class="btn" type="button" id="cite-btn" data-cite="${esc(citation)}">Copy citation</button><button class="btn" type="button" aria-haspopup="dialog" data-share>Share</button></p>
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
       </section>
       ${notes}${refs}
@@ -573,6 +577,7 @@ function ddEntry(s, max) {
   const variants = one ? '' : `<ul class="dd-var" aria-label="Drawdown’s figures for each part">${s.variants.map((v) => `<li><span class="dd-var-l">${esc(v.label)}</span>${ddBar(v.ghg, max) || '<span class="dd-bar is-empty" aria-hidden="true"></span>'}<span class="dd-var-n">${v.ghg ? `${ddRange(v.ghg)} Gt` : '—'}${v.verdict !== s.verdict ? ` · ${esc(DD_VERDICTS[v.verdict].label.toLowerCase())}` : ''}</span></li>`).join('')}</ul>`;
   const find = fold([s.name, ...s.variants.map((v) => v.label), s.note].join(' '));
   return `<article class="dd-s" id="${s.anchor}" data-v="${s.verdict}" data-f="${esc(find)}">
+<button type="button" class="gsl-share-text dd-share" aria-label="Share ${esc(s.name)}" title="Share" aria-haspopup="dialog" data-share>${shareIcon}</button>
 <h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}${ICON.out}</a></h3>
 <p class="dd-fig">${ddPill(s.verdict)}${figs.join('')}</p>
 ${one ? ddBar(one.ghg, max) : ''}
@@ -974,7 +979,7 @@ export async function buildSolutions({ quiet = false } = {}) {
   });
   const out = Object.keys(result.metafile.outputs);
   const pick = (name) => `${BASE}/assets/${path.basename(out.find((f) => path.basename(f).startsWith(`${name}-`) && f.endsWith('.js')))}`;
-  const cssCode = (await transform(readFileSync(at('src/styles.css'), 'utf8').replaceAll('%S%', S), { loader: 'css', minify: true })).code;
+  const cssCode = (await transform(readFileSync(at('src/styles.css'), 'utf8').replaceAll('%S%', S) + readFileSync(at('../src/app/utils/solution-share.css'), 'utf8'), { loader: 'css', minify: true })).code;
   const cssName = `solutions-${createHash('sha256').update(cssCode).digest('hex').slice(0, 10)}.css`;
   writeFileSync(path.join(dist, 'assets', cssName), cssCode);
   const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader'), guide: pick('guide') };

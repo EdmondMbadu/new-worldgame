@@ -3,8 +3,8 @@ import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { combineLatest, firstValueFrom, Subscription } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { combineLatest, firstValueFrom, of, Subscription } from 'rxjs';
+import { catchError, map, startWith, timeout } from 'rxjs/operators';
 import { HOME_CHALLENGE_FR } from 'src/app/components/home/home-challenge-fr';
 import { Solution } from 'src/app/models/solution';
 import { ChallengeJoinRequest, ChallengePage } from 'src/app/models/user';
@@ -135,6 +135,11 @@ export class HomeChallengeComponent implements OnDestroy {
   isPrivate = false;
   allowAccess = false; // computed locally
   pageReady = false;
+  pageFailed = false;
+  linksLoading = false;
+  linksFailed = false;
+  private routeSub?: Subscription;
+  private linksVersion = 0;
   showClassWelcome = false;
   handouts: { name: string; url: string }[] = [];
   showEditHandouts = false;
@@ -284,7 +289,7 @@ export class HomeChallengeComponent implements OnDestroy {
     this.languageSub = this.translate.onLangChange.subscribe(() => {
       this.updateChallenges();
     });
-    this.activatedRoute.paramMap.subscribe((params) => {
+    this.routeSub = this.activatedRoute.paramMap.subscribe((params) => {
       const idOrSlug = params.get('id');
       if (!idOrSlug) {
         console.error('No challenge page ID or slug provided');
@@ -298,8 +303,7 @@ export class HomeChallengeComponent implements OnDestroy {
         return;
       }
       window.scrollTo(0, 0);
-      this.pageReady = false;
-    this.showClassWelcome = false;
+
       const storedPageId = this.getStoredChallengePageId(idOrSlug);
       void this.loadChallengePage(idOrSlug, storedPageId);
     });
@@ -317,6 +321,7 @@ export class HomeChallengeComponent implements OnDestroy {
   }
   ngOnDestroy(): void {
     this.pageLoadToken += 1;
+    this.routeSub?.unsubscribe();
     this.languageSub?.unsubscribe();
     this.participantPresenceSub?.unsubscribe();
     this.challengeJoinRequestsSub?.unsubscribe();
@@ -325,7 +330,17 @@ export class HomeChallengeComponent implements OnDestroy {
     this.questionTemplateSub?.unsubscribe();
   }
   private resetPageState(): void {
-    // everything that can legitimately be “missing” on a page
+    this.pageReady = this.pageFailed = this.linksFailed = this.linksLoading = false;
+    this.showClassWelcome = this.showJoinPrompt = this.hasHandledJoinPrompt = false;
+    this.challengePageId = '';
+    this.challengePage = new ChallengePage();
+    this.questionTemplateSub?.unsubscribe();
+    this.adminEmails = [];
+    this.adminUids = [];
+    this.adminProfiles = [];
+    this.authorEmail = '';
+    this.visibleAdminEmails = [];
+    this.isLoadingAdminProfiles = this.isLoadingParticipantProfiles = false;
     this.handouts = [];
     this.programPDF = null;
     this.googleMeetLink = '';
@@ -339,6 +354,11 @@ export class HomeChallengeComponent implements OnDestroy {
     this.logoImage = '';
     this.image = '';
   }
+  retryPage(): void {
+    const route = this.activatedRoute.snapshot.paramMap.get('id');
+    if (route) void this.loadChallengePage(route);
+  }
+
   async loadChallengePage(
     routeIdOrSlug: string,
     storedPageId: string = ''
@@ -367,7 +387,7 @@ export class HomeChallengeComponent implements OnDestroy {
     try {
       let resolved: ResolvedChallengePage | null = null;
 
-      if (storedPageId) {
+      if (storedPageId && storedPageId !== routeIdOrSlug) {
         const storedResolution =
           await this.challenge.resolveChallengePage(storedPageId);
         if (loadToken !== this.pageLoadToken) {
@@ -397,7 +417,6 @@ export class HomeChallengeComponent implements OnDestroy {
       }
 
       this.challengePageId = resolved.id;
-      this.watchQuestionTemplate(resolved.id);
       const resolvedSlug = String(resolved.data.customUrl || '');
       this.rememberResolvedChallengePage(
         resolved.id,
@@ -414,6 +433,7 @@ export class HomeChallengeComponent implements OnDestroy {
         return;
       }
       console.error('Unable to load challenge page', error);
+      this.pageFailed = true;
       this.isPrivate = true;
       this.allowAccess = false;
       this.pageReady = true;
@@ -473,8 +493,8 @@ export class HomeChallengeComponent implements OnDestroy {
         this.challengePage = data;
         this.showClassWelcome = data.classSetupVersion === 1;
         try { this.showClassWelcome = this.showClassWelcome && localStorage.getItem('gsl.class-welcome.' + this.challengePageId) !== 'dismissed'; } catch { /* Optional storage. */ }
-        this.heading = this.challengePage.heading!;
-        this.subHeading = this.challengePage.subHeading!;
+        this.heading = data.heading || data.name || this.translate.instant('challengeSpaces.untitled');
+        this.subHeading = data.subHeading || data.description || '';
         this.isPrivate = !!data.isPrivate;
         this.pageReady = true;
         this.participantsHidden = !!data.participantsHidden; // default = false
@@ -500,24 +520,6 @@ export class HomeChallengeComponent implements OnDestroy {
             (e || '').toLowerCase()
           );
         if (Array.isArray(data.adminUids)) this.adminUids = data.adminUids;
-        // Resolve the owner profile for the instructor controls.
-        const ownerId = this.challengePage.authorId;
-        if (ownerId) {
-          firstValueFrom(this.auth.getAUser(ownerId))
-            .then((u) => {
-              this.authorEmail = this.normalizeEmail((u as any)?.email || '');
-              this.recomputeAdminsView();
-              this.loadAdminProfiles();
-            })
-            .catch(() => {
-              this.recomputeAdminsView();
-              this.loadAdminProfiles();
-            });
-        } else {
-          this.recomputeAdminsView();
-          this.loadAdminProfiles();
-        }
-
         // test first if the logo image is available
         if (this.challengePage.logoImage) {
           this.logoImage = this.challengePage.logoImage;
@@ -529,14 +531,9 @@ export class HomeChallengeComponent implements OnDestroy {
           this.image = this.challengePage.imageChallenge;
         }
         // test if participants array is there
-        if (this.challengePage.participants) {
-          this.participants = this.challengePage.participants;
-          console.log('Participants:', this.participants);
-          this.loadParticipantProfiles();
-        }
+        this.participants = Array.isArray(data.participants) ? data.participants : [];
         if (this.challengePage.meetLink) {
           this.googleMeetLink = this.challengePage.meetLink;
-          console.log('Google Meet Link:', this.googleMeetLink);
         }
         if (this.challengePage.zoomLink) {
           this.zoomLink = this.challengePage.zoomLink;
@@ -547,43 +544,48 @@ export class HomeChallengeComponent implements OnDestroy {
 
         this.checkAccess();
         this.maybePromptJoin();
+        if (this.isPrivate && !this.allowAccess) return;
 
-        void this.loadPageChallenges(loadToken);
+        this.loadPageChallenges();
+        this.watchQuestionTemplate(this.challengePageId);
+        if (this.participants.length) void this.loadParticipantProfiles();
+        // Resolve the owner profile for the instructor controls.
+        const ownerId = this.challengePage.authorId;
+        if (ownerId) {
+          firstValueFrom(this.auth.getAUser(ownerId).pipe(timeout(10000)))
+            .then((u) => {
+              if (loadToken !== this.pageLoadToken) return;
+              this.authorEmail = this.normalizeEmail((u as any)?.email || '');
+              this.recomputeAdminsView();
+              this.loadAdminProfiles();
+            })
+            .catch(() => {
+              if (loadToken !== this.pageLoadToken) return;
+              this.recomputeAdminsView();
+              this.loadAdminProfiles();
+            });
+        } else {
+          this.recomputeAdminsView();
+          this.loadAdminProfiles();
+        }
+
   }
 
-  private async loadPageChallenges(loadToken: number): Promise<void> {
+  loadPageChallenges(): void {
     this.pageChallengesSub?.unsubscribe();
+    this.linksLoading = true;
+    this.linksFailed = false;
+    const loadToken = this.pageLoadToken;
     const expectedPageId = String(this.challengePageId || '');
-
-    try {
-      const initialChallenges = await this.challenge
-        .getUserChallengesForPageOnce(expectedPageId);
-      if (
-        loadToken !== this.pageLoadToken ||
-        expectedPageId !== String(this.challengePageId || '')
-      ) {
-        return;
-      }
-      this.applyPageChallenges(initialChallenges, loadToken, expectedPageId);
-    } catch (error) {
-      console.error('Unable to load solution links for challenge page', error);
-    }
-
-    if (loadToken !== this.pageLoadToken) {
-      return;
-    }
-
-    this.pageChallengesSub = this.challenge
-      .getUserChallengesForPage(expectedPageId)
+    // A Firestore listener delivers the initial snapshot too. Do not wait for
+    // an additional server round trip before showing the first linked cards.
+    this.pageChallengesSub = this.challenge.getUserChallengesForPage(expectedPageId)
+      .pipe(timeout({ first: 12000 }))
       .subscribe({
-        next: (challenges: any[]) => {
-          if (
-            loadToken !== this.pageLoadToken ||
-            expectedPageId !== String(this.challengePageId || '')
-          ) {
-            return;
-          }
-          const nextChallenges = challenges || [];
+        next: (nextChallenges) => {
+          if (loadToken !== this.pageLoadToken || expectedPageId !== this.challengePageId) return;
+          this.linksLoading = false;
+          this.linksVersion++;
           if (!nextChallenges.length && this.pageChallengeCards.length) {
             void this.confirmEmptyPageChallenges(loadToken, expectedPageId);
             return;
@@ -591,6 +593,8 @@ export class HomeChallengeComponent implements OnDestroy {
           this.applyPageChallenges(nextChallenges, loadToken, expectedPageId);
         },
         error: (error) => {
+          this.linksFailed = true;
+          this.linksLoading = false;
           console.error('Solution link updates stopped', error);
         },
       });
@@ -600,11 +604,12 @@ export class HomeChallengeComponent implements OnDestroy {
     loadToken: number,
     expectedPageId: string
   ): Promise<void> {
+    const version = this.linksVersion;
     try {
       const confirmedChallenges = await this.challenge
         .getUserChallengesForPageOnce(expectedPageId);
       if (
-        loadToken === this.pageLoadToken &&
+        version === this.linksVersion && loadToken === this.pageLoadToken &&
         expectedPageId === String(this.challengePageId || '')
       ) {
         this.applyPageChallenges(confirmedChallenges, loadToken, expectedPageId);
@@ -958,6 +963,7 @@ export class HomeChallengeComponent implements OnDestroy {
           // The link document already contains everything needed to draw the
           // card. Render it immediately, then enrich it when the live solution
           // document arrives instead of holding the whole grid back.
+          catchError(() => of(this.mergeChallengeCardWithSolution(challenge, null))),
           startWith(this.mergeChallengeCardWithSolution(challenge, null))
         )
       )
@@ -1558,6 +1564,7 @@ ${sources}`;
   }
 
   async loadParticipantProfiles(): Promise<void> {
+    const token = this.pageLoadToken;
     const rawEmails = (this.participants || [])
       .map((email) => (email || '').toString().trim())
       .filter((email) => email);
@@ -1577,7 +1584,8 @@ ${sources}`;
         this.normalizeEmail(email)
       );
       const uniqueEmails = Array.from(new Set(normalizedEmails));
-      const users = await this.auth.getUsersByEmails(uniqueEmails);
+      const users = await this.auth.getUsersByEmails(uniqueEmails).catch(() => []);
+      if (token !== this.pageLoadToken) return;
       const usersByEmail = new Map(
         users.map((user) => [this.normalizeEmail(user.email || ''), user])
       );
@@ -1644,7 +1652,7 @@ ${sources}`;
       });
       this.subscribeToParticipantPresence();
     } finally {
-      this.isLoadingParticipantProfiles = false;
+      if (token === this.pageLoadToken) this.isLoadingParticipantProfiles = false;
     }
   }
 
@@ -1677,6 +1685,7 @@ ${sources}`;
   }
 
   async loadAdminProfiles(): Promise<void> {
+    const token = this.pageLoadToken;
     const rawEmails = (this.visibleAdminEmails || [])
       .map((email) => (email || '').toString().trim())
       .filter((email) => email);
@@ -1694,39 +1703,20 @@ ${sources}`;
       );
       const uniqueEmails = Array.from(new Set(normalizedEmails));
 
-      const results = await Promise.all(
-        uniqueEmails.map(async (email) => {
-          try {
-            const users = await firstValueFrom(
-              this.auth.getUserFromEmail(email)
-            );
-            const user = users?.[0];
-            if (user) {
-              const name = [user.firstName, user.lastName]
-                .filter(Boolean)
-                .join(' ')
-                .trim();
-              return {
-                email,
-                displayName: name || email,
-                uid: user.uid,
-                photoUrl:
-                  user.profilePicture?.downloadURL || user.profilePicPath || '',
-                exists: true,
-                isCurrentUser: user.uid === this.auth.currentUser?.uid,
-              };
-            }
-          } catch {}
-
-          return {
-            email,
-            displayName: email,
-            exists: false,
-            isCurrentUser: false,
-          };
-        })
-      );
-
+      const users = await this.auth.getUsersByEmails(uniqueEmails).catch(() => []);
+      if (token !== this.pageLoadToken) return;
+      const byEmail = new Map(users.map(user => [this.normalizeEmail(user.email || ''), user]));
+      const results = uniqueEmails.map(email => {
+        const user = byEmail.get(email);
+        return {
+          email,
+          displayName: [user?.firstName, user?.lastName].filter(Boolean).join(' ') || email,
+          uid: user?.uid,
+          photoUrl: user?.profilePicture?.downloadURL || user?.profilePicPath || '',
+          exists: !!user,
+          isCurrentUser: !!user && user.uid === this.auth.currentUser?.uid,
+        };
+      });
       const profileMap = new Map(
         results.map((profile) => [profile.email, profile])
       );
@@ -1747,7 +1737,7 @@ ${sources}`;
         };
       });
     } finally {
-      this.isLoadingAdminProfiles = false;
+      if (token === this.pageLoadToken) this.isLoadingAdminProfiles = false;
     }
   }
 
@@ -2302,6 +2292,10 @@ ${sources}`;
         nextParticipants
       );
       this.participants = nextParticipants;
+      if (this.isPrivate && !this.allowAccess) {
+        this.loadPageChallenges();
+        this.watchQuestionTemplate(this.challengePageId);
+      }
       this.allowAccess = true;
       this.showJoinPrompt = false;
       this.loadParticipantProfiles();

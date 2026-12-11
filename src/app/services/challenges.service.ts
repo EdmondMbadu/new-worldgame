@@ -5,7 +5,7 @@ import {
 } from '@angular/fire/compat/firestore';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { BehaviorSubject, Observable, firstValueFrom, merge, of } from 'rxjs';
-import { catchError, take } from 'rxjs/operators';
+import { catchError, take, timeout } from 'rxjs/operators';
 import { map } from 'rxjs/operators';
 import { ChallengeJoinRequest, ChallengePage } from '../models/user';
 import { AuthService } from './auth.service';
@@ -446,7 +446,21 @@ export class ChallengesService {
   async resolveChallengePage(idOrSlug: string): Promise<ResolvedChallengePage | null> {
     const value = String(idOrSlug || '').trim();
     if (!value) return null;
-    return firstValueFrom(this.fns.httpsCallable('resolveAccessibleChallengeSpace')({ idOrSlug: value }));
+    // Directory links carry document IDs. A server-only document read applies
+    // the current Firestore rules without waiting for a callable cold start.
+    // Never authorize a private space from local storage or a cached preview.
+    if (this.auth.currentUser?.uid && /^[a-zA-Z0-9_-]{1,200}$/.test(value)) {
+      try {
+        const doc = await firstValueFrom(this.afs.doc<ChallengePage>('challengePages/' + value)
+          .get({ source: 'server' }).pipe(timeout(3500)));
+        const page = doc.data();
+        if (page) return { id: doc.id, data: page, loadedByCustomUrl: false };
+      } catch {
+        // Older deployments, network failures and restricted reads use the resolver below.
+      }
+    }
+    return firstValueFrom(this.fns.httpsCallable('resolveAccessibleChallengeSpace')({ idOrSlug: value })
+      .pipe(timeout(12000)));
   }
 
   async checkCustomUrlExists(customUrl: string, excludePageId?: string): Promise<boolean> {

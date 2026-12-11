@@ -50,3 +50,17 @@ describe('ProblemListViewComponent filters', () => {
     ]);
   });
 });
+
+describe('Workspace rendering', () => {
+  it('limits the first batch but includes all solutions in search', () => {
+    const stub = {} as any;
+    const component = new ProblemListViewComponent(stub, stub, stub, stub, stub, stub);
+    component.solutions = Array.from({length: 43}, (_,i) => ({title: 'Report ' + i, solutionId: String(i)}));
+    component.applySolutionFilters();
+    expect(component.visibleSolutions.length).toBe(18);
+    component.showMore();
+    expect(component.visibleSolutions.length).toBe(36);
+    component.onSearchTermChange('Report 42');
+    expect(component.visibleSolutions.map(item => item.solutionId)).toEqual(['42']);
+  });
+});

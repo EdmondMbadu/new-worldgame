@@ -103,3 +103,55 @@ nav{
   .home-nav .public-brand {gap: 7px}
   .home-nav .public-actions {margin-right: -8px}
 }
+
+/* Standard page chrome. The reader and home supply their own mastheads. */
+nav.lab-nav,nav:not(.navbar-reader,.navbar-sidebar-only,.home-nav) {
+  font-family:var(--lab-sans);color:var(--lab-ink);background:var(--lab-paper);
+  border-bottom:1px solid var(--lab-line);box-shadow:none;backdrop-filter:none;
+}
+nav:not(.home-nav) .public-brand p:first-child {
+  color:var(--lab-ink);background:none;font-size:19px;letter-spacing:-.035em;filter:none;font-weight:550;
+}
+nav:not(.home-nav) .public-brand img {width:40px;box-shadow:none}
+nav:not(.home-nav) .public-brand p+p {color:var(--lab-muted);font-size:11px}
+nav:not(.home-nav) .public-actions a:last-of-type {
+  color:var(--lab-paper);background:var(--lab-ink);border:0;border-radius:24px;box-shadow:none;
+}
+nav:not(.home-nav) .public-actions a:last-of-type:hover {background:var(--lab-teal)}
+.lab-nav #default-search {border:1px solid var(--lab-line);background:var(--lab-panel);color:var(--lab-ink);font-weight:400}
+.lab-nav #default-search:focus {border-color:var(--lab-teal);box-shadow:0 0 0 3px var(--lab-tint)}
+.lab-nav #default-search::placeholder {color:var(--lab-muted)}
+#logo-sidebar,#logo-sidebar > div {
+  background:var(--lab-panel);border-color:var(--lab-line);color:var(--lab-ink);
+  font:500 14px/1.45 var(--lab-sans);scrollbar-width:thin;overscroll-behavior:contain;
+}
+#logo-sidebar {height:100dvh}
+#logo-sidebar li+li {margin-top:4px}
+#logo-sidebar li > :is(a,button) {color:var(--lab-copy);min-height:43px;border-radius:11px}
+#logo-sidebar li > :is(a,button):hover {background:var(--lab-soft);color:var(--lab-ink)}
+#logo-sidebar li > a.bg-gray-100 {background:var(--lab-tint);color:var(--lab-teal)}
+#logo-sidebar li > :is(a,button) > svg {width:20px;height:20px;color:inherit}
+#logo-sidebar.w-16 li > :is(a,button) {width:100%;justify-content:center;padding:0}
+#logo-sidebar.w-64 li:first-child > div {padding:7px 2px 16px;border-bottom:1px solid var(--lab-line);border-radius:0;margin-bottom:14px}
+#logo-sidebar.w-64 li:first-child img {width:33px;height:33px;box-shadow:none}
+#logo-sidebar.w-64 li:first-child span.text-transparent {background:none;color:var(--lab-ink);font-weight:550;filter:none;letter-spacing:-.03em}
+#logo-sidebar.w-64 li:first-child span.text-transparent+span {display:none}
+#logo-sidebar.w-64 li:first-child button {padding:6px;color:var(--lab-ink)}
+#logo-sidebar.w-64 li:first-child button svg {width:19px;height:19px;color:inherit}
+#logo-sidebar #dropdown-cta {background:var(--lab-paper);border:1px solid var(--lab-line);border-radius:14px}
+#dropdown-cta p {color:var(--lab-copy);font-size:13px;line-height:1.6}
+#dropdown-cta > a,#dropdown-cta button {color:var(--lab-teal);background:none}
+@media(min-width:640px) and (max-width:1023px) {
+  .lab-nav:has(aside.w-64) > .container {padding-left:252px}
+  .lab-nav:has(aside.w-16) > .container {padding-left:60px}
+}
+@media(min-width:1024px) {
+  .lab-nav:has(aside.w-64) form {padding-left:0;flex:1;min-width:0;margin:0 20px 0 0}
+  .lab-nav:has(aside.w-64) form > div:first-child {width:min(100%,480px)}
+  .lab-nav:has(aside.w-64) > .container {padding-left:clamp(32px,calc(1048px - 50vw),276px);max-width:1536px}
+}
+@media(min-width:1024px) and (max-width:1279px) {
+  :host-context(.lab-dashboard) .lab-nav form {flex:1;min-width:0;padding-left:72px;margin-right:20px}
+  :host-context(.lab-dashboard) .lab-nav form > div:first-child {width:min(100%,480px)}
+  :host-context(.lab-dashboard) .navbar-account-name {display:none}
+}

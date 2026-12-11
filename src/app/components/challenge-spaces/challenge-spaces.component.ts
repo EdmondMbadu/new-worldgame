@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription, timer } from 'rxjs';
+import { Subscription, timer, timeout } from 'rxjs';
 import { ChallengeJoinRequest, ChallengePage, User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
 import { ChallengesService } from 'src/app/services/challenges.service';
@@ -15,6 +15,7 @@ interface ChallengeSpaceMember {
 @Component({
     selector: 'app-challenge-spaces',
     templateUrl: './challenge-spaces.component.html',
+    styleUrl: './challenge-spaces.component.css',
     standalone: false
 })
 export class ChallengeSpacesComponent implements OnInit, OnDestroy {
@@ -25,6 +26,7 @@ export class ChallengeSpacesComponent implements OnInit, OnDestroy {
     this.updateSections();
   }
 
+  expanded = false;
   loading = true;
   directoryLoading = true;
   directoryError = false;
@@ -107,13 +109,14 @@ export class ChallengeSpacesComponent implements OnInit, OnDestroy {
     this.directoryLoading = true;
     this.directoryError = false;
     this.loading = !this.challengeSpaces.length;
+    this.auxiliaryLoad?.unsubscribe();
     this.challengeSpacesSub?.unsubscribe();
-    this.challengeSpacesSub = this.challenges.getChallengeSpaceDirectory().subscribe({
+    this.challengeSpacesSub = this.challenges.getChallengeSpaceDirectory().pipe(timeout(15000)).subscribe({
       next: (pages) => {
         this.directoryLoading = false;
         this.loading = false;
         this.showSpaces(pages);
-        this.auxiliaryLoad = timer(0).subscribe(() => {
+        this.auxiliaryLoad = timer(350).subscribe(() => {
           this.watchAdminRequests();
           void this.refreshPresenceForSpaces();
         });
@@ -179,6 +182,15 @@ export class ChallengeSpacesComponent implements OnInit, OnDestroy {
     }
 
     return this.requestButtonLabel(space);
+  }
+
+  private warmingSpace = false;
+
+  warmSpaceRoute(): void {
+    if (this.warmingSpace) return;
+    this.warmingSpace = true;
+    // Warm code only on intent. Access is still checked on navigation.
+    void import('../../protected/home-challenge-page.module').catch(() => this.warmingSpace = false);
   }
 
   routeTarget(space: ChallengePage): string[] {
@@ -345,8 +357,15 @@ export class ChallengeSpacesComponent implements OnInit, OnDestroy {
     return (
       space.imageChallenge ||
       space.logoImage ||
-      'assets/img/gsl-logo.png'
+      '/assets/img/community/valley-800.webp'
     );
+  }
+
+  replaceBrokenImage(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (!image.src.endsWith('/assets/img/community/valley-800.webp')) {
+      image.src = '/assets/img/community/valley-800.webp';
+    }
   }
 
   memberCount(space: ChallengePage): number {

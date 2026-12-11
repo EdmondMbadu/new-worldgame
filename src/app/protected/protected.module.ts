@@ -24,7 +24,6 @@ import { MeetingComponent } from '../components/meeting/meeting.component';
 import { ChallengeStarterComponent } from '../components/challenge-starter/challenge-starter.component';
 import { StartChallengeComponent } from '../components/start-challenge/start-challenge.component';
 import { GenerateChallengesComponent } from '../components/generate-challenges/generate-challenges.component';
-import { HomeChallengeComponent } from '../components/home-challenge/home-challenge.component';
 import { FullDiscussionComponent } from '../components/full-discussion/full-discussion.component';
 import { SolutionDetailsComponent } from '../components/solution-details/solution-details.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
@@ -78,7 +77,6 @@ import { ProblemListCardModule } from './problem-list-card.module';
     ChallengeStarterComponent,
     StartChallengeComponent,
     GenerateChallengesComponent,
-    HomeChallengeComponent,
     FullDiscussionComponent,
     SolutionDetailsComponent,
     DocumentFilesComponent,

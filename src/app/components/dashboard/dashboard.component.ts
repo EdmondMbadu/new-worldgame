@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom, timeout } from 'rxjs';
 import { Solution, SolutionRecruitmentProfile } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
@@ -74,7 +74,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   visibilityError = '';
 
   // Invite team member modal (hybrid: client-side + server fallback)
-  showInviteTeamMemberModal = false;
+  @ViewChild('teamDialog', { static: true }) teamDialog!: ElementRef<HTMLDialogElement>;
   newTeamMember: string = '';
   allUsers: User[] = [];
   filteredUsers: User[] = [];
@@ -104,22 +104,50 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private teamRosterKey = '';
   private destroyed = false;
   private presenceRequest = 0;
+  readonly iconSheet = '/assets/img/dashboard/icons.svg#';
+  readonly tools = [
+    { key: 'video', route: '/meeting' },
+    { key: 'discussion', route: '/full-discussion' },
+    { key: 'details', route: '/solution-details' },
+    { key: 'documents', route: '/document-files' },
+    { key: 'whiteboard', route: '/whiteboard' },
+    { key: 'evaluations', route: '/evaluation-summary' },
+  ];
+  loading = true;
+  loadFailed = false;
+  failedImage?: string;
+
+  loadSolution(): void {
+    this.solutionSub?.unsubscribe();
+    this.loading = true;
+    this.loadFailed = false;
+    this.solutionSub = this.solution.getSolution(this.id).pipe(timeout({ first: 15000 })).subscribe({
+      next: (data) => {
+        this.loading = false;
+        this.loadFailed = !data;
+        if (!data) return;
+        this.currentSolution = data;
+        this.ensureRecruitmentProfile();
+        this.profileSaved = false;
+        this.profileMessage = '';
+        void this.refreshTeamPresence();
+      },
+      error: () => {
+        this.loading = false;
+        this.loadFailed = true;
+      },
+    });
+  }
+
   ngOnInit(): void {
     window.scrollTo(0, 0);
     this.id = this.activatedRoute.snapshot.paramMap.get('id');
-    this.solutionSub = this.solution.getSolution(this.id).subscribe((data: any) => {
-      this.currentSolution = data;
-      this.ensureRecruitmentProfile();
-      this.profileSaved = false;
-      this.profileMessage = '';
-      void this.refreshTeamPresence();
-    });
+    this.loadSolution();
 
     // Check for openInvite query param to auto-open invite modal
     this.routeQuerySub = this.activatedRoute.queryParams.subscribe((params) => {
       if (params['openInvite'] === 'true') {
-        this.showInviteTeamMemberModal = true;
-        this.loadInviteUsers();
+        this.openTeamDialog();
       }
     });
   }
@@ -139,31 +167,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     try {
       await this.data.startUpload(
         event,
-        `solutions/${this.currentSolution.solutionId}`
+        `solutions/${this.currentSolution.solutionId || this.id}`
       );
     } catch (error) {
       console.error('Error uploading file:', error);
       alert('Error occurred while uploading file. Please try again.');
     }
   }
-  onImageClick() {
-    // fix the below code to open the file dialog
-
-    const fileInput = document.getElementById('getFile') as HTMLElement;
-  }
   get generatedInviteLink(): string {
     return `https://newworld-game.org/join/${
       this.currentSolution.solutionId || this.id
     }`;
-  }
-
-  get onlineTeamLabel(): string {
-    const count = this.onlineTeamMembers.length;
-    return `${count} online`;
-  }
-
-  get teamMemberLabel(): string {
-    return `${this.teamMemberCount} member${this.teamMemberCount === 1 ? '' : 's'}`;
   }
 
   get totalEvaluationCount(): number {
@@ -561,21 +575,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   // Invite team member methods
-  toggleInviteTeamMemberModal() {
-    this.showInviteTeamMemberModal = !this.showInviteTeamMemberModal;
-    if (this.showInviteTeamMemberModal) this.loadInviteUsers();
-    if (!this.showInviteTeamMemberModal) {
-      this.newTeamMember = '';
-      this.showUserSuggestions = false;
-      this.selectedUser = null;
-      this.invitedParticipants = [];
-      this.pendingParticipants = [];
-      this.isAddingParticipant = false;
-      this.isSearchingUsers = false;
-      if (this.userSearchTimeout) {
-        clearTimeout(this.userSearchTimeout);
-      }
-    }
+  openTeamDialog(): void {
+    this.teamDialog.nativeElement.showModal();
+    this.loadInviteUsers();
+  }
+
+  resetTeamDialog(): void {
+    this.newTeamMember = '';
+    this.showUserSuggestions = false;
+    this.selectedUser = null;
+    this.invitedParticipants = [];
+    this.pendingParticipants = [];
+    this.isAddingParticipant = false;
+    this.isSearchingUsers = false;
+    clearTimeout(this.userSearchTimeout);
   }
 
   private loadInviteUsers(): void {

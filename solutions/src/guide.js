@@ -1,3 +1,4 @@
+import './share.js';
 // The Project Drawdown guide: reading progress, contents, and a filter by verdict or by word.
 // The guide is complete without this script; it only narrows what is shown.
 import { themeToggle } from './theme.js';

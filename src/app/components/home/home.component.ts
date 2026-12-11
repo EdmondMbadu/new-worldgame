@@ -1,3 +1,5 @@
+import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
+import { communityCover, fallbackCover } from '../../../../functions/src/solution-cover';
 import { homeDesignerCount, solutionDesignerCount } from '../../../../functions/src/solution-designers';
 import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
@@ -257,6 +259,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.shareDialog?.close();
     this.languageSub?.unsubscribe();
     this.subscriptions.unsubscribe();
     this.communityObserver?.disconnect();
@@ -389,7 +392,21 @@ export class HomeComponent implements OnInit, OnDestroy {
     try { sessionStorage.setItem('communitySolutionsScroll', String(window.scrollY)); } catch { /* navigation still works */ }
   }
 
-  communityRoute(solution: Solution): string {
+  private shareDialog?: HTMLDialogElement;
+
+  get shareLabel(): string { return this.shouldUseFrenchTitles() ? 'Partager' : 'Share'; }
+
+  shareSolution(item: Solution): void {
+    if (!item.solutionId) return;
+    this.shareDialog = openSolutionShare({
+      title: item.title || this.translate.instant('home.community.defaultSolutionTitle'),
+      url: communityShareUrl(this.communityRoute(item), item.solutionId),
+      image: this.communityCover(item),
+      french: this.shouldUseFrenchTitles(),
+    });
+  }
+
+  communityRoute(solution: Solution): '/solution-view' | '/solution-preview' {
     return this.discoverSolutionIds.has(solution.solutionId || '') ? '/solution-view' : '/solution-preview';
   }
 
@@ -507,42 +524,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   communityCover(item: Solution): string {
     const cached = this.cardCovers.get(item);
     if (cached) return cached;
-    const source = typeof item.image === 'string' ? item.image : '';
-    let cover = source;
-    if (source.includes('solution-images%2F')) {
-      const path = source.split('?')[0];
-      if (path.endsWith('Electrifying%20Health%20Care%20clinics%20in%20the%20.jpg')) cover = '/assets/img/community/2520.webp';
-      else if (path.endsWith('Electrifying%20Africa%20Through%20Healthcare-%20.jpg')) cover = '/assets/img/community/2480.webp';
-      else if (path.endsWith('%2Fclimate.webp')) cover = '/assets/img/community/climate.webp';
-      else if (path.endsWith('%2Fregneration.webp')) cover = '/assets/img/community/1908.webp';
-      else if (path.endsWith('%2Fclimacts.webp')) cover = '/assets/img/community/1902.webp';
-    }
-    cover ||= this.fallbackCover(item);
+    const cover = communityCover(item);
     this.cardCovers.set(item, cover);
     return cover;
   }
 
-  private fallbackCover(item: Solution): string {
-    const subject = [item.category, item.solutionArea, item.title].join(' ').toLowerCase();
-    const theme = /education|school|student/.test(subject) ? 'education'
-      : /water|river|ocean/.test(subject) ? 'water'
-      : /farm|food|agricultur/.test(subject) ? 'food'
-      : /health|clinic|medical/.test(subject) ? 'health'
-      : /power|energy|solar/.test(subject) ? 'energy'
-      : /climate|environment/.test(subject) ? 'climate' : this.defaultCoverTheme(item);
-    return '/assets/img/community/' + theme + '.webp';
-  }
-
-  private defaultCoverTheme(item: Solution): string {
-    const themes = ['climate', 'education', 'water', 'food', 'health', 'energy'];
-    const key = item.solutionId || item.title || '';
-    const index = Array.from(key).reduce((total, letter) => total + letter.charCodeAt(0), 0);
-    return themes[index % themes.length];
-  }
-
   handleCommunityImageError(event: Event, item: Solution): void {
     const image = event.target as HTMLImageElement;
-    const fallback = this.fallbackCover(item);
+    const fallback = fallbackCover(item);
     if (image.getAttribute('src') === fallback) {
       image.hidden = true;
       return;

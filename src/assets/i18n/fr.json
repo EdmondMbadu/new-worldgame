@@ -1271,6 +1271,16 @@
     }
   },
   "problemListView": {
+    "workspace": "Espace personnel",
+    "my": "Mes",
+    "solutions": "solutions",
+    "brief": "Brief hebdomadaire",
+    "share": "Partager",
+    "setBrief": "Choisir pour le brief",
+    "noResults": "Aucune solution trouvée",
+    "chooseBrief": "Choisir une solution",
+    "briefInfo": "Que contient le brief ?",
+    "automatic": "Choix automatique",
     "tabs": {
       "all": "Toutes les solutions",
       "pending": "Solutions en attente",
@@ -1425,16 +1435,16 @@
     "primaryActions": {
       "heading": "Commencer ici",
       "develop": {
-        "title": "Définir le problème et développer la solution",
-        "description": "Utilisez la méthodologie Design Science pour analyser votre défi et construire une stratégie de solution complète.",
+        "title": "Développer la solution",
+        "description": "Définissez le problème et élaborez une stratégie avec la méthode Design Science.",
         "label": "Flux de travail principal",
-        "cta": "Commencer"
+        "cta": "Ouvrir l’espace"
       },
       "invite": {
-        "title": "Inviter des membres de l'équipe",
-        "description": "Constituez votre équipe en invitant des collaborateurs par e-mail à rejoindre votre espace de solution.",
+        "title": "Inviter des collègues",
+        "description": "Envoyez une invitation par e-mail pour travailler ensemble sur cette solution.",
         "label": "Construire votre équipe",
-        "cta": "Inviter maintenant"
+        "cta": "Inviter par e-mail"
       }
     },
     "invite": {
@@ -1471,25 +1481,66 @@
         "desc": "Commencez à résoudre votre problème"
       },
       "video": {
-        "title": "Salle de visioconférence",
+        "title": "Visioconférence",
         "desc": "Rencontrez et discutez en direct avec votre équipe"
       },
       "discussion": {
-        "title": "Discussion d'équipe",
+        "title": "Discussion",
         "desc": "Discutez avec votre équipe par écrit"
       },
       "details": {
-        "title": "Détails de la solution",
+        "title": "Détails",
         "desc": "Voir et modifier le titre, le readme, inviter des amis, etc."
       },
       "documents": {
-        "title": "Documents et présentations",
-        "desc": "Téléchargez et gérez les fichiers du projet"
+        "title": "Documents",
+        "desc": "Gérez vos documents et présentations"
       },
       "whiteboard": {
-        "title": "Remue-méninges sur tableau blanc",
+        "title": "Tableau blanc",
         "desc": "Collaborez visuellement et esquissez des idées"
+      },
+      "evaluations": {
+        "desc": "Consultez les avis sur votre solution",
+        "title": "Évaluations"
       }
+    },
+    "workspace": {
+      "back": "Mes solutions",
+      "community": "Communauté",
+      "private": "Privée",
+      "member": "membre",
+      "members": "membres",
+      "online": "en ligne",
+      "teamPresence": "{{online}} sur {{total}} en ligne",
+      "launch": "Lancer la solution",
+      "launchInfo": "Découvrez les outils de publication, de financement et de partenariat en version bêta.",
+      "tools": "Outils de travail",
+      "settings": "Paramètres de l’espace",
+      "visibility": "Visibilité dans la communauté",
+      "visibleHint": "La communauté peut trouver cette solution sur la page d’accueil et la commenter.",
+      "privateHint": "Seule votre équipe peut ouvrir cet espace et lire ses commentaires.",
+      "adminHint": "Seul le propriétaire ou un administrateur peut rétablir la visibilité.",
+      "show": "Afficher à la communauté",
+      "hide": "Rendre privée",
+      "saving": "Enregistrement…",
+      "recruit": "Trouver des collaborateurs",
+      "recruitHint": "Décrivez les compétences recherchées et publiez une invitation sur le réseau.",
+      "manageInvite": "Gérer l’invitation",
+      "access": "Accès à l’espace",
+      "delete": "Supprimer la solution",
+      "deleteHint": "Supprimer la solution efface définitivement cet espace pour toute l’équipe.",
+      "leave": "Quitter la solution",
+      "leaveHint": "Quittez cette équipe pour retirer la solution de votre espace.",
+      "unavailable": "Impossible d’ouvrir cet espace. Vérifiez votre connexion et vos droits d’accès.",
+      "retry": "Réessayer",
+      "inviteHelp": "Recherchez un nom ou un e-mail. Ajoutez une personne ou créez une liste pour en inviter plusieurs à la fois.",
+      "email": "Nom ou e-mail",
+      "search": "Rechercher ou saisir un e-mail",
+      "done": "Terminé",
+      "addList": "Ajouter à la liste",
+      "addPerson": "Ajouter",
+      "loading": "Chargement de l’espace"
     }
   },
   "broadcasts": {
@@ -1979,6 +2030,10 @@
     }
   },
   "challengeSpaces": {
+    "workspace": "Communauté",
+    "opening": "Ouverture de votre espace…",
+    "openError": "Le chargement de cet espace prend trop de temps.",
+    "linksError": "Impossible de charger les solutions de cet espace.",
     "eyebrow": "Espaces de défis",
     "title": "Espaces de défis",
     "untitled": "Espace de défi sans titre",

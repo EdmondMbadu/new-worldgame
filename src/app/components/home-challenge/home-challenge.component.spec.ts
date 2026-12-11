@@ -1,5 +1,5 @@
 import { HomeChallengeComponent } from './home-challenge.component';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 describe('HomeChallengeComponent', () => {
   const pageId2025 = '1eKg1Mn15M8yRmRIScw5';
@@ -63,6 +63,36 @@ describe('HomeChallengeComponent', () => {
 
     return { component, router, auth };
   }
+
+  it('shows link cards on the first live emission even if another solution fails', () => {
+    const {component} = createComponent(jasmine.createSpy());
+    const stream = new Subject<any[]>();
+    const service = (component as any).challenge;
+    service.getUserChallengesForPage = () => stream;
+    service.getUserChallengesForPageOnce = jasmine.createSpy();
+    (component as any).solution.getSolution = (id:string) => id === 'one'
+      ? throwError(() => new Error('restricted')) : of({title:'Live title'});
+    component.challengePageId = pageId2026;
+    component.loadPageChallenges();
+    expect(component.linksLoading).toBeTrue();
+    stream.next([{id:'one',title:'First',challengePageId:pageId2026},{id:'two',title:'Second',challengePageId:pageId2026}]);
+    expect(component.titles).toEqual(['First','Live title']);
+    expect(component.linksLoading).toBeFalse();
+    expect(service.getUserChallengesForPageOnce).not.toHaveBeenCalled();
+    component.ngOnDestroy();
+  });
+
+  it('distinguishes a failed connection from an unavailable space', async () => {
+    const resolve = jasmine.createSpy().and.rejectWith(new Error('offline'));
+    const {component} = createComponent(resolve);
+    spyOn(console, 'error');
+    await component.loadChallengePage(pageId2026);
+    expect(component.pageReady && component.pageFailed).toBeTrue();
+    resolve.and.resolveTo(null);
+    await component.loadChallengePage(pageId2026);
+    expect(component.pageFailed).toBeFalse();
+    expect(component.allowAccess).toBeFalse();
+  });
 
   it('rejects a stale history ID and resolves the visible slug', async () => {
     const resolveChallengePage = jasmine

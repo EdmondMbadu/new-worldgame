@@ -1,3 +1,4 @@
+import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { DOCUMENT } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, SecurityContext, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -131,7 +132,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
         label: string;
         color: string;
     }[] = [];
-    previewDialog: 'contents' | 'share' | 'submit' | 'edit' | 'delete' | null = null;
+    previewDialog: 'contents' | 'submit' | 'edit' | 'delete' | null = null;
     actionError = '';
     actionBusy = false;
     likePending = false;
@@ -257,6 +258,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
         this.destroy$.complete();
         this.solutionSub?.unsubscribe();
         this.communityCommentsSub?.unsubscribe();
+        this.shareDialog?.close();
         clearTimeout(this.feedbackTimer);
         this.actionDialog?.nativeElement.close();
         this.dialogClosed();
@@ -383,6 +385,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
         this.isLoading = false;
         this.exportError = '';
         this.shareNotice = '';
+        this.shareDialog?.close();
         clearTimeout(this.feedbackTimer);
         this.closeDialog();
         this.closeParticipants();
@@ -887,7 +890,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
         return; const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
         this.closeDialog(); }
     jumpTo(id: string, event?: Event): void { this.closeDialog(); this.layout.jumpTo(id, event); }
-    get shareUrl(): string { return `${this.document.location.origin}/solution-preview/${encodeURIComponent(this.solutionId)}`; }
+    get shareUrl(): string { return communityShareUrl('/solution-preview', this.solutionId); }
     async confirmAction(): Promise<void> {
         if (this.actionBusy)
             return;
@@ -1003,34 +1006,26 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
                 this.likePending = false;
         }
     }
-    share(social: string): void {
-        const url = encodeURIComponent(this.shareUrl), title = encodeURIComponent(this.displayedSolutionTitle() || 'Global Solutions Lab solution');
-        const destinations: Record<string, string> = { facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`, twitter: `https://twitter.com/intent/tweet?url=${url}&text=${title}`, linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`, email: `mailto:?subject=${title}&body=${url}` };
-        if (!destinations[social])
-            return;
-        this.document.defaultView?.open(destinations[social], '_blank', 'noopener,noreferrer');
-        if (this.isLoggedIn)
-            void this.solution.addNumShare({ ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) }).catch(() => { });
+    private shareDialog?: HTMLDialogElement;
+    get canShare(): boolean {
+      const item = this.currentSolution;
+      return item.isPrivate !== true && item.communityVisibility !== 'private' && item.feedEligible !== false;
     }
-    async copyToClipboard(): Promise<void> {
-        const generation = this.generation, snapshot = { ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) };
-        try {
-            const clipboard = this.document.defaultView?.navigator.clipboard;
-            if (!clipboard)
-                throw new Error('Clipboard unavailable');
-            await clipboard.writeText(this.shareUrl);
-            if (generation !== this.generation || this.destroyed)
-                return;
-            this.shareNotice = 'Link copied.';
-            if (this.isLoggedIn)
-                void this.solution.addNumShare(snapshot).catch(() => { });
-        }
-        catch {
-            if (generation !== this.generation || this.destroyed)
-                return;
-            this.shareNotice = 'Copy the link from your browser’s address bar.';
-        }
+
+    shareSolution(): void {
+      if (!this.canShare || !this.solutionId) return;
+      const snapshot = { ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) };
+      this.shareDialog = openSolutionShare({
+        title: this.displayedSolutionTitle() || 'Community solution',
+        image: this.coverUrl,
+        url: this.shareUrl,
+        dark: this.readerTheme === 'dark',
+        onShare: () => {
+          if (this.isLoggedIn) void this.solution.addNumShare(snapshot).catch(() => {});
+        },
+      });
     }
+
     async addComment(): Promise<void> {
         if (!this.currentUser.uid) {
             this.signInToComment();

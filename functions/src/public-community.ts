@@ -22,9 +22,9 @@ const publicReadRateWindows = new Map<
   { windowStartedAt: number; count: number }
 >();
 
-const enforcePublicReadRateLimit = (
-  context: functions.https.CallableContext,
-  operation: 'feed' | 'preview'
+export const enforcePublicReadRateLimit = (
+  context: Pick<functions.https.CallableContext, 'rawRequest'>,
+  operation: 'feed' | 'preview' | 'share'
 ): void => {
   const forwarded = String(
     context.rawRequest.headers['x-forwarded-for'] || ''

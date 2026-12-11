@@ -1,435 +1,145 @@
-<style>
-  .hover-effect:hover {
-    background-color: rgba(148, 163, 184, 0.2); /* Subtle background change */
-    transform: scale(1.05);
-    transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out;
-  }
-</style>
+<div class="lab-dashboard">
+  <app-navbar [sideBarSmall]="true" [sideBarBig]="false"
+    [email]="auth.currentUser.email" [firstName]="auth.currentUser.firstName"
+    [lastName]="auth.currentUser.lastName" path="home" current=""></app-navbar>
 
-<div class="dark:bg-slate-900 bg-white min-h-screen flex flex-col">
-  <app-navbar
-    [sideBarSmall]="true"
-    [sideBarBig]="false"
-    [email]="this.auth.currentUser.email"
-    [firstName]="this.auth.currentUser.firstName"
-    [lastName]="this.auth.currentUser.lastName"
-    path="home"
-    current=""
-  ></app-navbar>
-
-  <div class="flex-1 flex flex-col items-center mt-20 px-4 pb-12">
-    <!-- Header with Title and Image -->
-    <div class="flex flex-col sm:flex-row items-center gap-6 mb-8 w-full max-w-4xl">
-      <!-- Solution Image -->
-      <div
-        class="relative group shrink-0"
-        appDropZone
-        (hovered)="toggleHover($event)"
-        (dropped)="startUpload($event)"
-        [class.hovering]="isHovering"
-      >
-        <input
-          type="file"
-          id="getFile"
-          style="display: none"
-          accept="image/*"
-          (change)="startUpload($any($event.target).files)"
-        />
-        <ng-container
-          *ngIf="currentSolution.image && currentSolution.image !== ''; else placeholder"
-        >
-          <img
-            [src]="currentSolution.image"
-            alt="Solution image"
-            class="rounded-2xl w-28 h-28 object-cover shadow-lg"
-          />
-        </ng-container>
-        <ng-template #placeholder>
-          <div
-            class="rounded-2xl w-28 h-28 flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800"
-          >
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-            </svg>
-          </div>
-        </ng-template>
-        <div class="absolute inset-0 rounded-2xl ring-2 ring-transparent group-hover:ring-emerald-400 transition"></div>
-        <div *ngIf="isHovering" class="absolute inset-0 rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-500/10 flex items-center justify-center text-emerald-700 dark:text-emerald-300 text-xs font-medium">
-          {{ "dashboard.dragDropHint.dropOverlay" | translate }}
+  <main>
+    <div class="board">
+      <a class="back" routerLink="/problem-list-view">
+        <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#arrow"/></svg>
+        {{ 'dashboard.workspace.back' | translate }}
+      </a>
+      @if (loadFailed) {
+        <div class="lab-empty" role="alert">
+          <p>{{ 'dashboard.workspace.unavailable' | translate }}</p>
+          <button class="lab-action" type="button" (click)="loadSolution()">{{ 'dashboard.workspace.retry' | translate }}</button>
         </div>
-        <button
-          onclick="document.getElementById('getFile').click()"
-          type="button"
-          class="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-slate-800 dark:bg-slate-700 text-white shadow-md hover:bg-slate-700 dark:hover:bg-slate-600 transition"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M3 17.25V21h3.75l11-11-3.75-3.75-11 11zM21.207 6.207a1 1 0 0 0 0-1.414L19.207 2.793a1 1 0 0 0-1.414 0L16 4.586l3.75 3.75 1.457-1.457z" />
-          </svg>
-        </button>
-      </div>
-      <!-- Title -->
-      <div class="text-center sm:text-left">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-          {{ currentSolution.title }}
-        </h1>
-        <p class="mt-1 text-slate-500 dark:text-slate-400 text-sm">Your solution workspace</p>
-        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <a
-            [routerLink]="['/solution-launch', currentSolution.solutionId || id]"
-            class="group inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500"
-          >
-            <span class="material-symbols-outlined text-[1.05rem]">rocket_launch</span>
-            <span>Open Solution Launch</span>
-            <span class="inline-flex items-center rounded-full bg-white/18 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-white ring-1 ring-white/20">
-              Beta
-            </span>
+      } @else if (loading) {
+        <div class="placeholder-board" role="status" [attr.aria-label]="'dashboard.workspace.loading' | translate"></div>
+      } @else {
+        @let solutionId = currentSolution.solutionId || id;
+        @let visibilityIcon = isCommunityVisible ? 'globe' : 'lock';
+        <header class="identity">
+          <input type="file" hidden #fileInput accept="image/*" (change)="startUpload($any($event.target).files)">
+          <button class="cover" type="button" appDropZone (hovered)="toggleHover($event)"
+            (dropped)="startUpload($event)" (click)="fileInput.click()"
+            [attr.aria-label]="'dashboard.changeImage' | translate" [title]="'dashboard.changeImage' | translate">
+            @if (currentSolution.image && failedImage !== currentSolution.image) {
+              <img [src]="currentSolution.image" alt="" width="104" height="104" fetchpriority="high"
+                (error)="failedImage = currentSolution.image">
+            } @else {
+              <svg class="tool-art" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#details"/></svg>
+            }
+            <span *ngIf="isHovering" class="drop">{{ 'dashboard.dragDropHint.dropOverlay' | translate }}</span>
+            <span class="edit"><svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#camera"/></svg></span>
+          </button>
+          <div class="headline">
+            <h1>{{ currentSolution.title || ('problemListView.untitled' | translate) }}</h1>
+            <div class="meta">
+              <span><svg class="icon" aria-hidden="true"><use [attr.href]="iconSheet + visibilityIcon"/></svg>
+                {{ (isCommunityVisible ? 'dashboard.workspace.community' : 'dashboard.workspace.private') | translate }}
+              </span>
+              <span><svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#team"/></svg>
+                {{ teamMemberCount }} {{ (teamMemberCount === 1 ? 'dashboard.workspace.member' : 'dashboard.workspace.members') | translate }}
+              </span>
+              <span><i class="presence-dot" [class.active]="onlineTeamMembers.length > 0"></i>{{ onlineTeamMembers.length }} {{ 'dashboard.workspace.online' | translate }}</span>
+            </div>
+          </div>
+          <a class="lab-action launch" [routerLink]="['/solution-launch', solutionId]"
+            [title]="'dashboard.workspace.launchInfo' | translate">
+            <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#launch"/></svg>
+            {{ 'dashboard.workspace.launch' | translate }} <span>Beta</span>
           </a>
-          <p class="max-w-md text-xs leading-5 text-slate-500 dark:text-slate-400">
-            Open the beta Solution Launch flow with this exact solution loaded. It is still being actively worked on, and publish, fund, and partner steps stay tied to this workspace.
-          </p>
-        </div>
-      </div>
-    </div>
+        </header>
 
-    <!-- ========== PRIMARY ACTIONS: Define Problem & Develop Solution ========== -->
-    <div class="w-full max-w-4xl mb-8">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4 px-1">
-        {{ "dashboard.primaryActions.heading" | translate }}
-      </h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Define Problem & Develop Solution Card -->
-        <div
-          [routerLink]="['/playground-steps', currentSolution.solutionId || id]"
-          class="group relative cursor-pointer rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-500 p-1 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
-        >
-          <div class="h-full rounded-xl bg-white dark:bg-slate-900 p-6 flex flex-col">
-            <div class="flex items-start gap-4">
-              <div class="rounded-xl p-3 bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900/40 dark:to-orange-900/40">
-                <svg class="w-8 h-8 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
-                </svg>
-              </div>
-              <div class="flex-1">
-                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
-                  {{ "dashboard.primaryActions.develop.title" | translate }}
-                </h3>
-                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                  {{ "dashboard.primaryActions.develop.description" | translate }}
-                </p>
-              </div>
-            </div>
-            <div class="mt-auto pt-4 flex items-center justify-between">
-              <span class="text-xs font-medium text-orange-600 dark:text-orange-400 uppercase tracking-wider">
-                {{ "dashboard.primaryActions.develop.label" | translate }}
+        <section class="features" [attr.aria-label]="'dashboard.primaryActions.heading' | translate">
+          <a class="feature" [routerLink]="['/playground-steps', solutionId]">
+            <div>
+              <h2>{{ 'dashboard.primaryActions.develop.title' | translate }}</h2>
+              <p>{{ 'dashboard.primaryActions.develop.description' | translate }}</p>
+              <span class="feature-cta">{{ 'dashboard.primaryActions.develop.cta' | translate }}
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#arrow"/></svg>
               </span>
-              <div class="flex items-center gap-1 text-orange-600 dark:text-orange-400 group-hover:translate-x-1 transition-transform">
-                <span class="text-sm font-semibold">
-                  {{ "dashboard.primaryActions.develop.cta" | translate }}
-                </span>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Invite Team Members Card -->
-        <div
-          (click)="toggleInviteTeamMemberModal()"
-          class="group relative cursor-pointer rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-green-500 p-1 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
-        >
-          <div class="h-full rounded-xl bg-white dark:bg-slate-900 p-6 flex flex-col">
-            <div class="flex items-start gap-4">
-              <div class="rounded-xl p-3 bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-900/40 dark:to-teal-900/40">
-                <svg class="w-8 h-8 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
-                </svg>
-              </div>
-              <div class="flex-1">
-                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
-                  {{ "dashboard.primaryActions.invite.title" | translate }}
-                </h3>
-                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                  {{ "dashboard.primaryActions.invite.description" | translate }}
-                </p>
-              </div>
-            </div>
-            <div class="mt-auto pt-4 flex items-center justify-between">
-              <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                {{ "dashboard.primaryActions.invite.label" | translate }}
+            <img src="/assets/img/dashboard/develop.svg" width="220" height="192" alt="">
+          </a>
+          <button type="button" class="feature invite" (click)="openTeamDialog()" aria-haspopup="dialog">
+            <span>
+              <span class="feature-title">{{ 'dashboard.primaryActions.invite.title' | translate }}</span>
+              <span class="feature-copy">{{ 'dashboard.primaryActions.invite.description' | translate }}</span>
+              <span class="feature-cta">{{ 'dashboard.primaryActions.invite.cta' | translate }}
+                <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#plus"/></svg>
               </span>
-              <div class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform">
-                <span class="text-sm font-semibold">
-                  {{ "dashboard.primaryActions.invite.cta" | translate }}
-                </span>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
+            </span>
+            <img src="/assets/img/dashboard/invite.svg" width="220" height="192" alt="">
+          </button>
+        </section>
+
+        <section aria-labelledby="tools-title">
+          <h2 id="tools-title" class="section-heading">{{ 'dashboard.workspace.tools' | translate }}</h2>
+          <div class="tools">
+            @for (tool of tools; track tool.key) {
+              <a [routerLink]="[tool.route, solutionId]" [title]="('dashboard.tiles.' + tool.key + '.desc') | translate">
+                <svg class="tool-art" aria-hidden="true"><use [attr.href]="iconSheet + tool.key"/></svg>
+                <span>{{ ('dashboard.tiles.' + tool.key + '.title') | translate }}</span>
+                @if (tool.key === 'discussion') {
+                  <span class="team-presence">
+                    <i class="presence-dot" [class.active]="onlineTeamMembers.length > 0"></i>
+                    {{ 'dashboard.workspace.teamPresence' | translate: { online: onlineTeamMembers.length, total: teamMemberCount } }}
+                  </span>
+                } @else if (tool.key === 'evaluations') {
+                  <span class="count">{{ totalEvaluationCount }}</span>
+                }
+              </a>
+            }
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-title">
+          <h2 id="settings-title" class="section-heading">{{ 'dashboard.workspace.settings' | translate }}</h2>
+          <div class="settings">
+            <div class="setting">
+              <svg class="icon" aria-hidden="true"><use [attr.href]="iconSheet + visibilityIcon"/></svg>
+              <div>
+                <h3>{{ 'dashboard.workspace.visibility' | translate }}</h3>
+                <p>{{ (isCommunityVisible ? 'dashboard.workspace.visibleHint' : 'dashboard.workspace.privateHint') | translate }}</p>
+                <p *ngIf="!isCommunityVisible && !canRestoreCommunityVisibility">{{ 'dashboard.workspace.adminHint' | translate }}</p>
+                <p role="status" *ngIf="visibilityMessage">{{ visibilityMessage }}</p>
+                <p role="alert" *ngIf="visibilityError">{{ visibilityError }}</p>
               </div>
+              <button *ngIf="isCommunityVisible || canRestoreCommunityVisibility" class="lab-action" type="button"
+                (click)="requestVisibilityChange(isCommunityVisible ? 'private' : 'community')" [disabled]="isSavingVisibility">
+                {{ (isSavingVisibility ? 'dashboard.workspace.saving' : isCommunityVisible ? 'dashboard.workspace.hide' : 'dashboard.workspace.show') | translate }}
+              </button>
+            </div>
+            <div class="setting">
+              <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#invite"/></svg>
+              <div>
+                <h3>{{ 'dashboard.workspace.recruit' | translate }}</h3>
+                <p>{{ 'dashboard.workspace.recruitHint' | translate }}</p>
+              </div>
+              <button class="lab-action" type="button" (click)="toggleInviteModal()">{{ 'dashboard.workspace.manageInvite' | translate }}</button>
+            </div>
+            <div class="setting" *ngIf="isAdminOfSolution || canLeaveSolution">
+              <svg class="icon" aria-hidden="true"><use [attr.href]="iconSheet + (isAdminOfSolution ? 'delete' : 'leave')"/></svg>
+              <div>
+                <h3>{{ 'dashboard.workspace.access' | translate }}</h3>
+                <p>{{ (isAdminOfSolution ? 'dashboard.workspace.deleteHint' : 'dashboard.workspace.leaveHint') | translate }}</p>
+                <p *ngIf="workspaceAccessError" role="alert">{{ workspaceAccessError }}</p>
+                <p *ngIf="workspaceAccessMessage" role="status">{{ workspaceAccessMessage }}</p>
+              </div>
+              <button *ngIf="isAdminOfSolution" class="lab-action danger" type="button" (click)="openDeleteSolutionConfirm()">
+                {{ 'dashboard.workspace.delete' | translate }}
+              </button>
+              <button *ngIf="canLeaveSolution" class="lab-action danger" type="button" (click)="openLeaveSolutionConfirm()">
+                {{ 'dashboard.workspace.leave' | translate }}
+              </button>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      }
     </div>
-
-    <!-- ========== WORKSPACE TOOLS ========== -->
-    <div class="w-full max-w-4xl mb-8">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4 px-1">Workspace Tools</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <!-- Video Meeting -->
-        <div
-          [routerLink]="['/meeting', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-red-100 dark:bg-red-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.098-2.357a.75.75 0 011.152.653v6.408a.75.75 0 01-1.152.653l-4.098-2.357m0-4.714v4.714m0-4.714L9.75 6.25A2.25 2.25 0 007.5 8.5v7a2.25 2.25 0 002.25 2.25h6" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ "dashboard.tiles.video.title" | translate }}</span>
-        </div>
-
-        <!-- Discussion -->
-        <div
-          [routerLink]="['/full-discussion', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-pink-100 dark:bg-pink-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-pink-500 dark:text-pink-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ "dashboard.tiles.discussion.title" | translate }}</span>
-          <div class="mt-2 flex flex-wrap justify-center gap-1.5">
-            <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-              {{ teamMemberLabel }}
-            </span>
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200">
-              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-              {{ onlineTeamLabel }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Solution Details -->
-        <div
-          [routerLink]="['/solution-details', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-green-100 dark:bg-green-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ "dashboard.tiles.details.title" | translate }}</span>
-        </div>
-
-        <!-- Documents -->
-        <div
-          [routerLink]="['/document-files', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-blue-100 dark:bg-blue-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ "dashboard.tiles.documents.title" | translate }}</span>
-        </div>
-
-        <!-- Whiteboard -->
-        <div
-          [routerLink]="['/whiteboard', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-purple-100 dark:bg-purple-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-purple-500 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ "dashboard.tiles.whiteboard.title" | translate }}</span>
-        </div>
-
-        <!-- Evaluations -->
-        <div
-          [routerLink]="['/evaluation-summary', currentSolution.solutionId || id]"
-          class="group cursor-pointer rounded-xl bg-slate-100 dark:bg-slate-800 p-4 hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-md transition-all flex flex-col items-center text-center"
-        >
-          <div class="rounded-lg p-2.5 bg-amber-100 dark:bg-amber-900/30 mb-2 group-hover:scale-110 transition-transform">
-            <svg class="w-6 h-6 text-amber-500 dark:text-amber-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M9 6h6m-8.25 14.25h10.5A2.25 2.25 0 0 0 19.5 18V5.25A2.25 2.25 0 0 0 17.25 3H6.75A2.25 2.25 0 0 0 4.5 5.25V18a2.25 2.25 0 0 0 2.25 2.25Z" />
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Evaluations</span>
-          <span class="mt-2 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-            {{ totalEvaluationCount }}
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========== COMMUNITY VISIBILITY ========== -->
-    <section
-      class="community-visibility-card w-full max-w-4xl"
-      [class.community-visibility-card--private]="!isCommunityVisible"
-    >
-      <div class="community-visibility-card__icon" [class.community-visibility-card__icon--private]="!isCommunityVisible">
-        <span class="material-symbols-outlined">
-          {{ isCommunityVisible ? "forum" : "lock" }}
-        </span>
-      </div>
-
-      <div class="community-visibility-card__body">
-        <div class="community-visibility-card__heading">
-          <div>
-            <p>Community visibility</p>
-            <h3>
-              {{ isCommunityVisible ? "Open to the GSL community" : "Private to this solution team" }}
-            </h3>
-          </div>
-          <span
-            class="community-visibility-badge"
-            [class.community-visibility-badge--private]="!isCommunityVisible"
-          >
-            <i></i>
-            {{ isCommunityVisible ? "Community" : "Private" }}
-          </span>
-        </div>
-
-        <p class="community-visibility-card__description">
-          {{
-            isCommunityVisible
-              ? "This solution appears on the community home page. Signed-in Global Solutions Lab members can discover it, read the work, and leave comments for the team. It is not published to the public internet."
-              : "This solution is hidden from the community home page. Only this solution's team can open the workspace and its comments."
-          }}
-        </p>
-
-        <div class="community-visibility-card__actions">
-          <button
-            *ngIf="isCommunityVisible"
-            type="button"
-            (click)="requestVisibilityChange('private')"
-            [disabled]="isSavingVisibility"
-            class="community-visibility-primary community-visibility-primary--private"
-          >
-            <svg *ngIf="isSavingVisibility" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25" />
-              <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" />
-            </svg>
-            <span *ngIf="!isSavingVisibility" class="material-symbols-outlined">lock</span>
-            {{ isSavingVisibility ? "Saving visibility…" : "Make private — hide from home page" }}
-          </button>
-
-          <button
-            *ngIf="!isCommunityVisible && canRestoreCommunityVisibility"
-            type="button"
-            (click)="requestVisibilityChange('community')"
-            [disabled]="isSavingVisibility"
-            class="community-visibility-primary"
-          >
-            <svg *ngIf="isSavingVisibility" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25" />
-              <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="4" />
-            </svg>
-            <span *ngIf="!isSavingVisibility" class="material-symbols-outlined">public</span>
-            {{ isSavingVisibility ? "Saving visibility…" : "Show to community — add to home page" }}
-          </button>
-
-          <p *ngIf="!isCommunityVisible && !canRestoreCommunityVisibility" class="community-visibility-card__locked">
-            <span class="material-symbols-outlined">admin_panel_settings</span>
-            The solution owner or an admin can make it community-visible again.
-          </p>
-        </div>
-
-        <p *ngIf="visibilityMessage" class="community-visibility-feedback community-visibility-feedback--success">
-          <span class="material-symbols-outlined">check_circle</span>
-          {{ visibilityMessage }}
-        </p>
-        <p *ngIf="visibilityError" class="community-visibility-feedback community-visibility-feedback--error">
-          <span class="material-symbols-outlined">error</span>
-          {{ visibilityError }}
-        </p>
-      </div>
-    </section>
-
-    <!-- ========== PUBLISH INVITE BANNER (Last Item) ========== -->
-    <div
-      (click)="toggleInviteModal()"
-      class="mt-6 w-full max-w-4xl cursor-pointer group"
-    >
-      <div class="rounded-2xl border-2 border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/30 p-5 flex items-center gap-4 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-100/50 dark:hover:bg-indigo-900/30 transition-all">
-        <div class="rounded-xl p-3 bg-indigo-100 dark:bg-indigo-900/50">
-          <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46" />
-          </svg>
-        </div>
-        <div class="flex-1">
-          <h3 class="font-semibold text-indigo-900 dark:text-indigo-100">Define Your Team & Publish Invite</h3>
-          <p class="text-sm text-indigo-700 dark:text-indigo-300">Set up your team profile and broadcast your invite to attract collaborators from the network.</p>
-        </div>
-        <svg class="w-5 h-5 text-indigo-500 dark:text-indigo-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-        </svg>
-      </div>
-    </div>
-
-    <section
-      *ngIf="isAdminOfSolution || canLeaveSolution"
-      class="mt-6 w-full max-w-4xl rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/70"
-    >
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Workspace access
-          </p>
-          <h3 class="mt-1 text-base font-semibold text-slate-900 dark:text-white">
-            {{ isAdminOfSolution ? "Manage this solution" : "Leave this solution" }}
-          </h3>
-          <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-            {{
-              isAdminOfSolution
-                ? "Admins can permanently delete this solution workspace when it is no longer needed."
-                : "Remove yourself from this solution if you no longer want it in your workspace."
-            }}
-          </p>
-        </div>
-
-        <button
-          *ngIf="isAdminOfSolution"
-          type="button"
-          (click)="openDeleteSolutionConfirm()"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/60"
-        >
-          <span class="material-symbols-outlined text-[1.05rem]">delete</span>
-          <span>Delete solution</span>
-        </button>
-
-        <button
-          *ngIf="canLeaveSolution"
-          type="button"
-          (click)="openLeaveSolutionConfirm()"
-          class="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-500/50 dark:border-rose-900/70 dark:bg-slate-950 dark:text-rose-300 dark:hover:bg-rose-950/40"
-        >
-          <span class="material-symbols-outlined text-[1.05rem]">logout</span>
-          <span>Leave solution</span>
-        </button>
-      </div>
-
-      <p
-        *ngIf="workspaceAccessError"
-        class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-      >
-        {{ workspaceAccessError }}
-      </p>
-      <p
-        *ngIf="workspaceAccessMessage"
-        class="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-      >
-        {{ workspaceAccessMessage }}
-      </p>
-    </section>
-  </div>
+  </main>
 </div>
 
 <div *ngIf="showVisibilityConfirm" class="fixed inset-0 z-[10000]">
@@ -439,9 +149,7 @@
   ></div>
   <div class="community-visibility-modal">
     <div class="community-visibility-modal__icon">
-      <span class="material-symbols-outlined">
-        {{ pendingVisibility === "private" ? "lock" : "public" }}
-      </span>
+      <svg class="icon" aria-hidden="true"><use [attr.href]="iconSheet + (pendingVisibility === 'private' ? 'lock' : 'globe')"/></svg>
     </div>
     <div>
       <p class="community-visibility-modal__eyebrow">Community visibility</p>
@@ -506,7 +214,7 @@
   >
     <div class="flex items-start gap-4">
       <div class="rounded-xl bg-rose-100 p-3 text-rose-600 dark:bg-rose-950 dark:text-rose-300">
-        <span class="material-symbols-outlined">delete</span>
+        <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#delete"/></svg>
       </div>
       <div class="flex-1">
         <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
@@ -560,7 +268,7 @@
   >
     <div class="flex items-start gap-4">
       <div class="rounded-xl bg-rose-100 p-3 text-rose-600 dark:bg-rose-950 dark:text-rose-300">
-        <span class="material-symbols-outlined">logout</span>
+        <svg class="icon" aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#leave"/></svg>
       </div>
       <div class="flex-1">
         <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
@@ -1572,20 +1280,12 @@
 <!-- ▸ END INVITE MODAL --------------------------------------------------------- -->
 
 <!-- ▸ INVITE TEAM MEMBER MODAL ------------------------------------------------ -->
-<div *ngIf="showInviteTeamMemberModal" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-  <!-- Overlay -->
-  <div
-    class="absolute inset-0 bg-black/60 backdrop-blur-md"
-    (click)="toggleInviteTeamMemberModal()"
-  ></div>
-
-  <!-- Modal content wrapper -->
-  <div
-    class="relative w-full max-w-3xl max-h-[95vh] min-h-[70vh] rounded-3xl bg-white dark:bg-slate-900 shadow-2xl ring-1 ring-black/10 dark:ring-white/10 overflow-hidden transform transition-all flex flex-col"
-  >
+<dialog #teamDialog class="team-dialog" aria-labelledby="team-title" (close)="resetTeamDialog()"
+  (click)="$event.target === teamDialog && teamDialog.close()">
+  <div class="relative flex max-h-[86dvh] flex-col">
     <!-- Close button -->
     <button
-      (click)="toggleInviteTeamMemberModal()"
+      (click)="teamDialog.close()"
       class="absolute top-5 right-5 p-2.5 rounded-full text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all z-10 shadow-sm hover:shadow-md"
       aria-label="Close"
     >
@@ -1603,27 +1303,11 @@
     </button>
 
     <!-- Modal body - scrollable content -->
-    <div class="p-8 overflow-y-auto flex-1 min-h-0">
-      <!-- Header Section -->
-      <div class="mb-8">
-        <h2
-          class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-3"
-        >
-          Invite Team Members
-        </h2>
-        <p class="text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-          Add participants to your solution. Select from the list or type an email, then click "Add to List" to build a group, or "Add Participant" to add immediately.
-        </p>
-      </div>
-
-      <!-- Input field with autocomplete -->
-      <div class="relative mb-6">
-        <label
-          for="teamMemberInput"
-          class="block mb-3 text-sm font-semibold text-gray-900 dark:text-white"
-        >
-          Email or Name
-        </label>
+    <div class="p-5 sm:p-7 overflow-y-auto min-h-0">
+      <h2 id="team-title">{{ 'dashboard.primaryActions.invite.title' | translate }}</h2>
+      <p class="mt-2 mb-5 text-sm leading-relaxed">{{ 'dashboard.workspace.inviteHelp' | translate }}</p>
+      <div class="relative">
+        <label for="teamMemberInput" class="block mb-2 text-sm font-medium">{{ 'dashboard.workspace.email' | translate }}</label>
         <div class="relative">
           <input
             id="teamMemberInput"
@@ -1633,7 +1317,7 @@
             (focus)="onTeamMemberInputChange()"
             (blur)="hideUserSuggestions()"
             class="block w-full px-4 py-4 text-base text-gray-900 bg-gray-50 dark:bg-slate-800 rounded-xl border-2 border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 transition-all shadow-sm focus:shadow-md"
-            placeholder="Type email@gmail.com or name to search..."
+            [placeholder]="'dashboard.workspace.search' | translate"
           />
           <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
             <!-- Search icon (default) -->
@@ -1888,13 +1572,13 @@
     </div>
 
     <!-- Action buttons - fixed at bottom -->
-    <div class="px-8 py-6 flex items-center justify-between gap-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-slate-900 flex-shrink-0">
+    <div class="team-actions">
       <div class="flex items-center gap-3">
         <button
-          (click)="toggleInviteTeamMemberModal()"
+          (click)="teamDialog.close()"
           class="px-6 py-3 text-base font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800 rounded-xl border-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-slate-700 focus:ring-4 focus:outline-none focus:ring-gray-300 dark:focus:ring-gray-600 transition-all shadow-sm hover:shadow-md"
         >
-          {{ invitedParticipants.length > 0 || pendingParticipants.length > 0 ? 'Done' : 'Cancel' }}
+          {{ (invitedParticipants.length > 0 || pendingParticipants.length > 0 ? 'dashboard.workspace.done' : 'challengeSpaces.actions.cancel') | translate }}
         </button>
       </div>
       
@@ -1906,7 +1590,7 @@
           [disabled]="isAddingParticipant"
           class="px-5 py-3 text-sm font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/20 rounded-xl border-2 border-blue-300 dark:border-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900/30 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 transition-all shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Add to List
+          {{ 'dashboard.workspace.addList' | translate }}
         </button>
 
         <!-- Add All Participants button (bulk add) - shows when you have pending participants -->
@@ -1938,7 +1622,7 @@
           [disabled]="isAddingParticipant"
           class="px-6 py-3 text-base font-semibold text-white rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 transition-all shadow-md hover:shadow-lg transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:hover:shadow-md"
         >
-          <span *ngIf="!isAddingParticipant">Add Participant</span>
+          <span *ngIf="!isAddingParticipant">{{ 'dashboard.workspace.addPerson' | translate }}</span>
           <span *ngIf="isAddingParticipant" class="flex items-center gap-2">
             <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -1950,5 +1634,4 @@
       </div>
     </div>
   </div>
-</div>
-<!-- ▸ END INVITE TEAM MEMBER MODAL ------------------------------------------- -->
+</dialog>

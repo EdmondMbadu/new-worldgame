@@ -1270,6 +1270,16 @@
     }
   },
   "problemListView": {
+    "workspace": "Personal workspace",
+    "my": "My",
+    "solutions": "solutions",
+    "brief": "Weekly brief",
+    "share": "Share",
+    "setBrief": "Use for weekly brief",
+    "noResults": "No matching solutions",
+    "chooseBrief": "Choose a solution",
+    "briefInfo": "What’s in the weekly brief?",
+    "automatic": "Choose automatically",
     "tabs": {
       "all": "All Solutions",
       "pending": "Pending Solutions",
@@ -1424,16 +1434,16 @@
     "primaryActions": {
       "heading": "Start Here",
       "develop": {
-        "title": "Define Problem & Develop Solution",
-        "description": "Use the Design Science methodology to analyze your challenge and build a comprehensive solution strategy.",
+        "title": "Develop your solution",
+        "description": "Define the problem and build a strategy with Design Science.",
         "label": "Core Workflow",
-        "cta": "Get Started"
+        "cta": "Open workspace"
       },
       "invite": {
-        "title": "Invite Team Members",
-        "description": "Build your team by inviting collaborators via email to join your solution workspace.",
+        "title": "Invite teammates",
+        "description": "Invite people by email to work on this solution together.",
         "label": "Build Your Team",
-        "cta": "Invite Now"
+        "cta": "Invite by email"
       }
     },
     "invite": {
@@ -1470,7 +1480,7 @@
         "desc": "Start Solving your problem"
       },
       "video": {
-        "title": "Video chat room",
+        "title": "Video meeting",
         "desc": "meet and chat with your team live"
       },
       "discussion": {
@@ -1482,13 +1492,54 @@
         "desc": "View and edit your solution title, readme, invite friends, etc."
       },
       "documents": {
-        "title": "Documents & Presentations",
-        "desc": "Upload and manage project files"
+        "title": "Documents",
+        "desc": "Manage documents and presentations"
       },
       "whiteboard": {
-        "title": "Whiteboard Brainstorming",
+        "title": "Whiteboard",
         "desc": "Collaborate visually and sketch ideas"
+      },
+      "evaluations": {
+        "desc": "Review feedback on your solution",
+        "title": "Evaluations"
       }
+    },
+    "workspace": {
+      "back": "My solutions",
+      "community": "Community",
+      "private": "Private",
+      "member": "member",
+      "members": "members",
+      "online": "online",
+      "teamPresence": "{{online}} of {{total}} online",
+      "launch": "Solution Launch",
+      "launchInfo": "Explore publishing, funding and partnerships for this solution. This feature is in beta.",
+      "tools": "Workspace tools",
+      "settings": "Workspace settings",
+      "visibility": "Community visibility",
+      "visibleHint": "The community can find this solution on the home page and leave comments.",
+      "privateHint": "Only your team can open this workspace and read its comments.",
+      "adminHint": "Only the owner or an admin can restore community visibility.",
+      "show": "Show to community",
+      "hide": "Make private",
+      "saving": "Saving…",
+      "recruit": "Find collaborators",
+      "recruitHint": "Describe the skills you need and publish an invitation to the network.",
+      "manageInvite": "Manage invitation",
+      "access": "Workspace access",
+      "delete": "Delete solution",
+      "deleteHint": "Deleting this solution permanently removes the workspace for everyone.",
+      "leave": "Leave solution",
+      "leaveHint": "Leave the team and remove this solution from your workspace.",
+      "unavailable": "This workspace could not be opened. Check your connection and access.",
+      "retry": "Try again",
+      "inviteHelp": "Search by name or email. Add one person now or build a list to invite several at once.",
+      "email": "Name or email",
+      "search": "Search or enter an email",
+      "done": "Done",
+      "addList": "Add to list",
+      "addPerson": "Add participant",
+      "loading": "Loading workspace"
     }
   },
   "broadcasts": {
@@ -1978,6 +2029,10 @@
     }
   },
   "challengeSpaces": {
+    "workspace": "Community",
+    "opening": "Opening your space…",
+    "openError": "This space is taking too long to load.",
+    "linksError": "Couldn’t load the solutions for this space.",
     "eyebrow": "Challenge spaces",
     "title": "Challenge Spaces",
     "untitled": "Untitled challenge space",

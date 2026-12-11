@@ -482,6 +482,7 @@
 
 <nav
   class="w-full px-3 py-3 sm:p-4 fixed top-0 left-0 right-0 z-50 bg-white/95 shadow-sm shadow-slate-900/5 backdrop-blur dark:bg-slate-900/95"
+  [class.lab-nav]="!readerMode && !sidebarOnly"
   [class.navbar-sidebar-only]="sidebarOnly"
   [class.navbar-reader]="readerMode"
   *ngIf="email"
@@ -523,7 +524,7 @@
                 </span>
               </span>
             </div>
-            <button (click)="toggleAside()">
+            <button type="button" [attr.aria-label]="'navbar.close' | translate" (click)="toggleAside()">
               <svg
                 class="w-[30px] h-[30px] text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
                 aria-hidden="true"
@@ -1093,7 +1094,6 @@
   </aside>
   <aside
     *ngIf="sideBarSmall"
-    (click)="toggleAside()"
     id="logo-sidebar"
     class="fixed top-0 left-0 z-40 w-16 h-screen pt-2 transition-transform -translate-x-full bg-white border-r border-gray-200 sm:translate-x-0 dark:bg-gray-800 dark:border-gray-700"
     [attr.aria-label]="'navbar.sidebarLabel' | translate"
@@ -1101,7 +1101,7 @@
     <div class="h-full px-3 pb-4 overflow-y-auto bg-white dark:bg-gray-800">
       <ul class="space-y-2 font-medium">
         <li>
-          <a
+          <button type="button" [attr.aria-label]="'navbar.openMenu' | translate"
             (click)="toggleAside()"
             class="cursor-pointer flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
           >
@@ -1123,12 +1123,12 @@
             </svg>
 
             <!-- <span class="ms-3">Home</span> -->
-          </a>
+          </button>
         </li>
 
         <li>
           <a
-            routerLink="/home"
+            routerLink="/home" [attr.aria-label]="'navbar.home' | translate" [attr.title]="'navbar.home' | translate"
             class="{{
               hoveredHomePath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1156,7 +1156,7 @@
         </li>
         <li>
           <a
-            routerLink="/create-solution"
+            routerLink="/create-solution" [attr.aria-label]="'navbar.startCustomChallenge' | translate" [attr.title]="'navbar.startCustomChallenge' | translate"
             class="{{
               hoveredStartLabPath
             }}  flex items-center px-1 py-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1182,7 +1182,7 @@
         </li>
         <li>
           <a
-            routerLink="/problem-list-view"
+            routerLink="/problem-list-view" [attr.aria-label]="'navbar.myWorkspace' | translate" [attr.title]="'navbar.myWorkspace' | translate"
             class="{{
               hoveredPendingPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1210,7 +1210,7 @@
         </li>
         <li>
           <a
-            routerLink="/challenge-spaces"
+            routerLink="/challenge-spaces" [attr.aria-label]="'navbar.myChallengeSpaces' | translate" [attr.title]="'navbar.myChallengeSpaces' | translate"
             class="{{
               hoveredChallengeSpacesPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1243,7 +1243,7 @@
         </li>
         <li>
           <a
-            routerLink="/operating-manual"
+            routerLink="/operating-manual" [attr.aria-label]="'navbar.operatingManual' | translate" [attr.title]="'navbar.operatingManual' | translate"
             class="{{
               hoveredManualPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1272,7 +1272,7 @@
 
         <li>
           <a
-            routerLink="/problem-list-feedback"
+            routerLink="/problem-list-feedback" [attr.aria-label]="'navbar.evaluations' | translate" [attr.title]="'navbar.evaluations' | translate"
             class="{{
               hoveredEvaluationPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1335,7 +1335,7 @@
 
         <li>
           <a
-            routerLink="/join-tournament"
+            routerLink="/join-tournament" [attr.aria-label]="'navbar.tournament' | translate" [attr.title]="'navbar.tournament' | translate"
             class="{{
               hoveredTournamentPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1363,7 +1363,7 @@
         </li>
         <li>
           <a
-            routerLink="/discover"
+            routerLink="/discover" [attr.aria-label]="'navbar.generalAssembly' | translate" [attr.title]="'navbar.generalAssembly' | translate"
             class="{{
               hoveredDiscoverPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1386,7 +1386,7 @@
         </li>
         <li>
           <a
-            routerLink="/blogs/nwg-solution-tour"
+            routerLink="/blogs/nwg-solution-tour" [attr.aria-label]="'navbar.solutionTour' | translate" [attr.title]="'navbar.solutionTour' | translate"
             class="{{
               hoveredSolutionTourPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1414,7 +1414,7 @@
         </li>
         <li>
           <a
-            routerLink="/other-ais"
+            routerLink="/other-ais" [attr.aria-label]="'navbar.otherAis' | translate" [attr.title]="'navbar.otherAis' | translate"
             class="{{
               hoveredOtherAisPath
             }} flex items-center px-1 py-2  text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
@@ -1442,7 +1442,7 @@
         </li>
         <li *ngIf="hasSchoolAccess">
           <a
-            [routerLink]="schoolRoute"
+            [routerLink]="schoolRoute" [attr.aria-label]="schoolNavLabel"
             [queryParams]="schoolQuery"
             class="{{
               hoveredSchoolAdmin

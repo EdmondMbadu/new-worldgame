@@ -1,18 +1,10 @@
-<!--
-  MODERN UI REFRESH - V3 (FIXED)
-  - Goal: Holistically modernize the UI while preserving the original component structure.
-  - Fix: Corrected the template binding error by renaming 'isAuthorToolsVisible' to 'showAuthorTools' to match a property that should be in the component's .ts file.
-  - Feature: Author Tools section is expandable/collapsible.
--->
-
 <ng-container
   *ngIf="pageReady && (!isPrivate || allowAccess); else maybePrivate"
 >
   <!-- Page Container: Subtle background for a premium feel -->
-  <div class="min-h-screen bg-slate-50 dark:bg-gray-950 px-4 pb-24">
+  <div class="space-room min-h-screen pb-24">
     <div
-      [ngClass]="{ 'lg:ml-64': isSidebarOpen, 'lg:ml-0': !isSidebarOpen }"
-      class="transition-all duration-300"
+      class="room-body" [class.expanded]="isSidebarOpen"
     >
       <app-navbar
         [sideBarSmall]="!isSidebarOpen"
@@ -28,9 +20,10 @@
 
       <!-- Sticky Navigation: 'Glassmorphism' effect for a modern feel -->
       <div
-        class="hidden md:block sticky top-20 z-40 w-full transition-all duration-300 ease-in-out"
+        class="room-links"
       >
-        <div class="container mx-auto flex justify-center py-2">
+        <div>
+          <a routerLink="/challenge-spaces" class="spaces-back">← {{ 'challengeSpaces.title' | translate }}</a>
           <div
             class="flex items-center justify-center space-x-1 rounded-full bg-white/70 dark:bg-slate-800/70 p-1.5 shadow-lg backdrop-blur-md ring-1 ring-slate-900/10 dark:ring-white/10"
           >
@@ -57,16 +50,15 @@
       </div>
 
       <!-- Header / Hero — "profile" inspired -->
-      <header class="relative w-full">
+      <header class="space-hero relative w-full">
         <!-- Banner -->
         <div
           class="relative h-40 sm:h-52 md:h-64 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 group"
         >
           <!-- If you have a banner image, show it -->
           <img
-            *ngIf="image"
-            [src]="image"
-            alt="Banner"
+            [src]="image || '/assets/img/community/valley-1600.webp'"
+            fetchpriority="high" decoding="async" alt=""
             class="absolute inset-0 h-full w-full object-cover"
           />
           <!-- Soft gradient fallback overlay (keeps a subtle glow on top of image too) -->
@@ -99,7 +91,7 @@
         <div class="mx-auto max-w-screen-xl px-4">
           <div class="relative">
             <!-- Avatar overlaps banner -->
-            <div class="absolute -top-10 sm:-top-12 group">
+            <div class="absolute -top-10 sm:-top-12 group" *ngIf="logoImage || isAuthorPage">
               <div
                 class="h-20 w-20 sm:h-24 sm:w-24 rounded-full ring-4 ring-white dark:ring-slate-900 overflow-hidden bg-white dark:bg-slate-900 shadow-md relative"
               >
@@ -107,7 +99,7 @@
                   *ngIf="logoImage"
                   [src]="logoImage"
                   alt="Logo"
-                  class="h-full w-full object-cover"
+                  class="h-full w-full object-contain bg-white p-2"
                 />
                 <!-- Edit button for logo (admin only) -->
                 <button
@@ -767,7 +759,7 @@
                       <div class="relative">
                         <img
                           *ngIf="participant.photoUrl"
-                          [src]="participant.photoUrl"
+                          [src]="participant.photoUrl" loading="lazy" decoding="async"
                           [attr.alt]="participant.displayName"
                           class="w-10 h-10 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"
                         />
@@ -893,7 +885,7 @@
                       <div class="relative">
                         <img
                           *ngIf="admin.photoUrl"
-                          [src]="admin.photoUrl"
+                          [src]="admin.photoUrl" loading="lazy" decoding="async"
                           [attr.alt]="admin.displayName"
                           class="w-10 h-10 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"
                         />
@@ -1357,7 +1349,12 @@
             </button>
           </div>
         </div>
-        <div class="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <div *ngIf="linksLoading" role="status" class="room-note">{{ 'home.community.loadingMore' | translate }}</div>
+        <div *ngIf="linksFailed" role="alert" class="room-note">
+          {{ 'challengeSpaces.linksError' | translate }}
+          <button type="button" (click)="loadPageChallenges()">{{ 'home.community.error.retry' | translate }}</button>
+        </div>
+        <div class="space-grid grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           <div
             *ngFor="let t of titles; let i = index; trackBy: trackChallengeById"
             class="relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg transition-shadow duration-300 hover:shadow-xl dark:bg-slate-800"
@@ -1391,7 +1388,6 @@
             </div>
             <app-challenge
               class="min-h-0 flex-1"
-              [ngStyle]="{ 'animation-delay': i * 100 + 'ms' }"
               [image]="challengeImages[i]"
               [fromChallengeSpace]="true"
               [id]="ids[i]"
@@ -1442,7 +1438,18 @@
 
 <!-- Private Page Template -->
 <ng-template #maybePrivate>
-  <ng-container *ngIf="pageReady">
+  <main *ngIf="!pageReady || pageFailed" class="space-wait">
+    <a routerLink="/challenge-spaces">← {{ 'challengeSpaces.title' | translate }}</a>
+    <div *ngIf="!pageFailed" role="status">
+      <p>{{ 'challengeSpaces.opening' | translate }}</p>
+      <div aria-hidden="true" class="space-placeholder"></div>
+    </div>
+    <div *ngIf="pageFailed" role="alert">
+      <h1>{{ 'challengeSpaces.openError' | translate }}</h1>
+      <button type="button" (click)="retryPage()">{{ 'home.community.error.retry' | translate }}</button>
+    </div>
+  </main>
+  <ng-container *ngIf="pageReady && !pageFailed">
     <div
       class="relative min-h-screen flex items-center justify-center bg-slate-100 dark:bg-gray-950 p-4"
     >
@@ -2545,7 +2552,7 @@
           >
             <img
               *ngIf="participant.photoUrl"
-              [src]="participant.photoUrl"
+              [src]="participant.photoUrl" loading="lazy" decoding="async"
               class="w-10 h-10 rounded-full object-cover ring-2"
               [ngClass]="{
                 'ring-orange-400': teamMemberToDelete === participant.email,
@@ -3251,7 +3258,7 @@
           >
             <img
               *ngIf="admin.photoUrl"
-              [src]="admin.photoUrl"
+              [src]="admin.photoUrl" loading="lazy" decoding="async"
               class="w-10 h-10 rounded-full object-cover ring-2"
               [ngClass]="{
                 'ring-pink-400': adminToRemove === admin.email,

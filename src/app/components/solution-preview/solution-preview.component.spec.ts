@@ -202,12 +202,16 @@ describe('SolutionPreviewComponent reader', () => {
         await emit('a', []);
         expect(fixture.nativeElement.querySelector('.reader-unavailable')).not.toBeNull();
         await emit('a', [report()]);
-        component.openDialog('share');
+        component.openDialog('contents');
         fixture.detectChanges();
         expect(document.body.style.overflow).toBe('hidden');
         component.closeDialog();
         expect(document.body.style.overflow).not.toBe('hidden');
-        expect(component.shareUrl).toContain('/solution-preview/a');
+        component.shareSolution();
+        const dialog = document.querySelector<HTMLDialogElement>('dialog.gsl-share')!;
+        expect(dialog.open).toBeTrue();
+        expect(dialog.querySelector('input')!.value).toBe('https://globalsolutionlab.com/share/solution-preview/a');
+        dialog.close();
     });
     it('keeps participants at the top and forbids destructive actions for other readers', async () => {
         auth.getUserFromEmail.and.callFake((email: string) => of([{ uid: email, email, firstName: 'Team member' }]));

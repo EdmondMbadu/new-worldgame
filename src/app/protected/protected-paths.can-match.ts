@@ -30,7 +30,6 @@ const PROTECTED_PATHS = new Set<string>([
   'problem-feedback',
   'evaluation-summary',
   'generate-challenges',
-  'home-challenge',
   'scheduler',
   'gsl2026-prep',
   'broadcasts',

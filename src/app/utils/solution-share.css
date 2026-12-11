@@ -1,0 +1,50 @@
+/* One lightweight dialog for both the community and static library. */
+button.gsl-share-card {
+  position: absolute; z-index: 2; top: 11px; right: 11px; display: grid; place-items: center;
+  width: 37px; height: 37px; padding: 0; border-radius: 50%; border: 1px solid #ffffff80;
+  background: #fffef9f2; color: #223b38; box-shadow: 0 1px 5px #1e292721; cursor: pointer;
+}
+button.gsl-share-card:hover,button.gsl-share-card:focus-visible {background: #116860; color: white}
+button.gsl-share-card:focus-visible {outline: 2px solid white; outline-offset: 1px}
+button.gsl-share-text {
+  background: none; border: 0; display: inline-flex; gap: 6px; align-items: center; color: inherit;
+  padding: 0; font: inherit; cursor: pointer; min-height: 28px;
+}
+button.gsl-share-text:hover {text-decoration: underline; text-underline-offset: 4px}
+.gsl-share-text svg,.gsl-share-card svg {width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round}
+body:has(dialog.gsl-share[open]) {overflow: hidden}
+dialog.gsl-share {
+  --sheet: #fffefa; --text: #1e2926; --soft: #f3f3ed; --line: #dedfd7; --teal: #106860;
+  box-sizing: border-box; position: fixed; inset: 0; margin: auto; padding: clamp(16px, 5vw, 26px);
+  background: var(--sheet); color: var(--text); width: min(446px, 94vw); max-width: 94vw;
+  max-height: 92dvh; overflow: auto; overscroll-behavior: contain; height: fit-content;
+  border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 22px 80px #0003;
+  font: 400 15px/1.4 "DM Sans", GSLSans, system-ui, sans-serif; text-align: left;
+}
+dialog.gsl-share.night {--sheet: #191e20; --text: #faf8f3; --soft: #242d2d; --line: #3a4443; --teal: #8bdacb}
+dialog.gsl-share::backdrop {background: #071a1b80}
+.gsl-share :is(button,a) {cursor: pointer; background: transparent; color: inherit; border: none; padding: 0; font: inherit; text-decoration: none}
+.gsl-share :is(button,a,input):focus-visible {outline: 2px solid var(--teal); outline-offset: 2px}
+.gsl-share header,.gsl-share .gsl-preview,.gsl-share .gsl-link {display: flex; align-items: center; gap: 14px}
+.gsl-share header {justify-content: space-between; margin-bottom: 18px}
+.gsl-share h2 {font: 400 clamp(25px, 7vw, 33px)/1.08 "Instrument Serif", GSLDisplay, Georgia, serif; margin: 0; color: inherit}
+.gsl-share header button {background: var(--soft); border-radius: 50%; font: 23px/1 system-ui; flex: 0 0 34px; height: 34px}
+.gsl-share .gsl-preview {overflow: hidden; border-radius: 13px; background: var(--soft); padding-right: 12px}
+.gsl-share .gsl-preview div:first-child {padding-left: 14px}
+.gsl-share .gsl-preview div {padding-block: 10px; min-width: 0}
+.gsl-share img {object-fit: cover; align-self: stretch; height: auto; width: 24%; min-height: 84px; flex: none}
+.gsl-share small {color: var(--teal); font-size: 11px; letter-spacing: .06em; text-transform: uppercase}
+.gsl-share strong {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; margin-top: 3px; line-height: 1.25; font-weight: 550}
+.gsl-share nav {display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); margin: 23px -6px; font-size: clamp(10px, 3vw, 12px)}
+.gsl-share nav a {display: flex; flex-direction: column; align-items: center; gap: 7px; border-radius: 8px}
+.gsl-share nav span {display: grid; place-items: center; border-radius: 50%; width: 44px; height: 44px; background: var(--soft)}
+.gsl-share nav a:hover span,.gsl-share header button:hover {box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3px var(--teal)}
+.gsl-share [data-network="X"] span {background: #101213; color: white; border: 1px solid #ffffff38}
+.gsl-share [data-network="Facebook"] span {background: #1664ed; color: white}
+.gsl-share [data-network="LinkedIn"] span {background: #0a66c2; color: white}
+.gsl-share [data-network="WhatsApp"] span {background: #108c56; color: white}
+.gsl-share .gsl-link {padding: 5px 5px 5px 13px; border: 1px solid var(--line); border-radius: 13px}
+.gsl-share input {width: 0; flex: 1; min-width: 0; padding: 0; font: inherit; font-size: 13px; color: inherit; border: 0; background: transparent; text-overflow: ellipsis}
+.gsl-share .gsl-link button {padding: 10px 14px; border-radius: 9px; background: var(--teal); color: var(--sheet); font-size: 14px; font-weight: 550}
+.gsl-share p,.gsl-share button.gsl-more {display: block; margin: 14px auto 0; text-align: center; color: var(--teal); font-size: 14px}
+.gsl-share p:empty {display: none}

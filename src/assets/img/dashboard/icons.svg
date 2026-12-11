@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Workspace tools share a 64-unit canvas and rounded ink outlines. -->
+  <symbol id="video" viewBox="0 0 64 64">
+    <g stroke="#174d4c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M40 26l14-9q4-3 4 2v26q0 4-4 2l-14-9z" fill="#39988e"/>
+      <rect x="5" y="14" width="40" height="36" rx="10" fill="#89d8be"/>
+      <path d="M11 26v-2q0-4 5-4h6" stroke="#effff2" stroke-width="3"/>
+      <path d="M22 25l11 7-11 7z" fill="#fffdf1"/>
+      <circle cx="38" cy="21" r="2" fill="#174d4c" stroke="none"/>
+    </g>
+  </symbol>
+  <symbol id="discussion" viewBox="0 0 64 64">
+    <g stroke="#33446f" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M24 38q0-15 17-15t17 15q0 6-5 11l2 8-10-5q-21 1-21-14" fill="#ffd693"/>
+      <path d="M6 26Q6 9 26 9t20 17q0 18-22 17L11 50l3-10q-8-4-8-14z" fill="#a1c9ff"/>
+      <path d="M13 22q2-6 11-7" stroke="#fff" stroke-linecap="round"/>
+      <path d="M18 27h.1m7.9 0h.1m7.9 0h.1" stroke-width="4.6" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="details" viewBox="0 0 64 64">
+    <g stroke="#594072" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="12" y="7" width="40" height="50" rx="6" fill="#ceb6f6"/>
+      <path d="M19 8v48M9 18h7M9 32h7M9 46h7"/>
+      <rect x="25" y="17" width="21" height="16" rx="3" fill="#fff8ed"/>
+      <path d="M31 23h9m-9 5h6M26 43h17m-17 6h11" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="documents" viewBox="0 0 64 64">
+    <g stroke="#704627" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M5 46V16q0-5 5-5h13l7 7h20q5 0 5 5v23z" fill="#f4a042"/>
+      <path d="M14 36l1-15 33-7 2 18" fill="#fff5ce"/>
+      <path d="M11 35V21h32l5 6v10" fill="#fffdf6"/>
+      <path d="M10 29h47q4 0 3 5l-4 15q-1 4-6 4H11q-5 0-5-5l-1-14q0-5 5-5" fill="#ffd375"/>
+      <path d="M13 36h13" stroke="#fff8dd" stroke-width="3"/>
+    </g>
+  </symbol>
+  <symbol id="whiteboard" viewBox="0 0 64 64">
+    <g stroke="#733c35" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M31 7v7m-5 31-8 12m18-12 8 12M31 45v9"/>
+      <rect x="7" y="12" width="48" height="33" rx="4" fill="#fff1df"/>
+      <path d="M7 38h48v4q0 4-4 4H11q-4 0-4-4z" fill="#ff957f"/>
+      <path d="M14 30q6-14 10-5t9 0" stroke="#cc6047"/>
+      <path d="M36 33l3-9L54 9q2-2 4 0l3 3q1 1-1 3L45 30z" fill="#ff9479"/>
+      <path d="M36 33l3-9 6 6zm14-20 6 6" fill="#fff7ea"/>
+    </g>
+  </symbol>
+  <symbol id="evaluations" viewBox="0 0 64 64">
+    <g stroke="#335642" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="10" width="40" height="47" rx="5" fill="#abd799"/>
+      <rect x="15" y="16" width="28" height="35" rx="2" fill="#fffdf3"/>
+      <rect x="20" y="6" width="18" height="10" rx="3.5" fill="#78b689"/>
+      <path d="M20 26l2 2 4-5m5 3h6m-17 9 2 2 4-5m5 3h4m-15 9h8" stroke-width="2.2"/>
+      <path d="M47 32l4 8 9 1-7 7 2 9-8-5-8 5 2-9-7-7 9-1z" fill="#ffd66d"/>
+    </g>
+  </symbol>
+  <!-- Small monochrome controls inherit the surrounding text color. -->
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="launch" viewBox="0 0 24 24"><path d="M8 14C9 8 15 2 22 2c0 7-6 13-12 14zM10 9H6l-4 4 6 1m7 0v4l-4 4-1-6M6 17q-3 0-3 4 4 0 4-3"/><circle cx="16" cy="8" r="1.6"/></symbol>
+  <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 6 0 0 1 14 0m0-16q7 4 0 8m2 3q4 1 4 5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol>
+  <symbol id="invite" viewBox="0 0 24 24"><path d="M7 8h1l12-5v16L8 14H5a3 3 0 0 1 0-6zm1 0v6l2 7H6l-2-7"/></symbol>
+  <symbol id="delete" viewBox="0 0 24 24"><path d="M3 6h18m-5 0-1-3H9L8 6m-3 0 1 15h12l1-15m-9 5v6m4-6v6"/></symbol>
+  <symbol id="leave" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h13m-5-5 5 5-5 5"/></symbol>
+</svg>

@@ -1,3 +1,4 @@
+import './share.js';
 // A solution page: reading progress, contents, notes, citation, sharing and the
 // hand-over to the solution builder. The text itself needs none of this.
 import { themeToggle } from './theme.js';
@@ -116,12 +117,6 @@ async function copy(value) {
 $('#cite-btn').addEventListener('click', async (e) => {
   say((await copy(e.currentTarget.dataset.cite)) ? 'Citation copied.' : 'Couldn’t copy. Select the text instead.');
 });
-$('#share-btn').addEventListener('click', async () => {
-  const data = { title: document.title, url: location.href.split('#')[0] };
-  if (navigator.share) { try { await navigator.share(data); return; } catch (err) { if (err?.name === 'AbortError') return; } }
-  say((await copy(data.url)) ? 'Link copied.' : 'Couldn’t copy the link.');
-});
-
 // ---------------------------------------------------------------- build on this solution
 // Same hand-over as /everyone: the solution builder reads this once, opens it as a new
 // draft, and keeps any draft in progress safe.

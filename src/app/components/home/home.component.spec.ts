@@ -1,3 +1,4 @@
+import { communityShareUrl, shareDestinations } from "src/app/utils/solution-share";
 import { of } from 'rxjs';
 import { Solution } from 'src/app/models/solution';
 import { SolutionService } from 'src/app/services/solution.service';
@@ -54,5 +55,20 @@ describe('Community home feed', () => {
     const image = 'https://example.org/solutions%2Fclimate.webp';
     expect(component.communityCover({image})).toBe(image);
     expect(component.communityCover({title:'Solar energy'})).toBe('/assets/img/community/energy.webp');
+  });
+});
+
+describe('Solution share links', () => {
+  it('uses clean reader links and encodes the title and URL once per destination', () => {
+    const title = 'Water & food #1 + été';
+    const url = communityShareUrl('/solution-preview', 'a b');
+    expect(url).toBe('https://globalsolutionlab.com/share/solution-preview/a%20b');
+    const links = shareDestinations(title, url);
+    expect(new URL(links.X).searchParams.get('text')).toBe(title);
+    expect(new URL(links.X).searchParams.get('url')).toBe(url);
+    expect(new URL(links.Facebook).searchParams.get('u')).toBe(url);
+    expect(new URL(links.LinkedIn).searchParams.get('url')).toBe(url);
+    expect(new URL(links.WhatsApp).searchParams.get('text')).toBe(title + '\n' + url);
+    expect(new URL(links.Email).searchParams.get('body')).toBe(url);
   });
 });

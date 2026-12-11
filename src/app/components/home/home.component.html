@@ -144,6 +144,11 @@
                 </span>
               </footer>
             </div>
+            <button type="button" class="gsl-share-card" aria-haspopup="dialog" [title]="shareLabel"
+                    [attr.aria-label]="shareLabel + ' ' + (item.title || ('home.community.defaultSolutionTitle' | translate))"
+                    (click)="shareSolution(item)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H4a1 1 0 0 0-1 1v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a1 1 0 0 0-1-1h-1"/></svg>
+            </button>
           </article>
         </div>
 

@@ -286,6 +286,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; box-decorati
 .group-h p { grid-column: 1 / -1; margin: 8px 0 0; color: var(--ink-2); font-size: 16px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
 
+.card-shell { position: relative; min-width: 0; }
 .card {
   position: relative; display: flex; flex-direction: column;
   padding: 22px 22px 18px; min-height: 100%;
@@ -368,7 +369,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; box-decorati
 .byline.many:not(.open) .au:nth-of-type(5)::after { content: ' …'; }
 .byline .more { margin-left: 10px; border: 0; background: none; padding: 2px 0; color: var(--accent); font: 500 14px/1 var(--sans); cursor: pointer; }
 .credit { max-width: 640px; margin: 14px auto 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-3); }
-.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
+.meta { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 20px; margin: 18px 0 0; font-size: 14px; color: var(--ink-3); }
 .meta a { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); text-decoration: none; }
 .meta a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 22px 0 0; padding: 0; }
@@ -653,6 +654,8 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 .dd-tier-h span { color: var(--ink-3); font-weight: 400; letter-spacing: 0; }
 
 .dd-s { padding: 20px 0 22px; border-top: 1px solid var(--rule); scroll-margin-top: 140px; }
+.dd-s button.dd-share { float: right; justify-content: center; width: 36px; height: 36px; border-radius: 50%; margin: -3px 0 3px 12px; color: var(--ink-2); background: var(--bg-2); }
+.dd-s button.dd-share:hover {color: var(--accent); background: var(--rule)}
 .dd-s:target, .dd-s.flash { animation: dd-flash 2.4s var(--ease); border-radius: 4px; }
 @keyframes dd-flash { 0%, 30% { background: color-mix(in srgb, var(--mark) 70%, transparent); } 100% { background: transparent; } }
 .text .dd-s h3 { margin: 0; font: 400 27px/1.12 var(--serif); letter-spacing: -.004em; text-wrap: balance; }
