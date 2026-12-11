@@ -1,0 +1,73 @@
+<aside [class.compact]="compact" [class.drawer]="drawer" [attr.aria-label]="'navbar.sidebarLabel' | translate">
+  <header>
+    <a routerLink="/home" class="brand" (click)="navigate.emit()" [attr.aria-label]="'footer.homeLabel' | translate">
+      <img width="40" height="40" src="/assets/img/gsl-logo.png" alt="">
+      @if (!compact) { <span>Global Solutions <em>Lab</em></span> }
+    </a>
+    @if (drawer || (sidebarOnly && !compact)) {
+      <button autofocus [attr.aria-label]="'navbar.close' | translate" (click)="toggleRail.emit()">
+        <svg aria-hidden="true"><use [attr.href]="icons + 'close'"/></svg>
+      </button>
+    }
+  </header>
+  <div class="links">
+    @if (sidebarOnly && compact) {
+      <button (click)="toggleRail.emit()" [attr.aria-label]="'navbar.openMenu' | translate">
+        <svg aria-hidden="true"><use [attr.href]="icons + 'panel'"/></svg>
+      </button>
+    }
+    @for (group of [primary, explore]; track group) {
+      @if (group === explore) {
+        @if (compact) { <hr> }
+        @else {
+          <button class="explore" (click)="toggleLinks.emit()" [attr.aria-expanded]="expandedLinks">
+            {{ 'navbar.explore' | translate }}
+            <svg aria-hidden="true"><use [attr.href]="icons + 'down'"/></svg>
+          </button>
+        }
+      }
+      @if (compact || group === primary || expandedLinks) {
+        @for (link of group; track link.path) {
+          @let label = ('navbar.' + link.label) | translate;
+          <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+            [class.section]="section === link.icon" (click)="navigate.emit()"
+            [attr.title]="link.icon === 'join' && !compact ? ('navbar.findRecruiting' | translate) : null"
+            [attr.aria-label]="label">
+            <svg aria-hidden="true"><use [attr.href]="icons + link.icon"/></svg>
+            <span>{{ label }}</span>
+          </a>
+        }
+      }
+    }
+    @if (schoolLabel) {
+      <a routerLink="/school-admin" [queryParams]="schoolQuery" routerLinkActive="active" ariaCurrentWhenActive="page"
+        [attr.aria-label]="schoolLabel | translate" (click)="navigate.emit()">
+        <svg aria-hidden="true"><use [attr.href]="icons + 'school'"/></svg>
+        <span>{{ schoolLabel | translate }}</span>
+      </a>
+    }
+    @if (!compact) {
+      <div class="notes">
+        @if (showWorkshop) {
+          <section>
+            <button (click)="dismissWorkshop.emit()" [attr.aria-label]="'navbar.dismissBanner' | translate">
+              <svg aria-hidden="true"><use [attr.href]="icons + 'close'"/></svg>
+            </button>
+            <strong>Global Solutions Lab 2027</strong>
+            <p>{{ dates }}</p>
+            <a routerLink="/global-labs" (click)="navigate.emit()">{{ 'navbar.globalLab' | translate }} ↗</a>
+          </section>
+        }
+        @if (showBeta) {
+          <section>
+            <button (click)="dismissBeta.emit()" [attr.aria-label]="'navbar.close' | translate">
+              <svg aria-hidden="true"><use [attr.href]="icons + 'close'"/></svg>
+            </button>
+            <strong>Beta</strong>
+            <a routerLink="/blogs/new-features" (click)="navigate.emit()">{{ 'navbar.upcomingFeatures' | translate }} ↗</a>
+          </section>
+        }
+      </div>
+    }
+  </div>
+</aside>

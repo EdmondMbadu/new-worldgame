@@ -1,7 +1,7 @@
 <div class="home-page" [class.guest]="isGuest" [attr.aria-busy]="isInitialLoad || isLoadingCommunitySolutions || (homeView === 'challenges' && isLoadingChallenges)">
-  <div class="home-content" [ngClass]="{'lg:ml-64': !isGuest && isSidebarOpen, 'lg:ml-0': isGuest || !isSidebarOpen}">
+  <div class="home-content" [ngClass]="{'lg:ml-64': !isGuest && isSidebarOpen, 'sm:ml-16': !isGuest}">
     <app-navbar [hoveredHomePath]="'bg-gray-100 dark:bg-gray-700'"
-                [sideBarBig]="isSidebarOpen"
+                [sideBarBig]="isSidebarOpen" [sideBarSmall]="!isSidebarOpen"
                 [email]="this.auth.currentUser?.email || ''"
                 [firstName]="this.auth.currentUser?.firstName || ''"
                 [lastName]="this.auth.currentUser?.lastName || ''"

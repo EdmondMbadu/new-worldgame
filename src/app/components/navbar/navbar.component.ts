@@ -1,5 +1,7 @@
 import {
   Component,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -16,7 +18,9 @@ import { GSL_2027_DATES } from 'src/app/utils/gsl-workshop-dates';
 import {
   combineLatest,
   catchError,
-  debounceTime,
+  timer,
+  tap,
+  fromEvent,
   distinctUntilChanged,
   map,
   of,
@@ -48,18 +52,34 @@ interface NavbarSearchItem {
     selector: 'app-navbar',
     templateUrl: './navbar.component.html',
     styleUrls: ['./navbar.component.css'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: false
 })
 export class NavbarComponent implements OnInit, OnDestroy {
   readonly workshopDates = GSL_2027_DATES;
   @Input() loggedOn: boolean = false;
-  dark: boolean = false;
+  readonly icons = '/assets/img/lab-navigation.svg#';
+  readonly adminLinks = [
+    { path: '/solution-review', icon: 'shield', label: 'safetyReview' },
+    { path: '/user-management', icon: 'profile', label: 'userManagement' },
+    { path: '/generate-challenges', icon: 'start', label: 'generateChallenge' },
+  ];
+  @ViewChild('drawerDialog') drawerDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('languages') languages!: ElementRef<HTMLDialogElement>;
+  @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
+  drawerOpen = false;
+  tabletRail = false;
+  dark = false;
+  activeIndex = -1;
+  searchOpen = false;
+  mobileSearchOpen = false;
+  searchFailed = false;
+  private readonly narrow = window.matchMedia('(max-width: 1023px)');
+
 
   @Input() current: string = 'pb-1  border-b-4';
   searchControl = new FormControl();
-  showThemeDropDown: boolean = false;
   @Input() path: string = '';
-  companyDropDown: boolean = false;
   @Input() colorTheme = '';
   @Input() firstName: string = '';
   @Input() lastName: string = '';
@@ -68,12 +88,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
   publicMobileMenuOpen: boolean = false;
   filteredItems: NavbarSearchItem[] = [];
   isSearching: boolean = false;
-  displayHamburgerMenu: boolean = true;
-  displayHamburgerMenuClose: boolean = false;
-  displayHamburgerHomeMenu: boolean = true;
   displayHamburgerHomeMenuClose: boolean = false;
   @Input() currentPageHome: boolean = false;
-  resourcesMenu: boolean = false;
   @Input() sideBarBig: boolean = true;
   @Input() sideBarSmall: boolean = false;
   @Input() sidebarOnly: boolean = false;
@@ -110,7 +126,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
   unreadDirectMessageCount = 0;
   languageOptions: { code: string; labelKey: string }[] = [];
   currentLanguage = 'en';
-  showLanguageDialog = false;
   readonly canShowLanguageSwitcher = environment.enableLanguageSwitcher;
   private readonly destroy$ = new Subject<void>();
   private dmNotificationAudio?: HTMLAudioElement;
@@ -141,6 +156,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   };
 
   constructor(
+    private change: ChangeDetectorRef,
     public auth: AuthService,
     private solution: SolutionService,
     private data: DataService,
@@ -166,12 +182,9 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @Input() hoveredChallengeSpacesPath: string = '';
 
   beta: boolean = true;
-  lab: boolean = true;
   gsl2026: boolean = true;
   globalSolutionsLabBannerEnabled: boolean = false;
-  solutionDropDown = false;
-  guideDropDown = false;
-  @Input() showMoreOrLess!: boolean;
+  @Input() showMoreOrLess = true;
   @Output() showMoreOrLessChange = new EventEmitter<boolean>();
   @Output() toggleAsideEvent = new EventEmitter<void>();
 
@@ -186,7 +199,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.setupDmNotificationSound();
+    const syncLayout = () => {
+      this.tabletRail = this.narrow.matches && (this.currentPageHome || this.currentPageDiscover);
+      this.closeMenus();
+      this.change.markForCheck();
+    };
+    this.tabletRail = this.narrow.matches && (this.currentPageHome || this.currentPageDiscover);
+    fromEvent(this.narrow, 'change').pipe(takeUntil(this.destroy$)).subscribe(syncLayout);
+    fromEvent(window.matchMedia('(max-width: 639px)'), 'change')
+      .pipe(takeUntil(this.destroy$)).subscribe(syncLayout);
 
     this.languageOptions = this.languageService.getLanguageOptions();
     this.currentLanguage = this.languageService.currentLanguage;
@@ -194,6 +215,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((event) => {
         this.currentLanguage = event.lang;
+        this.change.markForCheck();
       });
 
     this.siteSettings
@@ -201,66 +223,57 @@ export class NavbarComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((config) => {
         this.globalSolutionsLabBannerEnabled = config.enabled;
+        this.change.markForCheck();
       });
 
     this.setThemeModeLogo();
 
-    this.filteredItems = [];
-
-    if (this.email) {
-      // Only load profile picture - NOT all solutions and users
-      this.profilePicturePath = this.auth.currentUser?.profilePicture?.downloadURL || this.auth.currentUser?.profilePicPath || '';
-    }
-
-    // Efficient on-demand search: only queries when user types
-    this.searchControl.valueChanges
-      .pipe(
-        debounceTime(300),
-        map((value) => String(value || '').trim()),
-        distinctUntilChanged(),
-        switchMap((value) => {
-          if (!value || value.length < 2) {
-            this.isSearching = false;
-            return of([]);
-          }
-          this.isSearching = true;
-          return combineLatest([
-            this.solution.searchPublishedSolutions(value, 6),
-            this.auth.searchUsers(value, 6),
-          ]).pipe(
-            map(([solutions, users]) => [
-              ...solutions.map((solution) =>
-                this.toSolutionSearchItem(solution)
-              ),
-              ...users
-                .filter((user) => !!user.uid)
-                .map((user) => this.toPersonSearchItem(user)),
-            ]),
-            map((items) => items.slice(0, 8)),
-            catchError((error) => {
-              console.error('Navbar search failed:', error);
+    // Cancel immediately on every new term, including clear and Escape.
+    this.searchControl.valueChanges.pipe(
+      map(value => String(value || '').trim()),
+      distinctUntilChanged(),
+      switchMap(term => {
+        this.activeIndex = -1;
+        this.filteredItems = [];
+        this.searchFailed = false;
+        this.searchOpen = this.isSearching = term.length >= 2;
+        if (!this.searchOpen) return of([]);
+        return timer(220).pipe(
+          switchMap(() => combineLatest([
+            this.solution.searchPublishedSolutions(term, 6).pipe(catchError(() => {
+              this.searchFailed = true;
               return of([]);
-            })
-          );
-        }),
-        takeUntil(this.destroy$)
-      )
-      .subscribe((results) => {
-        this.filteredItems = results;
-        this.isSearching = false;
-      });
+            })),
+            this.auth.searchUsers(term, 6).pipe(catchError(() => {
+              this.searchFailed = true;
+              return of([]);
+            })),
+          ])),
+          map(([solutions, users]) => [
+            ...solutions.filter(s => s.solutionId).map(s => this.toSolutionSearchItem(s)),
+            ...users.filter(u => u.uid).map(u => this.toPersonSearchItem(u)),
+          ].slice(0, 8)),
+        );
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe(items => {
+      if (this.activeIndex >= items.length) this.activeIndex = -1;
+      this.filteredItems = items;
+      this.isSearching = false;
+      this.change.markForCheck();
+    });
 
-    this.isSchoolAdmin = this.auth.currentUser?.role === 'schoolAdmin';
-    // Watch current user & invites to decide link visibility + query param
-    // Make isSchoolAdmin reactive to the live user
     this.auth.user$
       .pipe(
+        tap(user => {
+          this.profilePicturePath = user?.profilePicture?.downloadURL || user?.profilePicPath || '';
+          this.change.markForCheck();
+        }),
+        distinctUntilChanged((a, b) => a?.uid === b?.uid && a?.email === b?.email &&
+          a?.role === b?.role && a?.schoolId === b?.schoolId),
         switchMap((u) => {
-          if (!u) return of({ user: null, invites: [] as any[] });
-
-          const email = (u.email || '').toLowerCase().trim();
+          const email = (u?.email || '').toLowerCase().trim();
           if (!email) return of({ user: u, invites: [] as any[] });
-
           return this.schoolService.getPendingInvitesForEmail(email).pipe(
             map((invites: any[]) => ({ user: u, invites })),
             catchError((error) => {
@@ -278,7 +291,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe(({ user, invites }) => {
-        this.profilePicturePath = user?.profilePicture?.downloadURL || user?.profilePicPath || '';
+        this.change.markForCheck();
         if (!user) {
           this.isSchoolAdmin = false;
           this.hasSchoolAccess = false;
@@ -307,12 +320,22 @@ export class NavbarComponent implements OnInit, OnDestroy {
       )
       .subscribe((count) => {
         this.unreadDiscussionNotificationCount = count;
+        this.change.markForCheck();
       });
 
     this.auth.user$
       .pipe(
         map((user) => user?.uid || ''),
         distinctUntilChanged(),
+        tap(uid => {
+          this.lastUnreadDirectMessageCount = null;
+          if (uid && !this.dmNotificationAudio) this.setupDmNotificationSound();
+          if (!uid) {
+            this.removeDmSoundUnlockListeners();
+            this.dmNotificationAudio = undefined;
+            this.dmNotificationAudioUnlocked = false;
+          }
+        }),
         switchMap((uid) =>
           uid ? this.directMessages.watchUnreadCount(uid) : of(0)
         ),
@@ -321,11 +344,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
       .subscribe((count) => {
         this.playDmNotificationSoundWhenUnreadIncreases(count);
         this.unreadDirectMessageCount = count;
+        this.change.markForCheck();
       });
   }
 
   get discussionNotificationBadgeLabel(): string {
-    return String(this.totalUnreadNotificationCount);
+    return this.totalUnreadNotificationCount > 99 ? '99+' : String(this.totalUnreadNotificationCount);
   }
 
   get totalUnreadNotificationCount(): number {
@@ -333,7 +357,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   get schoolNavLabel(): string {
-    return this.isSchoolAdmin ? 'School Admin Page' : 'School Dashboard';
+    return this.isSchoolAdmin ? 'navbar.schoolAdminPage' : 'navbar.schoolDashboard';
   }
 
   setThemeModeLogo() {
@@ -345,47 +369,56 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
-  toggle(
-    property:
-      | 'beta'
-      | 'solutionDropDown'
-      | 'guideDropDown'
-      | 'lab'
-      | 'gsl2026'
-  ) {
-    this[property] = !this[property];
+  get currentSection(): string {
+    if (this.hoveredHomePath) return 'home';
+    if (this.hoveredPendingPath) return 'workspace';
+    if (this.hoveredStartLabPath) return 'start';
+    if (this.hoveredChallengeSpacesPath) return 'spaces';
+    if (this.hoveredManualPath) return 'book';
+    if (this.hoveredEvaluationPath) return 'evaluation';
+    if (this.hoveredCollaboratePath) return 'join';
+    if (this.hoveredTournamentPath) return 'trophy';
+    if (this.hoveredDiscoverPath) return 'globe';
+    if (this.hoveredSolutionTourPath) return 'tour';
+    if (this.hoveredOtherAisPath) return 'ai';
+    return '';
   }
-  toggleAside() {
+
+  toggleAside(): void {
+    // Pages with a fixed content inset use a temporary drawer instead of covering the page.
+    if (this.tabletRail || (this.sidebarOnly && window.innerWidth <= 880) ||
+        (!this.sideBarBig && !this.toggleAsideEvent.observed)) {
+      this.openDrawer();
+      return;
+    }
+    this.closeMenus();
     this.sideBarBig = !this.sideBarBig;
-    this.sideBarSmall = !this.sideBarSmall;
+    this.sideBarSmall = !this.sideBarBig;
     this.toggleAsideEvent.emit();
   }
 
-  logOut() {
+  openDrawer(): void {
+    this.closeMenus();
+    this.drawerOpen = true;
+    this.change.detectChanges();
+    this.drawerDialog?.nativeElement.showModal();
+  }
+
+  closeDrawer(): void {
+    this.drawerDialog?.nativeElement.close();
+    this.drawerOpen = false;
+  }
+
+  openAccount(mobile: boolean): void {
+    const wasOpen = mobile ? this.displayHamburgerHomeMenuClose : this.showDropDown;
+    this.closeMenus();
+    this.displayHamburgerHomeMenuClose = mobile && !wasOpen;
+    this.showDropDown = !mobile && !wasOpen;
+  }
+
+  logOut(): void {
+    this.closeMenus();
     this.auth.logout();
-  }
-  toggleCompanyDropDown() {
-    this.companyDropDown = !this.companyDropDown;
-  }
-
-  toggleHamburger() {
-    this.displayHamburgerMenu = !this.displayHamburgerMenu;
-    this.displayHamburgerMenuClose = !this.displayHamburgerMenuClose;
-  }
-  toggleHamburgerHome() {
-    this.displayHamburgerHomeMenu = !this.displayHamburgerHomeMenu;
-    this.displayHamburgerHomeMenuClose = !this.displayHamburgerHomeMenuClose;
-  }
-  toggleResourcesMenuPhone() {
-    this.resourcesMenu = !this.resourcesMenu;
-  }
-
-  toggleDropDown() {
-    this.showDropDown = !this.showDropDown;
-  }
-
-  togglePublicMobileMenu() {
-    this.publicMobileMenuOpen = !this.publicMobileMenuOpen;
   }
 
   scrollToPageSection(id: string, event?: Event) {
@@ -406,33 +439,50 @@ export class NavbarComponent implements OnInit, OnDestroy {
     });
   }
 
-  closePublicMobileMenu() {
-    this.publicMobileMenuOpen = false;
+  focusSearch(): void {
+    this.showDropDown = this.displayHamburgerHomeMenuClose = false;
+    this.searchOpen = String(this.searchControl.value || '').trim().length >= 2;
   }
 
-  toggleDropDownTheme() {
-    this.showThemeDropDown = !this.showThemeDropDown;
+  openMobileSearch(): void {
+    this.closeMenus();
+    this.mobileSearchOpen = true;
+    this.change.detectChanges();
+    this.searchInput?.nativeElement.focus({ preventScroll: true });
   }
 
-  clearSearch() {
-    this.searchControl.setValue('');
-    this.filteredItems = [];
-    this.isSearching = false;
+  clearSearch(): void {
+    if (this.searchControl.value) this.searchControl.setValue('');
+    this.searchOpen = this.mobileSearchOpen = false;
+    this.activeIndex = -1;
   }
 
-  trackSearchItem(index: number, item: NavbarSearchItem) {
-    return `${item.type}:${item.id || index}`;
+  searchKey(event: KeyboardEvent): void {
+    const size = this.filteredItems.length;
+    if (!size || event.isComposing) return;
+    const option = (index: number) =>
+      this.element.nativeElement.querySelector<HTMLElement>('#nav-result-' + index);
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      option(Math.max(this.activeIndex, 0))?.click();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const forward = event.key === 'ArrowDown';
+      this.activeIndex = this.activeIndex < 0 ? (forward ? 0 : size - 1)
+        : (this.activeIndex + (forward ? 1 : -1) + size) % size;
+      option(this.activeIndex)?.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   private toSolutionSearchItem(solution: Solution): NavbarSearchItem {
-    const author = solution.authorName || 'Published solution';
+    const author = solution.authorName || '';
 
     return {
       type: 'solution',
       id: solution.solutionId || solution.title || '',
       title: solution.title || 'Untitled solution',
-      subtitle: `Solution${author ? ` by ${author}` : ''}`,
-      initials: this.getInitialsFromText(author || solution.title || 'S'),
+      subtitle: author,
+      initials: this.getInitialsFromText(solution.title || author || 'S'),
       route: ['/solution-view', solution.solutionId],
     };
   }
@@ -461,27 +511,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     return `${words[0][0] || ''}${words[1][0] || ''}`.toUpperCase();
   }
 
-  // lightMode() {
-  //   localStorage['theme'] = 'light'; // Save to localStorage
-  //   this.applyTheme();
-  //   this.dark = false;
-  //   // this.showThemeDropDown = !this.showThemeDropDown;
-  // }
-  // darkModeInitial() {
-  //   localStorage['theme'] = 'dark'; // Save to localStorage
-  //   // Save to localStorage
-
-  //   this.applyTheme();
-  //   this.dark = true;
-  // }
-  // darkMode() {
-  //   localStorage['theme'] = 'dark'; // Save to localStorage
-  //   // Save to localStorage
-
-  //   this.applyTheme();
-  //   this.dark = true;
-  //   // this.showThemeDropDown = !this.showThemeDropDown;
-  // }
   lightMode() {
     try {
       localStorage.setItem('theme', 'light');
@@ -504,21 +533,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.dark = true;
   }
 
-  // systemMode() {
-  //   localStorage.removeItem('theme');
-  //   this.applyTheme(); // This will now apply the OS preference
-  //   this.showThemeDropDown = !this.showThemeDropDown;
-  // }
-  systemMode() {
-    try {
-      localStorage.removeItem('theme');
-    } catch (error) {
-      console.warn('Access to localStorage denied:', error);
-    }
-    this.applyTheme();
-    this.showThemeDropDown = !this.showThemeDropDown;
-  }
-
   ngOnDestroy(): void {
     this.removeDmSoundUnlockListeners();
     this.destroy$.next();
@@ -528,8 +542,9 @@ export class NavbarComponent implements OnInit, OnDestroy {
   private setupDmNotificationSound(): void {
     if (typeof Audio === 'undefined') return;
 
-    this.dmNotificationAudio = new Audio('assets/sounds/live-chat.mp3');
-    this.dmNotificationAudio.preload = 'auto';
+    this.dmNotificationAudio = new Audio();
+    this.dmNotificationAudio.preload = 'none';
+    this.dmNotificationAudio.src = '/assets/sounds/live-chat.mp3';
     this.dmNotificationAudio.volume = 0.55;
 
     if (typeof document === 'undefined') return;
@@ -566,14 +581,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   openLanguageDialog(): void {
-    this.closePublicMobileMenu();
-    this.displayHamburgerHomeMenu = true;
-    this.displayHamburgerHomeMenuClose = false;
-    this.showLanguageDialog = true;
+    this.closeMenus();
+    this.languages.nativeElement.showModal();
   }
 
   closeLanguageDialog(): void {
-    this.showLanguageDialog = false;
+    this.languages.nativeElement.close();
   }
 
   selectLanguage(language: string): void {
@@ -585,57 +598,30 @@ export class NavbarComponent implements OnInit, OnDestroy {
     return language === 'fr' ? 'Français' : 'English (US)';
   }
 
+  closeMenus(): void {
+    this.publicMobileMenuOpen = this.showDropDown = this.displayHamburgerHomeMenuClose = false;
+    if (this.drawerOpen) this.closeDrawer();
+    this.clearSearch();
+  }
+
   @HostListener('document:keydown.escape')
-  closeLanguageDialogOnEscape(): void {
-    this.closeLanguageDialog();
-    if (this.readerMode) {
-      const trigger = this.showDropDown ? this.readerDesktopAccount : this.displayHamburgerHomeMenuClose ? this.readerMobileAccount : undefined;
-      this.showDropDown = false;
-      this.showThemeDropDown = false;
-      this.displayHamburgerHomeMenu = true;
-      this.displayHamburgerHomeMenuClose = false;
-      trigger?.nativeElement.focus({preventScroll: true});
-    }
+  dismissOnEscape(): void {
+    const trigger = this.showDropDown ? this.readerDesktopAccount :
+      this.displayHamburgerHomeMenuClose ? this.readerMobileAccount : undefined;
+    this.closeMenus();
+    trigger?.nativeElement.focus({preventScroll: true});
   }
 
   @HostListener('document:click', ['$event'])
-  dismissReaderMenus(event: MouseEvent): void {
-    if (!this.readerMode || this.element.nativeElement.contains(event.target as Node)) return;
-    this.showDropDown = false;
-    this.showThemeDropDown = false;
-    this.displayHamburgerHomeMenu = true;
-    this.displayHamburgerHomeMenuClose = false;
+  dismissMenus(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (!this.element.nativeElement.contains(target)) {
+      this.closeMenus();
+      return;
+    }
+    if (!target.closest?.('.account')) this.showDropDown = this.displayHamburgerHomeMenuClose = false;
+    if (!target.closest?.('.lookup, .compact-search')) this.clearSearch();
   }
-
-  isActiveLanguage(language: string): boolean {
-    return this.currentLanguage === language;
-  }
-
-  // applyTheme() {
-  //   const userTheme = localStorage.getItem('theme'); // 'light', 'dark', or null
-  //   console.log('theme ', userTheme);
-  //   this.data.setTheme(userTheme);
-  //   // Explicitly check for 'light' and 'dark' settings
-
-  //   if (userTheme === 'dark') {
-  //     this.dark = true;
-  //     document.documentElement.classList.add('dark');
-  //   } else if (userTheme === 'light') {
-  //     this.dark = false;
-  //     document.documentElement.classList.remove('dark');
-  //   } else {
-  //     // Apply OS preference only if no user preference is set
-  //     const osPrefersDark = window.matchMedia(
-  //       '(prefers-color-scheme: dark)'
-  //     ).matches;
-  //     if (osPrefersDark) {
-  //       document.documentElement.classList.add('dark');
-  //     } else {
-  //       document.documentElement.classList.remove('dark');
-  //       document.documentElement.classList.add('light');
-  //     }
-  //   }
-  // }
 
   applyTheme() {
     let userTheme = null;
@@ -645,7 +631,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
       console.warn('Access to localStorage denied:', error);
     }
 
-    console.log('theme ', userTheme);
     this.data.setTheme(userTheme);
 
     if (userTheme === 'dark') {

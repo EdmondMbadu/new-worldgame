@@ -44,6 +44,18 @@
     }
   },
   "navbar": {
+    "search": "Search solutions or people",
+    "noResults": "No matches found",
+    "searchError": "Search is unavailable. Try again.",
+    "explore": "Explore",
+    "donate": "Donate",
+    "backToSolutions": "Back to solutions",
+    "account": "Open account menu",
+    "collapse": "Collapse sidebar",
+    "schoolAdminPage": "School Admin Page",
+    "schoolDashboard": "School Dashboard",
+    "solution": "Solution",
+    "person": "Person",
     "games": "Games",
     "logoAlt": "Global Solutions Lab logo",
     "brand": "Global Solutions Lab",

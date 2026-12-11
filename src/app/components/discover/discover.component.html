@@ -1,9 +1,9 @@
 <!-- src/app/solutions/solutions.component.html -->
 <div class="min-h-screen px-4 pb-16 dark:bg-slate-900">
-  <div [ngClass]="{ 'lg:ml-64': isSidebarOpen, 'lg:ml-0': !isSidebarOpen }">
+  <div [ngClass]="{ 'lg:ml-64': isSidebarOpen, 'sm:ml-16': !!auth.currentUser?.email }">
     <app-navbar
       [hoveredDiscoverPath]="'bg-gray-100 dark:bg-gray-700'"
-      [sideBarBig]="isSidebarOpen"
+      [sideBarBig]="isSidebarOpen" [sideBarSmall]="!isSidebarOpen"
       [email]="auth.currentUser?.email || ''"
       [firstName]="auth.currentUser?.firstName || ''"
       [lastName]="auth.currentUser?.lastName || ''"

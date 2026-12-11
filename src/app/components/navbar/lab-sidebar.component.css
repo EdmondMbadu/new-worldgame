@@ -1,0 +1,45 @@
+aside {
+  display:flex;flex-direction:column;height:100dvh;color:var(--lab-copy);
+  font:500 14px/1.4 var(--lab-sans);background:var(--lab-panel);border-right:1px solid var(--lab-line)
+}
+header,.brand,.links>a,button {display:flex;align-items:center}
+header {height:78px;flex:none;padding:0 19px;border-bottom:1px solid var(--lab-line);justify-content:space-between}
+.brand {gap:10px;text-decoration:none;min-width:0;text-wrap:balance;color:var(--lab-ink);font:400 24px/1.16 var(--lab-serif);letter-spacing:-.02em}
+@media(prefers-reduced-motion:no-preference) {
+  .brand span,aside:not(.compact) .links>a span {animation:reveal .16s ease-out}
+  @keyframes reveal {from {transform:translateX(-4px);opacity:.7}}
+}
+.brand em {color:var(--lab-teal)}
+.brand img {width:40px;height:40px;object-fit:contain;flex:none}
+svg {width:21px;height:21px;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+button,.links>a {min-height:44px;border-radius:12px;transition:background .14s,color .14s}
+button {min-width:36px;justify-content:center}
+.links {flex:1;min-height:0;display:flex;flex-direction:column;padding:17px 12px;gap:3px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--lab-line) transparent}
+.links>a {flex:none;gap:13px;padding:10px 12px}
+button:hover,.links>a:hover {background:var(--lab-paper);color:var(--lab-ink)}
+.links>a:is(.section,.active) {background:var(--lab-tint);color:var(--lab-teal)}
+.explore {justify-content:space-between;padding:0 13px;margin-top:12px;color:var(--lab-muted);font-size:11px;text-transform:uppercase;letter-spacing:.13em}
+.explore svg {width:16px;transition:transform .18s}
+.explore[aria-expanded=true] svg {transform:rotate(180deg)}
+.notes {margin-top:auto;padding-top:18px}
+section {position:relative;background:var(--lab-paper);border-radius:14px;padding:14px 16px;font-size:13px}
+section+section {margin-top:10px}
+section button {position:absolute;right:3px;top:3px;min-height:34px}
+section svg {width:16px}
+section a {display:block;color:var(--lab-teal);margin-top:5px}
+section a:hover {text-decoration:underline}
+section strong {display:block;padding-right:20px;font-weight:500}
+.compact header,.compact .links>a {justify-content:center;padding:0}
+.compact .links {padding-inline:9px}
+.compact .links>a span {
+  position:fixed;left:72px;padding:8px 12px;border-radius:9px;max-width:220px;text-align:left;
+  background:var(--lab-ink);color:var(--lab-paper);font-size:13px;
+  opacity:0;pointer-events:none;visibility:hidden
+}
+.compact .links>a:is(:hover,:focus-visible) span {visibility:visible;opacity:1;transition:opacity .12s .16s}
+hr {border-color:var(--lab-line);margin:10px 6px}
+header:has(button) {padding:0 10px}
+header:has(button) .brand {font-size:22px;gap:8px}
+.drawer header {padding-inline:18px;height:72px}
+.drawer .brand {font-size:23px}
+@media(max-width:350px){.drawer header {padding-inline:10px}.drawer .brand {font-size:21px}}

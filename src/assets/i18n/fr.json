@@ -44,6 +44,18 @@
     }
   },
   "navbar": {
+    "search": "Rechercher des solutions ou des personnes",
+    "noResults": "Aucun résultat",
+    "searchError": "Recherche indisponible. Réessayez.",
+    "explore": "Explorer",
+    "donate": "Faire un don",
+    "backToSolutions": "Retour aux solutions",
+    "account": "Ouvrir le menu du compte",
+    "collapse": "Réduire la barre latérale",
+    "schoolAdminPage": "Administration scolaire",
+    "schoolDashboard": "Tableau de bord scolaire",
+    "solution": "Solution",
+    "person": "Personne",
     "games": "Jeux",
     "logoAlt": "Logo de Global Solutions Lab",
     "brand": "Global Solutions Lab",
