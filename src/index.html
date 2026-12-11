@@ -5,6 +5,29 @@
   <title>Global Solutions Lab - Developing solutions for global and local problems.</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Start the community artwork and headline fonts before the lazy home route arrives.
+    if (location.pathname === '/home' || location.pathname === '/home/') {
+      const hero = document.createElement('link');
+      hero.rel = 'preload';
+      hero.as = 'image';
+      hero.id = 'home-art';
+      hero.imageSrcset = matchMedia('(max-width: 600px)').matches
+        ? '/assets/img/community/valley-800.webp'
+        : '/assets/img/community/valley-800.webp 800w, /assets/img/community/valley-1600.webp 1600w';
+      hero.imageSizes = '(max-width: 700px) 100vw, 68vw';
+      document.head.append(hero);
+      for (const variant of ['400', '400-italic']) {
+        const font = document.createElement('link');
+        font.rel = 'preload';
+        font.as = 'font';
+        font.type = 'font/woff2';
+        font.crossOrigin = 'anonymous';
+        font.href = '/assets/fonts/solution-reader/instrument-serif-' + variant + '.woff2';
+        document.head.append(font);
+      }
+    }
+  </script>
 
   <!-- Primary Meta Tags -->
   <meta name="title" content="Global Solutions Lab - Developing solutions for global and local problems.">
@@ -277,9 +300,60 @@
 </script>
 </head>
 <body>
+  <!-- Give direct /home visits a matching first frame while Angular initializes. -->
+  <template id="home-frame">
+    <div id="home-start" aria-hidden="true">
+      <style>
+        @font-face{font-family:HomeIntro;src:url('/assets/fonts/solution-reader/instrument-serif-400.woff2');font-display:swap}
+        @font-face{font-family:HomeIntro;font-style:italic;src:url('/assets/fonts/solution-reader/instrument-serif-400-italic.woff2');font-display:swap}
+        #home-start{background:#faf9f6;color:#191b1c;min-height:100vh}
+        #home-start.night{background:#111517;color:#faf8f3}
+        #home-start + app-root > #site-directory{display:none}
+        #home-start header{height:72px;display:flex;align-items:center;gap:10px;font:500 17px system-ui}
+        #home-start header,#home-start p{width:min(90%,1232px);margin:auto}
+        #home-start section{position:relative;isolation:isolate}
+        #home-start p{padding:calc(35px + clamp(32px,3vw,48px)) 0 168px;font:clamp(54px,6.45vw,94px)/.96 HomeIntro,Georgia,serif;letter-spacing:-.026em}
+        #home-start em{display:block;color:#116860}
+        #home-start.night em{color:#84d7c9}
+        #home-start section img{position:absolute;inset:0 0 0 auto;z-index:-1;width:min(68%,50% + 240px);height:100%;object-fit:cover;object-position:85% 35%;mask-image:linear-gradient(90deg,transparent 7%,#0002 15%,#000 40%)}
+        #home-start.night section img{filter:brightness(.74) saturate(.82)}
+        @media(max-width:700px){
+          #home-start header,#home-start p{width:calc(100% - 36px)}
+          #home-start header{height:60px;font-size:16px}
+          #home-start p{padding:58px 0 122px;font-size:min(13.2vw,64px);line-height:.98}
+          #home-start section img{position:static;width:100%;height:auto;max-height:250px;mask-image:linear-gradient(transparent,#000 20%)}
+        }
+      </style>
+      <header><img width="34" height="34" alt="" src="/assets/img/gsl-logo.png">Global Solutions Lab</header>
+      <section><p>Local solutions. <em>Global impact.</em></p><img alt="" width="1600" height="711" fetchpriority="high"></section>
+    </div>
+  </template>
+  <script>
+    {
+      const art = document.getElementById('home-art');
+      if (art) {
+        const frame = document.getElementById('home-frame').content.firstElementChild.cloneNode(true);
+        const image = frame.querySelector('section img');
+        image.sizes = art.imageSizes;
+        image.srcset = art.imageSrcset;
+        let language = navigator.language;
+        try {
+          language = localStorage.getItem('nwg_language') || language;
+          frame.classList.toggle('night', localStorage.getItem('theme') === 'dark');
+        } catch { /* Optional browser storage. */ }
+        if (language.startsWith('fr')) {
+          frame.querySelector('p').firstChild.textContent = 'Solutions locales. ';
+          frame.querySelector('em').textContent = 'Impact mondial.';
+        }
+        document.body.append(frame);
+        // Restore the directory if scripts or the lazy route fail to load.
+        setTimeout(() => frame.remove(), 10000);
+      }
+    }
+  </script>
   <!-- Static content inside app-root for crawlers - Angular will replace this when it loads -->
   <app-root>
-    <div style="max-width: 1200px; margin: 0 auto; padding: 24px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff;">
+    <div id="site-directory" style="max-width: 1200px; margin: 0 auto; padding: 24px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #ffffff;">
       <header style="margin-bottom: 32px; border: 1px solid #e2e8f0; border-radius: 24px; padding: 32px; background: linear-gradient(135deg, #ecfeff 0%, #f8fafc 55%, #eff6ff 100%);">
         <div style="display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
           <div style="max-width: 720px;">

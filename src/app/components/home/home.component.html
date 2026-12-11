@@ -1,7 +1,5 @@
-
-<!-- src/app/solutions/solutions.component.html -->
-<div class="min-h-screen px-3 pb-16 dark:bg-slate-900 sm:px-4" [attr.aria-busy]="isInitialLoad || isLoadingCommunitySolutions || (homeView === 'challenges' && isLoadingChallenges)">
-  <div [ngClass]="{'lg:ml-64': !isGuest && isSidebarOpen, 'lg:ml-0': isGuest || !isSidebarOpen}">
+<div class="home-page" [class.guest]="isGuest" [attr.aria-busy]="isInitialLoad || isLoadingCommunitySolutions || (homeView === 'challenges' && isLoadingChallenges)">
+  <div class="home-content" [ngClass]="{'lg:ml-64': !isGuest && isSidebarOpen, 'lg:ml-0': isGuest || !isSidebarOpen}">
     <app-navbar [hoveredHomePath]="'bg-gray-100 dark:bg-gray-700'"
                 [sideBarBig]="isSidebarOpen"
                 [email]="this.auth.currentUser?.email || ''"
@@ -12,152 +10,74 @@
                 (toggleAsideEvent)="toggleAside()">
     </app-navbar>
 
-    <main class="mx-auto max-w-7xl px-1 pb-4 pt-20 sm:px-3 sm:pt-24">
-      <header class="community-home-hero">
-        <div class="community-home-hero__copy">
-          <p class="community-eyebrow">{{ 'home.community.eyebrow' | translate }}</p>
-          <h1 [attr.aria-label]="'home.community.title' | translate">
-            <span>{{ 'home.community.headline.global' | translate }}</span>
-            <span>{{ 'home.community.headline.local' | translate }}</span>
-            <span>{{ 'home.community.headline.impact' | translate }}</span>
-          </h1>
-          <p class="community-home-hero__description">
-            {{ 'home.community.description' | translate }}
-          </p>
-
-          <div class="community-hero-actions">
-            <button type="button" class="community-start-button" (click)="startSolution()">
-              <span class="material-symbols-outlined" aria-hidden="true">add</span>
-              {{
-                (isGuest
-                  ? 'home.community.signInToStart'
-                  : 'home.community.startSolution') | translate
-              }}
-            </button>
-            <button type="button" class="community-explore-button" (click)="selectHomeView('challenges')">
-              {{ 'home.community.exploreChallenges' | translate }}
-              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-            </button>
-          </div>
-
-          <ul class="community-hero-principles" [attr.aria-label]="'home.community.principles.label' | translate">
-            <li>
-              <span class="material-symbols-outlined" aria-hidden="true">travel_explore</span>
-              {{ 'home.community.principles.discover' | translate }}
-            </li>
-            <li>
-              <span class="material-symbols-outlined" aria-hidden="true">group</span>
-              {{ 'home.community.principles.collaborate' | translate }}
-            </li>
-            <li>
-              <span class="material-symbols-outlined" aria-hidden="true">monitoring</span>
-              {{ 'home.community.principles.impact' | translate }}
-            </li>
-          </ul>
-        </div>
-
-        <div class="community-home-hero__visual" role="img" [attr.aria-label]="'home.community.heroVisualAlt' | translate">
-          <img class="community-hero-map" src="assets/img/community-world-map.svg" alt="" fetchpriority="high" />
-          <svg class="community-map-connections" viewBox="0 0 960 430" aria-hidden="true">
-            <path d="M176 137 C272 72 388 82 488 145" />
-            <path d="M176 137 C188 202 210 248 250 283" />
-            <path d="M176 137 C294 164 410 218 520 286" />
-            <path d="M250 283 C350 250 426 220 488 145" />
-            <path d="M250 283 C350 322 426 324 520 286" />
-            <path d="M488 145 C486 202 494 246 520 286" />
-            <path d="M488 145 C592 94 690 93 792 128" />
-            <path d="M520 286 C608 218 686 164 792 128" />
-            <path d="M520 286 C628 330 724 344 828 314" />
-            <path d="M792 128 C840 190 852 254 828 314" />
-            <path d="M250 283 C436 378 654 387 828 314" />
-            <circle class="community-map-hub" cx="356" cy="112" r="4" />
-            <circle class="community-map-hub" cx="380" cy="232" r="4" />
-            <circle class="community-map-hub" cx="630" cy="199" r="4" />
-            <circle class="community-map-hub" cx="676" cy="330" r="4" />
-            <circle cx="176" cy="137" r="5" />
-            <circle cx="250" cy="283" r="5" />
-            <circle cx="488" cy="145" r="5" />
-            <circle cx="520" cy="286" r="5" />
-            <circle cx="792" cy="128" r="5" />
-            <circle cx="828" cy="314" r="5" />
-          </svg>
-
-          <div class="community-map-person community-map-person--north-america" aria-hidden="true">
-            <img src="assets/img/sofia-agent-thumb.png" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-          <div class="community-map-person community-map-person--south-america" aria-hidden="true">
-            <img src="assets/img/edmond-thumb.png" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-          <div class="community-map-person community-map-person--europe" aria-hidden="true">
-            <img src="assets/img/jim.jpeg" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-          <div class="community-map-person community-map-person--africa" aria-hidden="true">
-            <img src="assets/img/zara-agent-thumb.png" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-          <div class="community-map-person community-map-person--asia" aria-hidden="true">
-            <img src="assets/img/arjun-agent-thumb.png" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-          <div class="community-map-person community-map-person--oceania" aria-hidden="true">
-            <img src="assets/img/tane-agent-thumb.png" alt="" width="128" height="128" loading="lazy" fetchpriority="low" decoding="async" />
-          </div>
-
-          <div class="community-map-idea" aria-hidden="true">
-            <span class="material-symbols-outlined">lightbulb</span>
+    <main>
+      <header class="home-hero">
+        <picture class="valley">
+          <source media="(max-width: 600px)" srcset="/assets/img/community/valley-800.webp">
+          <img src="/assets/img/community/valley-1600.webp"
+             srcset="/assets/img/community/valley-800.webp 800w, /assets/img/community/valley-1600.webp 1600w"
+             sizes="(max-width: 700px) 100vw, 68vw" width="1600" height="711"
+             alt="" fetchpriority="high" decoding="async">
+        </picture>
+        <div class="home-wrap">
+          <div class="intro">
+            <p class="eyebrow">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M2.5 12h19M4 7q8 3 16 0M4 17q8-3 16 0"/></svg>
+              {{ 'home.community.eyebrow' | translate }}
+            </p>
+            <h1>{{ 'home.community.headline.local' | translate }} <em>{{ 'home.community.headline.impact' | translate }}</em></h1>
+            <p class="description">{{ 'home.community.description' | translate }}</p>
+            <div class="actions">
+              <button type="button" class="primary-action" (click)="startSolution()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                {{ 'home.community.startSolution' | translate }}
+              </button>
+              <a href="/solutions/">{{ 'home.community.library' | translate }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </a>
+            </div>
           </div>
         </div>
       </header>
 
-      <nav class="community-view-switcher" [attr.aria-label]="'home.community.homeContentLabel' | translate">
-        <button
-          type="button"
-          (click)="selectHomeView('solutions')"
-          [class.community-view-switcher__active]="homeView === 'solutions'"
-          [attr.aria-current]="homeView === 'solutions' ? 'page' : null"
-        >
-          {{ 'home.community.tabs.solutions' | translate }}
-        </button>
-        <button
-          type="button"
-          (click)="selectHomeView('challenges')"
-          [class.community-view-switcher__active]="homeView === 'challenges'"
-          [attr.aria-current]="homeView === 'challenges' ? 'page' : null"
-        >
-          {{ 'home.community.tabs.challenges' | translate }}
-        </button>
-      </nav>
-
-      <section *ngIf="homeView === 'solutions'" id="solutions" class="community-solutions-section">
-        <div class="community-feed-toolbar">
-          <div>
-            <p class="community-section-eyebrow">{{ 'home.community.sectionEyebrow' | translate }}</p>
-            <h2>{{ 'home.community.sectionTitle' | translate }}</h2>
-            <p>{{ 'home.community.sectionSubtitle' | translate }}</p>
-          </div>
-          <div class="community-filter-group" [attr.aria-label]="'home.community.filterLabel' | translate">
-            <button
-              type="button"
-              *ngFor="let filter of ['all', 'in-development', 'submitted']"
-              (click)="setCommunityFilter($any(filter))"
-              [class.community-filter-active]="communityFilter === filter"
-            >
-              {{ (
-                filter === 'all'
-                  ? 'home.community.filters.all'
-                  : filter === 'in-development'
-                  ? 'home.community.filters.inDevelopment'
-                  : 'home.community.filters.submitted'
-              ) | translate }}
+      <div class="home-wrap">
+        <div class="feed-bar">
+          <span id="browse" aria-hidden="true"></span>
+          <nav class="feed-tabs" [attr.aria-label]="'home.community.homeContentLabel' | translate">
+            <button type="button" (click)="selectHomeView('solutions')" [attr.aria-current]="homeView === 'solutions' ? 'page' : null">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+              {{ 'home.community.tabs.solutions' | translate }}
             </button>
+            <button type="button" (click)="selectHomeView('challenges')" [attr.aria-current]="homeView === 'challenges' ? 'page' : null">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c6-5 9 4 15 0v11c-6 4-9-5-15 0"/></svg>
+              {{ 'home.community.tabs.challenges' | translate }}
+            </button>
+          </nav>
+          <div class="feed-options" *ngIf="homeView === 'solutions'">
+            <div class="filters" role="group" [attr.aria-label]="'home.community.filterLabel' | translate">
+              <button type="button" *ngFor="let filter of filters" (click)="setCommunityFilter(filter)"
+                      [attr.aria-pressed]="communityFilter === filter">
+                <i *ngIf="filter !== 'all'" class="dot" [class.submitted]="filter === 'submitted'"></i>
+                {{ (filter === 'all' ? 'home.community.filters.all' : filter === 'in-development'
+                    ? 'home.community.filters.inDevelopment' : 'home.community.filters.submitted') | translate }}
+              </button>
+            </div>
+            <div class="layout-buttons">
+              <button type="button" [attr.aria-pressed]="!listView" (click)="setListView(false)" [attr.aria-label]="'home.community.grid' | translate">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>
+              </button>
+              <button type="button" [attr.aria-pressed]="listView" (click)="setListView(true)" [attr.aria-label]="'home.community.list' | translate">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div *ngIf="isLoadingCommunitySolutions" class="community-card-grid" [attr.aria-label]="'home.community.loadingLabel' | translate">
+      <section *ngIf="homeView === 'solutions'" id="solutions" [class.list-view]="listView" [attr.aria-label]="'home.community.tabs.solutions' | translate">
+        <div *ngIf="isLoadingCommunitySolutions" class="community-card-grid" role="status" [attr.aria-label]="'home.community.loadingLabel' | translate">
           <div *ngFor="let _ of [0,1,2,3,4,5]" class="community-card community-card--skeleton">
-            <div class="skeleton-line skeleton-line--short"></div>
-            <div class="skeleton-line skeleton-line--title"></div>
-            <div class="skeleton-line"></div>
-            <div class="skeleton-line"></div>
-            <div class="skeleton-line skeleton-line--medium"></div>
+            <div class="cover"></div>
+            <div class="card-content"><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
           </div>
         </div>
 
@@ -182,74 +102,48 @@
           <button type="button" (click)="setCommunityFilter('all')">{{ 'home.community.empty.showAll' | translate }}</button>
         </div>
 
-        <div
-          *ngIf="!isLoadingCommunitySolutions && communitySolutions.length"
-          class="community-card-grid"
-        >
-          <article
-            *ngFor="let item of communitySolutions; let communityIndex = index; trackBy: trackCommunitySolution"
-            class="community-card"
-            (click)="openCommunitySolution(item)"
-            (keydown.enter)="openCommunitySolution(item)"
-            tabindex="0"
-          >
-            <div class="community-card__topline">
-              <span
-                class="community-status"
-                [class.community-status--submitted]="item.finished === 'true'"
-              >
-                <span class="community-status__dot"></span>
+        <div *ngIf="!isLoadingCommunitySolutions && communitySolutions.length" class="community-card-grid">
+          <article *ngFor="let item of communitySolutions; trackBy: trackCommunitySolution" class="community-card">
+            <figure class="cover" #cover>
+              @defer (on viewport(cover)) {
+                <img [src]="communityCover(item)" alt="" width="720" height="390" decoding="async"
+                     (error)="handleCommunityImageError($event, item)">
+              }
+              <span class="status">
+                <i class="dot" [class.submitted]="item.finished === 'true'"></i>
                 {{ (item.finished === 'true' ? 'home.community.filters.submitted' : 'home.community.filters.inDevelopment') | translate }}
               </span>
-              <span class="community-activity">{{ communityActivityLabel(item) }}</span>
-            </div>
-
-            <figure class="community-card__media">
-              <img
-                *ngIf="item.image; else communityImageFallback"
-                [src]="item.image"
-                [alt]="(item.title || ('home.community.defaultSolutionTitle' | translate)) + ' — ' + ('home.community.previewImage' | translate)"
-                [attr.loading]="communityIndex === 0 ? 'eager' : 'lazy'"
-                [attr.fetchpriority]="communityIndex === 0 ? 'high' : 'auto'"
-                decoding="async"
-                (error)="handleCommunityImageError($event)"
-              />
-              <div *ngIf="item.image" class="community-card__media-fallback hidden" aria-hidden="true"></div>
-              <ng-template #communityImageFallback>
-                <div class="community-card__media-fallback" aria-hidden="true"></div>
-              </ng-template>
             </figure>
-
-            <div class="community-card__identity">
-              <span class="community-avatar">{{ communityInitials(item) }}</span>
-              <span>
-                <strong>{{ item.authorName || ('home.community.defaultTeamName' | translate) }}</strong>
-                <small>
-                  {{ communityDesignerCount(item) === null ? '' : communityDesignerCount(item) }}
-                  {{ (communityDesignerCount(item) === 1 ? 'home.community.designer' : 'home.community.designers') | translate }}
-                </small>
-              </span>
+            <div class="card-content">
+              <h2>
+                @let route = communityRoute(item);
+                <a [routerLink]="[route, item.solutionId]" [queryParams]="{returnTo: returnUrl, from: route === '/solution-view' ? 'discover' : 'community'}"
+                   (click)="rememberCommunityScroll()">
+                  {{ item.title || ('home.community.defaultSolutionTitle' | translate) }}
+                </a>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+              </h2>
+              <p class="excerpt">{{ communityExcerpt(item) }}</p>
+              <div *ngIf="item.finished !== 'true'" class="progress">
+                <span><i [style.width.%]="communityProgress(item)"></i></span>
+                {{ 'home.community.developed' | translate: { percent: communityProgress(item) } }}
+              </div>
+              <footer>
+                <span class="avatar" aria-hidden="true">{{ communityInitials(item) }}</span>
+                <div class="byline">
+                  <strong>{{ item.authorName || ('home.community.defaultTeamName' | translate) }}</strong>
+                  <small>
+                    <ng-container *ngIf="communityDesignerCount(item) as designers">{{ designers }} {{ (designers === 1 ? 'home.community.designer' : 'home.community.designers') | translate }} · </ng-container>
+                    {{ communityActivityLabel(item) }}
+                  </small>
+                </div>
+                <span class="comments">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a9 9 0 1 1 4 4l-5 1z"/></svg>
+                  {{ item.commentCount || item.comments?.length || 0 }}
+                  <span class="sr-only">{{ ((item.commentCount || item.comments?.length || 0) === 1 ? 'home.community.comment' : 'home.community.comments') | translate }}</span>
+                </span>
+              </footer>
             </div>
-
-            <h3>{{ item.title }}</h3>
-            <p class="community-card__excerpt">{{ communityExcerpt(item) }}</p>
-
-            <div class="community-progress" [attr.aria-label]="'home.community.progressLabel' | translate">
-              <span><i [style.width.%]="communityProgress(item)"></i></span>
-              <small>{{ 'home.community.developed' | translate: { percent: communityProgress(item) } }}</small>
-            </div>
-
-            <footer>
-              <span class="community-comment-count">
-                <span class="material-symbols-outlined" aria-hidden="true">chat_bubble</span>
-                {{ item.commentCount || item.comments?.length || 0 }}
-                {{ ((item.commentCount || item.comments?.length || 0) === 1 ? 'home.community.comment' : 'home.community.comments') | translate }}
-              </span>
-              <button type="button" (click)="$event.stopPropagation(); openCommunitySolution(item)">
-                {{ 'home.community.readAndComment' | translate }}
-                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-              </button>
-            </footer>
           </article>
         </div>
 
@@ -266,28 +160,9 @@
           <span *ngIf="!isLoadingMoreCommunitySolutions && !communitySolutionsError" #communityScrollTrigger class="community-scroll-trigger" aria-hidden="true"></span>
         </div>
       </section>
-    </main>
-
-    <!-- Hero Section -->
-    <section *ngIf="homeView === 'challenges'" class="hero-section">
-      <div class="px-1 pb-6 pt-5 text-center sm:mt-0 sm:pb-8 sm:pt-6">
-        <h1 class="text-3xl font-bold leading-tight text-gray-800 dark:text-white sm:text-4xl">
-          {{ 'home.hero.title' | translate }}
-        </h1>
-        <p class="mx-auto mt-4 max-w-3xl text-base font-semibold leading-relaxed text-gray-600 dark:text-gray-100 sm:text-xl md:text-2xl">
-          <span class="inline-block rounded bg-blue-500 px-2 py-1 text-white">
-            {{ 'home.hero.highlight' | translate }}
-          </span>
-          {{ 'home.hero.description' | translate }}
-        </p>
-      </div>
-    </section>
-
-    <div *ngIf="homeView === 'challenges'" class="mx-auto max-w-7xl">
-
-      <!-- Solutions Section -->
-      <section id="solutions" class="scroll-mt-16 mt-4">
-
+      <section *ngIf="homeView === 'challenges'" class="challenges">
+        <h2>{{ 'home.hero.title' | translate }}</h2>
+        <p>{{ 'home.hero.description' | translate }}</p>
         <!-- Category Filter -->
         <div class="mb-8 flex flex-wrap justify-center gap-2 sm:gap-4">
           <button
@@ -369,7 +244,8 @@
         <!-- ───────────────────────────────────────────────────────────────── -->
 
       </section>
-    </div>
+      </div>
+    </main>
   </div>
 </div>
 

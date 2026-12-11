@@ -69,6 +69,7 @@ export class Solution {
   feedEligible?: boolean;
   feedStatus?: 'in-development' | 'submitted';
   feedUpdatedAt?: any;
+  feedUpdatedAtMs?: number;
   commentCount?: number;
   publicMemberCount?: number;
   publicDesignerCount?: number;

@@ -64,7 +64,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   isLoadingChallenges = true; // skeletons in the grid when (re)loading challenges
   isErrorChallenges = false; // error state if fetch fails
   homeView: 'solutions' | 'challenges' = 'solutions';
+  readonly filters: CommunitySolutionFilter[] = ['all', 'in-development', 'submitted'];
   communityFilter: CommunitySolutionFilter = 'all';
+  listView = false;
   communitySolutions: Solution[] = [];
   isLoadingCommunitySolutions = false;
   isLoadingMoreCommunitySolutions = false;
@@ -77,7 +79,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private communityObserver?: IntersectionObserver;
   private readonly subscriptions = new Subscription();
   private discoverSolutionIds = new Set<string>();
-  private readonly communityPageSize = 10;
+  private readonly communityPageSize = 12;
 
   @ViewChild('communityScrollTrigger')
   set communityScrollTrigger(trigger: ElementRef<HTMLElement> | undefined) {
@@ -164,9 +166,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.user = this.auth.currentUser || null;
   }
   async ngOnInit() {
+    document.getElementById('home-start')?.remove();
     this.languageSub = this.translate.onLangChange.subscribe(() => {
-      this.updateChallenges();
+      if (this.challenges[this.activeCategory]) this.updateChallenges();
     });
+    try { this.listView = localStorage.getItem('gsl.home.layout') === 'list'; } catch { /* storage is optional */ }
     this.filterSolutions();
     window.scroll(0, 0);
 
@@ -242,6 +246,8 @@ export class HomeComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error loading challenges:', err);
           this.isErrorChallenges = true;
+          this.isLoadingChallenges = false;
+          if (opts?.isInitial) this.finishInitialOverlay();
         },
         complete: () => {
           this.isLoadingChallenges = false;
@@ -278,6 +284,7 @@ export class HomeComponent implements OnInit, OnDestroy {
             ? this.communityFilter
             : null,
       },
+      fragment: 'browse',
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -295,6 +302,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     await this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { filter: filter === 'all' ? null : filter },
+      fragment: 'browse',
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -330,18 +338,15 @@ export class HomeComponent implements OnInit, OnDestroy {
       let cursor = this.communityCursor;
       let hasMore = this.communitySourceHasMore;
       if (reset && filter !== 'in-development') {
-        const [page, discoverSolutions] = await Promise.all([
-          this.solution.getCommunitySolutionsPage(filter, this.communityPageSize),
-          firstValueFrom(this.solution.getHomePageSolutions()),
-        ]);
+        // Discover always comes first. Fetch recent cards only when the featured
+        // buffer can no longer fill a page, including after scrolling.
+        const discoverSolutions = await firstValueFrom(this.solution.getHomePageSolutions());
         if (request !== this.communityRequest) return;
         const featured = discoverSolutions.map((solution) =>
           this.prepareDiscoverSolutionCard(solution)
         );
         this.discoverSolutionIds = new Set(featured.flatMap(({ solutionId }) => solutionId ? [solutionId] : []));
-        buffer = mergeDiscoverSolutionsFirst(featured, page.solutions);
-        cursor = page.cursor;
-        hasMore = page.hasMore && cursor !== null;
+        buffer = mergeDiscoverSolutionsFirst(featured, []);
       } else if (reset) {
         this.discoverSolutionIds.clear();
       }
@@ -375,24 +380,20 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  openCommunitySolution(solution: Solution): void {
-    if (!solution.solutionId) return;
-    sessionStorage.setItem(
-      'communitySolutionsScroll',
-      String(window.scrollY || 0)
-    );
-    const route = this.discoverSolutionIds.has(solution.solutionId)
-      ? '/solution-view'
-      : '/solution-preview';
-    void this.router.navigate([route, solution.solutionId], {
-      queryParams: {
-        returnTo: this.router.url,
-        from: this.discoverSolutionIds.has(solution.solutionId)
-          ? 'discover'
-          : 'community',
-      },
-    });
+  setListView(list: boolean): void {
+    this.listView = list;
+    try { localStorage.setItem('gsl.home.layout', list ? 'list' : 'grid'); } catch { /* storage is optional */ }
   }
+
+  rememberCommunityScroll(): void {
+    try { sessionStorage.setItem('communitySolutionsScroll', String(window.scrollY)); } catch { /* navigation still works */ }
+  }
+
+  communityRoute(solution: Solution): string {
+    return this.discoverSolutionIds.has(solution.solutionId || '') ? '/solution-view' : '/solution-preview';
+  }
+
+  get returnUrl(): string { return this.router.url; }
 
   startSolution(): void {
     if (this.isGuest) {
@@ -407,7 +408,11 @@ export class HomeComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/create-solution']);
   }
 
+  private readonly excerpts = new WeakMap<Solution, string>();
+
   communityExcerpt(solution: Solution): string {
+    const cached = this.excerpts.get(solution);
+    if (cached !== undefined) return cached;
     const source =
       solution.description ||
       solution.strategyReview ||
@@ -419,7 +424,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       .replace(/&nbsp;/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    return clean.length > 210 ? `${clean.slice(0, 207).trim()}…` : clean;
+    const excerpt = clean.length > 210 ? `${clean.slice(0, 207).trim()}…` : clean;
+    this.excerpts.set(solution, excerpt);
+    return excerpt;
   }
 
   communityProgress(solution: Solution): number {
@@ -494,17 +501,60 @@ export class HomeComponent implements OnInit, OnDestroy {
       : name.slice(0, 2).toUpperCase();
   }
 
-  handleCommunityImageError(event: Event): void {
-    const image = event.target as HTMLImageElement | null;
-    if (!image) return;
+  // Reuse the library artwork for legacy Lab covers only. Team uploads use /solutions/.
+  private readonly cardCovers = new WeakMap<Solution, string>();
 
-    image.style.display = 'none';
-    image.nextElementSibling?.classList.remove('hidden');
+  communityCover(item: Solution): string {
+    const cached = this.cardCovers.get(item);
+    if (cached) return cached;
+    const source = typeof item.image === 'string' ? item.image : '';
+    let cover = source;
+    if (source.includes('solution-images%2F')) {
+      const path = source.split('?')[0];
+      if (path.endsWith('Electrifying%20Health%20Care%20clinics%20in%20the%20.jpg')) cover = '/assets/img/community/2520.webp';
+      else if (path.endsWith('Electrifying%20Africa%20Through%20Healthcare-%20.jpg')) cover = '/assets/img/community/2480.webp';
+      else if (path.endsWith('%2Fclimate.webp')) cover = '/assets/img/community/climate.webp';
+      else if (path.endsWith('%2Fregneration.webp')) cover = '/assets/img/community/1908.webp';
+      else if (path.endsWith('%2Fclimacts.webp')) cover = '/assets/img/community/1902.webp';
+    }
+    cover ||= this.fallbackCover(item);
+    this.cardCovers.set(item, cover);
+    return cover;
+  }
+
+  private fallbackCover(item: Solution): string {
+    const subject = [item.category, item.solutionArea, item.title].join(' ').toLowerCase();
+    const theme = /education|school|student/.test(subject) ? 'education'
+      : /water|river|ocean/.test(subject) ? 'water'
+      : /farm|food|agricultur/.test(subject) ? 'food'
+      : /health|clinic|medical/.test(subject) ? 'health'
+      : /power|energy|solar/.test(subject) ? 'energy'
+      : /climate|environment/.test(subject) ? 'climate' : this.defaultCoverTheme(item);
+    return '/assets/img/community/' + theme + '.webp';
+  }
+
+  private defaultCoverTheme(item: Solution): string {
+    const themes = ['climate', 'education', 'water', 'food', 'health', 'energy'];
+    const key = item.solutionId || item.title || '';
+    const index = Array.from(key).reduce((total, letter) => total + letter.charCodeAt(0), 0);
+    return themes[index % themes.length];
+  }
+
+  handleCommunityImageError(event: Event, item: Solution): void {
+    const image = event.target as HTMLImageElement;
+    const fallback = this.fallbackCover(item);
+    if (image.getAttribute('src') === fallback) {
+      image.hidden = true;
+      return;
+    }
+    this.cardCovers.set(item, fallback);
+    image.src = fallback;
   }
 
   communityActivityLabel(solution: Solution): string {
     const raw =
       solution.feedUpdatedAt ||
+      solution.feedUpdatedAtMs ||
       solution.lastSubstantiveEditAt ||
       solution.updatedAt ||
       solution.submissionDate ||
@@ -549,9 +599,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   private restoreCommunityScroll(): void {
-    const value = Number(
-      sessionStorage.getItem('communitySolutionsScroll') || 0
-    );
+    let value: number;
+    try { value = Number(sessionStorage.getItem('communitySolutionsScroll') || 0); }
+    catch { return; }
     if (!value) return;
     requestAnimationFrame(() => {
       if (this.subscriptions.closed || this.homeView !== 'solutions') return;

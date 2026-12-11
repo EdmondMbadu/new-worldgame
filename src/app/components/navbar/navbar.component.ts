@@ -518,6 +518,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   lightMode() {
     try {
       localStorage.setItem('theme', 'light');
+      if (this.currentPageHome) localStorage.setItem('gsl.theme', 'light');
     } catch (error) {
       console.warn('Access to localStorage denied:', error);
     }
@@ -528,6 +529,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   darkMode() {
     try {
       localStorage.setItem('theme', 'dark');
+      if (this.currentPageHome) localStorage.setItem('gsl.theme', 'dark');
     } catch (error) {
       console.warn('Access to localStorage denied:', error);
     }

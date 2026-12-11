@@ -16,7 +16,6 @@ import { SolutionPreviewComponent } from '../components/solution-preview/solutio
 import { FullDiscussionComponent } from '../components/full-discussion/full-discussion.component';
 import { SolutionDetailsComponent } from '../components/solution-details/solution-details.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
-import { SolutionViewExternalComponent } from '../components/solution-view-external/solution-view-external.component';
 import { ListFinishedSolutionsComponent } from '../components/list-finished-solutions/list-finished-solutions.component';
 import { ProblemListFeedbackComponent } from '../components/problem-list-feedback/problem-list-feedback.component';
 import { JoinTournamentComponent } from '../components/join-tournament/join-tournament.component';
@@ -94,7 +93,7 @@ const routes: Routes = [
   },
   {
     path: 'solution-view-external/:id',
-    component: SolutionViewExternalComponent,
+    component: SolutionViewComponent,
   },
   {
     path: 'list-finished-solutions',

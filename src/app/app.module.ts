@@ -42,7 +42,8 @@ export function initializeLanguage(languageService: LanguageService) {
         })], providers: [
         ...provideTranslateHttpLoader({
             prefix: '/assets/i18n/',
-            suffix: '.json',
+            // Move existing visitors off the old hour-long translation cache.
+            suffix: '.json?v=2',
         }),
         {
             provide: APP_INITIALIZER,

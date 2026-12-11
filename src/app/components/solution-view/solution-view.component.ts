@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router, UrlTree } from '@angular/router';
-import { firstValueFrom, Subject, Subscription, take, takeUntil, timeout } from 'rxjs';
+import { combineLatest, defer, firstValueFrom, Observable, retry, Subject, Subscription, take, takeUntil, timeout, TimeoutError, timer } from 'rxjs';
 import { Solution } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
@@ -102,15 +102,16 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
       this.readerTheme = theme === 'dark' ? 'dark' : 'light';
       try { this.document.defaultView?.localStorage.setItem('gsl.theme', this.readerTheme); } catch { /* storage is optional */ }
     });
-    this.auth.user$.pipe(takeUntil(this.destroy$)).subscribe(user => {
-      this.currentUser = user || {}; this.isLoggedIn = Boolean(user?.uid); this.updatePermissions();
-    });
     this.activatedRoute.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
       this.returnUrl = this.router.parseUrl(safeReturnPath(params.get('returnTo')));
     });
-    this.activatedRoute.paramMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+    combineLatest([this.activatedRoute.paramMap, this.auth.user$]).pipe(takeUntil(this.destroy$)).subscribe(([params, user]) => {
       const id = params.get('id') || '';
-      if (id !== this.solutionId || this.state === 'loading') this.loadSolutionData(id);
+      const accountChanged = this.currentUser.uid !== user?.uid;
+      this.currentUser = user || {};
+      this.isLoggedIn = Boolean(user?.uid);
+      if (id !== this.solutionId || accountChanged || !id) this.loadSolutionData(id);
+      else this.updatePermissions();
     });
     this.zone.runOutsideAngular(() => {
       this.document.defaultView?.addEventListener('scroll', this.onScroll, { passive: true });
@@ -151,6 +152,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     clearTimeout(this.copyTimer);
     this.routeCancel$.next();
     this.solutionId = id; this.state = 'loading'; this.currentSolution = {};
+    this.document.title = this.oldTitle;
     this.previousContent = null; this.teamKey = null; this.commentsKey = '';
     this.reading = { html: '', headings: [], minutes: 1, hasContent: false };
     this.teamMembers = []; this.comments = []; this.commentAuthors = []; this.goals = []; this.method = [];
@@ -162,9 +164,8 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     this.closeDialog(); this.resize?.disconnect();
     this.document.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
     if (!id) { this.state = 'missing'; return; }
-    this.solutionSub = this.solution.getSolutionForNonAuthenticatedUser(id).pipe(timeout({ first: 20000 }), takeUntil(this.destroy$)).subscribe({
-      next: (rows: Solution[]) => {
-        const item = rows?.[0];
+    this.solutionSub = this.reportStream(id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: item => {
         if (!item) { this.state = 'missing'; this.previousContent = null; return; }
         if (item.image !== this.currentSolution.image) this.coverFailed = false;
         if (item.audioFile !== this.currentSolution.audioFile) this.audioFailed = false;
@@ -178,12 +179,35 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
           this.scheduleReader();
         }
         this.goals = this.readGoals(item.sdgs);
-        this.updatePermissions(); this.loadTeam(); this.loadComments(item.comments);
+        if (this.isLoggedIn) { this.updatePermissions(); this.loadTeam(); }
+        this.loadComments(item.comments);
         this.document.title = `${item.title?.trim() || 'Community solution'} · Global Solutions Lab`;
         this.state = 'ready';
       },
-      error: () => { this.state = 'error'; },
+      error: error => {
+        this.state = ['functions/not-found', 'functions/permission-denied', 'permission-denied'].includes(error?.code)
+          ? 'missing' : 'error';
+      },
     });
+  }
+
+  private reportStream(id: string): Observable<Solution | null | undefined> {
+    if (this.isLoggedIn) return this.solution.getSolution(id).pipe(timeout({ first: 20000 }));
+
+    // Start a fresh callable on retry. Never retry a visibility or rate-limit decision.
+    return defer(() => this.solution.getPublicCommunitySolutionPreview(id)).pipe(
+      timeout({ first: 20000 }),
+      retry({
+        count: 1,
+        delay: error => {
+          if (error instanceof TimeoutError ||
+              ['functions/unavailable', 'functions/deadline-exceeded', 'functions/internal'].includes(error?.code)) {
+            return timer(600);
+          }
+          throw error;
+        },
+      }),
+    );
   }
 
   private updatePermissions(): void {
@@ -243,6 +267,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     const knownAuthors = new Map(this.comments.map((comment, index) => [comment.authorId, this.commentAuthors[index]]));
     this.commentsKey = key; this.comments = comments;
     this.commentAuthors = comments.map(comment => knownAuthors.get(comment.authorId) || null);
+    if (!this.isLoggedIn) return;
     const generation = this.generation;
     const authors = await Promise.all(comments.map(c => c.authorId ? this.profile(c.authorId) : Promise.resolve(null)));
     if (generation === this.generation && !this.destroyed && key === this.commentsKey) this.commentAuthors = authors;
@@ -381,7 +406,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
       await clipboard.writeText(this.shareUrl);
       if (generation !== this.generation || this.destroyed) return;
       this.notice = 'Link copied.';
-      void this.solution.addNumShare(snapshot).catch(() => {});
+      if (this.isLoggedIn) void this.solution.addNumShare(snapshot).catch(() => {});
     } catch { if (generation !== this.generation || this.destroyed) return; this.notice = 'Copy the link from your browser’s address bar.'; }
     clearTimeout(this.copyTimer); this.copyTimer = setTimeout(() => this.notice = '', 4000);
   }
@@ -395,7 +420,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     };
     if (destinations[social]) {
       this.document.defaultView?.open(destinations[social], '_blank', 'noopener,noreferrer');
-      void this.solution.addNumShare({ ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) }).catch(() => {});
+      if (this.isLoggedIn) void this.solution.addNumShare({ ...this.currentSolution, numShare: String(this.count(this.currentSolution.numShare)) }).catch(() => {});
     }
   }
   addComment(): void {

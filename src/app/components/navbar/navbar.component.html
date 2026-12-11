@@ -1,5 +1,6 @@
 <nav
   class="w-full px-3 py-3 sm:p-4 fixed top-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur z-50 shadow-sm shadow-slate-900/5"
+  [class.home-nav]="currentPageHome"
   *ngIf="!email"
 >
   <!-- Global Solutions Lab workshop announcement -->
@@ -84,7 +85,7 @@
   >
     <div
       *ngIf="showLogo"
-      class="flex min-w-0 items-center gap-3 cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
+      class="public-brand flex min-w-0 items-center gap-3 cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
       routerLink="/{{ path }}"
       (click)="closePublicMobileMenu()"
     >
@@ -151,7 +152,7 @@
         </svg>
       </a> -->
 
-    <div class="flex flex-row items-center gap-3 shrink-0 sm:gap-4">
+    <div class="public-actions flex flex-row items-center gap-3 shrink-0 sm:gap-4">
       <!-- Language chooser -->
       <div *ngIf="canShowLanguageSwitcher" class="hidden xl:block">
         <button

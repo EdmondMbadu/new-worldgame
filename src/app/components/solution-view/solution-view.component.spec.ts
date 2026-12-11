@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 import { TranslateModule } from '@ngx-translate/core';
@@ -26,17 +26,25 @@ describe('SolutionViewComponent reader', () => {
   let params: BehaviorSubject<any>;
   let query: BehaviorSubject<any>;
   let authUser: BehaviorSubject<any>;
-  let rows: Map<string, Subject<any[]>>;
+  let rows: Map<string, Subject<any>>;
   let service: any;
   let auth: any;
   const report = (id = 'a', overrides = {}) => ({solutionId:id,title:`Report ${id}`,content:'<h2>Problem State</h2><p>The problem.</p><h2>Preferred State</h2><p>The future.</p>',authorName:'Author',authorAccountId:'owner',comments:[],...overrides});
-  const emit = async (id: string, value: any[]) => { rows.get(id)!.next(value); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+  const emit = async (id: string, value: any) => { fixture.detectChanges(); rows.get(id)!.next(value); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+
+  const openAsGuest = async () => {
+    authUser.next(null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     params = new BehaviorSubject(convertToParamMap({id:'a'})); query = new BehaviorSubject(convertToParamMap({returnTo:'/home?tab=discover'}));
-    authUser = new BehaviorSubject(null); rows = new Map();
+    authUser = new BehaviorSubject({uid:'reader',email:'reader@example.com',firstName:'Reader'}); rows = new Map();
     service = {
-      getSolutionForNonAuthenticatedUser: jasmine.createSpy().and.callFake((id:string) => { if(!rows.has(id)) rows.set(id,new Subject());return rows.get(id); }),
+      getPublicCommunitySolutionPreview: jasmine.createSpy().and.resolveTo(report()),
+      getSolution: jasmine.createSpy().and.callFake((id:string) => { if(!rows.has(id)) rows.set(id,new Subject());return rows.get(id); }),
       addLikes:jasmine.createSpy().and.resolveTo(),removeLikes:jasmine.createSpy().and.resolveTo(),addNumShare:jasmine.createSpy().and.resolveTo(),
       addCommentToSolution:jasmine.createSpy().and.resolveTo(),deleteSolution:jasmine.createSpy().and.resolveTo(),editSolutionAfterInitialSubmission:jasmine.createSpy().and.resolveTo(),submitSolutionForPublication:jasmine.createSpy().and.resolveTo(),
     };
@@ -56,21 +64,95 @@ describe('SolutionViewComponent reader', () => {
       {provide:DirectMessageService,useValue:{watchUnreadCount:()=>of(0)}},
       {provide:SiteSettingsService,useValue:{watchGsl2026BannerConfig:()=>of({enabled:false})}},
     ]}).compileComponents();
-    fixture = TestBed.createComponent(SolutionViewComponent);component=fixture.componentInstance;fixture.detectChanges();
+    fixture = TestBed.createComponent(SolutionViewComponent);component=fixture.componentInstance;
   });
   afterEach(() => { fixture.destroy(); });
+  it('opens shared links with the public report and no protected reads', async () => {
+    service.getPublicCommunitySolutionPreview.and.callFake(async (id: string) =>
+      report(id, {comments:[{authorName:'Guest', content:'Public comment'}]}));
+    await openAsGuest();
+    expect(fixture.nativeElement.querySelector('.reader-prose').textContent).toContain('The problem.');
+    expect(fixture.nativeElement.querySelector('.comment-copy').textContent).toContain('Public comment');
+    expect(fixture.nativeElement.querySelector('.reader-manage')).toBeNull();
+    params.next(convertToParamMap({id:'b'}));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Report b');
+    expect(service.getPublicCommunitySolutionPreview.calls.allArgs()).toEqual([['a'], ['b']]);
+    expect(service.getSolution).not.toHaveBeenCalled();
+    expect(auth.getUserFromEmail).not.toHaveBeenCalled();
+    expect(auth.getAUser).not.toHaveBeenCalled();
+  });
+  it('clears a private report on logout and respects the public visibility check', async () => {
+    await emit('a',report('a',{title:'Members only'}));
+    expect(service.getPublicCommunitySolutionPreview).not.toHaveBeenCalled();
+    service.getPublicCommunitySolutionPreview.and.rejectWith({code:'functions/not-found'});
+    await openAsGuest();
+    expect(rows.get('a')!.observed).toBeFalse();
+    expect(service.getPublicCommunitySolutionPreview).toHaveBeenCalledTimes(1);
+    expect(component.state).toBe('missing');
+    expect(fixture.nativeElement.textContent).not.toContain('Members only');
+    expect(document.title).not.toContain('Members only');
+  });
+  it('recovers from a temporary guest failure without a page refresh', fakeAsync(() => {
+    authUser.next(null);
+    service.getPublicCommunitySolutionPreview.and.callFake(() => {
+      service.getPublicCommunitySolutionPreview.and.resolveTo(report());
+      return Promise.reject({code:'functions/unavailable'});
+    });
+    fixture.detectChanges();
+    tick(100);
+    expect(component.state).toBe('loading');
+    tick(600);
+    fixture.detectChanges();
+    expect(service.getPublicCommunitySolutionPreview).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Report a');
+    expect(service.getSolution).not.toHaveBeenCalled();
+  }));
+  it('stops after one retry and leaves manual retry available', fakeAsync(() => {
+    authUser.next(null);
+    service.getPublicCommunitySolutionPreview.and.rejectWith({code:'functions/internal'});
+    fixture.detectChanges();
+    tick(3000);
+    fixture.detectChanges();
+    expect(service.getPublicCommunitySolutionPreview).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).toContain('Try again');
+  }));
+  it('cancels a pending guest retry when navigating away', fakeAsync(() => {
+    authUser.next(null);
+    service.getPublicCommunitySolutionPreview.and.rejectWith({code:'functions/deadline-exceeded'});
+    fixture.detectChanges();
+    tick(100);
+    service.getPublicCommunitySolutionPreview.and.resolveTo(report('b'));
+    params.next(convertToParamMap({id:'b'}));
+    tick(1000);
+    expect(service.getPublicCommunitySolutionPreview.calls.allArgs()).toEqual([['a'], ['b']]);
+    expect(component.currentSolution.title).toBe('Report b');
+  }));
+  it('ignores a late public response after signing in', async () => {
+    let resolveGuest!: (value: any) => void;
+    service.getPublicCommunitySolutionPreview.and.callFake(() => new Promise(resolve => resolveGuest = resolve));
+    authUser.next(null);
+    fixture.detectChanges();
+    authUser.next({uid:'owner'});
+    resolveGuest(report('a',{title:'Guest copy'}));
+    await emit('a',report('a',{title:'Live report'}));
+    expect(component.currentSolution.title).toBe('Live report');
+    expect(component.iscreatorOfThisSolution).toBeTrue();
+  });
   it('shows a stable loading state rather than an empty report', () => {
+    fixture.detectChanges();
     expect(component.state).toBe('loading');expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Loading');
     expect(fixture.nativeElement.querySelector('.reader-heading')).toBeNull();
   });
   it('renders the reader with one document title and all contents targets', async () => {
-    await emit('a',[report()]);
+    await emit('a',report());
     expect(fixture.nativeElement.querySelectorAll('h1').length).toBe(1);
     for(const h of component.reading.headings) expect(fixture.nativeElement.querySelector('#'+h.id)).not.toBeNull();
     expect(component.returnUrl.toString()).toBe('/home?tab=discover');
   });
   it('keeps section links on the report even with the application base URL', async () => {
-    await emit('a',[report()]);
+    await emit('a',report());
     const link = fixture.nativeElement.querySelector('.reader-method a');
     const event = new MouseEvent('click', {bubbles:true,cancelable:true});
     const target = fixture.nativeElement.querySelector('.reader-prose .reader-anchor');
@@ -79,61 +161,63 @@ describe('SolutionViewComponent reader', () => {
     expect(event.defaultPrevented).toBeTrue();expect(scroll).toHaveBeenCalled();
   });
   it('restores authored fragment targets after sanitization and when report text changes', async () => {
-    await emit('a',[report('a',{content:'<h2 id="original-section">Problem</h2><p>Original section.</p>'})]);
+    await emit('a',report('a',{content:'<h2 id="original-section">Problem</h2><p>Original section.</p>'}));
     expect(fixture.nativeElement.querySelector('#original-section')).not.toBeNull();
-    await emit('a',[report('a',{content:'<h2 id="changed-section">Preferred State</h2><p>A revision.</p>'})]);
+    await emit('a',report('a',{content:'<h2 id="changed-section">Preferred State</h2><p>A revision.</p>'}));
     expect(fixture.nativeElement.querySelector('#original-section')).toBeNull();
     expect(fixture.nativeElement.querySelector('#changed-section')).not.toBeNull();
   });
   it('does not replace report DOM when live likes or comments change', async () => {
-    await emit('a',[report()]);const node=fixture.nativeElement.querySelector('.reader-prose h2');
-    await emit('a',[report('a',{numLike:'12',comments:[{authorName:'Guest',content:'Thoughtful response.'}]})]);
+    await emit('a',report());const node=fixture.nativeElement.querySelector('.reader-prose h2');
+    await emit('a',report('a',{numLike:'12',comments:[{authorName:'Guest',content:'Thoughtful response.'}]}));
     expect(fixture.nativeElement.querySelector('.reader-prose h2')).toBe(node);
     expect(fixture.nativeElement.querySelector('.comment-copy').textContent).toContain('Thoughtful response.');
   });
   it('unsubscribes the previous route and rejects late content', async () => {
-    await emit('a',[report('a',{ownerAccountId:'owner'})]);authUser.next({uid:'owner',email:'owner@example.com'});
+    authUser.next({uid:'owner',email:'owner@example.com'});
+    await emit('a',report('a',{ownerAccountId:'owner'}));
     expect(component.iscreatorOfThisSolution).toBeTrue();
     params.next(convertToParamMap({id:'b'}));fixture.detectChanges();
     expect(component.iscreatorOfThisSolution).toBeFalse();expect(rows.get('a')!.observed).toBeFalse();
-    await emit('b',[report('b',{authorAccountId:'other'})]);rows.get('a')!.next([report('a')]);
+    await emit('b',report('b',{authorAccountId:'other'}));rows.get('a')!.next(report('a'));
     expect(component.currentSolution.title).toBe('Report b');expect(component.iscreatorOfThisSolution).toBeFalse();
   });
   it('handles unavailable reports and network errors', async () => {
-    await emit('a',[]);expect(component.state).toBe('missing');
+    await emit('a',undefined);expect(component.state).toBe('missing');
     rows.set('a',new Subject());component.loadSolutionData('a');rows.get('a')!.error(new Error('offline'));fixture.detectChanges();
     expect(component.state).toBe('error');expect(fixture.nativeElement.textContent).toContain('Try again');
   });
   it('sanitizes rich HTML and handles missing covers, dates and evaluation fields', async () => {
-    await emit('a',[report('a',{content:'<h2>Problem</h2><img src="x" onerror="alert(1)"><script>alert(2)</script>',evaluationSummary:{average:'NaN'},submissionDate:'broken',image:''})]);
+    await emit('a',report('a',{content:'<h2>Problem</h2><img src="x" onerror="alert(1)"><script>alert(2)</script>',evaluationSummary:{average:'NaN'},submissionDate:'broken',image:''}));
     const prose=fixture.nativeElement.querySelector('.reader-prose');
     expect(prose.querySelector('script')).toBeNull();expect(prose.innerHTML).not.toContain('onerror');
     expect(fixture.nativeElement.querySelector('.reader-cover')).toBeNull();expect(component.evaluationScore).toBeNull();expect(component.timeElapsed).toBe('');
   });
   it('falls back safely when profile lookups fail', async () => {
     auth.getAUser.and.returnValue(of(undefined));
-    await emit('a',[report('a',{comments:[{authorId:'missing',authorName:'Original author',content:'Hello'}]})]);
+    await emit('a',report('a',{comments:[{authorId:'missing',authorName:'Original author',content:'Hello'}]}));
     expect(component.getCommentAuthorName(component.commentAuthors[0],component.comments[0])).toBe('Original author');
   });
   it('requires login for likes and comments without writing', async () => {
-    await emit('a',[report()]);const navigate=spyOn(TestBed.inject(Router),'navigate').and.resolveTo(true);
+    await openAsGuest();const navigate=spyOn(TestBed.inject(Router),'navigate').and.resolveTo(true);
     await component.addLike();component.addComment();
     expect(navigate).toHaveBeenCalled();expect(service.addLikes).not.toHaveBeenCalled();expect(service.addCommentToSolution).not.toHaveBeenCalled();
   });
   it('retains a comment draft and displays a failed save', async () => {
-    await emit('a',[report()]);authUser.next({uid:'user',firstName:'Reader'});component.comment='A useful question.';component.openDialog('comment');fixture.detectChanges();
+    await emit('a',report());component.comment='A useful question.';component.openDialog('comment');fixture.detectChanges();
     service.addCommentToSolution.and.rejectWith(new Error('denied'));await component.confirmAction();fixture.detectChanges();
     expect(component.comment).toBe('A useful question.');expect(component.busy).toBeFalse();expect(component.dialogMode).toBe('comment');expect(component.actionError).toContain('could not be saved');
     component.closeDialog();expect(document.body.style.overflow).not.toBe('hidden');
   });
   it('does not allow non-owners to delete a solution', async () => {
-    await emit('a',[report()]);component.dialogMode='delete';await component.confirmAction();expect(service.deleteSolution).not.toHaveBeenCalled();
+    await emit('a',report());component.dialogMode='delete';await component.confirmAction();expect(service.deleteSolution).not.toHaveBeenCalled();
   });
   it('shows one logo and reuses the account navbar only for signed-in readers', async () => {
-    await emit('a',[report()]);
+    await openAsGuest();
     expect(fixture.nativeElement.querySelector('.reader-logo img').getAttribute('width')).toBe('40');
     expect(fixture.debugElement.query(By.directive(NavbarComponent))).toBeNull();
-    authUser.next({uid:'reader',email:'reader@example.com',firstName:'Reader'});fixture.detectChanges();await fixture.whenStable();fixture.detectChanges();
+    authUser.next({uid:'reader',email:'reader@example.com',firstName:'Reader'});
+    await emit('a',report());
     const nav=fixture.debugElement.query(By.directive(NavbarComponent)).componentInstance as NavbarComponent;
     expect(nav.readerMode).toBeTrue();expect(nav.sideBarBig).toBeFalse();expect(nav.readerReturnUrl.toString()).toBe('/home?tab=discover');
     expect(fixture.nativeElement.querySelectorAll('img[alt="Global Solutions Lab"]').length).toBe(1);
@@ -154,7 +238,7 @@ describe('SolutionViewComponent reader', () => {
   });
   it('keeps all participants at the top, including unavailable profiles, without exposing emails', async () => {
     auth.getUserFromEmail.and.callFake((email:string)=>of(email==='one@example.com'?[{uid:'one',email,firstName:'Alex',lastName:'Rivera'}]:[]));
-    await emit('a',[report('a',{participants:[{name:'ONE@example.com'},{name:'two@example.com'},{name:'one@example.com'}]})]);
+    await emit('a',report('a',{participants:[{name:'ONE@example.com'},{name:'two@example.com'},{name:'one@example.com'}]}));
     const details=fixture.nativeElement.querySelector('.reader-heading details.reader-participants') as HTMLDetailsElement;
     expect(details).not.toBeNull();expect(details.open).toBeFalse();expect(details.querySelectorAll('li').length).toBe(2);
     expect(details.textContent).toContain('Alex Rivera');expect(details.textContent).toContain('Participant 2');expect(details.textContent).not.toContain('@');
@@ -164,10 +248,10 @@ describe('SolutionViewComponent reader', () => {
   });
   it('renders one participant without an expander and clears the list on route changes', async () => {
     auth.getUserFromEmail.and.returnValue(of([{uid:'one',firstName:'Alex'}]));
-    await emit('a',[report('a',{participants:{one:'one@example.com'}})]);
+    await emit('a',report('a',{participants:{one:'one@example.com'}}));
     expect(fixture.nativeElement.querySelector('.reader-single-participant').textContent).toContain('Alex');
     expect(fixture.nativeElement.querySelector('.reader-participants')).toBeNull();
     params.next(convertToParamMap({id:'b'}));fixture.detectChanges();expect(component.participants).toEqual([]);
-    await emit('b',[report('b')]);expect(fixture.nativeElement.querySelector('.reader-single-participant')).toBeNull();
+    await emit('b',report('b'));expect(fixture.nativeElement.querySelector('.reader-single-participant')).toBeNull();
   });
 });

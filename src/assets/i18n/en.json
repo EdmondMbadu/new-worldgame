@@ -289,14 +289,17 @@
   },
   "home": {
     "community": {
-      "eyebrow": "Global Solutions Lab community",
-      "title": "Global collaboration. Local solutions. Real impact.",
+      "eyebrow": "Global community",
+      "title": "Local solutions. Global impact.",
       "headline": {
         "global": "Global collaboration.",
         "local": "Local solutions.",
-        "impact": "Real impact."
+        "impact": "Global impact."
       },
-      "description": "Join a worldwide community turning bold ideas into practical solutions for the places and people who need them most.",
+      "description": "Explore projects from around the world, share your expertise, or start your own solution.",
+      "library": "Solutions Library",
+      "grid": "Grid view",
+      "list": "List view",
       "startSolution": "Start a solution",
       "signInToStart": "Sign in to start",
       "exploreChallenges": "Explore challenges",
@@ -314,7 +317,7 @@
       "homeContentLabel": "Home content",
       "tabs": {
         "solutions": "Community solutions",
-        "challenges": "Explore challenges"
+        "challenges": "Challenges"
       },
       "sectionEyebrow": "Explore the work",
       "sectionTitle": "Solutions moving from idea to impact",
@@ -364,9 +367,9 @@
       "subtitle": "Preparing your workspace"
     },
     "hero": {
-      "title": "Challenges That Need You!",
+      "title": "What would you like to solve?",
       "highlight": "The future needs you.",
-      "description": "Choose one of the challenges below, or create your own custom challenge on the left."
+      "description": "Pick a topic to find a challenge your team can work on."
     },
     "categories": {
       "unSdg": "UN SDG",

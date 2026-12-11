@@ -289,14 +289,17 @@
   },
   "home": {
     "community": {
-      "eyebrow": "Communauté du Global Solutions Lab",
-      "title": "Collaboration mondiale. Solutions locales. Impact réel.",
+      "eyebrow": "Communauté mondiale",
+      "title": "Solutions locales. Impact mondial.",
       "headline": {
         "global": "Collaboration mondiale.",
         "local": "Solutions locales.",
-        "impact": "Impact réel."
+        "impact": "Impact mondial."
       },
-      "description": "Rejoignez une communauté mondiale qui transforme des idées audacieuses en solutions concrètes pour les personnes et les territoires qui en ont le plus besoin.",
+      "description": "Découvrez comment des équipes du monde entier relèvent des défis locaux. Partagez votre expertise ou lancez votre projet.",
+      "library": "Bibliothèque",
+      "grid": "Vue en grille",
+      "list": "Vue en liste",
       "startSolution": "Créer une solution",
       "signInToStart": "Se connecter pour commencer",
       "exploreChallenges": "Explorer les défis",
@@ -314,7 +317,7 @@
       "homeContentLabel": "Contenu de l’accueil",
       "tabs": {
         "solutions": "Solutions de la communauté",
-        "challenges": "Explorer les défis"
+        "challenges": "Défis"
       },
       "sectionEyebrow": "Explorer les projets",
       "sectionTitle": "Des solutions qui passent de l’idée à l’impact",
@@ -322,7 +325,7 @@
       "filterLabel": "Filtrer les solutions par statut",
       "filters": {
         "all": "Toutes",
-        "inDevelopment": "En développement",
+        "inDevelopment": "En cours",
         "submitted": "Soumises"
       },
       "loadingLabel": "Chargement des solutions",
@@ -364,9 +367,9 @@
       "subtitle": "Préparation de votre espace de travail"
     },
     "hero": {
-      "title": "Des défis qui ont besoin de vous !",
+      "title": "Quel défi souhaitez-vous relever ?",
       "highlight": "L'avenir a besoin de vous.",
-      "description": "Choisissez l'un des défis ci-dessous ou créez votre propre défi personnalisé à gauche."
+      "description": "Choisissez un thème et découvrez les problèmes que votre équipe pourrait résoudre."
     },
     "categories": {
       "unSdg": "ODD de l'ONU",
