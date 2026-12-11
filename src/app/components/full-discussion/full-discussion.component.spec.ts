@@ -424,4 +424,97 @@ describe('FullDiscussionComponent room behavior', () => {
       'ai-response-2',
     ]);
   });
+  it('keeps concurrent posts and releases the composer before notifications finish', async () => {
+    transactionDiscussion = [{ messageId: 'concurrent', content: 'From a teammate' }];
+    const notify = spyOn<any>(component, 'createUnreadNotificationsForMessage')
+      .and.returnValue(new Promise<void>(() => {}));
+    component.loadingMessages = false;
+    component.prompt = 'Hello';
+    await Promise.all([component.addToDiscussion(), component.addToDiscussion()]);
+    expect(transactionSet).toHaveBeenCalledTimes(1);
+    expect(transactionSet.calls.mostRecent().args[1].discussion.map((c: any) => c.messageId))
+      .toEqual(['concurrent', 'generated-id']);
+    expect(component.prompt).toBe('');
+    expect(component.sending).toBeFalse();
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a draft available for retry if saving fails', async () => {
+    spyOn<any>(component, 'upsertRoomComment').and.rejectWith(new Error('Offline'));
+    spyOn(console, 'error');
+    component.loadingMessages = false;
+    component.prompt = 'Try again';
+    await component.addToDiscussion();
+    expect(component.prompt).toBe('Try again');
+    expect(component.messageError).toContain('Message not sent');
+    expect(component.sending).toBeFalse();
+  });
+
+  it('restores a room draft when returning from another room', () => {
+    spyOn<any>(component, 'subscribeToActiveRoom');
+    spyOn<any>(component, 'watchDiscussionTyping');
+    spyOn<any>(component, 'refreshParticipants');
+    const general = component.activeRoom;
+    component.prompt = 'For General';
+    component.selectRoom({ ...general, id: 'research', name: 'Research' }, false);
+    expect(component.prompt).toBe('');
+    component.prompt = 'For Research';
+    component.selectRoom(general, false);
+    expect(component.prompt).toBe('For General');
+  });
+
+  it('counts each incoming post once and waits to mark it read until caught up', () => {
+    const mark = jasmine.createSpy('markDiscussionRead').and.resolveTo();
+    (TestBed.inject(DiscussionNotificationsService) as any).markDiscussionRead = mark;
+    spyOnProperty(document, 'hidden', 'get').and.returnValue(false);
+    const ping = spyOn<any>(component, 'playPing');
+    spyOn<any>(component, 'hydrateCommentAuthorProfiles').and.resolveTo();
+    const scroll = document.createElement('div');
+    Object.defineProperties(scroll, {
+      scrollTop: { value: 0, writable: true },
+      clientHeight: { value: 300 },
+      scrollHeight: { value: 950 },
+    });
+    component.chatScroller = { nativeElement: scroll };
+    component.loadingMessages = false;
+    component.ngAfterViewInit();
+    scroll.dispatchEvent(new Event('scroll'));
+    const snapshot = [{ messageId: 'm', authorId: 'teammate', content: 'Hello' }];
+    (component as any).receiveMessages(snapshot);
+    (component as any).receiveMessages(snapshot);
+    expect(component.unseenCount).toBe(1);
+    expect(ping).toHaveBeenCalledTimes(1);
+    expect(mark).not.toHaveBeenCalled();
+    scroll.scrollTop = 650;
+    scroll.dispatchEvent(new Event('scroll'));
+    expect(component.unseenCount).toBe(0);
+    expect(mark).toHaveBeenCalledOnceWith(currentUser.uid, 'solutions/solution-1');
+  });
+
+  it('cycles from the newest match through older posts and attachments', () => {
+    component.comments = [
+      { messageId: 'a', attachments: [{ name: 'Notes.pdf' }] },
+      { messageId: 'b', content: 'Other' },
+      { messageId: 'c', content: 'notes from today' },
+    ] as any;
+    const scroll = spyOn(component, 'scrollToComment');
+    component.findMessages('NOTES');
+    component.nextMatch(1);
+    component.nextMatch(1);
+    expect(scroll.calls.allArgs()).toEqual([['c'], ['a'], ['c']]);
+  });
+
+  it('reuses team profiles and preserves presence when room settings change', async () => {
+    const fetchUsers = jasmine.createSpy().and.resolveTo([
+      { uid: 'member', email: 'member@example.com', firstName: 'Team' },
+    ]);
+    (TestBed.inject(AuthService) as any).getUsersByEmailsOnce = fetchUsers;
+    (TestBed.inject(PresenceService) as any).watchOnlineUids$ = () => of(new Set(['member']));
+    const emails = [currentUser.email, 'member@example.com'];
+    await (component as any).loadParticipants(emails, 0);
+    await (component as any).loadParticipants(emails, 0);
+    expect(fetchUsers).toHaveBeenCalledOnceWith(['member@example.com']);
+    expect(component.onlineParticipants.map(p => p.uid)).toEqual(['member']);
+    expect(component.participants.find(p => p.uid === 'member')?.isOnline).toBeTrue();
+  });
 });

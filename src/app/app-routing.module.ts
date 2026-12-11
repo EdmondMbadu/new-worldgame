@@ -13,6 +13,11 @@ const routes: Routes = [
     loadComponent: () => import('./components/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: '',
+    canMatch: [(_route, segments) => ['full-discussion', 'challenge-discussion'].includes(segments[0]?.path)],
+    loadChildren: () => import('./protected/discussion-page.module').then((m) => m.DiscussionPageModule),
+  },
+  {
     path: 'dashboard/:id',
     loadChildren: () => import('./protected/dashboard-page.module').then((m) => m.DashboardPageModule),
   },

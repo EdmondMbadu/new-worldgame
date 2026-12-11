@@ -13,7 +13,6 @@ import { TeamBuildingComponent } from '../components/team-building/team-building
 import { UserProfileComponent } from '../components/user-profile/user-profile.component';
 import { SolutionViewComponent } from '../components/solution-view/solution-view.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
-import { FullDiscussionComponent } from '../components/full-discussion/full-discussion.component';
 import { SolutionDetailsComponent } from '../components/solution-details/solution-details.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
 import { ListFinishedSolutionsComponent } from '../components/list-finished-solutions/list-finished-solutions.component';
@@ -68,17 +67,6 @@ const routes: Routes = [
   {
     path: 'solution-preview/:id',
     component: SolutionPreviewComponent,
-  },
-  {
-    path: 'full-discussion/:id',
-    component: FullDiscussionComponent,
-    canActivate: [AuthGuard],
-  },
-  {
-    path: 'challenge-discussion/:id',
-    component: FullDiscussionComponent,
-    canActivate: [AuthGuard],
-    data: { docPrefix: 'challengePages' },
   },
   {
     path: 'solution-details/:id',

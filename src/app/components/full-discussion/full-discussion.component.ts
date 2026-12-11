@@ -1,8 +1,9 @@
 import {
+  AfterViewInit,
   Component,
   Input,
   OnInit,
-  AfterViewChecked,
+  HostListener,
   OnDestroy,
   NgZone,
   ElementRef,
@@ -15,7 +16,7 @@ import {
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom, timeout } from 'rxjs';
 import {
   Attachment,
   Comment,
@@ -182,7 +183,7 @@ const MAIN_REACTION_OPTIONS: ReactionOption[] = [
     standalone: false
 })
 export class FullDiscussionComponent
-  implements OnInit, AfterViewChecked, OnDestroy
+  implements OnInit, AfterViewInit, OnDestroy
 {
   @Input() currentSolution: Solution = {};
   @Input() comments: Comment[] = [];
@@ -194,15 +195,12 @@ export class FullDiscussionComponent
   MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB in bytes
   @ViewChild('notifyAudio', { static: true })
   notifyAudio!: ElementRef<HTMLAudioElement>;
-  @ViewChild('bottomAnchor') bottomAnchor!: ElementRef<HTMLDivElement>;
   @ViewChild('chatScroller') chatScroller!: ElementRef<HTMLDivElement>;
+  private viewportObserver?: ResizeObserver;
   @ViewChild('promptTextarea') promptTextarea?: ElementRef<HTMLTextAreaElement>;
 
   editingId: string | null = null; // holds ISO date (acts as unique id)
   editingContent = '';
-
-  private firstSnapshot = true; // skip sound on initial load
-  private lastMsgIso = ''; // ISO string of last message shown
 
   user: User = {};
   profilePic: string = '';
@@ -226,7 +224,6 @@ export class FullDiscussionComponent
   filteredAIAvatars: ParticipantInfo[] = [];
   mentionStartIndex = -1;
 
-  private hasScrolled = false;
   private participantPresenceSub?: Subscription;
   private typingPresenceSub?: Subscription;
   private typingStopTimeout?: ReturnType<typeof setTimeout>;
@@ -267,6 +264,9 @@ export class FullDiscussionComponent
   private latestParticipantsInput: unknown = [];
   private roomFeatureInitialized = false;
   private participantLoadGeneration = 0;
+  private readonly rosterProfiles = new Map<string, User>();
+  sending = false;
+  messageError = '';
 
   constructor(
     private afs: AngularFirestore,
@@ -287,106 +287,243 @@ export class FullDiscussionComponent
     }
   }
 
+  @ViewChild('findField') findField?: ElementRef<HTMLInputElement>;
+  private discussionSub?: Subscription;
+  private unreadSub?: Subscription;
+  private readonly drafts = new Map<string, {text: string; files: File[]; previews: PendingPreview[]; reply: Comment | null}>();
+  private readonly rendered = new WeakMap<Comment, {text: string; html: string}>();
+  private pendingRouteMessage = '';
+  private scrollFrame = 0;
+  private alive = true;
+  loadingMessages = true;
+  loadFailed = false;
+  awayFromBottom = false;
+  unseenCount = 0;
+  unreadByRoom: Record<string, number> = {};
+  soundMuted = false;
+  expandedMessages = new Set<string>();
+  searchOpen = false;
+  query = '';
+  matches: Comment[] = [];
+  matchIndex = 0;
+
+  get people(): ParticipantInfo[] {
+    return this.participants.filter(p => !p.isAI).sort((a, b) => Number(!!b.isOnline) - Number(!!a.isOnline));
+  }
+
+  get otherRoomsUnread(): boolean {
+    return Object.keys(this.unreadByRoom).some(id => id !== this.activeRoomId && !!this.unreadByRoom[id]);
+  }
+
   ngOnInit(): void {
-    const prefix = this.activatedRoute.snapshot.data['docPrefix'];
-    // const id = this.activatedRoute.snapshot.paramMap.get('id');
-    this.id = this.activatedRoute.snapshot.paramMap.get('id');
-    this.activeRoomId = !prefix
-      ? this.activatedRoute.snapshot.queryParamMap.get('room') || 'general'
-      : 'general';
-    this.activeRoom = this.buildGeneralRoom();
+    const { data, paramMap, queryParamMap } = this.activatedRoute.snapshot;
+    this.id = paramMap.get('id');
+    if (data['docPrefix'] && this.id) this.docPath = data['docPrefix'] + '/' + this.id;
+    this.configureWorkspaceReturn(data['docPrefix']);
+    this.activeRoomId = this.docPath ? 'general' : queryParamMap.get('room') || 'general';
+    this.pendingRouteMessage = queryParamMap.get('messageId') || '';
+    this.meetingUrl = this.docPath ? queryParamMap.get('meet') || '' : '';
     this.watchDiscussionTyping();
-    this.configureWorkspaceReturn(prefix);
-    /* Hosted mode: we got a docPath – stream its data */
-    if (prefix && this.id) {
-      // ← we are on /challenge-discussion/…
-      this.docPath = `${prefix}/${this.id}`; // e.g. challengePages/xyz
-    }
-    if (this.docPath) {
-      this.afs
-        .doc(this.docPath)
-        .valueChanges()
-        .subscribe((doc: any) => {
-          const shouldPinToBottom =
-            !this.hasRouteMessageId() && this.isNearBottom();
-          if (this.activeRoomId === 'general') {
-            this.comments = this.mergeDiscussionSnapshot(
-              doc?.discussion,
-              this.getDiscussionDocPath()
-            );
-          }
-          const latest = this.comments.at(-1);
-          if (latest?.date && latest.date !== this.lastMsgIso) {
-            if (!this.firstSnapshot) this.playPing(); // skip very first batch
-            this.lastMsgIso = latest.date;
-          }
-          this.firstSnapshot = false;
-          if (shouldPinToBottom) {
-            this.scrollToBottom();
-          }
+    try { this.soundMuted = localStorage.getItem('gsl.discussion.muted') === 'true'; } catch {}
+    this.fetchDiscussion();
+
+    const uid = this.auth.currentUser?.uid;
+    if (!uid) return;
+    this.unreadSub = this.discussionNotifications.watchUnread(uid).subscribe({
+      next: notifications => {
+        const counts: Record<string, number> = Object.create(null);
+        const prefix = this.getRoomsCollectionPath() + '/';
+        const general = this.docPath || 'solutions/' + this.id;
+        for (const n of notifications) {
+          if (n.notificationKind === 'community-comment') continue;
+          const path = n.sourceDocPath || '';
+          const roomId = path === general ? 'general' : !this.docPath && path.startsWith(prefix) ? path.slice(prefix.length) : '';
+          if (roomId) counts[roomId] = (counts[roomId] || 0) + 1;
+        }
+        // A notification can arrive after its matching message snapshot.
+        const active = counts[this.activeRoomId] || 0;
+        if (active > (this.unreadByRoom[this.activeRoomId] || 0)) {
+          this.lastReadMarkerKey = '';
           this.markCurrentDiscussionRead();
-          this.scrollToRouteMessage();
-          this.hydrateCommentAuthorProfiles();
-          const qp = this.activatedRoute.snapshot.queryParamMap;
-          const qpTitle = qp.get('title');
-          if (qpTitle) this.currentSolution.title = qpTitle;
+        }
+        this.unreadByRoom = counts;
+      },
+      error: error => console.warn('Room unread counts unavailable', error),
+    });
+  }
 
-          const qpMeet = qp.get('meet'); // NEW
-          if (qpMeet) this.meetingUrl = qpMeet; // store it
-          if (qpTitle) {
-            // <- title was provided
-            this.currentSolution.title = qpTitle; // shown in the template
-          }
+  private fetchDiscussion(): void {
+    this.discussionSub?.unsubscribe();
+    this.loadingMessages = true;
+    this.loadFailed = false;
+    const source = this.docPath
+      ? this.afs.doc(this.docPath).valueChanges()
+      : this.solution.getSolution(this.id);
+    this.discussionSub = source.pipe(timeout({first: 15000})).subscribe({
+      next: (data: any) => {
+        if (!data) { this.discussionFailed(); return; }
+        if (this.docPath) {
+          this.currentSolution.title = this.activatedRoute.snapshot.queryParamMap.get('title')
+            || data.heading || data.name || this.titleLabel;
+        } else {
+          this.currentSolution = data;
+        }
+        if (this.activeRoomId === 'general') this.receiveMessages(data.discussion);
+        this.latestParticipantsInput = data.participants || [];
+        this.refreshParticipants(this.latestParticipantsInput);
+        this.initializeRoomFeature();
+      },
+      error: () => this.discussionFailed(),
+    });
+  }
 
-          // Load participants for @mention functionality
-          this.latestParticipantsInput = doc?.participants || [];
-          this.refreshParticipants(this.latestParticipantsInput);
-        });
-      return; // skip the old "solution-id via route" code
-    }
+  private discussionFailed(): void {
+    this.loadingMessages = false;
+    this.loadFailed = true;
+  }
 
-    // scrool to bottom
-    window.scrollTo(0, document.body.scrollHeight);
-    // If you need the user’s profile pic
-    if (this.user?.profilePicture?.downloadURL) {
-      this.profilePic = this.user.profilePicture.downloadURL;
-    }
+  retryDiscussion(): void {
+    this.activeRoomSub?.unsubscribe();
+    this.activeRoomSub = undefined;
+    this.roomsSub?.unsubscribe();
+    this.roomFeatureInitialized = false;
+    this.fetchDiscussion();
+  }
 
-    this.solution.getSolution(this.id).subscribe((data: any) => {
-      const shouldPinToBottom =
-        !this.hasRouteMessageId() && this.isNearBottom();
-      this.currentSolution = data;
-      if (this.activeRoomId === 'general') {
-        this.comments = this.mergeDiscussionSnapshot(
-          data?.discussion,
-          this.getDiscussionDocPath()
-        );
-      }
-      this.markCurrentDiscussionRead();
-      this.scrollToRouteMessage();
-      this.hydrateCommentAuthorProfiles();
-
-      // Once data is loaded, scroll to bottom
-      if (shouldPinToBottom) {
-        this.ngZone.runOutsideAngular(() => {
-          setTimeout(() => this.scrollToBottom(), 0);
-        });
-      }
-
-      // Load participants for @mention from solution participants
-      const participantEmails: string[] = [];
-      if (data?.participants) {
-        // participants can be an object or array
-        if (Array.isArray(data.participants)) {
-          participantEmails.push(...data.participants.map((p: any) => p.name || p.email || p).filter(Boolean));
-        } else if (typeof data.participants === 'object') {
-          participantEmails.push(...Object.values(data.participants).filter(Boolean) as string[]);
+  private receiveMessages(discussion: unknown): void {
+    const previous = this.comments.at(-1);
+    const first = this.loadingMessages;
+    const follow = first || this.isNearBottom();
+    this.comments = this.mergeDiscussionSnapshot(discussion, this.getDiscussionDocPath());
+    this.loadingMessages = this.loadFailed = false;
+    if (!first) {
+      const index = previous ? this.findMatchingCommentIndex(this.comments, previous) : -1;
+      if (!previous || index >= 0) {
+        const incoming = this.comments.slice(index + 1).filter(c => !c.isLoading && c.authorId !== this.auth.currentUser.uid);
+        if (incoming.length) {
+          if (!follow) this.unseenCount += incoming.length;
+          if (incoming.some(c => !c.isAI)) this.playPing();
         }
       }
-      this.latestParticipantsInput = participantEmails;
-      this.refreshParticipants(participantEmails);
-      this.initializeRoomFeature();
+    }
+    void this.hydrateCommentAuthorProfiles();
+    const target = this.pendingRouteMessage;
+    if (target && this.comments.some(c => c.messageId === target)) {
+      this.pendingRouteMessage = '';
+      this.scrollToComment(target);
+    } else if (follow && !this.searchOpen) {
+      this.scrollToBottom();
+    }
+  }
+
+  toggleSound(): void {
+    this.soundMuted = !this.soundMuted;
+    try { localStorage.setItem('gsl.discussion.muted', String(this.soundMuted)); } catch {}
+  }
+
+  ngAfterViewInit(): void {
+    const viewport = this.chatScroller.nativeElement;
+    this.ngZone.runOutsideAngular(() => {
+      viewport.addEventListener('scroll', this.checkScrollPosition, { passive: true });
+      this.viewportObserver = new ResizeObserver(() => {
+        // Resizing the window or growing the composer should keep the latest post visible.
+        if (!this.awayFromBottom && !this.searchOpen && !this.highlightedMessageId) {
+          viewport.scrollTop = viewport.scrollHeight;
+        }
+      });
+      this.viewportObserver.observe(viewport);
     });
+  }
+
+  // Only re-render the conversation when the jump button needs to change.
+  private readonly checkScrollPosition = () => {
+    const away = !this.isNearBottom();
+    if (away !== this.awayFromBottom) {
+      this.ngZone.run(() => this.onScroll());
+    }
+  };
+
+  @HostListener('document:visibilitychange')
+  onScroll(): void {
+    if (!this.alive || this.loadingMessages || this.loadFailed) return;
+    this.awayFromBottom = !this.isNearBottom();
+    if (!this.awayFromBottom && !document.hidden) {
+      this.unseenCount = 0;
+      this.markCurrentDiscussionRead();
+    }
+  }
+
+  jumpToLatest(): void {
+    if (this.searchOpen) this.toggleSearch();
+    this.highlightedMessageId = '';
+    this.scrollToBottom();
+  }
+
+  attachmentLoaded(): void {
+    if (!this.awayFromBottom && !this.highlightedMessageId) this.scrollToBottom();
+  }
+
+  toggleSearch(): void {
+    this.searchOpen = !this.searchOpen;
+    this.query = this.highlightedMessageId = '';
+    this.matches = [];
+    if (this.searchOpen) requestAnimationFrame(() => this.findField?.nativeElement.focus());
+  }
+
+  findMessages(value: string): void {
+    this.query = value;
+    const term = value.trim().toLowerCase();
+    this.matches = term ? this.comments.filter(comment =>
+      [comment.content, this.getCommentAuthorDisplayName(comment), ...(comment.attachments || []).map(a => a.name)]
+        .some(field => field?.toLowerCase().includes(term))
+    ).reverse() : [];
+    this.matchIndex = 0;
+    this.highlightedMessageId = '';
+    this.nextMatch(0);
+  }
+
+  nextMatch(step: number): void {
+    const size = this.matches.length;
+    if (!size) return;
+    this.matchIndex = (this.matchIndex + step + size) % size;
+    this.scrollToComment(this.getCommentKey(this.matches[this.matchIndex]));
+  }
+
+  closePanels(): void {
+    this.closeComposerPanels();
+    this.activeReactionPickerKey = '';
+    if (this.searchOpen) this.toggleSearch();
+    if (this.editingId) this.cancelEdit();
+  }
+
+  toggleMessage(key: string): void {
+    if (!this.expandedMessages.delete(key)) this.expandedMessages.add(key);
+  }
+
+  renderMessage(comment: Comment): string {
+    const text = comment.content || '';
+    const cached = this.rendered.get(comment);
+    if (cached?.text === text) return cached.html;
+    const html = this.highlightMentions(text);
+    this.rendered.set(comment, {text, html});
+    return html;
+  }
+
+  openMentions(): void {
+    if (this.showMentionDropdown) { this.closeMentionDropdown(); return; }
+    const field = this.promptTextarea?.nativeElement;
+    if (!field || field.disabled) return;
+    this.showComposerEmojiPicker = false;
+    const start = field.selectionStart;
+    const before = this.prompt.slice(0, start);
+    const prefix = before.endsWith('@') ? before : before + (before && !/\s$/.test(before) ? ' @' : '@');
+    this.prompt = prefix + this.prompt.slice(field.selectionEnd);
+    this.mentionStartIndex = prefix.length - 1;
+    this.mentionSearchText = '';
+    this.filterParticipants();
+    this.showMentionDropdown = true;
+    field.focus();
+    requestAnimationFrame(() => field.setSelectionRange(prefix.length, prefix.length));
   }
 
   get isRoomFeatureAvailable(): boolean {
@@ -652,27 +789,37 @@ export class FullDiscussionComponent
   }
 
   selectRoom(room: DiscussionRoom, updateUrl = true): void {
-    if (!room || room.id === this.activeRoomId) return;
+    if (!room || room.id === this.activeRoomId || this.sending) return;
+    this.messageError = '';
     if (this.roundInProgress) {
       alert('Stop the current AI round before changing rooms.');
       return;
     }
 
+    this.stopDiscussionTyping();
+    this.drafts.set(this.activeRoomId, {text: this.prompt, files: this.pendingFiles, previews: this.previews, reply: this.replyTarget});
+    const draft = this.drafts.get(room.id);
+    this.drafts.delete(room.id);
+    this.prompt = draft?.text || '';
+    this.pendingFiles = draft?.files || [];
+    this.previews = draft?.previews || [];
+    this.replyTarget = draft?.reply || null;
+    this.closePanels();
+    this.expandedMessages.clear();
+    this.highlightedMessageId = this.pendingRouteMessage = '';
+    this.awayFromBottom = false;
+    this.unseenCount = 0;
     this.activeRoomSub?.unsubscribe();
+    this.activeRoomSub = undefined;
     this.activeRoomId = room.id;
     this.applyRoomSettings(room);
     this.comments = [];
-    this.hasScrolled = false;
+    this.loadingMessages = true;
+    this.loadFailed = false;
     this.lastReadMarkerKey = '';
-    this.participantSourceKey = '';
-
     if (room.id === 'general') {
-      this.comments = this.mergeDiscussionSnapshot(
-        (this.currentSolution as any)?.discussion,
-        this.getDiscussionDocPath()
-      );
+      this.receiveMessages(this.currentSolution.discussion);
       this.refreshParticipants(this.latestParticipantsInput);
-      this.markCurrentDiscussionRead();
     } else {
       this.subscribeToActiveRoom(room.id);
     }
@@ -742,7 +889,6 @@ export class FullDiscussionComponent
       aiSelectionSource: 'manual',
       recommendedSdgNumbers: [...this.solutionSdgNumbers],
     };
-    this.participantSourceKey = '';
     this.refreshParticipants(this.latestParticipantsInput);
     await this.persistActiveRoomSettings();
     this.roomSettingsSaving = false;
@@ -793,7 +939,8 @@ export class FullDiscussionComponent
     this.roomsSub = this.afs
       .collection<DiscussionRoom>(collectionPath)
       .valueChanges({ idField: 'id' })
-      .subscribe((rooms) => {
+      .pipe(timeout({first: 15000}))
+      .subscribe({next: (rooms) => {
         this.rooms = rooms || [];
         const requestedRoom = this.displayRooms.find(
           (room) => room.id === this.activeRoomId
@@ -808,7 +955,9 @@ export class FullDiscussionComponent
           this.applyRoomSettings(requestedRoom);
           this.subscribeToActiveRoom(requestedRoom.id);
         }
-      });
+      }, error: () => {
+        if (this.activeRoomId !== 'general') this.discussionFailed();
+      }});
     void this.ensureGeneralRoomSettings();
   }
 
@@ -866,22 +1015,18 @@ export class FullDiscussionComponent
     this.activeRoomSub = this.afs
       .doc<DiscussionRoom>(this.getRoomDocPath(roomId))
       .valueChanges()
-      .subscribe((room) => {
-        if (!room) {
-          this.selectRoom(this.buildGeneralRoom());
-          return;
-        }
-        const normalizedRoom = { ...room, id: roomId };
-        this.applyRoomSettings(normalizedRoom);
-        const shouldPinToBottom = !this.hasRouteMessageId() && this.isNearBottom();
-        this.comments = this.mergeDiscussionSnapshot(
-          room.discussion,
-          this.getRoomDocPath(roomId)
-        );
-        this.refreshParticipants(this.latestParticipantsInput);
-        this.markCurrentDiscussionRead();
-        this.hydrateCommentAuthorProfiles();
-        if (shouldPinToBottom) this.scrollToBottom();
+      .pipe(timeout({first: 15000}))
+      .subscribe({
+        next: room => {
+          if (!room) {
+            this.selectRoom(this.buildGeneralRoom());
+            return;
+          }
+          this.applyRoomSettings({ ...room, id: roomId });
+          this.receiveMessages(room.discussion);
+          this.refreshParticipants(this.latestParticipantsInput);
+        },
+        error: () => this.discussionFailed(),
       });
   }
 
@@ -906,7 +1051,6 @@ export class FullDiscussionComponent
     };
     this.participationMode = this.activeRoom.participationMode || 'mentions';
     this.roundLimit = this.activeRoom.roundLimit === 2 ? 2 : 1;
-    this.participantSourceKey = '';
     this.refreshParticipants(this.latestParticipantsInput);
   }
 
@@ -976,32 +1120,23 @@ export class FullDiscussionComponent
   };
 
   private playPing() {
+    if (this.soundMuted || !this.notifyAudio) return;
     const audio = this.notifyAudio.nativeElement;
     audio.currentTime = 0; // rewind in case it’s still playing
     audio.play().catch(() => {}); // ignore autoplay blocking in some browsers
   }
 
-  ngAfterViewChecked() {
-    if (this.hasRouteMessageId()) {
-      this.hasScrolled = true;
-      return;
-    }
-    if (!this.hasScrolled) {
-      this.ngZone.runOutsideAngular(() => {
-        setTimeout(() => this.scrollToBottom(), 0);
-      });
-      this.hasScrolled = true;
-    }
-  }
-
   private scrollToBottom(): void {
-    // use rAF so it executes immediately after the current paint
-    requestAnimationFrame(() => {
-      this.bottomAnchor?.nativeElement.scrollIntoView({ behavior: 'auto' });
+    cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = requestAnimationFrame(() => {
+      const el = this.chatScroller?.nativeElement;
+      if (!el || !this.alive) return;
+      el.scrollTop = el.scrollHeight;
+      this.onScroll();
     });
   }
 
-  private isNearBottom(thresholdPx = 160): boolean {
+  private isNearBottom(thresholdPx = 60): boolean {
     const el = this.chatScroller?.nativeElement;
     if (!el) return true;
     return el.scrollHeight - el.scrollTop - el.clientHeight <= thresholdPx;
@@ -1027,12 +1162,27 @@ Please choose a file under 5 MB.`);
     // reset <input> so the same file can be chosen again later
     (evt.target as HTMLInputElement).value = '';
   }
-  async addToDiscussion() {
-    if (!this.comments) {
-      this.comments = [];
+  async addToDiscussion(): Promise<void> {
+    if (this.sending || this.loadingMessages || this.loadFailed || this.roundInProgress) return;
+    if (!this.prompt.trim() && !this.pendingFiles.length) return;
+    if (this.participationMode === 'roundtable' && !this.selectedRoomAIAgents.length) return;
+    this.messageError = '';
+    this.sending = true;
+    try {
+      await this.sendMessage();
+    } catch (error) {
+      console.error('Unable to send message', error);
+      this.messageError = 'Message not sent. Check your connection and try again.';
+    } finally {
+      this.sending = false;
+      this.promptTextarea?.nativeElement.focus({preventScroll: true});
     }
-    const content = this.prompt.trim(); // may be empty
-    if (!content && !this.pendingFiles.length) return; // nothing at all
+  }
+
+  private async sendMessage(): Promise<void> {
+    const content = this.prompt.trim();
+    const discussionPath = this.getDiscussionDocPath();
+    const useRoundtable = this.participationMode === 'roundtable';
     this.stopDiscussionTyping();
     const nowIso = new Date().toISOString();
     const messageId = this.afs.createId();
@@ -1085,9 +1235,11 @@ Please choose a file under 5 MB.`);
       }
     }
 
-    this.comments.push(msg);
+    // Merge this message with the latest room state, including concurrent replies.
+    await this.upsertRoomComment(discussionPath, msg);
+    if (!this.comments.some(c => c.messageId === messageId)) this.comments.push(msg);
 
-    // Clear the prompt & scroll
+    // Clear only after the write succeeds, so a failed send keeps the draft.
     this.previews.forEach((p) => URL.revokeObjectURL(p.url));
     this.previews = [];
     this.pendingFiles = [];
@@ -1099,21 +1251,21 @@ Please choose a file under 5 MB.`);
       setTimeout(() => this.scrollToBottom(), 0);
     });
 
-    const toSave = this.serializeDiscussionForSave(this.comments);
-    // play ping before adding message
-    this.playPing();
-    await this.afs
-      .doc(this.getDiscussionDocPath())
-      .set({ discussion: toSave }, { merge: true });
-    await this.createUnreadNotificationsForMessage(msg);
-
+    // The post is saved. Keep the composer available while follow-ups run.
+    void this.createUnreadNotificationsForMessage(msg);
     if (content) {
-      await this.processMentions(content);
-      if (this.participationMode === 'roundtable') {
-        await this.startRoundtable(content);
-      } else {
-        await this.processAIMentions(content);
-      }
+      void this.processMentions(content).catch(error =>
+        console.error('Unable to send mention notifications', error)
+      );
+      const response = useRoundtable
+        ? this.startRoundtable(content)
+        : this.processAIMentions(content);
+      void response.catch(error => {
+        console.error('Unable to complete AI reply', error);
+        if (this.alive && discussionPath === this.getDiscussionDocPath()) {
+          this.messageError = 'Message sent, but an AI reply could not be completed.';
+        }
+      });
     }
   }
 
@@ -1160,6 +1312,15 @@ Please choose a file under 5 MB.`);
   }
 
   ngOnDestroy(): void {
+    this.alive = false;
+    this.viewportObserver?.disconnect();
+    this.chatScroller?.nativeElement.removeEventListener('scroll', this.checkScrollPosition);
+    cancelAnimationFrame(this.scrollFrame);
+    this.discussionSub?.unsubscribe();
+    this.unreadSub?.unsubscribe();
+    this.participantLoadGeneration++;
+    for (const draft of this.drafts.values()) draft.previews.forEach(p => URL.revokeObjectURL(p.url));
+    this.previews.forEach(p => URL.revokeObjectURL(p.url));
     this.roundStopRequested = true;
     this.roomsSub?.unsubscribe();
     this.activeRoomSub?.unsubscribe();
@@ -1244,7 +1405,8 @@ Please choose a file under 5 MB.`);
   }
 
   getReactionEntries(comment?: Comment | null): ReactionEntry[] {
-    const reactions = this.normalizeReactions(comment?.reactions);
+    if (!comment?.reactions || !Object.keys(comment.reactions).length) return [];
+    const reactions = this.normalizeReactions(comment.reactions);
     const mainOrder = this.reactionOptions.map((option) => option.emoji);
     const optionByEmoji = new Map(
       this.reactionOptions.map((option) => [option.emoji, option])
@@ -1287,6 +1449,7 @@ Please choose a file under 5 MB.`);
 
   startReply(comment: Comment): void {
     this.replyTarget = comment;
+    this.promptTextarea?.nativeElement.focus();
     this.activeReactionPickerKey = '';
   }
 
@@ -1302,19 +1465,28 @@ Please choose a file under 5 MB.`);
 
   scrollToComment(messageId?: string): void {
     if (!messageId) return;
-    document
-      .getElementById(`message-${messageId}`)
-      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const index = this.comments.findIndex(c => this.getCommentKey(c) === messageId);
+    if (index < 0) return;
+    this.highlightedMessageId = messageId;
+    if (this.comments[index].isAI) this.expandedMessages.add(messageId);
+    cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = requestAnimationFrame(() => {
+      const el = this.chatScroller?.nativeElement;
+      const target = el?.querySelectorAll('.discussion-message')[index];
+      if (!target) return;
+      target.scrollIntoView({block: target.clientHeight > el.clientHeight ? 'start' : 'center'});
+      this.onScroll();
+    });
   }
 
   async toggleReaction(comment: Comment, emoji: string): Promise<void> {
     const uid = this.auth.currentUser?.uid || '';
     if (!uid || !emoji) return;
 
+    const ref = this.afs.doc(this.getDiscussionDocPath()).ref;
     try {
       const updatedComment = await this.afs.firestore.runTransaction(
         async (transaction) => {
-          const ref = this.afs.doc(this.getDiscussionDocPath()).ref;
           const snap = await transaction.get(ref);
           const data: any = snap.exists ? snap.data() : {};
           const discussion = Array.isArray(data?.discussion)
@@ -1350,7 +1522,7 @@ Please choose a file under 5 MB.`);
           });
 
           transaction.set(
-            this.afs.doc(this.getDiscussionDocPath()).ref,
+            ref,
             { discussion: updatedDiscussion },
             { merge: true }
           );
@@ -1562,10 +1734,10 @@ Please choose a file under 5 MB.`);
   }
 
   /**
-   * Persist one AI reply without replacing replies that another asynchronous
+   * Persist one message without replacing replies that another asynchronous
    * writer may have added to the same room in the meantime.
    */
-  private async upsertAIComment(
+  private async upsertRoomComment(
     discussionPath: string,
     comment: Comment
   ): Promise<void> {
@@ -1796,6 +1968,7 @@ Please choose a file under 5 MB.`);
   }
 
   private markCurrentDiscussionRead(): void {
+    if (!this.alive || this.loadingMessages || this.loadFailed || document.hidden || this.awayFromBottom || !this.isNearBottom()) return;
     const uid = this.auth.currentUser?.uid || '';
     const sourceDocPath = this.getDiscussionDocPath();
     const latest = this.comments.at(-1);
@@ -1806,26 +1979,10 @@ Please choose a file under 5 MB.`);
     this.lastReadMarkerKey = markerKey;
     this.discussionNotifications
       .markDiscussionRead(uid, sourceDocPath)
-      .catch((error) =>
-        console.error('Unable to mark discussion notifications read', error)
-      );
-  }
-
-  private hasRouteMessageId(): boolean {
-    return !!this.activatedRoute.snapshot.queryParamMap.get('messageId');
-  }
-
-  private scrollToRouteMessage(): void {
-    const messageId =
-      this.activatedRoute.snapshot.queryParamMap.get('messageId') || '';
-    if (!messageId) return;
-
-    this.highlightedMessageId = messageId;
-    requestAnimationFrame(() => {
-      document
-        .getElementById(`message-${messageId}`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    });
+      .catch((error) => {
+        if (this.lastReadMarkerKey === markerKey) this.lastReadMarkerKey = '';
+        console.error('Unable to mark discussion notifications read', error);
+      });
   }
 
   private async createUnreadNotificationsForMessage(
@@ -1875,7 +2032,7 @@ Please choose a file under 5 MB.`);
       .slice()
       .sort()
       .join('|');
-    const nextKey = `${participantEmails.join('|')}::${aiKey}`;
+    const nextKey = `${this.activeRoomId}:${participantEmails.join('|')}::${aiKey}`;
 
     if (nextKey === this.participantSourceKey) {
       this.buildParticipantsFromComments();
@@ -1916,82 +2073,37 @@ Please choose a file under 5 MB.`);
     participantEmails: string[],
     generation: number
   ) {
-    const participants: ParticipantInfo[] = [];
-    const seenEmails = new Set<string>();
-    
-    // First, add participants from the page's participant list
-    if (participantEmails?.length) {
-      for (const email of participantEmails) {
-        const normalizedEmail = email.trim().toLowerCase();
-        if (!normalizedEmail || seenEmails.has(normalizedEmail)) continue;
-        seenEmails.add(normalizedEmail);
-
-        const currentEmail = (this.auth.currentUser?.email || '').trim().toLowerCase();
-        const currentUid = this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
-        if (normalizedEmail === currentEmail && currentUid) {
-          this.commentAuthorProfiles = {
-            ...this.commentAuthorProfiles,
-            [currentUid]: this.auth.currentUser,
-          };
-          participants.push({
-            email: normalizedEmail,
-            displayName:
-              [this.auth.currentUser?.firstName, this.auth.currentUser?.lastName]
-                .filter(Boolean)
-                .join(' ')
-                .trim() || normalizedEmail,
-            uid: currentUid,
-            lastActiveAt: new Date().toISOString(),
-            isOnline: true,
-            avatarPath: this.getUserAvatarUrl(this.auth.currentUser),
-          });
-          continue;
+    const me = this.auth.currentUser;
+    const currentEmail = me?.email?.trim().toLowerCase();
+    const missing = participantEmails.filter(email => email !== currentEmail && !this.rosterProfiles.has(email));
+    if (missing.length) {
+      try {
+        const users = await this.auth.getUsersByEmailsOnce(missing);
+        for (const user of users) {
+          const email = (user.emailLower || user.email || '').trim().toLowerCase();
+          if (email) this.rosterProfiles.set(email, user);
         }
-
-        try {
-          const userQuery = await firstValueFrom(this.auth.getUserFromEmail(normalizedEmail));
-          
-          if (userQuery && userQuery.length > 0) {
-            const user: any = userQuery[0];
-            if (user.uid) {
-              this.commentAuthorProfiles = {
-                ...this.commentAuthorProfiles,
-                [user.uid]: { ...user, uid: user.uid },
-              };
-            }
-            participants.push({
-              email: normalizedEmail,
-              displayName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || normalizedEmail,
-              uid: user.uid,
-              lastActiveAt: user.lastActiveAt,
-              isOnline: false,
-              avatarPath: this.getUserAvatarUrl(user),
-            });
-          } else {
-            participants.push({
-              email: normalizedEmail,
-              displayName: normalizedEmail,
-              isOnline: false,
-            });
-          }
-        } catch {
-          participants.push({
-            email: normalizedEmail,
-            displayName: normalizedEmail,
-            isOnline: false,
-          });
-        }
+      } catch (error) {
+        console.warn('Team profiles unavailable', error);
       }
     }
-
     if (generation !== this.participantLoadGeneration) return;
-    this.participants = participants;
-
-    // Add AI avatars to participants
+    this.participants = participantEmails.map(email => {
+      const user = email === currentEmail ? me : this.rosterProfiles.get(email);
+      const uid = user?.uid || (email === currentEmail ? this.auth.currentAuthUid : '');
+      if (uid && user) this.commentAuthorProfiles[uid] = user;
+      return {
+        email, uid,
+        displayName: [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || email,
+        avatarPath: this.getUserAvatarUrl(user),
+        lastActiveAt: email === currentEmail ? new Date().toISOString() : user?.lastActiveAt,
+        isOnline: !!uid && this.onlineParticipants.some(p => p.uid === uid),
+      };
+    });
     this.addAIParticipants();
-
-    console.log('Loaded participants for mentions:', this.participants);
+    this.onlineParticipants = this.participants.filter(p => !p.isAI && p.isOnline);
     this.subscribeToParticipantPresence();
+    if (this.showMentionDropdown) this.filterParticipants();
   }
 
   /** Add AI avatars to the participants list */
@@ -2082,7 +2194,7 @@ Please choose a file under 5 MB.`);
     this.registerDiscussionTypingActivity();
     const textarea = event.target as HTMLTextAreaElement;
     const cursorPos = textarea.selectionStart;
-    const textBeforeCursor = this.prompt.substring(0, cursorPos);
+    const textBeforeCursor = textarea.value.substring(0, cursorPos);
     
     // Find the last @ symbol before cursor
     const lastAtIndex = textBeforeCursor.lastIndexOf('@');
@@ -2095,11 +2207,6 @@ Please choose a file under 5 MB.`);
         this.mentionSearchText = textAfterAt.toLowerCase();
         this.filterParticipants();
         this.showMentionDropdown = true;
-        console.log('Showing mention dropdown:', {
-          mentionSearchText: this.mentionSearchText,
-          filteredParticipants: this.filteredParticipants.length,
-          showEveryoneOption: this.shouldShowEveryoneOption()
-        });
         return;
       }
     }
@@ -2239,9 +2346,8 @@ Please choose a file under 5 MB.`);
     }
     this.registerDiscussionTypingActivity();
 
-    this.showMentionDropdown = false;
-    this.mentionStartIndex = -1;
-    this.mentionSearchText = '';
+    this.closeMentionDropdown();
+    this.promptTextarea?.nativeElement.focus();
   }
 
   /** Close mention dropdown */
@@ -2386,6 +2492,7 @@ Please choose a file under 5 MB.`);
   private async processAIMentions(content: string) {
     if (!content) return;
 
+    const discussionPath = this.getDiscussionDocPath();
     // Find AI mentions in content
     const aiMentionPattern = /@([^\s@]+)/g;
     const matches = [...content.matchAll(aiMentionPattern)];
@@ -2393,6 +2500,7 @@ Please choose a file under 5 MB.`);
     let solutionContext: string | undefined;
 
     for (const match of matches) {
+      if (!this.alive || discussionPath !== this.getDiscussionDocPath()) return;
       const mentionName = match[1].toLowerCase();
 
       // Find matching AI participant
@@ -2505,7 +2613,7 @@ Please choose a file under 5 MB.`);
       discussionPath,
     });
     this.comments.push(placeholderMsg);
-    this.scrollToBottom();
+    if (this.isNearBottom()) this.scrollToBottom();
 
     const participationInstruction = roundNumber
       ? `You are participating in round ${roundNumber} of a controlled roundtable. Other AI agents may have already responded. Add a distinct perspective, acknowledge useful prior points, and do not address or trigger other agents with @mentions.`
@@ -2628,12 +2736,12 @@ For lists, use dashes (-) or numbers (1. 2. 3.).`,
           this.comments.push(completedComment);
         }
         this.comments = [...this.comments];
-        this.scrollToBottom();
+        if (this.isNearBottom()) this.scrollToBottom();
       });
     }
 
     try {
-      await this.upsertAIComment(discussionPath, completedComment);
+      await this.upsertRoomComment(discussionPath, completedComment);
     } catch (error) {
       console.error('Unable to save AI response to the discussion', error);
       this.roomActionError =

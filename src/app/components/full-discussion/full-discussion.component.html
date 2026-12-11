@@ -1,244 +1,141 @@
-<div class="discussion-shell dark:bg-slate-950 bg-slate-100 min-h-screen flex flex-col">
+<div class="discussion-shell" [class.embedded]="hideNavbar" (keydown.escape)="closePanels()">
+  <audio #notifyAudio src="/assets/sounds/live-chat.mp3" preload="none"></audio>
+  <app-navbar *ngIf="!hideNavbar" [sideBarSmall]="true" [sideBarBig]="false" [email]="auth.currentUser.email"
+    [firstName]="auth.currentUser.firstName" [lastName]="auth.currentUser.lastName" path="home" current=""></app-navbar>
 
-  <!-- put this right after the opening <div class="dark:bg-slate-900 …"> -->
-<audio #notifyAudio src="../../../assets/sounds/live-chat.mp3" preload="auto"></audio>
-
-    <!-- Navbar -->
-    <app-navbar
-      [sideBarSmall]="true"
-      [sideBarBig]="false"
-      [email]="auth.currentUser.email"
-      [firstName]="auth.currentUser.firstName"
-      [lastName]="auth.currentUser.lastName"
-      path="home"
-      current=""
-    ></app-navbar>
-  
-    <!-- 
-      Main chat container 
-      - “mt-20” pushes it below the navbar. 
-      - “dark:bg-slate-800 bg-white” ensures we have a fallback white in light mode.
-      - “dark:text-white text-slate-800” for text color. 
-    -->
-    <div
-      class="discussion-panel flex flex-col mx-auto md:rounded-lg shadow-lg overflow-hidden 
-             dark:bg-slate-900 bg-white 
-             dark:text-white text-slate-800 
-             mt-20 w-full max-w-[90rem] h-[calc(100vh-5rem)] min-h-0"
-    >
-      <!-- Top bar / header -->
-      <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3
-                  dark:border-slate-800 dark:bg-slate-900 bg-white">
-        <!-- Left side: channel name -->
-        <div class="flex min-w-0 flex-1 items-center gap-2">
-          <nav
-            *ngIf="workspaceReturnUrl"
-            class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-800/90"
-            aria-label="Solution navigation">
-            <button
-              type="button"
-              data-testid="back-to-workspace"
-              (click)="returnToWorkspace()"
-              class="group inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-bold text-teal-800 ring-1 ring-inset ring-teal-200 transition hover:bg-teal-100 hover:text-teal-950 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:bg-teal-400/10 dark:text-teal-200 dark:ring-teal-400/25 dark:hover:bg-teal-400/20 dark:hover:text-teal-100"
-              aria-label="Open solution development">
-              <svg class="h-4 w-4 transition group-hover:-translate-x-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.56l3.72 3.72a.75.75 0 11-1.06 1.06l-5-5a.75.75 0 010-1.06l5-5a.75.75 0 111.06 1.06L5.56 9.25h10.69A.75.75 0 0117 10z" clip-rule="evenodd" />
-              </svg>
-              <span class="hidden lg:inline">Solution development</span>
-              <span class="lg:hidden">Solution</span>
-            </button>
-            <a
-              [routerLink]="['/dashboard', id]"
-              data-testid="discussion-to-dashboard"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-800 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 hover:text-indigo-950 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-indigo-400/10 dark:text-indigo-200 dark:ring-indigo-400/25 dark:hover:bg-indigo-400/20 dark:hover:text-indigo-100"
-              aria-label="Open solution dashboard">
-              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M3.25 3A1.25 1.25 0 002 4.25v3.5A1.25 1.25 0 003.25 9h3.5A1.25 1.25 0 008 7.75v-3.5A1.25 1.25 0 006.75 3h-3.5zM3.25 11A1.25 1.25 0 002 12.25v3.5A1.25 1.25 0 003.25 17h3.5A1.25 1.25 0 008 15.75v-3.5A1.25 1.25 0 006.75 11h-3.5zM11.25 3A1.25 1.25 0 0010 4.25v3.5A1.25 1.25 0 0011.25 9h5.5A1.25 1.25 0 0018 7.75v-3.5A1.25 1.25 0 0016.75 3h-5.5zM11.25 11A1.25 1.25 0 0010 12.25v3.5A1.25 1.25 0 0011.25 17h5.5A1.25 1.25 0 0018 15.75v-3.5A1.25 1.25 0 0016.75 11h-5.5z" />
-              </svg>
-              <span>Dashboard</span>
-            </a>
-          </nav>
-          <span *ngIf="workspaceReturnUrl" class="h-6 w-px shrink-0 bg-slate-200 dark:bg-slate-700" aria-hidden="true"></span>
-          <span class="inline-flex min-w-0 items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 shadow-sm dark:border-violet-400/20 dark:bg-violet-400/10">
-            <span class="grid h-5 w-5 shrink-0 place-content-center rounded-md bg-violet-100 text-xs font-black text-violet-700 dark:bg-violet-400/20 dark:text-violet-200" aria-hidden="true">#</span>
-            <span class="truncate text-sm font-bold text-violet-950 dark:text-violet-100">
-              {{ activeRoom.name }} <span class="text-violet-400 dark:text-violet-500" aria-hidden="true">·</span> {{ currentSolution.title }}
-            </span>
-          </span>
-        </div>
-  
-        <!-- Right side: actions (Join call, Close, etc.) -->
-        <div class="ml-auto flex items-center space-x-2">
-          <button
-            *ngIf="isRoomFeatureAvailable"
-            type="button"
-            (click)="openAddAI()"
-            [disabled]="roundInProgress"
-            class="inline-flex rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200 dark:hover:bg-teal-900 sm:px-3"
-          >
-            <span class="sm:hidden">+ AI</span><span class="hidden sm:inline">+ Add AI</span>
-          </button>
-          <button
-            *ngIf="isRoomFeatureAvailable"
-            type="button"
-            (click)="openCreateRoom()"
-            [disabled]="roundInProgress"
-            class="inline-flex rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:px-3"
-            aria-label="Create a new room"
-          >
-            <span class="sm:hidden">+ Room</span><span class="hidden sm:inline">New room</span>
-          </button>
-          <button
-            *ngIf="canDeleteRoom(activeRoom)"
-            type="button"
-            (click)="deleteRoom(activeRoom, $event)"
-            [disabled]="roundInProgress"
-            class="grid h-9 w-9 place-content-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:bg-slate-800 dark:text-red-300 dark:hover:bg-red-950/50"
-            aria-label="Delete this room"
-            title="Delete this room"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" />
-            </svg>
-          </button>
-                  <a *ngIf="meetingUrl; else defaultCall"
-          [href]="meetingUrl" target="_blank" rel="noopener"
-          class="bg-teal-600 hover:bg-teal-700 px-4 py-2 rounded-md
-                  text-sm font-medium text-white">
-          Join Video Call
-        </a>
-
-        <ng-template #defaultCall>
-          <!-- old behaviour if no link was passed -->
-          <a routerLink="/video-call/{{ currentSolution.solutionId }}"
-            class="bg-teal-600 hover:bg-teal-700 px-4 py-2 rounded-md
-                    text-sm font-medium text-white">
-            Join Video Call
-          </a>
-        </ng-template>
-          <button
-            *ngIf="!workspaceReturnUrl"
-            (click)="endChat()"
-            class="border border-slate-300 bg-white px-4 py-2 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-          >
-            Close
-          </button>
+  <main class="chat-layout">
+    <aside class="rail" aria-label="Discussion rooms and people">
+      <ng-container *ngTemplateOutlet="navigation"></ng-container>
+    </aside>
+    <dialog class="room-drawer" #drawer aria-label="Discussion rooms and people" (click)="$event.target === drawer && drawer.close()">
+      <div class="rail">
+        <button class="icon-btn drawer-close" aria-label="Close rooms" (click)="drawer.close()"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+        <ng-container *ngTemplateOutlet="navigation"></ng-container>
+      </div>
+    </dialog>
+    <ng-template #navigation>
+      <div class="project">
+        <a *ngIf="workspaceReturnUrl; else backToSpace" [routerLink]="['/dashboard', id]" data-testid="discussion-to-dashboard"
+          aria-label="Open solution dashboard"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg> Dashboard</a>
+        <ng-template #backToSpace><button (click)="endChat()"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg> Back to space</button></ng-template>
+        <div class="project-title">
+          <img *ngIf="currentSolution.image" [src]="currentSolution.image" alt="" width="42" height="42">
+          <span>{{ currentSolution.title || titleLabel || 'Team discussion' }}</span>
         </div>
       </div>
-  
-      <div class="flex shrink-0 items-start gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-        <span class="mt-0.5 grid h-5 w-5 shrink-0 place-content-center rounded-full bg-emerald-100 font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" aria-hidden="true">i</span>
-        <div class="min-w-0 flex-1">
-          <p class="font-semibold text-slate-800 dark:text-slate-100">
-            {{ participationMode === 'roundtable' ? 'Roundtable mode' : 'Chat + mentions' }}
-          </p>
-          <p>{{ participationHelpText }}</p>
-        </div>
-        <a
-          class="hidden shrink-0 font-semibold text-teal-700 underline decoration-teal-300 underline-offset-2 hover:text-teal-900 dark:text-teal-300 sm:inline"
-          target="_blank"
-          rel="noopener"
-          href="https://chat.openai.com/g/g-1NcFZO67Z-new-world-game-impact-hub-gpt"
-        >Advanced Search</a>
-      </div>
-  
-      <div class="flex min-h-0 flex-1 overflow-hidden border-t border-slate-200 dark:border-slate-700">
-      <aside
-        *ngIf="isRoomFeatureAvailable"
-        class="hidden h-full w-56 shrink-0 overflow-y-auto border-r border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/70 md:block"
-        aria-label="Discussion rooms"
-      >
-        <div class="mb-2 flex items-center justify-between px-2">
-          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Rooms</p>
-          <button
-            type="button"
-            (click)="openCreateRoom()"
-            [disabled]="roundInProgress"
-            class="grid h-7 w-7 place-content-center rounded-lg text-lg text-slate-500 transition hover:bg-white hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-teal-300"
-            aria-label="Create a new room"
-            title="New room"
-          >+</button>
-        </div>
-
-        <ul class="space-y-1">
-          <li *ngFor="let room of displayRooms; trackBy: trackByRoom">
-            <div
-              class="group/room flex w-full items-center rounded-lg text-sm font-semibold transition"
-              [class.bg-violet-100]="room.id === activeRoomId"
-              [class.text-violet-800]="room.id === activeRoomId"
-              [class.dark:bg-violet-400]="room.id === activeRoomId"
-              [class.dark:bg-opacity-10]="room.id === activeRoomId"
-              [class.dark:text-violet-200]="room.id === activeRoomId"
-              [class.text-slate-700]="room.id !== activeRoomId"
-              [class.hover:bg-white]="room.id !== activeRoomId"
-              [class.dark:text-slate-300]="room.id !== activeRoomId"
-              [class.dark:hover:bg-slate-800]="room.id !== activeRoomId"
-            >
-              <button
-                type="button"
-                (click)="selectRoom(room)"
-                [disabled]="roundInProgress && room.id !== activeRoomId"
-                class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span class="text-base text-slate-400" aria-hidden="true">#</span>
-                <span class="min-w-0 flex-1 truncate">{{ room.name }}</span>
-                <span
-                  *ngIf="room.id === 'general'"
-                  class="text-[9px] font-bold uppercase tracking-wide text-slate-400"
-                  title="General cannot be deleted"
-                >Default</span>
+      <div class="rail-list">
+        <section *ngIf="isRoomFeatureAvailable">
+          <div class="rail-label"><h2>Rooms</h2>
+            <button class="icon-btn" (click)="drawer.close(); openCreateRoom()" [disabled]="roundInProgress"
+              aria-label="Create a new room" title="New room"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+          </div>
+          @for (room of displayRooms; track room.id) {
+            <div class="room-line" [class.current]="room.id === activeRoomId">
+              <button (click)="drawer.close(); selectRoom(room)" [disabled]="sending || roundInProgress && room.id !== activeRoomId"
+                [attr.aria-current]="room.id === activeRoomId ? 'page' : null"
+                [title]="room.description || room.name">
+                <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/></svg><span>{{ room.name }}</span>
+                @if (room.id !== activeRoomId && unreadByRoom[room.id]) {
+                  <b class="unread">{{ unreadByRoom[room.id] }}</b>
+                }
               </button>
-              <button
-                *ngIf="canDeleteRoom(room)"
-                type="button"
-                (click)="deleteRoom(room, $event)"
-                class="mr-1 grid h-6 w-6 shrink-0 place-content-center rounded-md text-slate-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 focus:opacity-100 group-hover/room:opacity-100 dark:hover:bg-red-950/50 dark:hover:text-red-300"
-                [attr.aria-label]="'Delete room ' + room.name"
-                title="Delete room"
-              >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" />
-                </svg>
-              </button>
+              <button *ngIf="canDeleteRoom(room)" class="icon-btn remove-room" (click)="deleteRoom(room, $event)"
+                [disabled]="roundInProgress" [attr.aria-label]="'Delete room ' + room.name" title="Delete room"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6l1-3h6l1 3M5 6l1 15h12l1-15m-9 5v6m4-6v6"/></svg></button>
             </div>
-          </li>
-        </ul>
+          }
+        </section>
 
-        <p class="mt-4 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-          #General keeps the original solution discussion and cannot be deleted. Room creators and solution admins can delete custom rooms.
-        </p>
-      </aside>
-      <!-- Main chat area. Use flex-1 to occupy remaining space. -->
-      <div
-        id="chatboxDiscussion"
-        #chatScroller
-        class="discussion-messages min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-2"
-      >
-        <div *ngIf="!comments.length" class="mx-auto mt-12 max-w-md rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center dark:border-slate-700 dark:bg-slate-900">
-          <span class="mx-auto grid h-11 w-11 place-content-center rounded-xl bg-violet-100 text-xl font-black text-violet-700 dark:bg-violet-950 dark:text-violet-200">#</span>
-          <h2 class="mt-3 text-base font-bold text-slate-900 dark:text-white">Start #{{ activeRoom.name }}</h2>
-          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ activeRoom.description || 'Share a question, mention one AI, or switch to Roundtable so every room AI can contribute.' }}</p>
-        </div>
-        <ng-container *ngFor="let comment of comments; let i=index; trackBy: trackByComment">
+        <section>
+          <div class="rail-label"><h2>Team <span>{{ roomHumanCount }}</span></h2></div>
+          @for (person of people; track person.uid || person.email || $index) {
+            <a class="person" [routerLink]="getParticipantRoute(person)" [title]="getParticipantDisplayName(person)">
+              <span class="portrait" [class.online]="person.isOnline">
+                @if (getParticipantAvatar(person); as avatar) {<img [src]="avatar" alt="" loading="lazy">}
+                @else { {{ getInitial(getParticipantDisplayName(person)) }} }
+              </span>
+              <span>{{ getParticipantDisplayName(person) }}</span>
+              <span class="sr-only">{{ person.isOnline ? 'Online' : 'Offline' }}</span>
+            </a>
+          } @empty { <p class="muted">Team members will appear here.</p> }
+        </section>
+        <section>
+          <div class="rail-label"><h2>AI agents <span>{{ selectedRoomAIAgents.length }}</span></h2>
+            <button *ngIf="isRoomFeatureAvailable" class="icon-btn" aria-label="Manage AI agents" title="Manage AI agents"
+              [disabled]="roundInProgress || roomSettingsSaving" (click)="drawer.close(); openAddAI()"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg></button>
+          </div>
+          <button class="agent-list" title="View active agents" (click)="drawer.close(); aiPanel.showModal()" aria-label="View active agents">
+            @for (agent of roomAIPreviewAgents; track agent.collectionKey) {
+              <span class="portrait" [title]="agent.name">
+                @if (agent.avatarPath) {<img [src]="agent.avatarPath" [alt]="agent.name">}
+                @else { {{ getInitial(agent.name) }} }
+              </span>
+            }
+            <span *ngIf="hiddenRoomAIAgentCount">+{{ hiddenRoomAIAgentCount }}</span>
+          </button>
+        </section>
+      </div>
+      <nav class="rail-links" aria-label="Workspace links">
+        <button *ngIf="workspaceReturnUrl" data-testid="back-to-workspace" (click)="returnToWorkspace()"
+          aria-label="Open solution development"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg> Solution development</button>
+        <a target="_blank" rel="noopener" href="https://chat.openai.com/g/g-1NcFZO67Z-new-world-game-impact-hub-gpt"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7M10 14 20 4M9 5H5a1 1 0 0 0-1 1v13q0 1 1 1h13q1 0 1-1v-4"/></svg> Advanced Search</a>
+      </nav>
+    </ng-template>
 
-          <!-- Day divider -->
-        <div *ngIf="shouldShowDateDivider(i)" class="flex items-center my-6">
-          <div class="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
-          <span class="mx-3 text-xs uppercase tracking-wide font-medium
-                      text-gray-500 dark:text-gray-400">
-            {{ comment.date | date:'EEEE, MMM d' }}
-          </span>
-          <div class="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
+    <section class="conversation" aria-labelledby="room-name">
+      <header class="channel-bar">
+        <button class="icon-btn mobile-rooms" (click)="drawer.showModal()" aria-label="Show rooms and people">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM10 5v14"/></svg><i *ngIf="otherRoomsUnread" class="unread-dot"></i>
+        </button>
+        <div class="channel-title">
+          <h1 id="room-name" [title]="activeRoom.name"><span>#</span> {{ activeRoom.name }}</h1>
+          <span class="presence" *ngIf="roomHumanCount"><i [class.online]="onlineParticipants.length"></i>{{ onlineParticipants.length }} of {{ roomHumanCount }} online</span>
         </div>
-          <div
-            [attr.id]="comment.messageId ? 'message-' + comment.messageId : null"
-            class="discussion-message flex items-start space-x-3 group rounded-xl px-2 py-1.5"
-            [class.ring-2]="highlightedMessageId && highlightedMessageId === comment.messageId"
-            [class.ring-emerald-400]="highlightedMessageId && highlightedMessageId === comment.messageId"
-            [class.bg-emerald-50]="highlightedMessageId && highlightedMessageId === comment.messageId"
-            [class.dark:bg-emerald-950]="highlightedMessageId && highlightedMessageId === comment.messageId"
-          >
-            <!-- Avatar with AI badge if applicable -->
+        <button class="icon-btn" title="Search this room" aria-label="Search this room" [attr.aria-expanded]="searchOpen"
+          (click)="toggleSearch()"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0m12 5 6 6"/></svg></button>
+        <button class="icon-btn" [attr.aria-pressed]="!soundMuted" [title]="soundMuted ? 'Turn on message sounds' : 'Mute message sounds'"
+          [attr.aria-label]="soundMuted ? 'Turn on message sounds' : 'Mute message sounds'" (click)="toggleSound()">
+          @if (soundMuted) {<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></svg>} @else {<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q6 7 0 14"/></svg>}
+        </button>
+        <ng-template #call><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h8q2 0 2 2v8q0 2-2 2H5q-2 0-2-2V8q0-2 2-2M15 10l6-4v12l-6-4"/></svg><span>Video call</span></ng-template>
+        @if (meetingUrl) {
+          <a class="call" aria-label="Join video call" [href]="meetingUrl" target="_blank" rel="noopener"><ng-container *ngTemplateOutlet="call"/></a>
+        } @else {
+          <a class="call" aria-label="Join video call" [routerLink]="['/video-call', currentSolution.solutionId || id]"><ng-container *ngTemplateOutlet="call"/></a>
+        }
+      </header>
+      <div *ngIf="searchOpen" class="find" role="search">
+        <input #findField type="search" aria-label="Find messages" placeholder="Find a message or teammate"
+          [ngModel]="query" (ngModelChange)="findMessages($event)" (keydown.enter)="nextMatch(1)" (keydown.shift.enter)="nextMatch(-1)">
+        <span aria-live="polite" *ngIf="query">{{ matches.length ? matchIndex + 1 + ' of ' + matches.length : 'No matches' }}</span>
+        <button class="icon-btn" aria-label="Previous result" [disabled]="!matches.length" (click)="nextMatch(-1)"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="icon-btn" aria-label="Next result" [disabled]="!matches.length" (click)="nextMatch(1)"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="icon-btn" aria-label="Close search" (click)="toggleSearch()"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      </div>
+
+      <div id="chatboxDiscussion" #chatScroller class="discussion-messages"
+        role="region" [attr.aria-label]="'Messages in ' + activeRoom.name" tabindex="0">
+        <div class="stream">
+          @if (loadFailed) {
+            <div class="room-intro" role="alert"><h2>Couldn’t load this discussion</h2>
+              <button class="lab-action" (click)="retryDiscussion()">Try again</button>
+            </div>
+          } @else if (loadingMessages) {
+            <div role="status" class="room-intro">Loading messages…</div>
+          } @else if (!comments.length) {
+            <div class="room-intro">
+              <img src="/assets/img/dashboard/invite.svg" alt="" width="126" height="110">
+              <h2>Welcome to #{{ activeRoom.name }}</h2>
+              <p>{{ activeRoom.description || 'Start the conversation with your team.' }}</p>
+              <button class="lab-action" (click)="promptTextarea.focus()">Write the first message</button>
+            </div>
+          }
+
+          <ng-container *ngFor="let comment of comments; let i=index; trackBy: trackByComment">
+            @let key = getCommentKey(comment);
+            <div *ngIf="shouldShowDateDivider(i) && comment.date" class="date-line">{{ comment.date | date:'EEEE, MMM d, y' }}</div>
+            <article class="discussion-message" [attr.id]="comment.messageId ? 'message-' + comment.messageId : null"
+              [class.found]="highlightedMessageId && highlightedMessageId === key">
+              <div class="avatar-col">
             <div
               class="relative flex-shrink-0"
               [class.comment-author-trigger]="getCommentAuthorRoute(comment)"
@@ -287,55 +184,10 @@
                 [ngTemplateOutlet]="authorPreview"
                 [ngTemplateOutletContext]="{ $implicit: comment }"
               ></ng-container>
-
-              <!-- AI Badge overlay on avatar -->
-              <span *ngIf="comment.isAI"
-                    class="absolute -bottom-0.5 -right-0.5 px-1 py-0.5 text-[9px] font-bold
-                           bg-teal-600 text-white rounded-md ring-2 ring-white dark:ring-slate-800
-                           uppercase tracking-wide">
-                AI
-              </span>
-            </div>
-  
-            <!-- Message content -->
-            <div class="relative min-w-0 flex-1">
-              <!-- Action icons – visible to the author only -->
-                  <div
-                    *ngIf="comment.authorId === auth.currentUser.uid"
-                    class="absolute right-0 top-0 flex space-x-1 opacity-0 group-hover:opacity-100 transition"
-                  >
-            <!-- Edit -->
-                <button
-                  (click)="startEdit(comment)"
-                  class="p-1 rounded-full ring-1 ring-gray-300 dark:ring-gray-600
-                        bg-white/80 dark:bg-slate-700/80 hover:bg-indigo-100 dark:hover:bg-indigo-600/40
-                        transition"
-                >
-                  <svg class="w-6 h-6 text-slate-700 dark:text-gray-100"
-                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M15.232 5.232l3.536 3.536M9 13l6-6 3 3-6 6H9v-3z"/>
-                  </svg>
-                </button>
-
-                <!-- Delete -->
-                <button
-                  (click)="deleteComment(comment)"
-                  class="p-1 rounded-full ring-1 ring-red-400 dark:ring-red-500
-                        bg-red-50/90 dark:bg-red-700/80 hover:bg-red-100 dark:hover:bg-red-600/80
-                        transition"
-                >
-                  <svg class="w-6 h-6 text-red-600 dark:text-red-200"
-                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.994-1.858L5 7m5-4h4m-4 0a1 1 0 00-1 1v1h6V4a1 1 0 00-1-1m-4 0h4"/>
-                  </svg>
-                </button>
-
-
-                  </div>
-
-              <div class="flex items-center space-x-2 text-sm flex-wrap">
+                </div>
+              </div>
+              <div class="message-content">
+                <div class="byline">
                 <span
                   *ngIf="getCommentAuthorRoute(comment) as authorRoute; else staticAuthorName"
                   class="relative inline-flex comment-author-trigger"
@@ -357,55 +209,25 @@
                     {{ comment.authorName }}
                   </span>
                 </ng-template>
-                <!-- AI Assistant label next to name -->
-                <span *ngIf="comment.isAI"
-                      class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium
-                             bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300
-                             rounded-full">
-                  <svg class="w-3 h-3 mr-0.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M13 7H7v6h6V7z M7 2a1 1 0 00-1 1v1H5a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 00-1-1H7zm0 2h6v1H7V4zm8 4v8H5V8h10z"/>
-                  </svg>
-                  AI
-                </span>
-                <!-- Show time/date if needed -->
-                <span class="text-xs dark:text-gray-400 text-gray-500">
-                  {{ comment.displayTime || comment.date | date:'M/d/yy, h:mm a'  }}
-                </span>
-              </div>
-              <button
-                *ngIf="comment.replyTo"
-                type="button"
-                (click)="scrollToComment(comment.replyTo.messageId)"
-                class="mt-2 block max-w-xl rounded-lg border-l-4 border-emerald-400 bg-slate-100 px-3 py-2 text-left text-xs text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                title="Jump to replied message"
-              >
-                <span class="block font-semibold text-slate-800 dark:text-slate-100">
-                  {{ comment.replyTo.authorName }}
-                </span>
-                <span class="block truncate">
-                  {{ replyPreviewText(comment.replyTo) }}
-                </span>
-              </button>
-              <!-- Content or editor -->
-              <ng-container *ngIf="editingId !== comment.date; else editor">
-                <!-- Loading state for AI responses -->
-                <div *ngIf="comment.isLoading" class="mt-1 rounded-md px-3 py-2">
-                  <div class="flex items-center space-x-1 text-gray-400 dark:text-gray-500">
-                    <span class="text-sm italic">{{ comment.authorName }} is typing</span>
-                    <span class="flex space-x-0.5">
-                      <span class="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-                      <span class="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-                      <span class="w-1.5 h-1.5 bg-gray-400 dark:bg-gray-500 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
-                    </span>
-                  </div>
+                  <span *ngIf="comment.isAI" class="ai-tag">AI</span>
+                  <time [title]="(comment.date | date:'medium') || ''">{{ comment.date ? (comment.date | date:'shortTime') : comment.displayTime }}</time>
                 </div>
-                <!-- Normal content -->
-                <p *ngIf="!comment.isLoading"
-                  class="message-body mt-1 rounded-md px-3 py-2 break-words dark:text-gray-100 text-slate-800"
-                  [innerHTML]="highlightMentions(comment.content!)"
-                ></p>
-              </ng-container>
-              <ng-template #editor>
+                <button *ngIf="comment.replyTo" class="quote" (click)="scrollToComment(comment.replyTo.messageId)" title="Jump to replied message">
+                  <strong>{{ comment.replyTo.authorName }}</strong> <span>{{ replyPreviewText(comment.replyTo) }}</span>
+                </button>
+                @if (editingId !== comment.date) {
+                  @if (comment.isLoading) {
+                    <span class="muted">{{ comment.authorName }} is typing…</span>
+                  } @else {
+                    @let foldable = comment.isAI && (comment.content?.length || 0) > 620;
+                    <div class="message-body" [class.preview]="foldable && !expandedMessages.has(key) && highlightedMessageId !== key"
+                      [innerHTML]="renderMessage(comment)"></div>
+                    <button *ngIf="foldable" class="read-more" [attr.aria-expanded]="expandedMessages.has(key)"
+                      (click)="toggleMessage(key)">{{ expandedMessages.has(key) ? 'Show less' : 'Read full reply' }}
+                      @if (expandedMessages.has(key)) {<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>} @else {<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>}
+                    </button>
+                  }
+                } @else {
                 <textarea
                   [(ngModel)]="editingContent"
                   rows="3"
@@ -416,30 +238,23 @@
                   <button (click)="saveEdit(comment)" class="text-sm px-3 py-1 bg-indigo-600 text-white rounded">Save</button>
                   <button (click)="cancelEdit()" class="text-sm px-3 py-1 border rounded">Cancel</button>
                 </div>
-              </ng-template>
-            <!-- attachments -->
-<div *ngIf="comment.attachments?.length" class="mt-2 space-y-2">
-  <ng-container *ngFor="let att of comment.attachments; trackBy: trackByAttachment">
-    <!-- images -->
-    <img *ngIf="att.type === 'image'"
-         [src]="att.url"
-         class="max-w-xs rounded-lg border" />
-
-    <!-- PDF & Word links -->
-    <a *ngIf="att.type === 'pdf' || att.type === 'doc'"
-       [href]="att.url" target="_blank"
-       class="inline-flex items-center space-x-1 text-sm text-blue-500 underline">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
-           viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round"
-              d="M12 4v16m8-8H4" />
-      </svg>
-      <span class="truncate">{{ att.name }}</span>
-    </a>
-  </ng-container>
-</div>
-
-              <div *ngIf="!comment.isLoading" class="mt-2 flex flex-wrap items-center gap-1.5">
+                }
+                @for (att of comment.attachments; track att.url) {
+                  <a class="attachment" [href]="att.url" target="_blank" rel="noopener">
+                    @if (att.type === 'image') {<img [src]="att.url" [alt]="att.name || 'Image attachment'" (load)="attachmentLoaded()">}
+                    @else {<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-9 9a6 6 0 0 1-8-9L14 2a4 4 0 0 1 6 6L10 18a2 2 0 0 1-3-3l9-9"/></svg> {{ att.name }}}
+                  </a>
+                }
+                @if (!comment.isLoading) {
+                  <div class="message-tools">
+                    <button class="icon-btn" (click)="startReply(comment)" title="Reply" aria-label="Reply to message"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6v-4q9 0 12 6-1-10-12-10z"/></svg></button>
+                    <button class="icon-btn" (click)="toggleReactionPicker(comment)" title="Add reaction" aria-label="Add emoji reaction"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M8 14q4 5 8 0M9 9v1m6-1v1"/></svg></button>
+                    @if (comment.authorId === auth.currentUser.uid) {
+                      <button class="icon-btn" (click)="startEdit(comment)" aria-label="Edit message" title="Edit message"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button>
+                      <button class="icon-btn danger" (click)="deleteComment(comment)" aria-label="Delete message" title="Delete message"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6l1-3h6l1 3M5 6l1 15h12l1-15m-9 5v6m4-6v6"/></svg></button>
+                    }
+                  </div>
+                  <div class="reactions">
                 <button
                   *ngFor="let reaction of getReactionEntries(comment); trackBy: trackByReactionEntry"
                   type="button"
@@ -452,29 +267,7 @@
                   <span aria-hidden="true">{{ reaction.emoji }}</span>
                   <span>{{ reaction.count }}</span>
                 </button>
-
-                <button
-                  type="button"
-                  (click)="startReply(comment)"
-                  class="reaction-add-button"
-                  aria-label="Reply to message"
-                  title="Reply"
-                >
-                  Reply
-                </button>
-
-                <button
-                  type="button"
-                  (click)="toggleReactionPicker(comment)"
-                  class="reaction-add-button"
-                  aria-label="Add emoji reaction"
-                  title="Add reaction"
-                >
-                  <span aria-hidden="true">+</span>
-                  <span aria-hidden="true">😊</span>
-                </button>
-              </div>
-
+                  </div>
               <div
                 *ngIf="activeReactionPickerKey === getCommentKey(comment)"
                 class="reaction-picker mt-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-700 dark:bg-slate-800"
@@ -491,158 +284,16 @@
                   {{ option.emoji }}
                 </button>
               </div>
-
-            </div>
-          </div>
-        </ng-container>
-         <div #bottomAnchor></div>
-      </div>
-
-      <aside class="hidden h-full w-80 shrink-0 overflow-y-auto border-l border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950 lg:block">
-        <div class="mb-2">
-          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Room members</p>
-          <h2 class="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-white"># {{ activeRoom.name }}</h2>
-        </div>
-
-        <section
-          class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm dark:border-emerald-900 dark:from-emerald-950/70 dark:to-slate-900"
-          aria-labelledby="people-online-heading"
-          aria-live="polite"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.14)]" aria-hidden="true"></span>
-              <div>
-                <h3 id="people-online-heading" class="text-sm font-bold text-slate-950 dark:text-white">People online</h3>
-                <p class="text-[10px] text-slate-600 dark:text-slate-300">Available to chat now</p>
+                }
               </div>
-            </div>
-            <span class="rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-              {{ onlineParticipants.length }} online
-            </span>
-          </div>
-
-          <ul *ngIf="onlineParticipants.length; else noOnlineParticipants" class="mt-2 space-y-1.5">
-            <li
-              *ngFor="let participant of onlineParticipants; trackBy: trackByParticipant"
-              class="flex items-center gap-2 rounded-xl border border-emerald-100 bg-white/90 p-2 shadow-sm dark:border-emerald-900/70 dark:bg-slate-900/90"
-            >
-              <span class="relative grid h-9 w-9 shrink-0 place-content-center overflow-hidden rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 ring-2 ring-white dark:bg-emerald-950 dark:text-emerald-200 dark:ring-slate-900">
-                <img *ngIf="getParticipantAvatar(participant)" [src]="getParticipantAvatar(participant)" [alt]="getParticipantDisplayName(participant)" class="h-full w-full object-cover" />
-                <span *ngIf="!getParticipantAvatar(participant)">{{ getInitial(getParticipantDisplayName(participant)) }}</span>
-                <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-900"></span>
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-bold text-slate-900 dark:text-white">{{ getParticipantDisplayName(participant) }}</span>
-                <span class="block text-[11px] font-medium text-emerald-700 dark:text-emerald-300">Online now</span>
-              </span>
-            </li>
-          </ul>
-          <ng-template #noOnlineParticipants>
-            <div class="mt-2 rounded-xl border border-dashed border-emerald-200 bg-white/60 p-2.5 text-center dark:border-emerald-900 dark:bg-slate-900/50">
-              <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">No teammates online right now</p>
-              <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Messages will be waiting when they return.</p>
-            </div>
-          </ng-template>
-          <p class="mt-2 text-[10px] text-slate-500 dark:text-slate-400">
-            {{ roomHumanCount }} people have access to this discussion.
-          </p>
-        </section>
-
-        <section
-          class="mt-3 rounded-xl border border-teal-200 bg-white p-2.5 shadow-sm dark:border-teal-900 dark:bg-slate-900"
-          aria-labelledby="participation-heading"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <h3 id="participation-heading" class="text-xs font-bold text-slate-800 dark:text-slate-100">AI response mode</h3>
-            <span *ngIf="activeRoomId === 'general'" class="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
-              {{ participationMode === 'roundtable' ? 'For the next question' : 'Default in General' }}
-            </span>
-          </div>
-
-          <div class="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="AI response mode">
-            <button
-              type="button"
-              (click)="setParticipationMode('mentions')"
-              [disabled]="roundInProgress || roomSettingsSaving"
-              [attr.aria-pressed]="participationMode === 'mentions'"
-              class="rounded-md px-2 py-1.5 text-center text-xs font-bold transition disabled:cursor-default"
-              [class.bg-white]="participationMode === 'mentions'"
-              [class.text-teal-800]="participationMode === 'mentions'"
-              [class.shadow-sm]="participationMode === 'mentions'"
-              [class.dark:bg-slate-700]="participationMode === 'mentions'"
-              [class.dark:text-teal-200]="participationMode === 'mentions'"
-              [class.text-slate-500]="participationMode !== 'mentions'"
-              [class.dark:text-slate-400]="participationMode !== 'mentions'"
-            >
-              Mention AIs
-            </button>
-            <button
-              type="button"
-              (click)="setParticipationMode('roundtable')"
-              [disabled]="roundInProgress || roomSettingsSaving"
-              [attr.aria-pressed]="participationMode === 'roundtable'"
-              [attr.title]="activeRoomId === 'general' ? 'Every AI replies to the next question, then General returns to mentions' : 'Every selected AI replies in order'"
-              class="rounded-md px-2 py-1.5 text-center text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45"
-              [class.bg-teal-600]="participationMode === 'roundtable'"
-              [class.text-white]="participationMode === 'roundtable'"
-              [class.shadow-sm]="participationMode === 'roundtable'"
-              [class.text-slate-500]="participationMode !== 'roundtable'"
-              [class.dark:text-slate-400]="participationMode !== 'roundtable'"
-            >
-              Ask all AIs
-            </button>
-          </div>
-
-          <div class="mt-1.5 flex items-center justify-between gap-2">
-            <p class="min-w-0 text-[10px] leading-snug text-slate-500 dark:text-slate-400">{{ participationHelpText }}</p>
-            <label *ngIf="activeRoomId !== 'general' && participationMode === 'roundtable'" class="shrink-0">
-              <span class="sr-only">Round limit</span>
-              <select
-                [(ngModel)]="roundLimit"
-                (ngModelChange)="updateRoomPreferences()"
-                [disabled]="roundInProgress || roomSettingsSaving"
-                class="rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                aria-label="Round limit"
-              >
-                <option [ngValue]="1">1 round</option>
-                <option [ngValue]="2">2 rounds</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section class="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800" aria-labelledby="ai-agents-heading">
-          <div class="mb-2 flex items-center justify-between">
-            <h3 id="ai-agents-heading" class="text-sm font-bold text-slate-900 dark:text-white">AI agents</h3>
-            <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ selectedRoomAIAgents.length }} active · {{ availableAIAgents.length }} total</span>
-          </div>
-          <ul class="grid grid-cols-2 gap-2">
-            <li
-              *ngFor="let agent of roomAIPreviewAgents; trackBy: trackByAIAvatar"
-              class="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-            >
-              <span class="relative grid h-9 w-9 shrink-0 place-content-center overflow-hidden rounded-full bg-teal-100 text-[10px] font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
-                <img *ngIf="agent.avatarPath" [src]="agent.avatarPath" [alt]="agent.name" class="h-full w-full object-cover" />
-                <span *ngIf="!agent.avatarPath">{{ getInitial(agent.name) }}</span>
-              </span>
-              <span class="min-w-0 flex-1 truncate text-xs font-bold text-slate-800 dark:text-slate-100">{{ agent.name }}</span>
-            </li>
-          </ul>
-          <p *ngIf="hiddenRoomAIAgentCount" class="mt-2 text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            + {{ hiddenRoomAIAgentCount }} more active · {{ availableAIAgents.length }} available
-          </p>
-          <button
-            *ngIf="isRoomFeatureAvailable"
-            type="button"
-            (click)="openAddAI()"
-            [disabled]="roundInProgress || roomSettingsSaving"
-            class="mt-2 w-full rounded-xl border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-950/40"
-          >Manage AI agents</button>
-        </section>
-      </aside>
+            </article>
+          </ng-container>
+        </div>
       </div>
-
+      <div class="compose-wrap">
+        <button class="catch-up" *ngIf="awayFromBottom" (click)="jumpToLatest()">
+          {{ unseenCount ? unseenCount + (unseenCount === 1 ? ' new message' : ' new messages') : 'Jump to latest' }} <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
       <div
         *ngIf="roundInProgress || roundStatusLabel"
         class="flex shrink-0 items-center gap-3 border-t border-teal-200 bg-teal-50 px-4 py-2 text-xs font-semibold text-teal-900 dark:border-teal-900 dark:bg-teal-950/50 dark:text-teal-100"
@@ -679,140 +330,41 @@
           <span></span><span></span><span></span>
         </span>
       </div>
-  
-      <!-- Input area at the bottom -->
-      <div
-        class="shrink-0 p-3
-               dark:bg-slate-800 bg-white
-               dark:border-slate-700 border-t border-slate-300
-               flex flex-wrap items-center gap-2"
-      >
-        <div *ngIf="isRoomFeatureAvailable" class="flex w-full flex-wrap items-center gap-2 pb-1">
-          <label class="sr-only" for="mobile-room-select">Room</label>
-          <select
-            id="mobile-room-select"
-            [ngModel]="activeRoomId"
-            (ngModelChange)="selectRoomById($event)"
-            [disabled]="roundInProgress || roomSettingsSaving"
-            class="min-w-0 flex-1 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 outline-none focus:ring-2 focus:ring-violet-500 dark:border-violet-800 dark:bg-violet-950/50 dark:text-violet-200 md:hidden"
-          >
-            <option *ngFor="let room of displayRooms; trackBy: trackByRoom" [value]="room.id"># {{ room.name }}</option>
-          </select>
-
-          <label class="sr-only" for="composer-participation-mode">AI participation</label>
-          <select
-            id="composer-participation-mode"
-            [(ngModel)]="participationMode"
-            (ngModelChange)="updateRoomPreferences()"
-            [disabled]="roundInProgress"
-            [attr.title]="activeRoomId === 'general' ? 'Ask all is used for one question, then General returns to mentions' : 'Choose who should answer'"
-            class="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-60 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200"
-          >
-            <option value="mentions">Chat + mentions</option>
-            <option value="roundtable">Ask all {{ selectedRoomAIAgents.length }} AIs</option>
-          </select>
-          <span class="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
-            {{ participationMode === 'roundtable' ? 'All room AIs reply in order.' : 'Only @mentioned AIs reply.' }}
-          </span>
-        </div>
-<button type="button"
-        (click)="fileInput.click()"
-        [disabled]="roundInProgress"
-        class="p-2 rounded hover:bg-slate-200 dark:hover:bg-slate-600">
-  <!-- simple paper-clip icon -->
-  <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor"
-       stroke-width="2" viewBox="0 0 24 24">
-    <path stroke-linecap="round" stroke-linejoin="round"
-          d="M16.5 13.5L9 21a4.5 4.5 0 01-6.364-6.364l10.607-10.607a3 3 0 014.243 4.243L8.83 16.8a1.5 1.5 0 01-2.121-2.121l7.071-7.071" />
-  </svg>
-</button>
-<input #fileInput type="file" multiple class="hidden"
-       accept="image/*,
-               application/pdf,
-               application/msword,
-               application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-       (change)="onFileSelected($event)" />
-       <!-- live previews -->
-<div *ngIf="previews.length" class="flex flex-wrap gap-2">
-  <ng-container *ngFor="let p of previews; let i = index; trackBy: trackByPreview">
-    <!-- image thumb -->
-    <div *ngIf="p.type==='image'" class="relative">
-      <img [src]="p.url" class="h-16 w-16 object-cover rounded border" />
-      <button type="button"
-              (click)="removePreview(i)"
-              class="absolute -top-1 -right-1 bg-red-600 text-white rounded-full
-                     w-4 h-4 text-[10px] leading-4">
-        ×
-      </button>
-    </div>
-
-    <!-- non-image chip -->
-    <div *ngIf="p.type==='other'" class="px-2 py-1 bg-slate-200 dark:bg-slate-600
-                                         rounded text-xs flex items-center space-x-1">
-      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2"
-           viewBox="0 0 24 24"><path stroke-linecap="round"
-           stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-      <span class="max-w-[80px] truncate">{{ p.file.name }}</span>
-      <button (click)="removePreview(i)" class="ml-1">×</button>
-    </div>
-  </ng-container>
-</div>
-
-        <!-- Textarea with mention dropdown -->
-        <div class="flex-1 relative">
-          <div
-            *ngIf="replyTarget"
-            class="absolute bottom-full left-0 right-0 mb-2 flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm shadow-sm dark:border-emerald-900 dark:bg-emerald-950/50"
-          >
-            <div class="min-w-0">
-              <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                Replying to {{ getCommentAuthorDisplayName(replyTarget) }}
-              </p>
-              <p class="truncate text-slate-700 dark:text-slate-200">
-                {{ replyPreviewText(replyTarget) }}
-              </p>
-            </div>
-            <button
-              type="button"
-              (click)="cancelReply()"
-              class="grid h-7 w-7 shrink-0 place-content-center rounded-full text-slate-500 transition hover:bg-white hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
-              aria-label="Cancel reply"
-              title="Cancel reply"
-            >
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
-              </svg>
+        <div class="composer">
+          <p *ngIf="messageError" role="alert" class="send-error">{{ messageError }}</p>
+          <div *ngIf="replyTarget" class="replying">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l-6 6 6 6v-4q9 0 12 6-1-10-12-10z"/></svg><span><strong>Replying to {{ getCommentAuthorDisplayName(replyTarget) }}</strong> {{ replyPreviewText(replyTarget) }}</span>
+            <button (click)="cancelReply()" class="icon-btn" aria-label="Cancel reply"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+          </div>
+          <div class="files" *ngIf="previews.length">
+            @for (p of previews; track p.url; let i=$index) {
+              <div><img *ngIf="p.type === 'image'" [src]="p.url" alt=""><span>{{ p.file.name }}</span>
+                <button class="icon-btn" (click)="removePreview(i)" [attr.aria-label]="'Remove ' + p.file.name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+              </div>
+            }
+          </div>
+          <textarea #promptTextarea rows="1" [(ngModel)]="prompt" (input)="onPromptInput($event)"
+            (blur)="stopDiscussionTyping()" (keydown.enter)="sendOnEnter($event)" (keydown.escape)="closeComposerPanels()"
+            id="user-input" aria-label="Message" [placeholder]="participationMode === 'roundtable' ? 'Ask every AI in #' + activeRoom.name + '…' : 'Message #' + activeRoom.name + '…'"
+            [readOnly]="sending" [disabled]="roundInProgress || loadingMessages || loadFailed"></textarea>
+          <div class="composer-bar">
+            <button type="button" class="icon-btn" (click)="fileInput.click()" [disabled]="roundInProgress || sending"
+              aria-label="Attach files" title="Attach images, PDFs or Word files up to 5 MB"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-9 9a6 6 0 0 1-8-9L14 2a4 4 0 0 1 6 6L10 18a2 2 0 0 1-3-3l9-9"/></svg></button>
+            <input #fileInput type="file" multiple hidden accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              (change)="onFileSelected($event)">
+            <button type="button" class="icon-btn" [disabled]="sending || roundInProgress" (click)="toggleComposerEmojiPicker()" [attr.aria-expanded]="showComposerEmojiPicker"
+              aria-label="Add emoji" title="Add emoji"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M8 14q4 5 8 0M9 9v1m6-1v1"/></svg></button>
+            <button class="icon-btn" [disabled]="sending || roundInProgress" (click)="openMentions()" title="Mention someone" aria-label="Mention someone"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0m0-4v5a3 3 0 0 0 6 0 10 10 0 1 0-5 7"/></svg></button>
+            <button class="mode" [class.round]="participationMode === 'roundtable'" (click)="aiPanel.showModal()"
+              title="AI agents and response mode" aria-label="AI agents and response mode">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zm9-2v6m-3-3h6"/></svg> {{ participationMode === 'roundtable' ? 'Roundtable' : 'AI' }} <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <button (click)="addToDiscussion()" id="send-button" [attr.aria-label]="composerActionLabel"
+              [title]="composerActionLabel + ' (Enter)'"
+              [disabled]="sending || loadingMessages || loadFailed || roundInProgress || (!prompt.trim() && !pendingFiles.length) || (participationMode === 'roundtable' && !selectedRoomAIAgents.length)">
+              <span>{{ sending && !roundInProgress ? 'Sending…' : composerActionLabel }}</span> <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l19 9-19 9 3-9zM6 12h16"/></svg>
             </button>
           </div>
-
-          <textarea
-            #promptTextarea
-            [(ngModel)]="prompt"
-            (input)="onPromptInput($event)"
-            (blur)="stopDiscussionTyping()"
-            (keydown.enter)="sendOnEnter($event)"
-            (keydown.escape)="closeComposerPanels()"
-            id="user-input"
-            [placeholder]="participationMode === 'roundtable' ? 'Ask every AI in #' + activeRoom.name + '…' : 'Message #' + activeRoom.name + ' — use @ to mention an AI'"
-            [disabled]="roundInProgress"
-            class="w-full resize-none 
-                   dark:bg-slate-900 bg-slate-100
-                   dark:text-gray-200 text-slate-800
-                   text-sm rounded-md py-2 pl-3 pr-12 outline-none
-                   focus:ring-2 focus:ring-emerald-500"
-          ></textarea>
-
-          <button
-            type="button"
-            (click)="toggleComposerEmojiPicker()"
-            class="absolute bottom-1.5 right-1.5 grid h-8 w-8 place-content-center rounded-full text-base transition hover:bg-slate-200 dark:hover:bg-slate-800"
-            [attr.aria-expanded]="showComposerEmojiPicker"
-            aria-label="Add emoji"
-            title="Add emoji"
-          >
-            😊
-          </button>
-
           <div
             *ngIf="showComposerEmojiPicker"
             class="composer-emoji-picker absolute bottom-full right-0 mb-2 flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-800"
@@ -828,11 +380,10 @@
               {{ option.emoji }}
             </button>
           </div>
-
           <!-- Mention dropdown -->
           <div
             *ngIf="showMentionDropdown"
-            class="absolute bottom-full left-0 mb-1 w-72 max-h-56 overflow-y-auto
+            class="mentions absolute bottom-full left-0 mb-1 w-72 max-h-56 overflow-y-auto
                    dark:bg-slate-800 bg-white
                    border dark:border-slate-600 border-slate-300
                    rounded-lg shadow-xl z-50"
@@ -927,23 +478,40 @@
             </div>
           </div>
         </div>
-
-        <button
-          (click)="addToDiscussion()"
-          id="send-button"
-          [disabled]="roundInProgress || (!prompt.trim() && !pendingFiles.length) || (participationMode === 'roundtable' && !selectedRoomAIAgents.length)"
-          class="bg-teal-600 hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 text-white px-4 py-2 rounded-md text-sm font-semibold"
-        >
-          {{ composerActionLabel }}
-        </button>
-        <p class="w-full pl-12 text-[11px] text-slate-500 dark:text-slate-400">
-          {{ participationMode === 'roundtable'
-            ? 'Each selected AI replies once per round. You can stop after the current response.'
-            : 'Type @agent for one AI. Type @everyone to notify people; it does not trigger every AI.' }}
-        </p>
       </div>
+    </section>
+  </main>
+
+  <dialog #aiPanel class="ai-panel" aria-labelledby="ai-title" (click)="$event.target === aiPanel && aiPanel.close()">
+    <div>
+      <button class="icon-btn" (click)="aiPanel.close()" aria-label="Close AI settings"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      <h2 id="ai-title">AI in #{{ activeRoom.name }}</h2>
+      <p>Use &#64;everyone to notify teammates. Choose when the AI agents join in.</p>
+      <div class="modes" role="group" aria-label="AI response mode">
+        <button (click)="setParticipationMode('mentions')" [disabled]="roundInProgress || roomSettingsSaving"
+          [attr.aria-pressed]="participationMode === 'mentions'">Mentions only</button>
+        <button (click)="setParticipationMode('roundtable')" [disabled]="roundInProgress || roomSettingsSaving"
+          [attr.aria-pressed]="participationMode === 'roundtable'">Ask all AIs</button>
+      </div>
+      <p>{{ participationHelpText }}
+        <span *ngIf="activeRoomId === 'general' && participationMode === 'roundtable'">General returns to mentions after this question.</span>
+      </p>
+      <label *ngIf="activeRoomId !== 'general' && participationMode === 'roundtable'">Round limit
+        <select [(ngModel)]="roundLimit" (ngModelChange)="updateRoomPreferences()" [disabled]="roundInProgress || roomSettingsSaving">
+          <option [ngValue]="1">1 round</option><option [ngValue]="2">2 rounds</option>
+        </select>
+      </label>
+      <div class="rail-label"><h3>{{ selectedRoomAIAgents.length }} active agents</h3></div>
+      <div class="agents">
+        @for (agent of selectedRoomAIAgents; track agent.collectionKey) {
+          <span><img *ngIf="agent.avatarPath" [src]="agent.avatarPath" alt="" width="28" height="28">{{ agent.name }}</span>
+        }
+      </div>
+      <button *ngIf="isRoomFeatureAvailable" class="lab-action primary" (click)="aiPanel.close(); openAddAI()"
+        [disabled]="roundInProgress || roomSettingsSaving">Manage AI agents</button>
     </div>
-  </div>
+  </dialog>
+</div>
 
 <div
   *ngIf="showCreateRoomDialog"
@@ -1040,7 +608,7 @@
         <button type="button" (click)="closeAddAI()" class="grid h-8 w-8 place-content-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">×</button>
       </div>
       <div class="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs leading-relaxed text-teal-900 dark:border-teal-900 dark:bg-teal-950/50 dark:text-teal-100">
-        <strong>How participation works:</strong> In Chat + mentions, only an AI you name with &#64; replies. In Roundtable, every selected AI replies in the order shown.
+        <strong>AI participation</strong> In Chat + mentions, only an AI you name with &#64; replies. In Roundtable, every selected AI replies in the order shown.
       </div>
     </div>
 
@@ -1307,4 +875,3 @@
     ></span>
   </span>
 </ng-template>
-  
