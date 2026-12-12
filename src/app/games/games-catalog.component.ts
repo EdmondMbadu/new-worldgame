@@ -1,48 +1,33 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { SeoService } from '../services/seo.service';
-
-// Metadata only: never import a game's source, renderer, or dependencies here.
-const GAMES = [
-  {
-    slug: 'lost-in-orbit',
-    number: '01',
-    title: 'Lost in Orbit',
-    image: '/assets/games/lost-in-orbit.svg',
-    href: '/games/lost-in-orbit/',
-    copy: 'games.orbit',
-    duration: 'games.duration',
-  },
-  {
-    slug: 'last-light',
-    number: '02',
-    title: 'Let There Be Light',
-    image: '/assets/games/let-there-be-light.webp',
-    href: '/games/last-light/',
-    copy: 'games.lastLight',
-    duration: 'games.lastLight.duration',
-  },
-];
+import { LanguageService } from '../services/language.service';
 
 @Component({
   selector: 'app-games-catalog',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslateModule],
+  imports: [RouterLink, TranslateModule],
   templateUrl: './games-catalog.component.html',
   styleUrls: ['./games-catalog.component.css'],
 })
-export class GamesCatalogComponent implements OnInit {
-  readonly games = GAMES;
-  constructor(private seo: SeoService) {}
-  ngOnInit() {
-    this.seo.updateMetaTags({
-      title: 'Games · Global Solutions Lab',
-      robots: 'noindex, nofollow',
-      description:
-        'Play Lost in Orbit and Let There Be Light: 3D adventures about resourcefulness, rescue, and bringing power to the people who need it.',
-      url: 'https://newworld-game.org/games',
-    });
-  }
+export class GamesCatalogComponent {
+  readonly language = inject(LanguageService);
+  readonly languages = this.language.getLanguageOptions();
+
+  // Each game is a separate document. Keep its engine and data off this page.
+  readonly games = [
+    {
+      copy: 'games.lastLight',
+      image: '/assets/games/let-there-be-light.webp',
+      href: '/games/last-light/',
+      multiplayer: false,
+    },
+    {
+      copy: 'games.unmet',
+      image: '/assets/games/out-of-100.jpg',
+      srcset: '/assets/games/out-of-100-small.jpg 720w, /assets/games/out-of-100.jpg 1200w',
+      href: '/unmet/play/',
+      multiplayer: true,
+    },
+  ];
 }

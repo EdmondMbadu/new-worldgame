@@ -1,30 +1,23 @@
 {
   "games": {
     "backToLab": "Back to the lab",
-    "eyebrow": "THE GLOBAL SOLUTIONS LAB PLAYROOM",
-    "title": "Small adventures.",
-    "titleAccent": "Big possibilities.",
-    "intro": "A place to explore, try something new, and enjoy the journey. Made for curious minds of all ages.",
+    "title": "Choose your",
+    "titleAccent": "game.",
     "availableGames": "Available games",
-    "mission": "MISSION",
     "play": "Play now",
-    "duration": "3–5 minutes",
-    "controls": "Keyboard & touch",
-    "age": "Ages 9+",
-    "footer": "A little play. A little discovery. A world of possibility.",
-    "more": "More adventures on the horizon",
     "lastLight": {
-      "imageAlt": "A truck carries solar panels along a mountain road toward a warmly lit rural clinic.",
-      "genre": "DRIVING ADVENTURE",
-      "kicker": "THE ROAD IS ROUGH. THE REASON IS EVERYTHING.",
-      "description": "Carry solar power across rough roads, rain, and mountain passes. Reach the clinic before its reserve runs out — and watch a dark building come alive with light. Five chapters. One chain of hope.",
-      "duration": "3–5 minutes per chapter"
+      "title": "Let There Be Light",
+      "genre": "Driving adventure",
+      "description": "Drive across mountain passes to deliver solar panels to five clinics before their backup power runs out.",
+      "players": "Solo",
+      "duration": "3–5 min per chapter"
     },
-    "orbit": {
-      "imageAlt": "A small ivory astronaut floats beside a rescue ship among gold energy cells and blue asteroids.",
-      "genre": "SPACE ADVENTURE",
-      "kicker": "A LITTLE ASTRONAUT. A BIG WAY HOME.",
-      "description": "Stranded among the stars, with five little sparks standing between you and home. Master your jetpack, collect energy cells, and bring your ship back to life."
+    "unmet": {
+      "title": "Out of 100",
+      "genre": "World quiz",
+      "description": "Out of 100 people, how many have clean water or electricity? Make your guess, then see the real numbers.",
+      "players": "Solo or group",
+      "duration": "2 min solo"
     }
   },
   "app": {

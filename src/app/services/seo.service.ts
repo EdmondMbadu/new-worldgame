@@ -287,7 +287,7 @@ export class SeoService {
       },
       '/games': {
         title: 'Games · Global Solutions Lab',
-        description: 'Small adventures for curious minds. Play Lost in Orbit, a free 3D space rescue adventure from Global Solutions Lab.',
+        description: 'Play Let There Be Light and Out of 100. Deliver solar power to clinics or guess how many people have access to essentials around the world.',
         url: `${baseUrl}/games`
       },
       '/privacy': {

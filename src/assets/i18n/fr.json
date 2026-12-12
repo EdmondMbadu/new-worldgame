@@ -1,30 +1,23 @@
 {
   "games": {
     "backToLab": "Retour au labo",
-    "eyebrow": "LA SALLE DE JEUX DU GLOBAL SOLUTIONS LAB",
-    "title": "Petites aventures.",
-    "titleAccent": "Grandes possibilités.",
-    "intro": "Un endroit pour explorer, essayer et savourer le voyage. Pour les esprits curieux de tous âges.",
+    "title": "Choisissez votre",
+    "titleAccent": "jeu.",
     "availableGames": "Jeux disponibles",
-    "mission": "MISSION",
     "play": "Jouer",
-    "duration": "3–5 minutes",
-    "controls": "Clavier et tactile",
-    "age": "À partir de 9 ans",
-    "footer": "Un peu de jeu. Un peu de découverte. Un monde de possibilités.",
-    "more": "D’autres aventures à l’horizon",
     "lastLight": {
-      "imageAlt": "Un camion transporte des panneaux solaires sur une route de montagne vers une clinique éclairée.",
-      "genre": "AVENTURE AU VOLANT",
-      "kicker": "LA ROUTE EST DIFFICILE. LA MISSION EST ESSENTIELLE.",
-      "description": "Transportez des équipements solaires sur des routes difficiles, sous la pluie et à travers les montagnes. Atteignez la clinique à temps et regardez-la s’illuminer. Cinq chapitres, une chaîne d’espoir. Jeu en anglais.",
-      "duration": "3–5 minutes par chapitre"
+      "title": "Let There Be Light",
+      "genre": "Aventure au volant",
+      "description": "Traversez les montagnes pour livrer des panneaux solaires à cinq cliniques avant la panne de courant.",
+      "players": "Solo",
+      "duration": "3 à 5 min par chapitre"
     },
-    "orbit": {
-      "imageAlt": "Un petit astronaute flotte près de son vaisseau parmi des cellules dorées et des astéroïdes bleus.",
-      "genre": "AVENTURE SPATIALE",
-      "kicker": "UN PETIT ASTRONAUTE. UN GRAND VOYAGE.",
-      "description": "Cinq petites étincelles vous séparent de la maison. Maîtrisez votre jetpack, récupérez les cellules d’énergie et redonnez vie à votre vaisseau. Jeu en anglais."
+    "unmet": {
+      "title": "Sur 100",
+      "genre": "Quiz du monde",
+      "description": "Sur 100 personnes, combien ont accès à l’eau potable ou à l’électricité ? Faites vos estimations pays par pays.",
+      "players": "Solo ou en groupe",
+      "duration": "2 min en solo"
     }
   },
   "app": {
