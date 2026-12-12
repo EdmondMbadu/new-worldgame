@@ -4,6 +4,12 @@
 
 It is a standalone document, like `/unmet` and the games: the Angular app never imports it, so it adds nothing to the Angular bundle. `angular.json` copies `solutions/dist` into the site as static files.
 
+Signed-in visitors see the same library inside the app navigation. Direct visits
+use a non-identifying login hint to enter Angular via /member-library. Angular
+checks the current user before showing any member UI. The frame reads filters
+from the parent URL and sends changes to Angular so Back and shared searches
+work. Report pages still open as standalone documents.
+
 ## What a visitor gets
 
 - **`/solutions/`**: every solution grouped by area, with search across titles, authors, summaries and the full text. Area chips and the 17 SDGs filter the list. The state lives in the address (`?q=solar&area=energy&sdg=7`), so a search can be shared and the back button works. Press `/` to search.

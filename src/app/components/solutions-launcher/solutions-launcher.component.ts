@@ -2,10 +2,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
-// /solutions is a standalone document (see the solutions/ folder), not part of
-// this app. Hosting serves its pages directly. This component only exists so
-// that an in-app link, the old /blogs/solution-libraries address, or ng serve
-// (which falls back to Angular for folder addresses) still land on the real page.
+// Guests and individual reports use the standalone document directly.
+// Signed-in library visits stay in SolutionsLibraryComponent for app navigation.
 //
 // Like the Unmet launcher, it confirms the static page is really there before
 // handing over, so an unbuilt page can't send the browser round in a loop.

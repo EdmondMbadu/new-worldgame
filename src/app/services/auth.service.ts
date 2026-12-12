@@ -1168,6 +1168,12 @@ export class AuthService {
 
   private initLastActiveTracking() {
     this.fireauth.authState.subscribe((authUser) => {
+      // Routing hint for the static Solutions Library. No identity or credentials
+      // are stored here. Only the live auth stream can display member controls.
+      try {
+        if (authUser) localStorage.setItem('gsl.member', '1');
+        else localStorage.removeItem('gsl.member');
+      } catch { /* The public library still works without browser storage. */ }
       const nextUid = authUser?.uid ?? null;
       this.currentAuthUid = nextUid;
       if (nextUid !== this.activeUid) {

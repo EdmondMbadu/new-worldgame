@@ -7,6 +7,8 @@ import { BASE, SDGS, areaSlug, fold } from './model.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = document.documentElement;
+const embedded = html.classList.contains('member-library');
+const page = embedded ? parent : window;
 
 const idx = JSON.parse($('#idx').textContent);
 const cards = new Map($$('#groups .card-shell').map((c) => [Number(c.dataset.id), c]));
@@ -265,7 +267,7 @@ function renderGuides(ts, q) {
 
 // ---------------------------------------------------------------- url state
 function readUrl() {
-  const p = new URLSearchParams(location.search);
+  const p = new URLSearchParams(page.location.search);
   state.q = p.get('q') || '';
   state.area = areaBySlug.get(p.get('area') || '') || '';
   const g = Number(p.get('sdg'));
@@ -277,6 +279,12 @@ function writeUrl(push) {
   if (state.q.trim()) p.set('q', state.q.trim());
   if (state.area) p.set('area', areaSlug(state.area));
   if (state.sdg) p.set('sdg', String(state.sdg));
+  if (embedded) {
+    window.frameElement.dispatchEvent(new CustomEvent('libraryFilters', {
+      detail: { search: p.toString(), replace: !push },
+    }));
+    return;
+  }
   const url = `${location.pathname}${p.toString() ? `?${p}` : ''}`;
   if (url === location.pathname + location.search) return;
   history[push ? 'pushState' : 'replaceState'](null, '', url);
@@ -359,7 +367,21 @@ addEventListener('keydown', (e) => {
 // Sticky controls keep the same geometry throughout the scroll. Changing their
 // height at the sticky threshold caused scroll anchoring / observer feedback.
 
-themeToggle($('#theme'));
+if (embedded) {
+  const app = parent.document.documentElement;
+  const syncTheme = () => { html.dataset.theme = app.classList.contains('dark') ? 'dark' : 'light'; };
+  const observer = new MutationObserver(syncTheme);
+  observer.observe(app, { attributes: true, attributeFilter: ['class'] });
+  syncTheme();
+  addEventListener('pagehide', () => observer.disconnect());
+  addEventListener('libraryLocation', () => {
+    clearTimeout(typing);
+    readUrl();
+    render();
+  });
+} else {
+  themeToggle($('#theme'));
+}
 readUrl();
 render();
 // Back from a solution with the browser's own back button lands where the visitor left.

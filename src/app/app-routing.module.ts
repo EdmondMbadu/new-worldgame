@@ -1,5 +1,5 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { inject, NgModule } from '@angular/core';
+import { Router, RouterModule, Routes } from '@angular/router';
 import { adminCanMatch } from './admin/admin-can-match.guard';
 import { playgroundCanMatch } from './playground/playground-can-match.guard';
 import { PageNotFoundComponent } from './components/page-not-found/page-not-found.component';
@@ -53,11 +53,19 @@ const routes: Routes = [
     loadComponent: () => import('./components/unmet-launcher/unmet-launcher.component').then(m => m.UnmetLauncherComponent),
   },
   {
-    // /solutions is a standalone document too (the solutions/ folder): the
-    // library at /solutions/ and one static page per solution. Same hand-over.
+    // Direct visits hit the static library on Hosting. Its member entry
+    // returns to the canonical route without adding a browser history entry.
+    path: 'member-library',
+    pathMatch: 'full',
+    redirectTo: ({queryParams, fragment}) => inject(Router).createUrlTree(['/solutions'], {
+      queryParams, fragment: fragment ?? undefined,
+    }),
+  },
+  {
     path: 'solutions',
     pathMatch: 'full',
-    loadComponent: () => import('./components/solutions-launcher/solutions-launcher.component').then(m => m.SolutionsLauncherComponent),
+    title: 'Solutions Library · Global Solutions Lab',
+    loadComponent: () => import('./components/solutions-launcher/solutions-library.component').then(m => m.SolutionsLibraryComponent),
   },
   {
     path: 'solutions/:slug',

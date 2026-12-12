@@ -240,11 +240,26 @@ ${guideLinks(dd, e4c, g.name)}
   return `${head({
     title: 'Solutions Library · Global Solutions Lab', description, url: `${BASE}/`, css: assets.css,
     fonts: ['instrument-serif-400', 'dm-sans-400', 'dm-sans-500'],
-    extra: `<script>if(/[?&](q|area|sdg)=/.test(location.search))document.documentElement.classList.add('is-filtering')</script>`,
+    extra: `<script>
+      if (window.frameElement?.hasAttribute('data-gsl-library')) {
+        const root = document.documentElement;
+        root.classList.add('member-library');
+        root.dataset.theme = parent.document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        const base = document.createElement('base');
+        base.target = '_top';
+        document.head.append(base);
+      } else if (window === window.top) {
+        try {
+          if (localStorage.getItem('gsl.member') === '1') location.replace('/member-library' + location.search + location.hash);
+        } catch {}
+      }
+      if (/[?&](q|area|sdg)=/.test((document.documentElement.classList.contains('member-library') ? parent : window).location.search))
+        document.documentElement.classList.add('is-filtering');
+    </script>`,
     jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Solutions Library', description, url: `${SITE}${BASE}/`, publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE } },
   })}
 <body class="lib">
-<a class="skip" href="#results">Skip to the solutions</a>
+<a class="skip" target="_self" href="#results">Skip to the solutions</a>
 ${bar()}
 <section class="hero">
   <p class="eyebrow">Solutions Library</p>

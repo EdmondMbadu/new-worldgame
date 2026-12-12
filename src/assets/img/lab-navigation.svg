@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="library" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><path d="M3 8h5m0-5h4v17H8m0-4h4M14 6l4-1 4 14-4 1z"/></symbol>
   <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6.5 9v.1m0 3v.1m0 3v.1"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h13"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>

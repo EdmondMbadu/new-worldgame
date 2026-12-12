@@ -58,6 +58,7 @@ describe('Shared navigation', () => {
     expect(logo.scrollWidth).toBeLessThanOrEqual(logo.parentElement!.clientWidth);
     const initial = links().filter(path => path !== '/blogs/new-features');
     expect(initial).toContain('/school-admin?sid=school');
+    expect(initial).toContain('/solutions');
     root.querySelector<HTMLButtonElement>('.rail-toggle')!.click();
     fixture.detectChanges();
     expect(links()).toEqual(initial);

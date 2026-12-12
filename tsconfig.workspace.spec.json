@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.spec.json",
   "include": [
+    "src/app/components/solutions-launcher/solutions-library.component.spec.ts",
     "src/app/components/operating-manual/operating-manual.component.spec.ts",
     "src/app/components/user-profile/user-profile.component.spec.ts",
     "src/app/components/profile/profile.component.spec.ts",

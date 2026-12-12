@@ -34,6 +34,7 @@ export class LabSidebarComponent {
     { path: '/problem-list-view', icon: 'workspace', label: 'myWorkspace' },
     { path: '/create-solution', icon: 'start', label: 'startCustomChallenge' },
     { path: '/challenge-spaces', icon: 'spaces', label: 'myChallengeSpaces' },
+    { path: '/solutions', icon: 'library', label: 'solutionsLibrary' },
     { path: '/operating-manual', icon: 'book', label: 'operatingManual' },
   ];
   readonly explore = [

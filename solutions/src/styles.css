@@ -148,6 +148,11 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; box-decorati
 .theme { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background .2s, color .2s; }
 .theme:hover { background: var(--bg-2); color: var(--ink); }
 
+/* The same document fills the area below Angular's member navbar. */
+.member-library .bar { display: none; }
+.member-library .controls { top: 0; }
+.member-library { scroll-padding-top: 24px; }
+
 /* ------------------------------------------------------------------ library: hero */
 .hero {
   max-width: var(--wide); margin: 0 auto; padding: 56px 24px 34px;
