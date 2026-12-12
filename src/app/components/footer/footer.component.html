@@ -106,7 +106,7 @@
                 <li><a routerLink="/get-started" class="hover:text-teal-300 transition">{{ 'navbar.getStarted' | translate }}</a></li>
                 <li><a routerLink="/about" class="hover:text-teal-300 transition">{{ 'navbar.about' | translate }}</a></li>
                 <li><a routerLink="/operating-manual" class="hover:text-teal-300 transition">{{ 'navbar.operatingManual' | translate }}</a></li>
-                <li><a routerLink="/dymaxion" class="hover:text-teal-300 transition">{{ 'footer.resources.fullerMap' | translate }}</a></li>
+                <li><a [href]="'/unmet/?lang=' + language.currentLanguage" class="hover:text-teal-300 transition">{{ 'footer.resources.fullerMap' | translate }}</a></li>
                 <li><a href="https://buy.stripe.com/8wM5lR1IK2og8r6000" target="_blank" class="hover:text-teal-300 transition">{{ 'footer.donate' | translate }}</a></li>
                 <li><a routerLink="/archive-pictures" class="hover:text-teal-300 transition">{{ 'footer.resources.archive' | translate }}</a></li>
                 <li><a routerLink="/careers" class="hover:text-teal-300 transition">{{ 'footer.resources.internship' | translate }}</a></li>

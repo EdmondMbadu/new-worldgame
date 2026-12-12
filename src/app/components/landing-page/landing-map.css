@@ -1,0 +1,108 @@
+.atlas { position: relative; width: 104%; margin: 0 0 0 1%; }
+.sky { position: relative; aspect-ratio: 1000/472.38; z-index: 1; pointer-events: none; }
+.sky::before {
+  content: '';
+  position: absolute;
+  inset: -25% -12%;
+  background-image: linear-gradient(#7ac5c115 1px,transparent 1px),linear-gradient(90deg,#7ac5c115 1px,transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse, #000 15%, transparent 71%);
+}
+.sky canvas, .fallback {
+  --sea-rgb: 15, 68, 79;
+  --sea-lit-rgb: 35, 120, 130;
+  --sea-deep-rgb: 2, 24, 38;
+  --net-rgb: 123, 226, 219;
+  --ground-rgb: 20, 89, 83;
+  --land-rgb: 153, 244, 206;
+  width: 100%; height: 100%; position: absolute; inset: 0;
+}
+.atlas figcaption {
+  margin-top: 20px;
+  justify-content: center;
+  gap: 14px;
+  min-height: 40px;
+  font-size: 13px;
+  color: #c1d6d5;
+}
+.map-link::before { content: ''; position: absolute; inset: 0 0 52px; }
+.replay { gap: 7px; min-height: 40px; }
+.replay::before { content: ''; height: 14px; width: 1px; background: #ffffff38; margin-right: 7px; }
+.replay svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.tour { display: flex; align-items: center; }
+.tour button { display: grid; place-items: center; width: 26px; height: 40px; }
+.tour .pause { width: 34px; }
+.pause svg { width: 14px; fill: currentColor; }
+.page-dot::before { content: ''; width: 6px; height: 6px; background: #b0c9c98a; border-radius: 8px; }
+.page-dot[aria-pressed="true"]::before { background: var(--mint); width: 18px; }
+.page-dot:hover::before { background: white; }
+.pause:hover { color: var(--mint); }
+/* The map fits to 98.5% of its stage, centred. */
+.pins { position: absolute; inset: .75%; pointer-events: none; }
+.pin { position: absolute; padding: 15px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: auto; }
+.pin i, .pin i::after { display: block; border-radius: 50%; }
+.pin i {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  background: #ffcf77;
+  border: 1.5px solid #fff2c3;
+  box-shadow: 0 0 0 5px #ffc44c42, 0 0 14px 6px #fabb3177;
+}
+.pin span {
+  position: absolute;
+  left: calc(100% - 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #061a21f2;
+  color: #fff8dd;
+  font: 550 13px/1.3 var(--lab-sans);
+  padding: 7px 12px;
+  white-space: nowrap;
+  border: 1px solid #ffe8ac59;
+  border-radius: 13px;
+  box-shadow: 0 4px 12px #00121933;
+}
+.pin small { display: block; color: #f9d489; font-size: 11px; font-weight: 400; }
+.pin.before span { left: auto; right: calc(100% - 4px); }
+/* Separate nearby labels while keeping each light on its country. */
+.pin.east:has(+ .pin.east) span { top: calc(50% - 6px); }
+.pin.east + .pin.east span { top: calc(50% + 10px); }
+.pin:hover, .pin:focus-visible { z-index: 1; }
+.pin:hover span, .pin:focus-visible span { background: #11292a; border-color: #ffcf77; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-dot::before { transition: width .3s, background .3s; }
+  .pin { animation: appear-pin .42s ease-out calc(var(--order) * 80ms) backwards; }
+  .pin span { transition: border-color .2s, background .2s; }
+  .pin i::after {
+    content: ''; position: absolute; inset: -4px; border: 1px solid #ffe1a4;
+    animation: ripple 1.9s ease-out calc(var(--order) * .3s) 2 both;
+  }
+  @keyframes appear-pin { from { opacity: 0; transform: translate(-50%, -38%); } }
+  @keyframes ripple {
+    from { opacity: .9; transform: scale(.65); }
+    to { opacity: 0; transform: scale(2.8); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .replay { display: none; } }
+@media (max-width: 1070px) {
+  .atlas { width: 100%; }
+  .atlas figcaption { font-size: 12px; gap: 8px; }
+  .replay::before { margin-right: 2px; }
+}
+@media (max-width: 860px) { .atlas { width: min(100%,650px); margin: auto; } }
+@media (max-width: 639px) {
+  .atlas figcaption { flex-wrap: wrap; gap: 0 10px; margin-top: 10px; min-height: 69px; }
+  .map-link { order: 1; flex-basis: 100%; text-align: center; padding: 4px 0; }
+  .map-link::before { bottom: 78px; }
+  .replay::before { margin-right: 4px; }
+  .pin span { font-size: 11px; padding: 5px 8px; left: calc(100% - 6px); }
+  .pin small { display: none; }
+  .pin.before span { right: calc(100% - 6px); }
+}
+@media (max-width: 440px) {
+  .pin.east span { left: auto; right: calc(100% - 6px); }
+  .pin.east:has(+ .pin.east) span { top: 50%; }
+  .pin.east + .pin.east span { top: calc(50% + 7px); }
+  .pin span { padding-inline: 6px; }
+}

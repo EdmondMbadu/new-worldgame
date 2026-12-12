@@ -224,8 +224,11 @@ body:has(app-solution-preview) {
   overflow-x: clip;
 }
 
+html:has(app-landing-page dialog[open]) {
+  overflow: hidden;
+}
+
 @media (max-width: 640px) {
-  app-landing-page,
   app-landing-test,
   app-landing-college,
   app-landing-un,
@@ -236,7 +239,6 @@ body:has(app-solution-preview) {
     overflow-x: hidden;
   }
 
-  app-landing-page section,
   app-landing-test section,
   app-landing-college section,
   app-landing-un section,
@@ -246,7 +248,6 @@ body:has(app-solution-preview) {
     padding-bottom: 3.75rem !important;
   }
 
-  app-landing-page :is(.container, [class*="max-w-7xl"], [class*="max-w-6xl"], [class*="max-w-5xl"]),
   app-landing-test :is(.container, [class*="max-w-7xl"], [class*="max-w-6xl"], [class*="max-w-5xl"]),
   app-landing-college :is(.container, [class*="max-w-7xl"], [class*="max-w-6xl"], [class*="max-w-5xl"]),
   app-landing-un :is(.container, [class*="max-w-7xl"], [class*="max-w-6xl"], [class*="max-w-5xl"]),
@@ -258,7 +259,6 @@ body:has(app-solution-preview) {
     padding-right: 1rem !important;
   }
 
-  app-landing-page h1,
   app-landing-test h1,
   app-landing-college h1,
   app-landing-un h1,
@@ -269,7 +269,6 @@ body:has(app-solution-preview) {
     overflow-wrap: anywhere;
   }
 
-  app-landing-page h2,
   app-landing-test h2,
   app-landing-college h2,
   app-landing-un h2,
@@ -280,7 +279,6 @@ body:has(app-solution-preview) {
     overflow-wrap: anywhere;
   }
 
-  app-landing-page h3,
   app-landing-test h3,
   app-landing-college h3,
   app-landing-un h3,
@@ -289,13 +287,11 @@ body:has(app-solution-preview) {
     overflow-wrap: anywhere;
   }
 
-  app-landing-page p,
   app-landing-test p,
   app-landing-college p,
   app-landing-un p,
   app-landing-community p,
   app-tournament-landing p,
-  app-landing-page li,
   app-landing-test li,
   app-landing-college li,
   app-landing-un li,
@@ -304,7 +300,6 @@ body:has(app-solution-preview) {
     overflow-wrap: anywhere;
   }
 
-  app-landing-page :is(a, button)[class*="rounded-full"],
   app-landing-test :is(a, button)[class*="rounded-full"],
   app-landing-college :is(a, button)[class*="rounded-full"],
   app-landing-un :is(a, button)[class*="rounded-full"],
@@ -316,7 +311,6 @@ body:has(app-solution-preview) {
     text-align: center;
   }
 
-  app-landing-page :is(a, button)[class*="px-10"],
   app-landing-test :is(a, button)[class*="px-10"],
   app-landing-college :is(a, button)[class*="px-10"],
   app-landing-un :is(a, button)[class*="px-10"],
@@ -326,13 +320,11 @@ body:has(app-solution-preview) {
     padding-right: 1rem !important;
   }
 
-  app-landing-page img,
   app-landing-test img,
   app-landing-college img,
   app-landing-un img,
   app-landing-community img,
   app-tournament-landing img,
-  app-landing-page iframe,
   app-landing-test iframe,
   app-landing-college iframe,
   app-landing-un iframe,
@@ -341,7 +333,6 @@ body:has(app-solution-preview) {
     max-width: 100%;
   }
 
-  app-landing-page [class*="p-8"],
   app-landing-test [class*="p-8"],
   app-landing-college [class*="p-8"],
   app-landing-un [class*="p-8"],

@@ -10,6 +10,8 @@ function fail(message) {
 }
 for (const entry of [
   "index.html",
+  "unmet/landing-atlas.js",
+  "solutions/goals.json",
   "games/index.html",
   ...games.map((g) => `games/${g.slug}/index.html`),
 ]) {
@@ -133,6 +135,12 @@ for (const game of games) {
     fail("The Solutions Library leaked into Angular. It must remain a standalone document.");
   if (!html.includes("gsl-solutions-library"))
     fail("solutions/index.html is not the Solutions Library page.");
+  const goals = JSON.parse(readFileSync(path.join(root, "goals.json"), "utf8"));
+  if (goals.length !== 17) fail("The landing page must include all 17 SDGs.");
+  goals.forEach(({ number, url, image }, index) => {
+    if (number !== index + 1 || !existsSync(path.join(dist, url, "index.html")) || !existsSync(path.join(dist, image)))
+      fail(`Missing landing page proposal or illustration for SDG ${index + 1}.`);
+  });
   const pages = [...html.matchAll(/href="\/solutions\/([a-z0-9-]+)\/"/g)].map((m) => m[1]);
   const missing = [...new Set(pages)].filter((slug) => !existsSync(path.join(root, slug, "index.html")));
   if (!pages.length || missing.length)

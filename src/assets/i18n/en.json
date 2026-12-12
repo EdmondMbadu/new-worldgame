@@ -112,7 +112,7 @@
     "donate": "Donate",
     "resources": {
       "title": "Resources",
-      "fullerMap": "Fuller Project Map",
+      "fullerMap": "Dymaxion map · Unmet",
       "archive": "Global Solutions Lab Archive Pictures",
       "internship": "Internship",
       "team": "Our Team"
@@ -983,18 +983,28 @@
     "hero": {
       "tagline": "Developing solutions for global and local problems.",
       "actionLine": "bold solutions to important global and local problems.",
-      "typedWords": ["Develop", "Design", "Envision", "Build", "Share"],
-      "title": "Develop bold solutions to important global and local problems.",
-      "description": "Use your values, vision, and creativity—supported by AI Lab Assistants and a Design Science process—to turn ideas into actionable solutions.",
+      "typedWords": [
+        "Develop",
+        "Design",
+        "Envision",
+        "Build",
+        "Share"
+      ],
+      "title": "Make the world work",
+      "description": "Bring a problem you care about. Research it with AI Lab Assistants, invite teammates and build a plan you can test.",
       "quote": "We are called to be the architects of the future, not its victims.",
       "quoteAuthor": "— Buckminster Fuller",
-      "cta": "Get Started",
-      "watchCta": "Watch the Film",
-      "howCta": "See How It Works",
-      "videoLabel": "Watch the film · 2:39",
+      "cta": "Start your Lab",
+      "watchCta": "Watch the film",
+      "howCta": "How it works",
+      "videoLabel": "The Global Solutions Lab film",
       "videoCaption": "A short overview of how Global Solutions Lab helps move an idea toward real-world action.",
       "imageAlt": "Earth illustration",
-      "imageCaption": "A living world, shaped by your ideas."
+      "imageCaption": "A living world, shaped by your ideas.",
+      "accent": "for everyone.",
+      "youtube": "Watch on YouTube",
+      "backup": "Trouble playing? Try the local player",
+      "close": "Close film"
     },
     "credibility": {
       "earthGameLabel": "A program of EarthGame",
@@ -1004,18 +1014,19 @@
       "unLabel": "United Nations",
       "unText": "An NGO officially associated with the UN Department of Global Communications.",
       "methodLabel": "Grounded methodology",
-      "methodText": "Inspired by Buckminster Fuller’s Design Science and World Game."
+      "methodText": "Inspired by Buckminster Fuller’s Design Science and World Game.",
+      "statement": "Global Solutions Lab is a program of EarthGame, a 501(c)(3) nonprofit associated with the United Nations Department of Global Communications."
     },
     "howItWorks": {
       "badge": "How it works",
-      "title": "From a problem you care about to a solution you can act on",
+      "title": "From a question to a plan.",
       "description": "Global Solutions Lab gives you a private workspace, a clear process, and AI-guided support for developing credible responses to real-world challenges.",
-      "step1Title": "Frame what matters",
-      "step1Text": "Choose a global or local problem, clarify your values and vision, and understand the people and systems involved.",
-      "step2Title": "Develop the solution",
-      "step2Text": "Direct AI Lab Assistants to research, test assumptions, map connections, and strengthen your ideas through Design Science.",
-      "step3Title": "Build a path to action",
-      "step3Text": "Turn your strongest ideas into an actionable plan with clearer outcomes, partners, resources, and next steps.",
+      "step1Title": "Choose a challenge",
+      "step1Text": "Who does it affect? Start a private workspace to map out what’s happening and why.",
+      "step2Title": "Test your ideas",
+      "step2Text": "Invite teammates and ask AI Lab Assistants to find evidence, question assumptions and compare options.",
+      "step3Title": "Decide what to try first",
+      "step3Text": "Identify partners, estimate costs and decide how you’ll know if your solution works.",
       "humanLabel": "Human direction, AI support",
       "humanTitle": "Your judgment stays at the center of the Lab.",
       "humanText": "AI Lab Assistants expand your research and challenge your thinking. You set the purpose, make the decisions, and shape the solution around the people and places it should serve."
@@ -1055,40 +1066,121 @@
       "imageTag": "The Challenge"
     },
     "sdgs": {
-      "badge": "UN SDGs • Global Impact",
-      "title": "SDGs you can achieve",
-      "description": "The UN’s Sustainable Development Goals (SDGs) aim to transform our world—ending poverty and inequality, protecting the planet, and ensuring health, justice, and prosperity for all. The Global Solutions Lab helps you develop concrete, actionable ways to advance them.",
-      "badges": {
-        "noPoverty": "1 • No Poverty",
-        "goodHealth": "3 • Good Health",
-        "education": "4 • Quality Education",
-        "energy": "7 • Clean Energy",
-        "climate": "13 • Climate Action"
-      },
-      "cta": "Support Global Solutions Lab",
-      "imageCaption": "Built for real-world impact with the UN SDGs in mind.",
-      "imageAlt": "UN Sustainable Development Goals graphic"
+      "jump": "Explore the 17 SDGs",
+      "title": "The UN Sustainable Development Goals",
+      "choose": "Choose a Sustainable Development Goal",
+      "pause": "Pause goal rotation",
+      "play": "Play goal rotation",
+      "read": "Read the proposal",
+      "more": "Explore SDG {{number}} solutions",
+      "items": {
+        "1": {
+          "name": "No poverty",
+          "question": "What could a first loan make possible?",
+          "summary": "A small loan can buy a sewing machine or stock a shop. This team explores how to reach entrepreneurs who can’t borrow from a bank."
+        },
+        "2": {
+          "name": "Zero hunger",
+          "question": "How far can a drop of water go?",
+          "summary": "Drops for Crops looks at how farmers could grow more food by delivering water directly to the roots of each plant."
+        },
+        "3": {
+          "name": "Good health and well-being",
+          "question": "Could a flower help fight malaria?",
+          "summary": "A Lab team asks whether growing chrysanthemums could give farming communities a local way to control mosquitoes and a new source of income."
+        },
+        "4": {
+          "name": "Quality education",
+          "question": "Could a classroom fit in a box?",
+          "summary": "When a crisis closes a school, what does a teacher need to restart lessons? This team reimagines UNICEF’s portable classroom kit."
+        },
+        "5": {
+          "name": "Gender equality",
+          "question": "What if a phone could open a classroom?",
+          "summary": "The EduShe team proposes an app that brings learning opportunities to women and girls who face barriers to school."
+        },
+        "6": {
+          "name": "Clean water and sanitation",
+          "question": "Could water sales fund cleaner water?",
+          "summary": "The Cambodia Water Network would reinvest part of the revenue from water sales in new treatment plants and sanitation facilities."
+        },
+        "7": {
+          "name": "Affordable and clean energy",
+          "question": "What changes when a clinic has power?",
+          "summary": "Vaccines stay cold. Nurses can treat patients after sunset. A Lab team explores how solar power could keep rural clinics running through the night."
+        },
+        "8": {
+          "name": "Decent work and economic growth",
+          "question": "What would it take to earn a living wage?",
+          "summary": "This team puts the cost of food, shelter and other essentials at the heart of a plan to create jobs that support a family."
+        },
+        "9": {
+          "name": "Industry, innovation and infrastructure",
+          "question": "Who gets left offline?",
+          "summary": "A team looks at the infrastructure communities need to bring the internet and the information it carries within everyone’s reach."
+        },
+        "10": {
+          "name": "Reduced inequalities",
+          "question": "How can learning continue after displacement?",
+          "summary": "A team proposes classrooms and training programs in refugee camps so young people can pick up where they left off."
+        },
+        "11": {
+          "name": "Sustainable cities and communities",
+          "question": "What would make you leave the car at home?",
+          "summary": "Using Philadelphia as a case study, a team considers how public transit could become the easiest way to get around."
+        },
+        "12": {
+          "name": "Responsible consumption and production",
+          "question": "How much food could we save after harvest?",
+          "summary": "From clay pot coolers to airtight grain storage, this team investigates simple ways to protect food between the field and the table."
+        },
+        "13": {
+          "name": "Climate action",
+          "question": "How can students shape local climate action?",
+          "summary": "ClimActs connects young people working on climate projects so ideas tested in one neighborhood can travel to the next."
+        },
+        "14": {
+          "name": "Life below water",
+          "question": "Could the tides help power a coast?",
+          "summary": "A team explores tidal energy in India and asks how coastal communities could use the predictable rise and fall of the sea."
+        },
+        "15": {
+          "name": "Life on land",
+          "question": "Can growing food restore the soil?",
+          "summary": "The BioFarming team proposes local hubs where farmers can share practices that rebuild soil while feeding their communities."
+        },
+        "16": {
+          "name": "Peace, justice and strong institutions",
+          "question": "What if residents had a say between elections?",
+          "summary": "The uVote team imagines a mobile app that lets people weigh in on decisions about their neighborhoods and cities."
+        },
+        "17": {
+          "name": "Partnerships for the goals",
+          "question": "What if we could see the same world together?",
+          "summary": "Earth Dashboard proposes a shared view of global data so students, public officials and community leaders can work from the same evidence."
+        }
+      }
     },
     "impact": {
-      "badge": "Local action • Global goals",
-      "title": "Designed for meaningful, real-world impact",
-      "description": "Connect the problem in front of you to the wider systems around it. Global Solutions Lab helps turn ambitious ideas into concrete, context-aware ways to advance the UN Sustainable Development Goals."
+      "badge": "Local action, global goals",
+      "library": "Explore the Solutions Library",
+      "games": "Explore the games"
     },
     "ai": {
       "badge": "Research • Mentoring • Systems thinking",
-      "title": "Meet your AI Lab Assistants",
-      "description": "Choose a guide whose perspective fits the work. Your assistants can help with research, strategy, systems thinking, and feedback from first ideas through an implementation plan.",
+      "title": "Meet your AI Lab Assistants.",
+      "description": "Choose a perspective to help you research a question or uncover a blind spot. You decide which ideas to keep.",
       "groupColleague": "AI Lab Assistant",
       "groupElder": "AI Lab Assistant",
       "ask": "Ask {{name}}",
       "sdgLabel": "SDG {{number}}",
       "tip": "Tip: pick one AI Lab Assistant to help with your next stage.",
-      "showAll": "Meet All AI Lab Assistants",
-      "showFewer": "Show Featured Assistants",
+      "showAll": "Meet all assistants",
+      "showFewer": "Show fewer",
       "disclaimer": "AI Lab Assistants are digital guides. Historical figures are simulated learning perspectives and do not imply participation or endorsement."
     },
     "testimonials": {
-      "title": "What People Are Saying",
+      "title": "Voices from the Lab",
       "subtitle": "Reflections from people turning ambitious ideas into real-world solutions with Global Solutions Lab.",
       "featured": {
         "badge": "Participant reflection",
@@ -1107,15 +1199,15 @@
       }
     },
     "design": {
-      "badge": "Design Science • Methodology",
+      "badge": "The method",
       "title": "Design Science",
-      "description": "Global Solutions Lab uses Design Science to develop solutions that improve and sustain life. Inspired by Buckminster Fuller’s work and the World Game, the method helps people understand systems, compare options, and design practical paths forward.",
+      "description": "Buckminster Fuller’s World Game asked how the planet’s resources could meet everyone’s needs. In the Lab, you use his Design Science approach to trace connections, compare possible solutions and test what works.",
       "imageCaption": "A practical methodology for world-changing solutions.",
       "cta": "Read the Primer"
     },
     "audiences": {
       "badge": "Choose your path",
-      "title": "A Lab for people ready to work on what matters",
+      "title": "Who are you working with?",
       "description": "Explore the path that best fits how you want to use Global Solutions Lab.",
       "individualLabel": "Individuals and students",
       "individualTitle": "Start with a problem you care about",
@@ -1141,6 +1233,58 @@
       "scheduleCta": "Schedule a Demo",
       "supportDescription": "Want to help make global and local problem-solving accessible to more people?",
       "supportCta": "Support Global Solutions Lab"
+    },
+    "atlas": {
+      "title": "Dymaxion map · Explore Unmet",
+      "skip": "Unfold map",
+      "replay": "Replay",
+      "water": "Water",
+      "food": "Food",
+      "electricity": "Electricity",
+      "BRA": "Brazil",
+      "IND": "India",
+      "COD": "DR Congo",
+      "tour": "Map highlights",
+      "group": "Show group {{number}}",
+      "pause": "Pause map highlights",
+      "play": "Play map highlights",
+      "internet": "Internet",
+      "account": "Banking",
+      "vaccines": "Vaccines",
+      "school": "School",
+      "cooking": "Clean cooking",
+      "birth": "Birth care",
+      "sanitation": "Sanitation",
+      "survival": "Child survival",
+      "poverty": "Poverty",
+      "PER": "Peru",
+      "PNG": "Papua New Guinea",
+      "MEX": "Mexico",
+      "PHL": "Philippines",
+      "PAK": "Pakistan",
+      "KEN": "Kenya",
+      "BOL": "Bolivia",
+      "SLB": "Solomon Islands",
+      "MNG": "Mongolia",
+      "NGA": "Nigeria",
+      "IDN": "Indonesia",
+      "AFG": "Afghanistan",
+      "ETH": "Ethiopia"
+    },
+    "focus": {
+      "zara": "Community and inclusion",
+      "arjun": "Low-cost innovation",
+      "sofia": "Biodiversity and peace",
+      "li": "Cities and technology",
+      "amina": "Culture and equity",
+      "elena": "Energy and resilience",
+      "tane": "Land and water",
+      "dr-logos": "Systems design",
+      "marie": "Science and medicine",
+      "rachel": "Ecology and conservation",
+      "bucky": "Design Science",
+      "albert": "Physics and peace",
+      "nelson": "Justice and reconciliation"
     }
   },
   "welcomeFlow": {

@@ -1,0 +1,184 @@
+.mini-wheel {
+  width: 20px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(#e5243b, #dda63a, #4c9f38, #c5192d, #26bde2, #fcc30b, #dd1367, #fd9d24, #3f7e44, #0a97d9, #56c02b, #00689d, #19486a, #e5243b);
+  mask: radial-gradient(transparent 39%, black 42%);
+}
+.goals-heading, .story, .goal-picker { display: flex; align-items: center; }
+.goals-heading { justify-content: space-between; flex-wrap: wrap; gap: 18px; }
+.goals-heading h2 { font-size: clamp(40px, 4.2vw, 60px); }
+.goals-heading a { align-self: end; margin: 0 0 4px; }
+.showcase {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  gap: clamp(36px, 6vw, 90px);
+  align-items: center;
+  min-height: min(42vw, 500px);
+  margin: 36px 0 48px;
+  border-block: 1px solid var(--lab-line);
+  padding-block: 38px;
+}
+.wheel {
+  width: min(100%, 456px);
+  aspect-ratio: 1;
+  position: relative;
+  margin: auto;
+  isolation: isolate;
+}
+.segment {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--tone);
+  /* A slice spans just under 360 / 17 degrees, leaving a fine gap. */
+  clip-path: polygon(50% 50%, 41% 0, 59% 0);
+  transform: rotate(var(--angle)) scale(.945);
+  color: black;
+  cursor: pointer;
+}
+.segment:is(:nth-child(4), :nth-child(8), :nth-child(10), :nth-child(13), :nth-child(16), :nth-child(17)) { color: white; }
+.segment input {
+  position: absolute;
+  left: 50%;
+  top: 7.4%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  cursor: pointer;
+}
+.segment span {
+  position: absolute;
+  top: 7.4%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--angle)));
+  pointer-events: none;
+  font-weight: 650;
+  font-size: clamp(14px, 1.45vw, 20px);
+  font-variant-numeric: tabular-nums;
+}
+.segment.chosen, .segment:hover { transform: rotate(var(--angle)); }
+.segment.chosen span {
+  background: var(--night);
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 1.95em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.segment:focus-within span { outline: 2px solid var(--night); outline-offset: 3px; }
+.illustration {
+  position: absolute;
+  inset: 16.5%;
+  border-radius: 50%;
+  border: 5px solid var(--lab-soft);
+  overflow: hidden;
+  background: var(--lab-soft);
+}
+.illustration img { object-fit: cover; width: 100%; height: 100%; }
+.goal-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+/* Keep playback and the links in place as stories of different lengths cycle. */
+.proposal {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  padding-block: clamp(0px, 10vw - 94px, 39px);
+}
+.showcase .wheel { align-self: start; margin-block: 0; }
+.goal-playback {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--lab-teal);
+}
+.goal-playback:hover { background: var(--lab-paper); }
+.goal-playback svg { width: 100%; fill: currentColor; }
+.goal-playback circle { fill: none; stroke: var(--lab-line); stroke-width: 1.5; }
+.goal-playback .countdown {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .countdown { animation: goal-progress linear both; }
+  @keyframes goal-progress { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+}
+.goal-picker {
+  position: relative;
+  width: fit-content;
+  min-width: 0;
+  gap: 10px;
+  color: var(--lab-teal);
+  font: 550 15px/1.45 var(--lab-sans);
+  min-height: 44px;
+}
+.goal-picker i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.goal-picker svg { width: 16px; flex: none; stroke: currentColor; stroke-width: 1.6; fill: none; }
+.goal-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.goal-picker:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.proposal h3 { font-size: clamp(38px,4.2vw,60px); margin: 14px 0 20px; }
+.proposal p { font-size: clamp(16px,1.35vw,19px); max-width: 48ch; }
+.proposal .actions { justify-content: flex-start; gap: 18px 26px; margin-top: auto; padding-top: 24px; }
+.proposal .text-link, .story .text-link { margin: 0; }
+.goal-links { display: grid; grid-template-columns: repeat(auto-fit,minmax(268px,1fr)); gap: 18px; margin-block: 40px; }
+.goal-links a:hover, .story:hover .text-link { text-decoration: underline; }
+.story {
+  background: var(--night);
+  color: white;
+  gap: clamp(22px,3vw,48px);
+  padding-right: 4%;
+}
+.story img { width: 28%; min-height: 190px; object-fit: cover; align-self: stretch; }
+.story div { padding-block: 24px; }
+.story h3 { font-size: clamp(32px,3vw,44px); }
+.story .kicker { margin-bottom: 10px; }
+.story h3 + p { margin-top: 10px; color: #e6edeb; max-width: 54ch; }
+.story .text-link { color: var(--mint); flex: none; margin-left: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .segment { transition: transform .22s ease-out; }
+}
+@media (max-width: 800px) {
+  .showcase { grid-template-columns: 1fr; gap: 18px; padding-block: 28px 34px; margin-block: 26px; }
+  .wheel { width: min(100%, 380px); }
+  .proposal { max-width: 540px; width: 100%; justify-self: center; padding-block: 0; }
+  .goal-bar { min-height: 48px; }
+  .goal-copy { min-height: 208px; }
+  .proposal h3 { margin-block: 8px 16px; }
+  .proposal .actions { gap: 16px; }
+  .story { display: block; padding: 0 0 26px; }
+  .story img { width: 100%; height: 42vw; min-height: 150px; }
+  .story div { padding: 24px 24px 16px; }
+  .story .text-link { margin-left: 24px; }
+}
+@media (max-width: 440px) { .mini-wheel { width: 16px; } }
+
+/* A narrow line follows the selected goal without moving its hit target. */
+.wheel::after {
+  content: '';
+  position: absolute;
+  inset: -2%;
+  border-radius: 50%;
+  border: 2px solid var(--highlight);
+  clip-path: polygon(50% 50%, 41.5% 0, 58.5% 0);
+  transform: rotate(var(--bearing));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wheel::after { transition: transform .55s cubic-bezier(.22,.75,.23,1), border-color .35s; }
+  .arrived .segment span { animation: welcome-goal .48s ease-out calc(32ms * var(--order)); }
+  .arrived .goal-copy { animation: reveal-proposal .38s ease-out; }
+  @keyframes welcome-goal {
+    0% { opacity: .25; scale: .85; }
+    50% { scale: 1.16; }
+  }
+  @keyframes reveal-proposal {
+    from { opacity: .45; transform: translateY(8px); }
+  }
+}

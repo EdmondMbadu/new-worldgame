@@ -981,6 +981,16 @@ export async function buildSolutions({ quiet = false } = {}) {
   const S = `${BASE}/s-${hash.digest('hex').slice(0, 10)}`;
   const sdir = path.join(dist, S.slice(BASE.length + 1));
   cpSync(at('public'), sdir, { recursive: true });
+  // One illustrated proposal per goal for the public landing page, in SDG order.
+  // Resolve links here so a renamed proposal or a new asset hash cannot break them.
+  const picks = [1939, 1923, 1932, 1904, 1984, 1931, 2480, 1944, 1965, 1954, 1946, 1912, 1902, 1955, 2479, 1967, 1963];
+  const goals = Object.entries(SDGS).map(([key, [, color]]) => {
+    const number = Number(key);
+    const project = solutions.find((s) => s.id === picks[number - 1]);
+    if (!project?.sdgs.includes(number)) throw new Error(`Missing featured proposal for SDG ${number}`);
+    return { number, color, url: `${BASE}/${project.slug}/`, image: `${S}/${project.artwork.thumbnail}` };
+  });
+  writeFileSync(path.join(dist, 'goals.json'), JSON.stringify(goals));
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
   // The E4C products, so a library search can point into that guide; fetched on first search.
   writeFileSync(path.join(sdir, 'e4c-index.json'), JSON.stringify(e4c.all.map((p) => [p.anchor, p.sector, p.name, fold(`${p.category} ${p.maker}`)])));

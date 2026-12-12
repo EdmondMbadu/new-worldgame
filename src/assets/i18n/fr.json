@@ -112,7 +112,7 @@
     "donate": "Faire un don",
     "resources": {
       "title": "Ressources",
-      "fullerMap": "Carte du projet Fuller",
+      "fullerMap": "Carte Dymaxion · Unmet",
       "archive": "Archives photographiques de Global Solutions Lab",
       "internship": "Stage",
       "team": "Notre équipe"
@@ -983,18 +983,28 @@
     "hero": {
       "tagline": "Developing solutions for global and local problems.",
       "actionLine": "des solutions audacieuses aux problèmes mondiaux et locaux importants.",
-      "typedWords": ["Développez", "Concevez", "Imaginez", "Créez", "Partagez"],
-      "title": "Développez des solutions audacieuses aux problèmes mondiaux et locaux importants.",
-      "description": "Mettez vos valeurs, votre vision et votre créativité au service de solutions concrètes, avec l’appui d’assistants de laboratoire IA et d’une démarche de Design Science.",
+      "typedWords": [
+        "Développez",
+        "Concevez",
+        "Imaginez",
+        "Créez",
+        "Partagez"
+      ],
+      "title": "Créer un monde qui fonctionne",
+      "description": "Partez d’un problème qui vous tient à cœur. Explorez-le avec les assistants IA du Lab, formez une équipe et élaborez un plan à tester.",
       "quote": "Nous sommes appelés à être les architectes de l'avenir, pas ses victimes.",
       "quoteAuthor": "— Buckminster Fuller",
-      "cta": "Commencer",
+      "cta": "Créer mon labo",
       "watchCta": "Voir le film",
-      "howCta": "Découvrir le fonctionnement",
-      "videoLabel": "Voir le film · 2:39",
+      "howCta": "Comment ça marche",
+      "videoLabel": "Le film du Global Solutions Lab",
       "videoCaption": "Un bref aperçu de la manière dont Global Solutions Lab aide à transformer une idée en action concrète.",
       "imageAlt": "Illustration de la Terre",
-      "imageCaption": "Un monde vivant, façonné par vos idées."
+      "imageCaption": "Un monde vivant, façonné par vos idées.",
+      "accent": "pour tous.",
+      "youtube": "Voir sur YouTube",
+      "backup": "Un problème ? Essayer le lecteur intégré",
+      "close": "Fermer la vidéo"
     },
     "credibility": {
       "earthGameLabel": "Un programme d’EarthGame",
@@ -1004,18 +1014,19 @@
       "unLabel": "Nations Unies",
       "unText": "Une ONG officiellement associée au Département de la communication globale des Nations Unies.",
       "methodLabel": "Une méthode éprouvée",
-      "methodText": "Inspirée de la Design Science et du World Game de Buckminster Fuller."
+      "methodText": "Inspirée de la Design Science et du World Game de Buckminster Fuller.",
+      "statement": "Global Solutions Lab est un programme d’EarthGame, une organisation à but non lucratif 501(c)(3) associée au Département de la communication globale des Nations Unies."
     },
     "howItWorks": {
       "badge": "Comment ça marche",
-      "title": "D’un problème qui vous tient à cœur à une solution concrète",
+      "title": "D’une question à un plan.",
       "description": "Global Solutions Lab vous offre un espace privé, une démarche claire et un accompagnement guidé par l’IA pour élaborer des réponses crédibles à des défis réels.",
-      "step1Title": "Définissez l’enjeu",
-      "step1Text": "Choisissez un problème mondial ou local, clarifiez vos valeurs et votre vision, puis comprenez les personnes et les systèmes concernés.",
-      "step2Title": "Développez la solution",
-      "step2Text": "Dirigez les assistants IA pour rechercher, tester les hypothèses, cartographier les liens et renforcer vos idées grâce à la Design Science.",
-      "step3Title": "Tracez la voie vers l’action",
-      "step3Text": "Transformez vos meilleures idées en un plan concret avec des résultats, partenaires, ressources et prochaines étapes plus clairs.",
+      "step1Title": "Choisissez un défi",
+      "step1Text": "Qui est concerné ? Ouvrez un espace privé pour comprendre la situation et ses causes.",
+      "step2Title": "Testez vos idées",
+      "step2Text": "Invitez votre équipe et demandez aux assistants IA de chercher des données, de vérifier vos hypothèses et de comparer les options.",
+      "step3Title": "Choisissez une première action",
+      "step3Text": "Identifiez vos partenaires, estimez les coûts et décidez comment mesurer les résultats.",
       "humanLabel": "Direction humaine, soutien de l’IA",
       "humanTitle": "Votre jugement reste au cœur du Laboratoire.",
       "humanText": "Les assistants IA élargissent vos recherches et stimulent votre réflexion. Vous définissez l’objectif, prenez les décisions et façonnez la solution pour les personnes et les lieux qu’elle doit servir."
@@ -1056,40 +1067,121 @@
       "imageTag": "Le défi"
     },
     "sdgs": {
-      "badge": "ODD de l'ONU • Impact mondial",
-      "title": "Des ODD à votre portée",
-      "description": "Les Objectifs de développement durable (ODD) de l'ONU visent à transformer notre monde — mettre fin à la pauvreté et aux inégalités, protéger la planète et garantir santé, justice et prospérité pour tous. Global Solutions Lab vous aide à concevoir des actions concrètes pour les faire progresser.",
-      "badges": {
-        "noPoverty": "1 • Pas de pauvreté",
-        "goodHealth": "3 • Bonne santé",
-        "education": "4 • Éducation de qualité",
-        "energy": "7 • Énergie propre",
-        "climate": "13 • Lutte contre les changements climatiques"
-      },
-      "cta": "Soutenir Global Solutions Lab",
-      "imageCaption": "Pensé pour un impact réel, en phase avec les ODD de l'ONU.",
-      "imageAlt": "Graphique des Objectifs de développement durable de l'ONU"
+      "jump": "Explorer les 17 ODD",
+      "title": "Les objectifs de développement durable de l’ONU",
+      "choose": "Choisir un objectif de développement durable",
+      "pause": "Suspendre le défilement des objectifs",
+      "play": "Faire défiler les objectifs",
+      "read": "Lire la proposition",
+      "more": "Solutions pour l’ODD {{number}}",
+      "items": {
+        "1": {
+          "name": "Pas de pauvreté",
+          "question": "Que permet un premier prêt ?",
+          "summary": "Un petit prêt peut financer une machine à coudre ou les stocks d’une boutique. Cette équipe étudie comment aider les entrepreneurs sans accès au crédit bancaire."
+        },
+        "2": {
+          "name": "Faim « zéro »",
+          "question": "Que peut produire une goutte d’eau ?",
+          "summary": "Drops for Crops explore comment les agriculteurs pourraient produire plus de nourriture en apportant l’eau directement aux racines."
+        },
+        "3": {
+          "name": "Bonne santé et bien-être",
+          "question": "Une fleur contre le paludisme ?",
+          "summary": "Une équipe étudie comment la culture de chrysanthèmes pourrait aider les villages à lutter contre les moustiques et offrir un revenu aux agriculteurs."
+        },
+        "4": {
+          "name": "Éducation de qualité",
+          "question": "Une classe peut-elle tenir dans une malle ?",
+          "summary": "Quand une crise ferme les écoles, de quoi a-t-on besoin pour reprendre les cours ? Une équipe repense la malle pédagogique de l’UNICEF."
+        },
+        "5": {
+          "name": "Égalité entre les sexes",
+          "question": "Et si un téléphone ouvrait les portes de l’école ?",
+          "summary": "L’équipe EduShe propose une application pour faciliter l’accès à l’éducation des filles et des femmes qui rencontrent des obstacles à la scolarisation."
+        },
+        "6": {
+          "name": "Eau propre et assainissement",
+          "question": "L’eau potable peut-elle financer de nouvelles installations ?",
+          "summary": "Le projet Cambodia Water Network propose de réinvestir une partie des recettes de la vente d’eau dans des stations de traitement et des équipements sanitaires."
+        },
+        "7": {
+          "name": "Énergie propre et d’un coût abordable",
+          "question": "Que change l’électricité pour une clinique ?",
+          "summary": "Les vaccins restent au frais. Les soignants peuvent traiter les patients après le coucher du soleil. Une équipe explore l’énergie solaire pour les cliniques rurales."
+        },
+        "8": {
+          "name": "Travail décent et croissance économique",
+          "question": "Quel salaire permet de vivre dignement ?",
+          "summary": "Cette équipe part du coût du logement, de la nourriture et des autres besoins essentiels pour proposer des emplois qui font vivre une famille."
+        },
+        "9": {
+          "name": "Industrie, innovation et infrastructure",
+          "question": "Qui reste sans connexion ?",
+          "summary": "Une équipe étudie les infrastructures nécessaires pour que chacun puisse accéder à Internet et aux informations qui y circulent."
+        },
+        "10": {
+          "name": "Inégalités réduites",
+          "question": "Comment poursuivre ses études après un exil ?",
+          "summary": "Une équipe propose des classes et des formations dans les camps de réfugiés pour que les jeunes puissent reprendre leurs études."
+        },
+        "11": {
+          "name": "Villes et communautés durables",
+          "question": "Pourquoi laisser sa voiture à la maison ?",
+          "summary": "À partir de l’exemple de Philadelphie, une équipe cherche à faire des transports en commun le moyen le plus pratique de se déplacer."
+        },
+        "12": {
+          "name": "Consommation et production responsables",
+          "question": "Comment éviter les pertes après la récolte ?",
+          "summary": "Du réfrigérateur en terre cuite aux silos hermétiques, une équipe étudie des moyens simples de protéger les aliments du champ à l’assiette."
+        },
+        "13": {
+          "name": "Mesures relatives à la lutte contre les changements climatiques",
+          "question": "Comment agir pour le climat dès l’école ?",
+          "summary": "ClimActs met en relation des jeunes engagés pour le climat afin que les idées testées dans un quartier puissent en inspirer un autre."
+        },
+        "14": {
+          "name": "Vie aquatique",
+          "question": "Et si les marées alimentaient le littoral ?",
+          "summary": "En Inde, une équipe étudie comment les communautés côtières pourraient produire de l’électricité grâce au mouvement régulier des marées."
+        },
+        "15": {
+          "name": "Vie terrestre",
+          "question": "Peut-on nourrir les gens et régénérer les sols ?",
+          "summary": "BioFarming propose des centres locaux où les agriculteurs partageraient des pratiques qui restaurent les sols tout en nourrissant leurs communautés."
+        },
+        "16": {
+          "name": "Paix, justice et institutions efficaces",
+          "question": "Comment donner la parole aux habitants entre deux élections ?",
+          "summary": "L’équipe uVote imagine une application mobile pour que chacun puisse donner son avis sur les décisions qui concernent son quartier ou sa ville."
+        },
+        "17": {
+          "name": "Partenariats pour la réalisation des objectifs",
+          "question": "Et si nous partagions les mêmes données ?",
+          "summary": "Earth Dashboard propose de réunir les données mondiales pour que les élèves, les responsables publics et les associations puissent travailler ensemble."
+        }
+      }
     },
     "impact": {
-      "badge": "Action locale • Objectifs mondiaux",
-      "title": "Conçu pour produire un impact concret et pertinent",
-      "description": "Reliez le problème qui se présente à vous aux systèmes plus vastes qui l’entourent. Global Solutions Lab aide à transformer des idées ambitieuses en moyens concrets et adaptés au contexte pour faire progresser les Objectifs de développement durable de l’ONU."
+      "badge": "Action locale, objectifs mondiaux",
+      "library": "Explorer la bibliothèque de solutions",
+      "games": "Découvrir les jeux"
     },
     "ai": {
       "badge": "Recherche • Mentorat • Pensée systémique",
-      "title": "Rencontrez vos assistants de laboratoire IA",
-      "description": "Choisissez un guide dont la perspective correspond à votre travail. Vos assistants peuvent soutenir la recherche, la stratégie, la pensée systémique et le retour critique, des premières idées au plan de mise en œuvre.",
+      "title": "Rencontrez vos assistants IA.",
+      "description": "Choisissez un point de vue pour approfondir une question ou repérer un angle mort. Vous décidez des idées à retenir.",
       "groupColleague": "Assistant de laboratoire IA",
       "groupElder": "Assistant de laboratoire IA",
       "ask": "Demander à {{name}}",
       "sdgLabel": "ODD {{number}}",
       "tip": "Astuce : choisissez un assistant de laboratoire IA pour vous aider à la prochaine étape.",
-      "showAll": "Voir tous les assistants IA",
-      "showFewer": "Afficher les assistants en vedette",
+      "showAll": "Voir tous les assistants",
+      "showFewer": "Voir moins",
       "disclaimer": "Les assistants IA sont des guides numériques. Les personnages historiques sont des perspectives pédagogiques simulées et n’impliquent ni participation ni approbation."
     },
     "testimonials": {
-      "title": "Ce que l'on en dit",
+      "title": "Témoignages du labo",
       "subtitle": "Les témoignages de personnes qui transforment des idées ambitieuses en solutions concrètes avec Global Solutions Lab.",
       "featured": {
         "badge": "Témoignage de participante",
@@ -1108,15 +1200,15 @@
       }
     },
     "design": {
-      "badge": "Design Science • Méthodologie",
-      "title": "Design Science",
-      "description": "Global Solutions Lab utilise la Design Science pour développer des solutions qui améliorent et préservent la vie. Inspirée des travaux de Buckminster Fuller et du World Game, cette méthode aide à comprendre les systèmes, comparer les options et concevoir des voies d’action concrètes.",
+      "badge": "La méthode",
+      "title": "La science de la conception",
+      "description": "Le World Game de Buckminster Fuller posait une question. Comment les ressources de la planète peuvent-elles répondre aux besoins de tous ? Au labo, sa méthode permet de relier les enjeux, de comparer les solutions et de les tester.",
       "imageCaption": "Une méthodologie concrète pour changer le monde.",
       "cta": "Lire le primer"
     },
     "audiences": {
       "badge": "Choisissez votre parcours",
-      "title": "Un Laboratoire pour agir sur ce qui compte",
+      "title": "Avec qui travaillez-vous ?",
       "description": "Explorez le parcours qui correspond le mieux à votre manière d’utiliser Global Solutions Lab.",
       "individualLabel": "Particuliers et étudiants",
       "individualTitle": "Commencez par un problème qui vous tient à cœur",
@@ -1142,6 +1234,58 @@
       "scheduleCta": "Planifier une démonstration",
       "supportDescription": "Vous souhaitez rendre la résolution des problèmes mondiaux et locaux accessible à davantage de personnes ?",
       "supportCta": "Soutenir Global Solutions Lab"
+    },
+    "atlas": {
+      "title": "Carte Dymaxion · Explorer Unmet",
+      "skip": "Déplier la carte",
+      "replay": "Rejouer",
+      "water": "Eau",
+      "food": "Alimentation",
+      "electricity": "Électricité",
+      "BRA": "Brésil",
+      "IND": "Inde",
+      "COD": "RD Congo",
+      "tour": "Repères sur la carte",
+      "group": "Afficher le groupe {{number}}",
+      "pause": "Suspendre le défilement des repères",
+      "play": "Faire défiler les repères",
+      "internet": "Internet",
+      "account": "Banque",
+      "vaccines": "Vaccins",
+      "school": "École",
+      "cooking": "Cuisson propre",
+      "birth": "Naissance",
+      "sanitation": "Assainissement",
+      "survival": "Survie infantile",
+      "poverty": "Pauvreté",
+      "PER": "Pérou",
+      "PNG": "Papouasie-Nouvelle-Guinée",
+      "MEX": "Mexique",
+      "PHL": "Philippines",
+      "PAK": "Pakistan",
+      "KEN": "Kenya",
+      "BOL": "Bolivie",
+      "SLB": "Îles Salomon",
+      "MNG": "Mongolie",
+      "NGA": "Nigéria",
+      "IDN": "Indonésie",
+      "AFG": "Afghanistan",
+      "ETH": "Éthiopie"
+    },
+    "focus": {
+      "zara": "Communauté et inclusion",
+      "arjun": "Innovation à faible coût",
+      "sofia": "Biodiversité et paix",
+      "li": "Villes et technologies",
+      "amina": "Culture et équité",
+      "elena": "Énergie et résilience",
+      "tane": "Terre et eau",
+      "dr-logos": "Conception de systèmes",
+      "marie": "Science et médecine",
+      "rachel": "Écologie et conservation",
+      "bucky": "Science de la conception",
+      "albert": "Physique et paix",
+      "nelson": "Justice et réconciliation"
     }
   },
   "welcomeFlow": {

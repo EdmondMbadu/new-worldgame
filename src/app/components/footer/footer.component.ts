@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { LanguageService } from 'src/app/services/language.service';
 import { RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -8,4 +9,6 @@ import { TranslateModule } from '@ngx-translate/core';
     styleUrl: './footer.component.css',
     imports: [RouterLink, TranslateModule]
 })
-export class FooterComponent {}
+export class FooterComponent {
+  readonly language = inject(LanguageService);
+}

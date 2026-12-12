@@ -11,13 +11,10 @@ const TILT = (-16 * Math.PI) / 180;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
-  const ctx = canvas.getContext('2d', { alpha: false });
-  // The accent colour comes from the page's CSS, so the map can never drift
-  // from the rest of the design.
-  // Every colour comes from the page's CSS, so the map can never drift from
-  // the rest of the design, and follows it between the light and dark themes.
-  const css = getComputedStyle(document.documentElement);
+export function createMap(canvas, { onPick, onHover, onView, reducedMotion, transparent = false }) {
+  const ctx = canvas.getContext('2d', { alpha: transparent });
+  // The landing preview has its own palette, independent of the explorer theme.
+  const css = getComputedStyle(transparent ? canvas : document.documentElement);
   const rgb = (name, fallback) => (css.getPropertyValue(name).trim() || fallback).split(',').map((v) => +v);
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const str = (c, alpha = 1) => `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
@@ -311,8 +308,11 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
     if (selected && glowT < 1) busy = true;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = str(BG);
-    ctx.fillRect(0, 0, width, height);
+    if (transparent) ctx.clearRect(0, 0, width, height);
+    else {
+      ctx.fillStyle = str(BG);
+      ctx.fillRect(0, 0, width, height);
+    }
     if (!geo) return;
 
     const { ox, oy, cx, cy, k } = view;
@@ -507,6 +507,11 @@ export function createMap(canvas, { onPick, onHover, onView, reducedMotion }) {
   resize();
   return {
     setGeo, setLand, setXY, setLens, setStage, retheme, resize, select, setOutline, unfold, showMap, nearestDot, toScreen,
+    showGlobe() {
+      mode = 'globe'; morph = 0; morphAnim = fly = null;
+      start();
+    },
+    stop() { cancelAnimationFrame(raf); raf = 0; },
     recentre: () => { userMoved = false; flyTo(targetView(), 900); },
     get mode() { return mode; },
     get ready() { return hasXY; },

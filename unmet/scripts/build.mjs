@@ -15,11 +15,30 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { buildPlay } from './build-play.mjs';
 import { buildEveryone } from './build-everyone.mjs';
+import { assess } from '../src/model.js';
 
 const here = fileURLToPath(new URL('../', import.meta.url));
 const at = (...p) => path.join(here, ...p);
 const BASE = '/unmet';
 const gslLogo = at('../src/assets/img/gsl-logo.png');
+
+// Spread each group across the projection. Drop a pin if a data refresh
+// shows its target has been met or the latest reading is no longer usable.
+export function landingGroups(data) {
+  const { countries, w, h } = JSON.parse(readFileSync(at('data/geo/map.json'), 'utf8'));
+  const groups = [
+    [['PER', 'water'], ['PNG', 'internet'], ['IND', 'food'], ['COD', 'electricity']],
+    [['MEX', 'account'], ['PHL', 'vaccines'], ['PAK', 'school'], ['KEN', 'cooking']],
+    [['BOL', 'birth'], ['SLB', 'electricity'], ['MNG', 'sanitation'], ['NGA', 'survival']],
+    [['BRA', 'internet'], ['IDN', 'water'], ['AFG', 'food'], ['ETH', 'poverty']],
+  ];
+  return groups.map(group => group.flatMap(([country, need]) => {
+    const { state } = assess(data, need, country);
+    if (state === 'met' || state === 'none') return [];
+    const { c: [x, y] } = countries.find(c => c.id === country);
+    return [{ country, need, x: 100 * x / w, y: 100 * y / h }];
+  })).filter(group => group.length);
+}
 
 function walk(dir) {
   return readdirSync(dir).sort().flatMap((name) => {
@@ -72,6 +91,16 @@ export async function buildUnmet({ sample = false, dev = false, quiet = false } 
   cpSync(at('public'), sdir, { recursive: true });
   cpSync(data, path.join(sdir, 'data.json'));
   cpSync(gslLogo, path.join(sdir, 'gsl-logo.png'));
+
+  // The public landing page only needs the globe and its small dot set.
+  // Keep the data and renderer together, outside the Angular application.
+  await build({
+    entryPoints: [at('src/landing-atlas.js')],
+    define: { __LANDING_GROUPS__: JSON.stringify(sample ? [] : landingGroups(JSON.parse(readFileSync(data, 'utf8')))) },
+    bundle: true, format: 'esm', minify: true, target: 'es2020',
+    loader: { '.bin': 'binary' },
+    outfile: path.join(dist, 'landing-atlas.js'),
+  });
 
   const result = await build({
     entryPoints: [at('src/main.js')],
