@@ -67,6 +67,28 @@ describe('SolutionViewComponent reader', () => {
     fixture = TestBed.createComponent(SolutionViewComponent);component=fixture.componentInstance;
   });
   afterEach(() => { fixture.destroy(); });
+  it('moves the byline, profile and author badge together when ownership changes', async () => {
+    const original = report('a', {
+      authorEmail: 'first@example.com',
+      participants: ['first@example.com', 'next@example.com'],
+    });
+    await emit('a', original);
+    const credits = fixture.nativeElement.querySelector('.reader-credits');
+    expect(credits.querySelector('.reader-byline a').getAttribute('href')).toBe('/user-profile/owner');
+    await emit('a', { ...original, ownerName: 'Next Designer', ownerAccountId: 'next', ownerEmail: 'next@example.com' });
+    const link = credits.querySelector('.reader-byline a');
+    expect(link.textContent).toBe('Next Designer');
+    expect(link.getAttribute('href')).toBe('/user-profile/next');
+    expect(credits.querySelectorAll('.participant-name small').length).toBe(1);
+    expect(credits.querySelector('.participant-name small').parentElement.textContent).toContain('Next Designer');
+    expect(component.currentSolution.authorAccountId).toBe('owner');
+  });
+  it('does not link the new owner name to the old creator when a profile id is missing', async () => {
+    await emit('a', report('a', {ownerName: 'Next Designer'}));
+    const credit = fixture.nativeElement.querySelector('.reader-byline');
+    expect(credit.textContent).toContain('Next Designer');
+    expect(credit.querySelector('a')).toBeNull();
+  });
   it('opens shared links with the public report and no protected reads', async () => {
     service.getPublicCommunitySolutionPreview.and.callFake(async (id: string) =>
       report(id, {comments:[{authorName:'Guest', content:'Public comment'}]}));

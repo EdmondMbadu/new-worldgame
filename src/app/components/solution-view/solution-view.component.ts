@@ -16,6 +16,21 @@ import { prepareReaderContent, ReaderContent, READER_METHOD, safeReturnPath, sol
 type DialogMode = 'contents' | 'edit' | 'delete' | 'publish' | 'comment' | null;
 interface ReaderParticipant { email: string; name: string; user: User | null; }
 
+// Signed-in reports retain the original creator. Public reports already
+// project the current owner's display name into authorName.
+function readerByline(solution: Solution) {
+  const ownerName = solution.ownerName?.trim();
+  const ownerId = solution.ownerAccountId?.trim();
+  const ownerEmail = solution.ownerEmail?.trim().toLowerCase();
+  const hasOwner = Boolean(ownerName || ownerId || ownerEmail);
+  const name = ownerName || solution.authorName?.trim();
+  return {
+    name: name && !name.includes('@') ? name : 'Solution team',
+    uid: hasOwner ? ownerId : solution.authorAccountId,
+    email: hasOwner ? ownerEmail : solution.authorEmail?.trim().toLowerCase(),
+  };
+}
+
 @Component({
   selector: 'app-solution-view', templateUrl: './solution-view.component.html',
   styleUrls: ['./solution-view.component.css', './solution-reader-prose.css', './solution-reader-controls.css', './solution-reader-responsive.css', './solution-reader-credits.css'], standalone: false,
@@ -23,6 +38,7 @@ interface ReaderParticipant { email: string; name: string; user: User | null; }
 export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecked {
   solutionId = '';
   currentSolution: Solution = {};
+  byline = readerByline({});
   currentUser: User = {};
   state: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   reading: ReaderContent = { html: '', headings: [], minutes: 1, hasContent: false };
@@ -170,6 +186,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
         if (item.image !== this.currentSolution.image) this.coverFailed = false;
         if (item.audioFile !== this.currentSolution.audioFile) this.audioFailed = false;
         this.currentSolution = { ...item, solutionId: id };
+        this.byline = readerByline(item);
         this.timeElapsed = this.dateLabel(item.submissionDate || item.creationDate);
         const raw = typeof item.content === 'string' ? item.content : '';
         if (raw !== this.previousContent) {
@@ -220,11 +237,15 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   }
   private async loadTeam(): Promise<void> {
     const emails = solutionParticipantEmails(this.currentSolution.participants);
-    const key = emails.join('|'); if (key === this.teamKey) return; this.teamKey = key;
+    const key = JSON.stringify([emails, this.byline.email, this.byline.name]);
+    if (key === this.teamKey) return;
+    this.teamKey = key;
     this.closeParticipants();
     // Establish the count and order before profile requests finish. Missing
     // profiles remain represented without publishing their email addresses.
-    this.participants = emails.map((email, index) => ({email, name: email === this.currentSolution.authorEmail?.trim().toLowerCase() && this.currentSolution.authorName ? this.currentSolution.authorName : `Participant ${index + 1}`, user: null}));
+    this.participants = emails.map((email, index) => ({
+      email, name: email === this.byline.email ? this.byline.name : `Participant ${index + 1}`, user: null,
+    }));
     const generation = this.generation;
     const users = await Promise.all(emails.map(async email => {
       try { return (await firstValueFrom(this.auth.getUserFromEmail(email).pipe(take(1), timeout(8000), takeUntil(this.destroy$), takeUntil(this.routeCancel$))))?.[0] || null; }
@@ -457,6 +478,6 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     for (const member of this.teamMembers) if (member.email) send({ email: member.email, subject: `${this.getCommentAuthorName(this.currentUser)} has commented on your Global Solutions Lab solution: ${this.currentSolution.title}`, path: this.readerUrl }).pipe(take(1)).subscribe({ error: () => {} });
   }
   private notifyPublication(): void {
-    this.fns.httpsCallable('solutionEvaluationInvite')({ email: 'newworld@newworld-game.org', subject: 'Call for Publication: Evaluation of Global Solutions Lab Solution', title: this.currentSolution.title, description: `${this.currentSolution.title} by ${this.currentSolution.authorName}`, path: `${this.document.location.origin}/problem-feedback/${this.solutionId}` }).pipe(take(1)).subscribe({ error: () => {} });
+    this.fns.httpsCallable('solutionEvaluationInvite')({ email: 'newworld@newworld-game.org', subject: 'Call for Publication: Evaluation of Global Solutions Lab Solution', title: this.currentSolution.title, description: `${this.currentSolution.title} by ${this.byline.name}`, path: `${this.document.location.origin}/problem-feedback/${this.solutionId}` }).pipe(take(1)).subscribe({ error: () => {} });
   }
 }
