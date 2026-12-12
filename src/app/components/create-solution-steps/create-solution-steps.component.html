@@ -1,647 +1,154 @@
-<div class="solution-step">
-  <div class="step-introduction">
-    <div class="step-guidance">
-      <img
-        class="step-guide-avatar"
-        src="../../../assets/img/fuller.jpg"
-        [attr.alt]="'createSolutionSteps.media.guideAvatarAlt' | translate"
-      />
-      <div class="step-guidance__copy">
-        <span class="step-guide-name">
-          {{ 'createSolutionSteps.guideName' | translate }}
-        </span>
-        <p>{{ result }}</p>
-      </div>
-    </div>
-  </div>
-
-<div *ngIf="stepNumber == 1" class="step-form">
-  <div class="relative z-0 w-full mb-5 group">
-    <input
-      [(ngModel)]="solution.newSolution.solutionArea"
-      type="text"
-      name="solution_focus_area"
-      id="solution_focus_area"
-      class="step-text-input"
-      placeholder=" "
-      required
-    />
-    <label
-      for="solution_focus_area"
-      class="step-field-label"
-      >{{ 'createSolutionSteps.step1.label' | translate }}</label
-    >
-  </div>
-  <div class="step-actions">
-    <button
-      type="button"
-      *ngIf="solution.newSolution.solutionArea !== ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      type="button"
-      [disabled]="true"
-      *ngIf="solution.newSolution.solutionArea === ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</div>
-<div *ngIf="stepNumber == 2" class="step-form">
-  <div class="relative z-0 w-full mb-5 group">
-    <input
-      [(ngModel)]="solution.newSolution.title"
-      type="text"
-      name="solution_title"
-      id="solution_title"
-      class="step-text-input"
-      placeholder=" "
-      required
-    />
-    <label
-      for="solution_title"
-      class="step-field-label"
-      >{{ 'createSolutionSteps.step2.label' | translate }}</label
-    >
-  </div>
-  <div class="step-actions">
-    <button
-      type="button"
-      *ngIf="solution.newSolution.title !== ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      type="button"
-      [disabled]="true"
-      *ngIf="solution.newSolution.title === ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</div>
-<div *ngIf="stepNumber == 3" class="step-form">
-  <div class="relative z-0 w-full mb-5 group">
-    <label for="solution_problem_description" class="step-field-label step-field-label--static">
-      {{ 'createSolutionSteps.step3.label' | translate }}
+<ng-template #avatar let-person>
+  <span class="avatar" aria-hidden="true">
+    @if (person.avatar) {
+      <img [src]="person.avatar" alt="" referrerpolicy="no-referrer" (error)="person.avatar = ''" />
+    } @else if (person.label !== undefined) {
+      {{ initials(person) }}
+    } @else {
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="3" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    }
+  </span>
+</ng-template>
+@for (role of roles; track role) {
+  @let list = lists[role];
+  @let open = activeRole === role;
+  <section>
+    <label [for]="role">
+      {{ 'createSolution.people.' + role | translate }}
+      <span class="count">{{ list.members.length + (role === 'team' ? 1 : 0) }}</span>
     </label>
-    <textarea
-      [(ngModel)]="solution.newSolution.description"
-      id="solution_problem_description"
-      rows="4"
-      class="step-textarea"
-      [placeholder]="'createSolutionSteps.step3.placeholder' | translate"
-    ></textarea>
-  </div>
-  <div class="step-actions">
-    <button
-      type="button"
-      *ngIf="solution.newSolution.description !== ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      type="button"
-      [disabled]="true"
-      *ngIf="solution.newSolution.description === ''"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</div>
-<!-- <div *ngIf="stepNumber == 4" class="space-y-4 mt-10 mx-4">
-  <img
-    *ngIf="solution.newSolution.image"
-    [src]="solution.newSolution.image"
-    alt=""
-  />
-  <div class="flex items-center justify-center w-full">
-    <label
-      for="getFile"
-      class="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600"
-    >
-      <div
-        class="flex flex-col mx-auto"
-        appDropZone
-        (hovered)="toggleHover($event)"
-        (dropped)="startUpload($event)"
-        [class.hovering]="isHovering"
-      >
-        <div class="flex flex-col items-center justify-center pt-5 pb-6 p-4">
-          <svg
-            class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 20 16"
-          >
-            <path
-              stroke="currentColor"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"
-            />
-          </svg>
-          <p class="mb-2 text-sm text-gray-500 dark:text-gray-400">
-            If you have an image that can represent your project <br />
-            <span class="font-semibold">Click to upload</span> or drag and drop
-            that image.
-          </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
-            SVG, PNG, JPG or GIF (MAX. 10MB)
-          </p>
-        </div>
-        <h5
-          class="my-2 text-lg font-bold tracking-tight text-gray-900 text-center dark:text-gray-200"
-        >
-          Upload Image
-        </h5>
-
+    <p [id]="role + '-hint'">{{ 'createSolution.people.' + role + 'Hint' | translate }}</p>
+    <div class="picker">
+      <div class="entry">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
         <input
-          type="file"
-          id="getFile"
-          style="display: none"
-          (change)="startUpload($any($event.target).files)"
+          [id]="role"
+          [name]="role"
+          role="combobox"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="open"
+          [attr.aria-controls]="open ? role + '-results' : null"
+          [attr.aria-activedescendant]="open && highlighted >= 0 ? role + '-option-' + highlighted : null"
+          [attr.aria-describedby]="role + '-hint'"
+          autocomplete="off"
+          type="text"
+          autocapitalize="none"
+          spellcheck="false"
+          [placeholder]="'createSolution.people.placeholder' | translate"
+          [ngModel]="list.input"
+          (ngModelChange)="list.input = $event; list.error = ''; search(role)"
+          (focus)="search(role)"
+          (blur)="close()"
+          (keydown)="keydown($event, role)"
+          [attr.aria-invalid]="!!list.error"
         />
-      </div>
-    </label>
-  </div>
-  <div class="relative z-0 w-full mb-5 group"></div>
-  <div class="container flex mx-auto justify-center my-10">
-    <button
-      (click)="updatePlayground(stepNumber)"
-      class="p-3 px-12 text-white bg-teal-700 rounded-full hover:bg-teal-800"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</div> -->
-<form [formGroup]="myForm" *ngIf="stepNumber == 4" class="step-form step-form--chips">
-  <div class="relative z-0 w-full mb-5 group">
-    <div class="mb-6 mt-4">
-      <!-- <label for="invite" class="block mb-2 text-sm font-medium dark:text-gray-200">Team Members</label> -->
-      <div class="flex flex-col dark:bg-slate-800">
-        <mat-form-field class="example-chip-list bg-white dark:bg-slate-800">
-          <mat-label>{{ 'createSolutionSteps.team.label' | translate }}</mat-label>
-          <mat-chip-grid
-            #chipGrid
-            [attr.aria-label]="'createSolutionSteps.team.ariaLabel' | translate"
+        @if (list.input.includes('@')) {
+          <button type="button" class="add" (mousedown)="$event.preventDefault()" (click)="add(role)">
+            <span aria-hidden="true">+</span>{{ 'createSolution.people.add' | translate }}
+          </button>
+        } @else if (list.input) {
+          <button
+            class="clear"
+            type="button"
+            [attr.aria-label]="'createSolution.people.clear' | translate"
+            (mousedown)="$event.preventDefault()"
+            (click)="list.input = ''; list.error = ''; close()"
           >
-            <mat-chip-row
-              class="bg-white"
-              *ngFor="let email of solution.newSolution.participantsHolder"
-              (removed)="remove(email)"
-              [editable]="true"
-              (edited)="edit(email, $event)"
-              [attr.aria-description]="('createSolutionSteps.team.ariaEdit' | translate:{ email: email.name })"
-            >
-              {{ email.name }}
-              <button
-                matChipRemove
-                [attr.aria-label]="('createSolutionSteps.team.ariaRemove' | translate:{ email: email.name })"
-              >
-                <mat-icon>cancel</mat-icon>
-              </button>
-            </mat-chip-row>
-            <input
-              [placeholder]="'createSolutionSteps.team.placeholder' | translate"
-              formControlName="emails"
-              [matChipInputFor]="chipGrid"
-              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-              [matChipInputAddOnBlur]="addOnBlur"
-              (matChipInputTokenEnd)="add($event)"
-            />
-          </mat-chip-grid>
-        </mat-form-field>
-        <div *ngIf="emails!.invalid && emails!.touched" class="text-red-400">
-          {{ 'createSolutionSteps.validation.invalidEmails' | translate }}
-        </div>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10m0-10L5 15" /></svg>
+          </button>
+        }
       </div>
-    </div>
-  </div>
-  <div class="step-actions">
-    <button
-      *ngIf="!emails!.invalid"
-      (click)="updatePlayground(stepNumber)"
-      type="button"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      [disabled]="true"
-      *ngIf="emails!.invalid"
-      (click)="updatePlayground(stepNumber)"
-      type="button"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</form>
-<form [formGroup]="myForm" *ngIf="stepNumber == 5" class="step-form step-form--chips">
-  <div class="relative z-0 w-full mb-5 group">
-    <div class="flex flex-col">
-      <div
-        *ngFor="let ev of solution.newSolution.evaluatorsHolder; let i = index"
-      >
-        <h1 class="text-gray-400 dark:text-gray-400">
-          {{ i + 1 }}. {{ getEvaluatorDisplay(ev.name, i) }}
-        </h1>
-      </div>
-    </div>
-
-    <div class="mb-6 mt-4">
-      <div class="flex flex-col dark:bg-slate-800">
-        <mat-form-field class="example-chip-list bg-white dark:bg-slate-800">
-          <mat-label>{{ 'createSolutionSteps.evaluators.label' | translate }}</mat-label>
-
-          <mat-chip-grid
-            #chipGrid
-            [attr.aria-label]="'createSolutionSteps.evaluators.ariaLabel' | translate"
+      @if (open) {
+        <div class="popup">
+          <div
+            [id]="role + '-results'"
+            role="listbox"
+            [attr.aria-label]="'createSolution.people.members' | translate"
           >
-            <mat-chip-row
-              class="bg-white"
-              *ngFor="
-                let email of solution.newSolution.evaluatorsHolder;
-                let i = index
-              "
-              (removed)="removeEvaluators(email)"
-              [editable]="true"
-              (edited)="editEvaluators(email, $event)"
-              [attr.aria-description]="('createSolutionSteps.evaluators.ariaEdit' | translate:{ index: i + 1 })"
-            >
-              {{ getEvaluatorDisplay(email.name, i) }}
-
-              <button
-                matChipRemove
-                [attr.aria-label]="('createSolutionSteps.evaluators.ariaRemove' | translate:{ index: i + 1 })"
+            @for (person of matches; track person.email; let i = $index) {
+              <div
+                class="option"
+                role="option"
+                [id]="role + '-option-' + i"
+                [attr.aria-selected]="highlighted === i"
+                (mousedown)="$event.preventDefault()"
+                (click)="select(role, person)"
               >
-                <mat-icon>cancel</mat-icon>
-              </button>
-            </mat-chip-row>
-
-            <input
-              [placeholder]="'createSolutionSteps.evaluators.placeholder' | translate"
-              formControlName="emails"
-              [matChipInputFor]="chipGrid"
-              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-              [matChipInputAddOnBlur]="addOnBlur"
-              (matChipInputTokenEnd)="addEvaluators($event)"
-            />
-          </mat-chip-grid>
-        </mat-form-field>
-
-        <div *ngIf="emails!.invalid && emails!.touched" class="text-red-400">
-          Make sure all emails are valid.
+                <ng-container *ngTemplateOutlet="avatar; context: { $implicit: person }" />
+                <span class="identity">
+                  <strong>{{ person.label || person.email }}</strong>
+                  <small>{{
+                    person.label ? person.email : ('createSolution.people.member' | translate)
+                  }}</small>
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </div>
+            }
+          </div>
+          @if (!matches.length) {
+            <p role="status">{{ 'createSolution.people.' + message | translate }}</p>
+          }
         </div>
-      </div>
+      }
     </div>
-  </div>
-
-  <div class="step-actions">
-    <button
-      *ngIf="!emails!.invalid"
-      (click)="updatePlayground(stepNumber)"
-      type="button"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      [disabled]="true"
-      *ngIf="emails!.invalid"
-      (click)="updatePlayground(stepNumber)"
-      type="button"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</form>
-
-<section
-  *ngIf="stepNumber == 6"
-  class="sdg-section"
->
-  <div class="mx-auto max-w-screen-xl px-4 2xl:px-0">
-    <div class="mb-4 flex items-center justify-between gap-4 md:mb-8">
-      <h2
-        class="text-xl font-semibold text-gray-900 dark:text-white sm:text-2xl"
-      >
-        {{ 'createSolutionSteps.sdgs.heading' | translate }}
-      </h2>
-    </div>
-
-    <div class="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-      <button
-        type="button"
-        *ngFor="let sdg of sdgs; let i = index"
-        (click)="chooseSDG(i)"
-        class="sdg-choice {{
-          sdg.backgroundSelected
-        }} "
-      >
-        <!-- <svg class="me-2 h-4 w-4 shrink-0 text-gray-900 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v5m-3 0h6M4 11h16M5 15h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1Z"></path>
-          </svg> -->
-        <img
-          class="me-2 h-14 shrink-0 text-gray-900 dark:text-white"
-          [src]="sdg.imagePath"
-          alt=""
-        />
-        <span class="text-sm font-medium text-gray-900 dark:text-white">{{
-          sdg.fullname
-        }}</span>
-      </button>
-      <div class="sdg-select-all">
-        <div class="flex items-center h-5">
-          <input
-            (change)="selectAllSdgs()"
-            id="select_all_sdgs"
-            type="checkbox"
-            value=""
-            class="w-4 h-4 border border-gray-300 rounded bg-gray-50 focus:ring-3 focus:ring-blue-300 dark:bg-gray-700 dark:border-gray-600 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:focus:ring-offset-gray-800"
-            required
-          />
+    @if (list.error) {
+      <p role="alert">{{ 'createSolution.people.' + list.error | translate }}</p>
+    }
+    <div class="members" aria-live="polite">
+      @if (role === 'team') {
+        <div class="person owner">
+          <ng-container *ngTemplateOutlet="avatar; context: { $implicit: creator }" />
+          <strong>{{ creator.label || owner }}</strong>
+          <span class="tag">{{ 'createSolution.people.you' | translate }}</span>
         </div>
-        <label
-          for="select_all_sdgs"
-          class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300"
-          >{{ 'createSolutionSteps.sdgs.selectAll' | translate }}</label
-        >
-      </div>
+      } @else if (loading || unavailable) {
+        <p>
+          {{
+            (loading ? 'createSolution.people.searching' : 'createSolution.people.unavailable') | translate
+          }}
+        </p>
+      }
+      @for (person of list.members; track person.email; let i = $index) {
+        <div class="person" [class.suggested]="person.suggested">
+          <ng-container *ngTemplateOutlet="avatar; context: { $implicit: person }" />
+          @if (person.suggested) {
+            <span>{{ person.label }}</span>
+          } @else {
+            <button
+              type="button"
+              class="identity address"
+              (click)="edit(role, i)"
+              [attr.aria-label]="'createSolution.people.edit' | translate: { person: person.email }"
+            >
+              <strong>{{ person.label || person.email }}</strong>
+              <small>{{
+                person.label
+                  ? person.email
+                  : ((person.label === undefined
+                      ? 'createSolution.people.emailOnly'
+                      : 'createSolution.people.member'
+                    ) | translate)
+              }}</small>
+            </button>
+          }
+          <button
+            type="button"
+            class="remove"
+            (click)="remove(role, i)"
+            [attr.aria-label]="
+              'createSolution.people.remove' | translate: { person: person.label || person.email }
+            "
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10m0-10L5 15" /></svg>
+          </button>
+        </div>
+      }
     </div>
-  </div>
-  <div class="step-actions">
-    <button
-      type="button"
-      *ngIf="hasSelectedSDG"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-    <button
-      type="button"
-      [disabled]="true"
-      *ngIf="!hasSelectedSDG"
-      (click)="updatePlayground(stepNumber)"
-      class="step-primary-action"
-    >
-      {{ buttonTextKey | translate }}
-    </button>
-  </div>
-</section>
-
-<div class="step-actions step-actions--standalone">
-  <button
-    type="button"
-    *ngIf="stepNumber == 0 || stepNumber === 7"
-    (click)="updatePlayground(stepNumber)"
-    class="step-primary-action"
-  >
-    {{ buttonTextKey | translate }}
-  </button>
-  <div id="confettiContainer"></div>
-</div>
-</div>
-
-<div
-  *ngIf="registrationSuccess && auth.newUser.success"
-  id="toast-success"
-  class="fixed inset-x-0 mx-auto top-[5rem] flex items-center z-40 w-full max-w-xs p-4 mb-4 text-gray-500 bg-white rounded-lg shadow"
-  role="alert"
->
-  <div
-    class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-green-500 bg-green-100 rounded-lg"
-  >
-    <svg
-      class="w-5 h-5"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      viewBox="0 0 20 20"
-    >
-      <path
-        d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"
-      />
-    </svg>
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.checkIcon' | translate }}</span>
-  </div>
-  <div class="ml-3 text-sm font-normal">
-    {{ 'createSolutionSteps.toasts.registrationSuccess' | translate }}
-  </div>
-  <button
-    type="button"
-    class="ml-auto -mx-1.5 -my-1.5 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8"
-    (click)="closeRegistrationSuccess()"
-  >
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.close' | translate }}</span>
-    <svg
-      class="w-3 h-3"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 14 14"
-    >
-      <path
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-      />
-    </svg>
-  </button>
-</div>
-
-<div
-  id="toast-danger"
-  class="fixed inset-x-0 mx-auto top-10 flex items-center w-full max-w-xs p-4 mb-4 text-gray-500 bg-white rounded-lg shadow"
-  role="alert"
-  *ngIf="registrationFailure && auth.newUser.success === false"
->
-  <div
-    class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-red-500 bg-red-100 rounded-lg"
-  >
-    <svg
-      class="w-5 h-5"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      viewBox="0 0 20 20"
-    >
-      <path
-        d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 11.793a1 1 0 1 1-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 0 1-1.414-1.414L8.586 10 6.293 7.707a1 1 0 0 1 1.414-1.414L10 8.586l2.293-2.293a1 1 0 0 1 1.414 1.414L11.414 10l2.293 2.293Z"
-      />
-    </svg>
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.errorIcon' | translate }}</span>
-  </div>
-  <div class="ml-3 text-sm font-normal">
-    {{ 'createSolutionSteps.toasts.registrationFailure' | translate }}
-    <h1 class="my-2">{{ auth.newUser.errorMessage }}</h1>
-  </div>
-
-  <button
-    type="button"
-    class="ml-auto -mx-1.5 -my-1.5 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white"
-    (click)="closeRegistrationFailure()"
-  >
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.close' | translate }}</span>
-    <svg
-      class="w-3 h-3"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 14 14"
-    >
-      <path
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-      />
-    </svg>
-  </button>
-</div>
-
-<!-- Pop up save  -->
-<div
-  *ngIf="createdSolutionSuccess"
-  id="toast-success"
-  class="fixed inset-x-0 mx-auto top-[10rem] flex items-center z-40 w-full max-w-xs p-4 mb-4 text-gray-500 bg-white rounded-lg shadow"
-  role="alert"
->
-  <div
-    class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-green-500 bg-green-100 rounded-lg"
-  >
-    <svg
-      class="w-5 h-5"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      viewBox="0 0 20 20"
-    >
-      <path
-        d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"
-      />
-    </svg>
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.checkIcon' | translate }}</span>
-  </div>
-  <div class="ml-3 text-sm font-normal">
-    {{ 'createSolutionSteps.toasts.solutionCreated' | translate }}
-  </div>
-  <button
-    type="button"
-    class="ml-auto -mx-1.5 -my-1.5 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8"
-    (click)="closePopUpSucess()"
-  >
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.close' | translate }}</span>
-    <svg
-      class="w-3 h-3"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 14 14"
-    >
-      <path
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-      />
-    </svg>
-  </button>
-</div>
-<!-- Spinner -->
-<div
-  *ngIf="isLoading"
-  class="fixed inset-0 flex items-center justify-center z-50 bg-opacity-50 bg-gray-800"
->
-  <div role="status" class="flex flex-col items-center">
-    <svg
-      aria-hidden="true"
-      class="w-12 h-12 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
-      viewBox="0 0 100 101"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-        fill="currentColor"
-      />
-      <path
-        d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-        fill="currentFill"
-      />
-    </svg>
-    <span class="sr-only">{{ 'createSolutionSteps.loader.loading' | translate }}</span>
-    <div class="mt-2 text-white">
-      {{ 'createSolutionSteps.loader.processing' | translate }}
-    </div>
-  </div>
-</div>
-
-<!-- Pop up error  -->
-<div
-  id="toast-danger"
-  class="fixed inset-x-0 mx-auto top-10 flex items-center w-full max-w-xs p-4 mb-4 text-gray-500 bg-white rounded-lg shadow"
-  role="alert"
-  *ngIf="createdSolutionError"
->
-  <div
-    class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-red-500 bg-red-100 rounded-lg"
-  >
-    <svg
-      class="w-5 h-5"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      viewBox="0 0 20 20"
-    >
-      <path
-        d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 11.793a1 1 0 1 1-1.414 1.414L10 11.414l-2.293 2.293a1 1 0 0 1-1.414-1.414L8.586 10 6.293 7.707a1 1 0 0 1 1.414-1.414L10 8.586l2.293-2.293a1 1 0 0 1 1.414 1.414L11.414 10l2.293 2.293Z"
-      />
-    </svg>
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.errorIcon' | translate }}</span>
-  </div>
-  <div class="ml-3 text-sm font-normal">
-    {{ 'createSolutionSteps.toasts.solutionError' | translate }}
-  </div>
-  <button
-    type="button"
-    class="ml-auto -mx-1.5 -my-1.5 bg-white text-gray-400 hover:text-gray-900 rounded-lg focus:ring-2 focus:ring-gray-300 p-1.5 hover:bg-gray-100 inline-flex items-center justify-center h-8 w-8 dark:text-gray-500 dark:hover:text-white"
-  >
-    <span class="sr-only">{{ 'createSolutionSteps.accessibility.close' | translate }}</span>
-    <svg
-      class="w-3 h-3"
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 14 14"
-    >
-      <path
-        stroke="currentColor"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"
-      />
-    </svg>
-  </button>
-</div>
+  </section>
+}

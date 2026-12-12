@@ -1,56 +1,258 @@
-<main *ngIf="currentIndexDisplay >= 0" class="solution-builder">
-  <div class="builder-shell">
-    <header class="builder-header">
-      <button
-        type="button"
-        class="builder-back"
-        (click)="goBackTimeLine(currentIndexDisplay)"
-        [attr.aria-label]="'createSolution.builder.back' | translate"
+<header>
+  <a routerLink="/home" class="brand" [attr.aria-label]="'footer.homeLabel' | translate">
+    <img src="/assets/img/gsl-logo.png" alt="" width="43" height="43" />
+    <span>Global Solutions <em>Lab</em></span>
+  </a>
+  <div class="links">
+    <label class="language">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18" />
+      </svg>
+      {{ language.currentLanguage | uppercase }}
+      <select
+        [value]="language.currentLanguage"
+        (change)="language.use($any($event.target).value)"
+        [attr.aria-label]="'welcomeFlow.language' | translate"
       >
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="m15 19-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </button>
-
-      <div class="builder-heading">
-        <p>{{ 'createSolution.builder.eyebrow' | translate }}</p>
-        <h1>{{ 'createSolution.builder.title' | translate }}</h1>
-      </div>
-
-      <span class="builder-step-count">
-        {{ currentIndexDisplay + 1 }} / {{ steps.length }}
-      </span>
-    </header>
-
-    <div
-      class="builder-progress"
-      role="progressbar"
-      [attr.aria-label]="'createSolution.builder.progress' | translate"
-      [attr.aria-valuenow]="initial"
-      aria-valuemin="0"
-      aria-valuemax="100"
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+      </select>
+    </label>
+    <a
+      class="lab-action"
+      routerLink="/problem-list-view"
+      [attr.aria-label]="'navbar.myWorkspace' | translate"
     >
-      <span [style.width.%]="initial"></span>
-    </div>
-
-    <section class="builder-workspace" aria-labelledby="current-step-heading">
-      <div class="builder-step-heading">
-        <span>{{ 'createSolution.builder.step' | translate }} {{ currentIndexDisplay + 1 }}</span>
-        <h2 id="current-step-heading">{{ stepLabelKeys[currentIndexDisplay] | translate }}</h2>
-      </div>
-
-      <ng-container *ngFor="let s of steps; let i = index">
-        <app-create-solution-steps
-          *ngIf="display[i]"
-          [text]="s | translate"
-          [buttonTextKey]="buttonTextKeys[i]"
-          [buttonAction]="buttonActions[i]"
-          (buttonInfoEvent)="updatePlayground($event)"
-          [stepNumber]="currentIndexDisplay"
-          [focusSelectedArray]="selected"
-          [sdgSelected]="sdgSelected"
-        ></app-create-solution-steps>
-      </ng-container>
-    </section>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+      <span>{{ 'navbar.myWorkspace' | translate }}</span>
+    </a>
   </div>
+</header>
+<main [class.goal-page]="page === 'goals'">
+  <aside class="guide" [attr.aria-label]="'createSolution.guide' | translate">
+    <div class="bucky">
+      <img src="/assets/img/fuller.jpg" width="62" height="62" alt="" />
+      <div>
+        <strong>Bucky</strong><span>{{ 'createSolution.guide' | translate }}</span>
+      </div>
+    </div>
+    <div class="advice" aria-live="polite">
+      <p class="display">
+        {{ 'createSolution.' + page + '.lead' | translate }}
+        <em>{{ 'createSolution.' + page + '.accent' | translate }}</em>
+      </p>
+      <p class="tip">{{ 'createSolution.' + page + '.tip' | translate }}</p>
+    </div>
+    <div class="scene" aria-hidden="true"></div>
+  </aside>
+  <section #stage>
+    <ol [attr.aria-label]="'createSolution.progress' | translate">
+      @for (item of steps; track item; let i = $index) {
+        <li [class.done]="i < step" [attr.aria-current]="step === i ? 'step' : null">
+          <span>
+            @if (i < step) {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg>
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          {{ 'createSolution.' + item + '.label' | translate }}
+        </li>
+      }
+    </ol>
+    @if (createdId && !busy) {
+      <div class="result">
+        <h1 tabindex="-1">{{ 'createSolution.created' | translate }}</h1>
+        @if (failedInvites.length) {
+          <p role="alert">{{ 'createSolution.failedInvites' | translate }} {{ failedInvites.join(', ') }}</p>
+        }
+        <a [routerLink]="['/dashboard', createdId]" class="lab-action primary"
+          >{{ 'createSolution.dashboard' | translate }} →</a
+        >
+      </div>
+    } @else {
+      <form (ngSubmit)="next()" novalidate>
+        <h1 tabindex="-1" id="step-title">
+          {{ 'createSolution.' + page + '.heading' | translate }}
+          <em>{{ 'createSolution.' + page + '.highlight' | translate }}</em>
+        </h1>
+        <p class="hint">{{ 'createSolution.' + page + '.hint' | translate }}</p>
+        @switch (page) {
+          @case ('focus') {
+            <div class="topics">
+              @for (key of topics; track key) {
+                <button type="button" [attr.aria-pressed]="topic === key" (click)="choose(key)">
+                  <span class="tile-art" [class]="key" aria-hidden="true"></span>
+                  {{ 'createSolution.topics.' + key | translate }}
+                  @if (topic === key) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10" /></svg>
+                  }
+                </button>
+              }
+            </div>
+            <label for="area">{{ 'createSolution.focus.input' | translate }}</label>
+            <input
+              id="area"
+              name="area"
+              type="text"
+              required
+              [value]="topic ? area : customArea"
+              (input)="customArea = $any($event.target).value; topic = ''"
+              [placeholder]="'createSolution.focus.placeholder' | translate"
+            />
+          }
+          @case ('details') {
+            <label for="title">{{ 'createSolution.details.title' | translate }}</label>
+            <input
+              id="title"
+              name="title"
+              [(ngModel)]="title"
+              type="text"
+              required
+              [placeholder]="'createSolution.examples.' + (topic || 'other') + '.title' | translate"
+            />
+            <label for="problem">{{ 'createSolution.details.problem' | translate }}</label>
+            <textarea
+              id="problem"
+              name="problem"
+              [(ngModel)]="description"
+              rows="6"
+              required
+              [placeholder]="'createSolution.examples.' + (topic || 'other') + '.problem' | translate"
+            ></textarea>
+          }
+          @case ('people') {
+            <app-challenge-people
+              [lists]="lists"
+              [owner]="owner"
+              [loading]="loading"
+              [unavailable]="unavailable"
+            />
+          }
+          @case ('goals') {
+            <app-welcome-steps [interests]="true" [goals]="goals" (goalsChange)="setGoals($event)" />
+            <label class="none"
+              ><input type="checkbox" [checked]="none" (change)="none = !none; goals = []" />{{
+                'createSolution.goals.none' | translate
+              }}</label
+            >
+          }
+          @case ('review') {
+            <dl>
+              @for (item of editableSteps; track item; let i = $index) {
+                <div>
+                  <dt>
+                    {{ 'createSolution.' + item + '.label' | translate }}
+                    <button
+                      type="button"
+                      [disabled]="busy"
+                      (click)="move(i)"
+                      [attr.aria-label]="
+                        ('createSolution.edit' | translate) +
+                        ' ' +
+                        ('createSolution.' + item + '.label' | translate)
+                      "
+                    >
+                      {{ 'createSolution.edit' | translate }}
+                    </button>
+                  </dt>
+                  <dd>
+                    @switch (item) {
+                      @case ('focus') {
+                        {{ area }}
+                      }
+                      @case ('details') {
+                        <strong>{{ title.trim() }}</strong>
+                        <p>{{ description.trim() }}</p>
+                      }
+                      @case ('people') {
+                        <p>
+                          {{ 'createSolution.people.team' | translate }} ·
+                          {{ 'createSolution.people.you' | translate }}
+                          @for (person of lists.team.members; track person.email) {
+                            , {{ person.label ? person.label + ' (' + person.email + ')' : person.email }}
+                          }
+                        </p>
+                        <p>
+                          {{ 'createSolution.people.reviewers' | translate }} ·
+                          @for (person of lists.reviewers.members; track person.email) {
+                            {{ person.label || person.email }}{{ $last ? '' : ', ' }}
+                          } @empty {
+                            {{ 'createSolution.people.noReviewers' | translate }}
+                          }
+                        </p>
+                      }
+                      @case ('goals') {
+                        @for (goal of goals; track goal) {
+                          <span class="goal"
+                            >{{ goal }} · {{ 'landingHome.sdgs.items.' + goal + '.name' | translate }}</span
+                          >
+                        } @empty {
+                          {{ 'createSolution.goals.none' | translate }}
+                        }
+                      }
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+            <p class="visibility">
+              {{ 'createSolution.visibility' | translate }}
+              @if (lists.team.members.length) {
+                {{ 'createSolution.invites' | translate: { count: lists.team.members.length } }}
+              }
+            </p>
+          }
+        }
+        @if (error) {
+          <p role="alert">{{ 'createSolution.' + error | translate }}</p>
+        }
+        <div class="actions">
+          @if (step > 0 && !editing) {
+            <button type="button" class="lab-action back" [disabled]="busy" (click)="move(step - 1)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7" /></svg
+              >{{ 'createSolution.back' | translate }}
+            </button>
+          }
+          @if (page === 'review') {
+            <button
+              type="button"
+              class="lab-action primary"
+              (click)="launch()"
+              [disabled]="busy"
+              [attr.aria-busy]="busy"
+            >
+              {{
+                (busy
+                  ? createdId
+                    ? 'createSolution.inviting'
+                    : 'createSolution.creating'
+                  : 'createSolution.create'
+                ) | translate
+              }}
+              @if (busy) {
+                <span class="spinner" aria-hidden="true"></span>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+              }
+            </button>
+          } @else {
+            <button type="submit" class="lab-action primary" [disabled]="blocked">
+              {{
+                (editing || page === 'goals' ? 'createSolution.toReview' : 'createSolution.next') | translate
+              }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+            </button>
+          }
+        </div>
+      </form>
+    }
+  </section>
 </main>

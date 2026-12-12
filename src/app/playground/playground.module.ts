@@ -8,8 +8,6 @@ import { MaterialModule } from '../shared/material.module';
 
 import { CreatePlaygroundComponent } from '../components/create-playground/create-playground.component';
 import { SliderComponent } from '../components/slider/slider.component';
-import { CreateSolutionComponent } from '../components/create-solution/create-solution.component';
-import { CreateSolutionStepsComponent } from '../components/create-solution-steps/create-solution-steps.component';
 import { CkeditorComponent } from '../components/ckeditor/ckeditor.component';
 
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
@@ -19,8 +17,6 @@ import { EditorModule } from '@tinymce/tinymce-angular';
   declarations: [
     CreatePlaygroundComponent,
     SliderComponent,
-    CreateSolutionComponent,
-    CreateSolutionStepsComponent,
     CkeditorComponent,
   ],
   imports: [

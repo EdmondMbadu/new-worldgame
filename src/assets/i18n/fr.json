@@ -1528,99 +1528,133 @@
     }
   },
   "createSolution": {
-    "steps": {
-      "intro": "Bienvenue dans le Global Solutions Lab !\nMon rôle, en tant que collègue — votre partenaire de résolution de problèmes — est de nous aider à développer une solution à un problème mondial ou local sur lequel vous choisissez de travailler. Commençons.",
-      "focusArea": "Quel est votre domaine général ? (Exemple : alimentation, énergie, logement, climat, etc.)",
-      "projectTitle": "Proposez un titre de départ pour votre projet. Vous pourrez le modifier plus tard au fil de vos progrès.",
-      "problemDescription": "En quelques mots, comment décririez-vous le problème spécifique sur lequel vous vous concentrez ?",
-      "teamMembers": "Listez les membres de vos équipes. Ajoutez leurs courriels ci-dessous. (Cela permet la communication entre les membres de l’équipe et, conformément à la Politique de confidentialité GSL, leurs informations resteront privées.)",
-      "evaluators": "Ajoutez ci-dessous les membres GSL que vous souhaitez voir agir en tant qu’évaluateurs de votre travail d’équipe. (Les noms que vous fournissez seront complétés par d’autres choisis au hasard parmi les membres GSL.)",
-      "sdgs": "Sélectionnez les Objectifs de développement durable (ODD) liés à votre domaine problématique.",
-      "submit": "C’est presque terminé ! Soumettez pour commencer à résoudre votre nouvelle solution."
+    "guide": "Votre guide au Lab",
+    "progress": "Création du défi",
+    "back": "Retour",
+    "next": "Continuer",
+    "edit": "Modifier",
+    "toReview": "Vérifier le défi",
+    "create": "Créer le défi",
+    "creating": "Création du défi…",
+    "inviting": "Envoi des invitations…",
+    "created": "Défi créé",
+    "dashboard": "Ouvrir le tableau de bord",
+    "failedInvites": "Votre projet est enregistré. Nous n’avons pas pu confirmer les invitations pour les personnes suivantes.",
+    "failed": "Échec de la création du défi. Vos réponses sont conservées. Veuillez réessayer.",
+    "accountChanged": "Votre compte a changé. Reconnectez-vous avec le compte initial.",
+    "visibility": "Votre projet sera visible par la communauté du Lab.",
+    "invites": "Invitations à envoyer à l’équipe : {{count}}.",
+    "focus": {
+      "label": "Thème",
+      "lead": "Créez votre",
+      "accent": "propre défi.",
+      "tip": "Que souhaitez-vous changer autour de vous ? Je vous aiderai à en faire un projet.",
+      "heading": "Quel est votre",
+      "highlight": "thème ?",
+      "hint": "Choisissez un thème ou saisissez le vôtre ci-dessous.",
+      "input": "Votre domaine d’action",
+      "placeholder": "Ex. Logement abordable"
     },
-    "buttons": {
-      "continue": "Continuer",
-      "submit": "Soumettre"
+    "details": {
+      "label": "Défi",
+      "lead": "Soyez",
+      "accent": "précis.",
+      "tip": "Qui est concerné ? Où se situe le problème ? Que changerait sa résolution ?",
+      "heading": "Décrivez le",
+      "highlight": "défi.",
+      "hint": "Donnez un titre provisoire et quelques phrases de contexte. Vous pourrez les modifier plus tard.",
+      "title": "Titre du projet",
+      "problem": "Le problème et les changements possibles"
     },
-    "builder": {
-      "eyebrow": "Créateur de solution",
-      "title": "Créer une solution",
-      "description": "Transformez un défi réel en un projet ciblé que votre équipe peut développer, évaluer et mettre en action.",
-      "progress": "Progression globale",
-      "progressNav": "Progression de la création de solution",
-      "step": "Étape",
-      "of": "sur",
-      "back": "Retour",
-      "note": "Vous pouvez revenir aux étapes précédentes avant de soumettre.",
-      "stepLabels": {
-        "start": "Commencer",
-        "focus": "Domaine d’action",
-        "title": "Titre du projet",
-        "problem": "Définir le problème",
-        "team": "Former votre équipe",
-        "reviewers": "Choisir les évaluateurs",
-        "goals": "Relier les ODD",
-        "launch": "Vérifier et lancer"
+    "people": {
+      "label": "Équipe",
+      "lead": "Ensemble,",
+      "accent": "on avance.",
+      "tip": "Vous pouvez commencer en solo. L’équipe conçoit la solution et les évaluateurs donnent leur avis quand elle est prête.",
+      "heading": "Qui",
+      "highlight": "participe ?",
+      "hint": "Commencez en solo ou en équipe. Les invitations partiront à la création du défi.",
+      "team": "Membres de l’équipe",
+      "teamHint": "Recherchez un membre ou collez des adresses séparées par des virgules.",
+      "reviewers": "Évaluateurs",
+      "reviewersHint": "Gardez les suggestions du Lab ou choisissez vos évaluateurs.",
+      "placeholder": "Rechercher par nom ou e-mail",
+      "you": "Vous",
+      "add": "Ajouter",
+      "remove": "Retirer {{person}}",
+      "edit": "Modifier {{person}}",
+      "invalidEmail": "Sélectionnez un membre ou saisissez une adresse e-mail valide.",
+      "duplicate": "Cette adresse figure déjà dans la liste.",
+      "otherRole": "Cette personne figure dans l’autre groupe. Retirez-la d’abord.",
+      "searching": "Recherche d’évaluateurs…",
+      "unavailable": "Suggestions indisponibles. Vous pouvez ajouter des évaluateurs.",
+      "reviewer": "Évaluateur {{number}}",
+      "noReviewers": "Aucun",
+      "clear": "Effacer la recherche",
+      "members": "Membres du Lab",
+      "member": "Membre du Lab",
+      "emailOnly": "Ajout par e-mail",
+      "looking": "Recherche dans le Lab…",
+      "byEmail": "Cliquez sur Ajouter pour inclure cette adresse.",
+      "noMatch": "Aucun membre disponible. Essayez un autre nom ou saisissez une adresse e-mail.",
+      "searchFailed": "Recherche indisponible. Vous pouvez ajouter une adresse e-mail."
+    },
+    "goals": {
+      "label": "ODD",
+      "lead": "Agir ici,",
+      "accent": "penser plus loin.",
+      "tip": "Choisissez les objectifs que votre projet soutient directement. Un seul peut suffire.",
+      "heading": "Quels",
+      "highlight": "objectifs ?",
+      "hint": "Sélectionnez les objectifs de développement durable de l’ONU liés à votre défi.",
+      "none": "Aucun objectif correspondant"
+    },
+    "review": {
+      "label": "Bilan",
+      "lead": "On se",
+      "accent": "lance ?",
+      "tip": "Dans votre tableau de bord, vous pourrez concevoir la solution, planifier le travail et échanger avec votre équipe.",
+      "heading": "Vérifiez votre",
+      "highlight": "défi.",
+      "hint": "Relisez votre projet et apportez les derniers changements."
+    },
+    "topics": {
+      "food": "Alimentation",
+      "water": "Eau",
+      "energy": "Énergie",
+      "health": "Santé",
+      "education": "Éducation",
+      "climate": "Climat"
+    },
+    "examples": {
+      "food": {
+        "title": "Des produits frais dans le quartier",
+        "problem": "Il faut prendre deux bus pour aller au marché. Comment rapprocher les produits frais des habitants ?"
+      },
+      "water": {
+        "title": "De l’eau potable à l’école",
+        "problem": "L’école manque d’eau en saison sèche. Comment assurer un accès à l’eau potable toute l’année ?"
+      },
+      "energy": {
+        "title": "L’énergie solaire pour les centres de santé",
+        "problem": "Les coupures perturbent les soins de nuit. Comment alimenter les lampes et les réfrigérateurs à vaccins ?"
+      },
+      "health": {
+        "title": "Des soins de proximité",
+        "problem": "Les familles rurales font des heures de trajet pour consulter. Comment rapprocher les soins de base ?"
+      },
+      "education": {
+        "title": "Une bibliothèque ouverte le soir",
+        "problem": "Les élèves manquent de lieux calmes pour étudier après les cours. Pourrait-on ouvrir la bibliothèque le soir ?"
+      },
+      "climate": {
+        "title": "De l’ombre sur le chemin de l’école",
+        "problem": "Les enfants marchent en plein soleil. Où créer des zones d’ombre pour les protéger de la chaleur ?"
+      },
+      "other": {
+        "title": "Donnez un nom clair et court à votre projet",
+        "problem": "Décrivez la situation, les personnes concernées et le changement souhaité."
       }
-    }
-  },
-  "createSolutionSteps": {
-    "media": {
-      "stepImageAlt": "Illustration de l’étape de création en cours",
-      "guideAvatarAlt": "Avatar de Bucky"
-    },
-    "guideName": "Bucky",
-    "step1": {
-      "label": "Domaine d’action"
-    },
-    "step2": {
-      "label": "Titre de la solution"
-    },
-    "step3": {
-      "label": "Problème et opportunité",
-      "placeholder": "Écrivez vos idées ici..."
-    },
-    "team": {
-      "label": "Ajouter des courriels de membres d’équipe",
-      "ariaLabel": "Liste des membres de l’équipe",
-      "ariaEdit": "Appuyez sur Entrée pour modifier {{email}}",
-      "ariaRemove": "Retirer {{email}}",
-      "placeholder": "courriel..."
-    },
-    "validation": {
-      "invalidEmails": "Assurez-vous que tous les courriels sont valides."
-    },
-    "evaluators": {
-      "label": "Ajouter des courriels d’évaluateurs",
-      "ariaLabel": "Liste des évaluateurs",
-      "ariaEdit": "Appuyez sur Entrée pour modifier l’évaluateur {{index}}",
-      "ariaRemove": "Retirer l’évaluateur {{index}}",
-      "placeholder": "Ajouter un évaluateur (courriel)…"
-    },
-    "sdgs": {
-      "heading": "Objectifs de développement durable (ODD)",
-      "selectAll": "Sélectionner tous les ODD"
-    },
-    "accessibility": {
-      "checkIcon": "Icône de validation",
-      "errorIcon": "Icône d’erreur",
-      "close": "Fermer",
-      "removedEmail": "{{email}} a été retiré"
-    },
-    "toasts": {
-      "registrationSuccess": "Inscription réussie",
-      "registrationFailure": "Échec de l’inscription. Réessayez !",
-      "solutionCreated": "Solution Lab créé avec succès.",
-      "solutionError": "Une erreur s’est produite. Réessayez."
-    },
-    "loader": {
-      "loading": "Chargement...",
-      "processing": "Traitement de votre demande..."
-    },
-    "alerts": {
-      "unsupportedFileType": "Type de fichier non pris en charge. Utilisez PNG, JPEG ou WebP.",
-      "fileTooLarge": "L’image est trop volumineuse. Elle doit faire moins de 10 Mo.",
-      "uploadError": "Une erreur s’est produite lors du téléversement. Veuillez réessayer."
     }
   },
   "problemListView": {

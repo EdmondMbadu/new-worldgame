@@ -1527,99 +1527,133 @@
     }
   },
   "createSolution": {
-    "steps": {
-      "intro": "Welcome to the Global Solutions Lab!\nMy role, as your colleague—your problem-solving partner—is to help us develop a solution to a global or local problem on which you choose to work. Let’s start.",
-      "focusArea": "What is your general Focus Area? (Example: food, energy, shelter, climate, etc.)",
-      "projectTitle": "Provide a starting title to your project. You can change it later as your work progresses.",
-      "problemDescription": "In a few words, how would you describe the specific problem you're focusing on, and the opportunity its solution presents.",
-      "teamMembers": "If there is a team, list its members, and add their emails below. (This enables communication between team members and, as per Global Solutions Lab Privacy Policy, their information will remain private.)",
-      "evaluators": "Add below Global Solutions Lab members that you want to be reviewers/evaluators of your team’s work. (The names you supply will be supplemented by others chosen at random from other Global Solutions Lab members.)",
-      "sdgs": "Select any Sustainable Development Goals (SDGs) that are related to your chosen problem area.",
-      "submit": "Almost done! Submit to start solving your new solution."
+    "guide": "Your Lab guide",
+    "progress": "Challenge setup",
+    "back": "Back",
+    "next": "Continue",
+    "edit": "Edit",
+    "toReview": "Review challenge",
+    "create": "Create challenge",
+    "creating": "Creating challenge…",
+    "inviting": "Sending invitations…",
+    "created": "Challenge created",
+    "dashboard": "Open dashboard",
+    "failedInvites": "Your project is saved. We couldn’t confirm invitations for these teammates.",
+    "failed": "We couldn’t create your challenge. Your entries are still here. Please try again.",
+    "accountChanged": "Your account has changed. Sign in with the original account to continue.",
+    "visibility": "Your project will be visible to the Lab community.",
+    "invites": "Team invitations to send: {{count}}.",
+    "focus": {
+      "label": "Focus",
+      "lead": "Start a custom",
+      "accent": "challenge.",
+      "tip": "Think of one thing you’d like to change where you live. I’ll help you turn it into a project.",
+      "heading": "What’s your",
+      "highlight": "focus?",
+      "hint": "Choose a topic or write your own below.",
+      "input": "Your focus area",
+      "placeholder": "e.g. Affordable housing"
     },
-    "buttons": {
-      "continue": "Continue",
-      "submit": "Submit"
+    "details": {
+      "label": "Challenge",
+      "lead": "Make it",
+      "accent": "specific.",
+      "tip": "Who is affected? Where does it happen? What could change if you solved it?",
+      "heading": "Describe the",
+      "highlight": "challenge.",
+      "hint": "Give your project a working title and a few sentences of context. You can refine both later.",
+      "title": "Project title",
+      "problem": "The problem and the opportunity"
     },
-    "builder": {
-      "eyebrow": "Solution builder",
-      "title": "Create a solution",
-      "description": "Shape a real-world challenge into a focused project your team can develop, review, and put into action.",
-      "progress": "Overall progress",
-      "progressNav": "Solution creation progress",
-      "step": "Step",
-      "of": "of",
-      "back": "Back",
-      "note": "You can return to earlier steps before submitting.",
-      "stepLabels": {
-        "start": "Get started",
-        "focus": "Focus area",
-        "title": "Project title",
-        "problem": "Define the problem",
-        "team": "Build your team",
-        "reviewers": "Choose evaluators",
-        "goals": "Connect the SDGs",
-        "launch": "Review and launch"
+    "people": {
+      "label": "People",
+      "lead": "Better",
+      "accent": "together.",
+      "tip": "You can start on your own. Teammates help build the solution, and reviewers give feedback when it’s ready.",
+      "heading": "Who’s",
+      "highlight": "involved?",
+      "hint": "Start solo or bring people in. Invitations wait until you create the challenge.",
+      "team": "Team members",
+      "teamHint": "Find a Lab member or paste emails separated by commas.",
+      "reviewers": "Reviewers",
+      "reviewersHint": "Keep the Lab’s suggestions or choose your own reviewers.",
+      "placeholder": "Search by name or email",
+      "you": "You",
+      "add": "Add",
+      "remove": "Remove {{person}}",
+      "edit": "Edit {{person}}",
+      "invalidEmail": "Choose a member from the list or enter a valid email address.",
+      "duplicate": "This address is already on the list.",
+      "otherRole": "This person is in the other group. Remove them there first.",
+      "searching": "Finding reviewers…",
+      "unavailable": "Suggestions are unavailable. You can still add reviewers.",
+      "reviewer": "Reviewer {{number}}",
+      "noReviewers": "None selected",
+      "clear": "Clear search",
+      "members": "Lab members",
+      "member": "Lab member",
+      "emailOnly": "Added by email",
+      "looking": "Searching the Lab…",
+      "byEmail": "Use Add to include this email address.",
+      "noMatch": "No available matches. Try a different name or enter an email.",
+      "searchFailed": "Search is unavailable. You can still add an email address."
+    },
+    "goals": {
+      "label": "Goals",
+      "lead": "Local action,",
+      "accent": "global goals.",
+      "tip": "Pick the goals your work would directly support. One clear connection is enough.",
+      "heading": "Which goals",
+      "highlight": "fit?",
+      "hint": "Select the UN Sustainable Development Goals that relate to your challenge.",
+      "none": "No matching goal"
+    },
+    "review": {
+      "label": "Review",
+      "lead": "Ready to",
+      "accent": "begin?",
+      "tip": "Your dashboard is where you’ll develop your solution, plan the work and talk with your team.",
+      "heading": "Review your",
+      "highlight": "challenge.",
+      "hint": "Check the details and make any final changes."
+    },
+    "topics": {
+      "food": "Food",
+      "water": "Water",
+      "energy": "Energy",
+      "health": "Health",
+      "education": "Education",
+      "climate": "Climate"
+    },
+    "examples": {
+      "food": {
+        "title": "Fresh food for our neighborhood",
+        "problem": "Our nearest market is two bus rides away. How could we make fresh produce available closer to home?"
+      },
+      "water": {
+        "title": "Safe drinking water at school",
+        "problem": "Our school’s water supply runs low during the dry season. How could we keep clean water available all year?"
+      },
+      "energy": {
+        "title": "Solar power for rural clinics",
+        "problem": "Power cuts interrupt care after dark. How could we keep the lights and vaccine refrigerators running?"
+      },
+      "health": {
+        "title": "A shorter trip to care",
+        "problem": "Rural families travel for hours to see a nurse. How could we bring basic care closer to them?"
+      },
+      "education": {
+        "title": "A library after hours",
+        "problem": "Students have few quiet places to study after school. Could we open the library in the evenings?"
+      },
+      "climate": {
+        "title": "Cooler streets on the walk to school",
+        "problem": "Children walk to school in direct sun. Where could we add shade to make the route safer on hot days?"
+      },
+      "other": {
+        "title": "Give your project a short, clear name",
+        "problem": "Describe what’s happening, who it affects and what you’d like to change."
       }
-    }
-  },
-  "createSolutionSteps": {
-    "media": {
-      "stepImageAlt": "Illustration for the current creation step",
-      "guideAvatarAlt": "Bucky guide avatar"
-    },
-    "guideName": "Bucky",
-    "step1": {
-      "label": "Focus Area"
-    },
-    "step2": {
-      "label": "Solution Title"
-    },
-    "step3": {
-      "label": "Problem and opportunity",
-      "placeholder": "Write your thoughts here..."
-    },
-    "team": {
-      "label": "Add team member emails",
-      "ariaLabel": "Team member email list",
-      "ariaEdit": "Press Enter to edit {{email}}",
-      "ariaRemove": "Remove {{email}}",
-      "placeholder": "email..."
-    },
-    "validation": {
-      "invalidEmails": "Make sure all emails are valid."
-    },
-    "evaluators": {
-      "label": "Add evaluator emails",
-      "ariaLabel": "Evaluator list",
-      "ariaEdit": "Press Enter to edit evaluator {{index}}",
-      "ariaRemove": "Remove evaluator {{index}}",
-      "placeholder": "Add evaluator (email)…"
-    },
-    "sdgs": {
-      "heading": "Sustainable Development Goals (SDGs)",
-      "selectAll": "Select all SDGs"
-    },
-    "accessibility": {
-      "checkIcon": "Check icon",
-      "errorIcon": "Error icon",
-      "close": "Close",
-      "removedEmail": "Removed {{email}}"
-    },
-    "toasts": {
-      "registrationSuccess": "Registration was successful",
-      "registrationFailure": "Registration failed. Try again!",
-      "solutionCreated": "Solution Lab created successfully.",
-      "solutionError": "An error occurred. Try again."
-    },
-    "loader": {
-      "loading": "Loading...",
-      "processing": "Processing your request..."
-    },
-    "alerts": {
-      "unsupportedFileType": "Unsupported file type. Use PNG, JPEG, or WebP.",
-      "fileTooLarge": "The picture is too big. It should be less than 10MB.",
-      "uploadError": "Error occurred while uploading file. Please try again."
     }
   },
   "problemListView": {

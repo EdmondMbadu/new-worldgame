@@ -26,6 +26,10 @@ const routes: Routes = [
     loadChildren: () => import('./protected/discussion-page.module').then((m) => m.DiscussionPageModule),
   },
   {
+    path: 'create-solution',
+    loadChildren: () => import('./components/create-solution/create-solution.routes').then(m => m.createSolutionRoutes),
+  },
+  {
     path: 'solution-details/:id',
     loadChildren: () => import('./components/solution-details/solution-details.routes').then(m => m.solutionDetailsRoutes),
   },
