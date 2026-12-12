@@ -1,445 +1,229 @@
-
-<div class="min-h-screen brand-gradient">
-    <app-navbar [sideBarSmall]="true" [sideBarBig]="false" [email]="this.auth.currentUser.email"
-        [firstName]="this.auth.currentUser.firstName" [lastName]="this.auth.currentUser.lastName" [path]="'home'"
-        current="''"></app-navbar>
-
-    <div class="container mx-auto px-4 py-8 mt-16">
-        <!-- Page Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-3">
-                <span class="text-emerald-700 dark:text-emerald-300">
-                    Evaluation Dashboard
-                </span>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium brand-badge">
-                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path>
-                        <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path>
-                    </svg>
-                    {{ totalEvaluationCount }} Evaluations
-                </span>
-            </h1>
-            <p class="mt-2 text-slate-600 dark:text-slate-400">Comprehensive analysis of solution evaluations and
-                feedback</p>
-        </div>
-
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
-            <!-- Left Column: Summary & Evaluators -->
-            <div class="space-y-6">
-                <!-- Overall Summary Card -->
-                <div class="evaluation-card" *ngIf="currentSolution.evaluationDetails && currentSolution.evaluationDetails!.length > 0">
-                    <div class="card-header">
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-lg font-semibold text-emerald-700 dark:text-white flex items-center gap-2">
-                                <span class="w-8 h-8 rounded-lg brand-icon flex items-center justify-center text-white">
-                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                    </svg>
-                                </span>
-                                Overall Summary
-                            </h2>
-                        </div>
-                    </div>
-                    
-                    <div class="card-body">
-                        <!-- Average Score Circle -->
-                        <div class="flex items-center justify-center mb-6">
-                            <div class="relative">
-                                <svg class="score-ring" viewBox="0 0 100 100">
-                                    <circle class="score-ring-bg" cx="50" cy="50" r="42" />
-                                    <circle class="score-ring-progress" cx="50" cy="50" r="42"
-                                        [style.strokeDasharray]="'264 264'"
-                                        [style.strokeDashoffset]="264 - (264 * evaluationSummary.average / 100)" />
-                                </svg>
-                                <div class="score-value">
-                                    <span class="text-3xl font-bold text-emerald-700 dark:text-white">
-                                        {{formatToOneDecimal(currentSolution.evaluationSummary!.average)}}
-                                    </span>
-                                    <span class="text-sm text-slate-500 dark:text-slate-400">/10</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Criteria Breakdown -->
-                        <div class="space-y-4">
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon achievable">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
-                                            </svg>
-                                        </span>
-                                        Achievable
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.achievable)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.achievable}}" [style.width.%]="evaluationSummary.achievable"></div>
-                                </div>
-                            </div>
-
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon feasible">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path>
-                                            </svg>
-                                        </span>
-                                        Feasible
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.feasible)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.feasible}}" [style.width.%]="evaluationSummary.feasible"></div>
-                                </div>
-                            </div>
-
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon economical">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"></path>
-                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"></path>
-                                            </svg>
-                                        </span>
-                                        Economical
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.economical)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.economical}}" [style.width.%]="evaluationSummary.economical"></div>
-                                </div>
-                            </div>
-
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon ecological">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
-                                            </svg>
-                                        </span>
-                                        Ecological
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.ecological)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.ecological}}" [style.width.%]="evaluationSummary.ecological"></div>
-                                </div>
-                            </div>
-
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon equitable">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"></path>
-                                            </svg>
-                                        </span>
-                                        Equitable
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.equitable)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.equitable}}" [style.width.%]="evaluationSummary.equitable"></div>
-                                </div>
-                            </div>
-
-                            <div class="criteria-item">
-                                <div class="criteria-header">
-                                    <span class="criteria-label">
-                                        <span class="criteria-icon understandable">
-                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"></path>
-                                                <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"></path>
-                                            </svg>
-                                        </span>
-                                        Understandable
-                                    </span>
-                                    <span class="criteria-value">{{formatToOneDecimal(currentSolution.evaluationSummary!.understandable)}}</span>
-                                </div>
-                                <div class="progress-bar-bg">
-                                    <div class="progress-bar {{color.understandable}}" [style.width.%]="evaluationSummary.understandable"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- No Evaluations Card -->
-                <div class="evaluation-card empty-state" *ngIf="!currentSolution.evaluationDetails || currentSolution.evaluationDetails.length == 0">
-                    <div class="flex flex-col items-center justify-center py-12 text-center">
-                        <div class="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
-                            <svg class="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-                            </svg>
-                        </div>
-                        <h3 class="text-xl font-semibold text-emerald-700 dark:text-emerald-200 mb-2">
-                            {{ hasPastEvaluations ? "No Current Evaluations" : "No Evaluations Yet" }}
-                        </h3>
-                        <p class="text-slate-500 dark:text-slate-400 max-w-xs">
-                            {{
-                                hasPastEvaluations
-                                    ? "This version has no new evaluations yet. Past evaluation rounds are saved below."
-                                    : "This solution hasn't received any evaluations. Check back later!"
-                            }}
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Individual Evaluators Section -->
-                <div *ngIf="currentSolution.evaluationDetails && currentSolution.evaluationDetails!.length > 0" class="space-y-4">
-                    <h2 class="text-lg font-semibold text-emerald-700 dark:text-white flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-lg brand-icon flex items-center justify-center text-white">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                            </svg>
-                        </span>
-                        Evaluator Breakdown
-                    </h2>
-
-                    <!-- Evaluator Cards -->
-                    <div class="space-y-4" *ngFor="let ev of currentSolution.evaluationDetails; let i = index">
-                        <div class="evaluator-card">
-                            <div class="evaluator-header">
-                                <div class="flex items-center gap-4">
-                                    <div class="evaluator-avatar">
-                                        <ng-container *ngIf="getEvaluatorPhoto(ev) as evaluatorPhoto; else evaluatorInitial">
-                                            <img [src]="evaluatorPhoto"
-                                                class="w-12 h-12 rounded-full object-cover ring-2 ring-white dark:ring-slate-700"
-                                                alt="Evaluator">
-                                        </ng-container>
-                                        <ng-template #evaluatorInitial>
-                                            <div
-                                                class="w-12 h-12 rounded-full ring-2 ring-white dark:ring-slate-700 avatar-initial flex items-center justify-center text-white font-semibold text-lg"
-                                                [style.background]="getInitialColor(getEvaluatorDisplayName(i, ev))">
-                                                {{getInitial(getEvaluatorDisplayName(i, ev))}}
-                                            </div>
-                                        </ng-template>
-                                    </div>
-                                    <div>
-                                        <h3 class="font-semibold text-emerald-700 dark:text-white">
-                                            {{getEvaluatorDisplayName(i, ev)}}
-                                        </h3>
-                                        <span class="text-sm text-slate-500 dark:text-slate-400">Evaluator</span>
-                                    </div>
-                                </div>
-                                <div class="evaluator-score">
-                                    <span class="text-2xl font-bold text-emerald-700 dark:text-white">{{formatToOneDecimal(ev.average)}}</span>
-                                    <span class="text-xs text-slate-500 dark:text-slate-400">/10</span>
-                                </div>
-                            </div>
-
-                            <div class="evaluator-body">
-                                <!-- Mini Progress Bars -->
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Achievable</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].achievable}}" [style.width.%]="evaluations[i].achievable"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.achievable)}}</span>
-                                    </div>
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Feasible</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].feasible}}" [style.width.%]="evaluations[i].feasible"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.feasible)}}</span>
-                                    </div>
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Economical</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].economical}}" [style.width.%]="evaluations[i].economical"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.economical)}}</span>
-                                    </div>
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Ecological</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].ecological}}" [style.width.%]="evaluations[i].ecological"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.ecological)}}</span>
-                                    </div>
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Equitable</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].equitable}}" [style.width.%]="evaluations[i].equitable"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.equitable)}}</span>
-                                    </div>
-                                    <div class="mini-criteria">
-                                        <span class="mini-label">Understandable</span>
-                                        <div class="mini-bar-container">
-                                            <div class="mini-bar {{colors[i].understandable}}" [style.width.%]="evaluations[i].understandable"></div>
-                                        </div>
-                                        <span class="mini-value">{{formatToOneDecimal(ev.understandable)}}</span>
-                                    </div>
-                                </div>
-
-                                <!-- Comment Section -->
-                                <div *ngIf="ev.comment" class="comment-section">
-                                    <div class="flex items-start gap-2">
-                                        <svg class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                                        </svg>
-                                        <p class="text-sm text-slate-600 dark:text-slate-300 italic">"{{ev.comment}}"</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: Solution Preview -->
-            <div class="space-y-6">
-                <div class="evaluation-card">
-                    <div class="card-header">
-                        <h2 class="text-lg font-semibold text-emerald-700 dark:text-white flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg brand-icon-light flex items-center justify-center text-emerald-700">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
-                                </svg>
-                            </span>
-                            Solution Preview
-                        </h2>
-                    </div>
-                    <div class="card-body">
-                        <app-solution class="block" *ngIf="currentSolution.finished"
-                            [solution]="currentSolution"></app-solution>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <section *ngIf="hasPastEvaluations" class="mt-10">
-            <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h2 class="text-2xl font-bold text-emerald-800 dark:text-emerald-200">
-                        Past Evaluations
-                    </h2>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                        Previous evaluation rounds are kept here after a solution is revised and submitted again.
-                    </p>
-                </div>
-                <span class="inline-flex w-fit items-center rounded-full brand-badge px-3 py-1 text-sm font-medium">
-                    {{ pastEvaluationRounds.length }} saved round{{ pastEvaluationRounds.length === 1 ? "" : "s" }}
-                </span>
-            </div>
-
-            <div class="space-y-5">
-                <article
-                    *ngFor="let round of pastEvaluationRounds"
-                    class="evaluation-card"
+@let user = auth.currentUser;
+@let locale = labels.currentLang === 'fr' ? 'fr' : 'en';
+<app-navbar
+  [sideBarSmall]="!expanded"
+  [sideBarBig]="expanded"
+  (toggleAsideEvent)="expanded = !expanded"
+  [email]="user?.email || ''"
+  [firstName]="user?.firstName || ''"
+  [lastName]="user?.lastName || ''"
+  path="home"
+  current=""
+  [currentPageEvaluation]="true"
+/>
+<main class="lab-workspace" [class.expanded]="expanded">
+  <div class="lab-wrap">
+    <nav [attr.aria-label]="'reviewDesk.summary' | translate">
+      <a class="back" routerLink="/problem-list-feedback">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        {{ 'navbar.evaluations' | translate }}
+      </a>
+      @if (solution) {
+        <a
+          class="lab-action"
+          [routerLink]="['/solution-view', id]"
+          [queryParams]="{ returnTo: '/evaluation-summary/' + id }"
+        >
+          {{ 'report.read' | translate }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+        </a>
+      }
+    </nav>
+    @if (loading) {
+      <section class="lab-empty" role="status">{{ 'report.loading' | translate }}</section>
+    } @else if (!solution) {
+      <section class="lab-empty" role="alert">
+        <h1>{{ 'report.failed' | translate }}</h1>
+        <button class="lab-action" (click)="retry.next()">{{ 'reviewDesk.retry' | translate }}</button>
+      </section>
+    } @else {
+      <header class="mast">
+        <div>
+          <p class="lab-kicker">{{ 'reviewDesk.summary' | translate }}</p>
+          <h1>{{ solution.title || ('reviewDesk.untitled' | translate) }}</h1>
+          <div class="meta">
+            <span
+              >{{ total }} {{ (total === 1 ? 'report.evaluation' : 'report.evaluations') | translate }}</span
+            >
+            @if (rounds.length > 1) {
+              <label>
+                <select
+                  #picker
+                  [attr.aria-label]="'report.pick' | translate"
+                  (change)="selectRound(+picker.value)"
                 >
-                    <div class="card-header">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <h3 class="text-lg font-semibold text-emerald-700 dark:text-white">
-                                    {{ round.label }}
-                                </h3>
-                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                    {{ round.dateLabel }} · {{ round.count }} evaluator{{ round.count === 1 ? "" : "s" }}
-                                </p>
-                            </div>
-                            <div class="rounded-xl bg-emerald-50 px-4 py-2 text-right dark:bg-emerald-950/40">
-                                <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                                    Average
-                                </p>
-                                <p class="text-2xl font-bold text-emerald-800 dark:text-emerald-200">
-                                    {{ formatToOneDecimal(round.summary.average) }}<span class="text-sm text-slate-500">/10</span>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                  @for (r of rounds; track r.number) {
+                    <option [value]="r.number" [selected]="selected.number === r.number">
+                      {{ (r.number ? 'report.round' : 'report.current') | translate: { number: r.number } }} ·
+                      {{ r.count }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+            @if (selected.date) {
+              <span
+                >{{ 'report.submitted' | translate }}
+                {{ selected.date | date: 'mediumDate' : undefined : locale }}</span
+              >
+            } @else if (selected.archiveLabel || selected.archivedAt) {
+              <span>{{
+                selected.archiveLabel || (selected.archivedAt | date: 'mediumDate' : undefined : locale)
+              }}</span>
+            }
+          </div>
+        </div>
+        @if (solution.finished) {
+          <button
+            class="cover"
+            type="button"
+            aria-haspopup="dialog"
+            (click)="showPreview = true; preview.showModal()"
+          >
+            <img [src]="cover.image" (error)="cover.image = cover.fallback" alt="" />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q12-3 22 12 12 27 2 12Z" />
+                <circle cx="12" cy="12" r="3" /></svg
+              >{{ 'report.preview' | translate }}</span
+            >
+          </button>
+        }
+      </header>
 
-                    <div class="card-body space-y-5">
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Achievable</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.achievable) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.achievable)" [style.width.%]="getScorePercent(round.summary.achievable)"></div>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Feasible</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.feasible) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.feasible)" [style.width.%]="getScorePercent(round.summary.feasible)"></div>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Economical</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.economical) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.economical)" [style.width.%]="getScorePercent(round.summary.economical)"></div>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Ecological</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.ecological) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.ecological)" [style.width.%]="getScorePercent(round.summary.ecological)"></div>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Equitable</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.equitable) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.equitable)" [style.width.%]="getScorePercent(round.summary.equitable)"></div>
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-slate-600 dark:text-slate-300">Understandable</span>
-                                    <span class="font-bold text-slate-800 dark:text-slate-100">{{ formatToOneDecimal(round.summary.understandable) }}</span>
-                                </div>
-                                <div class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800">
-                                    <div class="h-2 rounded-full" [ngClass]="getScoreColor(round.summary.understandable)" [style.width.%]="getScorePercent(round.summary.understandable)"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div *ngIf="round.details.length > 0" class="space-y-3">
-                            <div
-                                *ngFor="let ev of round.details; let i = index"
-                                class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/70"
-                            >
-                                <div class="flex items-center justify-between gap-3">
-                                    <p class="font-semibold text-emerald-700 dark:text-white">
-                                        {{ getEvaluatorDisplayName(i, ev) }}
-                                    </p>
-                                    <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                                        {{ formatToOneDecimal(ev.average) }}/10
-                                    </span>
-                                </div>
-                                <p *ngIf="ev.comment" class="mt-2 text-sm italic leading-6 text-slate-600 dark:text-slate-300">
-                                    "{{ ev.comment }}"
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </article>
+      @if (selected; as active) {
+        @if (active.scored) {
+          <section class="overview" aria-labelledby="overall">
+            <div class="overall">
+              <h2 id="overall">{{ 'report.overall' | translate }}</h2>
+              <div class="score-ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="55" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="55"
+                    pathLength="100"
+                    [attr.stroke-dasharray]="(active.summary.average || 0) * 10 + ' 100'"
+                  />
+                </svg>
+                <span>{{ (active.summary.average | number: '1.1-1' : locale) ?? '—' }}</span
+                ><small>/ 10</small>
+              </div>
             </div>
-        </section>
-    </div>
-
-    <app-footer class="md:hidden"></app-footer>
-</div>
-
+            <div class="bars">
+              @for (item of active.summary.criteria; track item.key) {
+                <div class="criterion">
+                  <span>{{ 'reviewDesk.criteria.' + item.key | translate }}</span>
+                  <span class="track" aria-hidden="true"
+                    ><i [style.width.%]="(item.value || 0) * 10"></i
+                  ></span>
+                  <strong>{{ (item.value | number: '1.1-1' : locale) ?? '—' }}</strong>
+                </div>
+              }
+            </div>
+            <details class="method">
+              <summary>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5m0-9v.3" />
+                </svg>
+                {{ 'report.method' | translate }}
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <p>{{ 'report.calculation' | translate }}</p>
+            </details>
+          </section>
+        }
+        @if (reviews.length) {
+          <section aria-labelledby="feedback">
+            <div class="section-head">
+              <h2 id="feedback">{{ 'report.feedback' | translate }}</h2>
+              <span
+                >{{ commentCount }}
+                {{ (commentCount === 1 ? 'report.comment' : 'report.comments') | translate }}</span
+              >
+            </div>
+            @for (review of reviews; track review.key) {
+              <article>
+                <div class="reviewer">
+                  <div class="avatar" aria-hidden="true">
+                    {{ review.initial }}
+                    @if (review.photo) {
+                      <img [src]="review.photo" alt="" loading="lazy" (error)="review.photo = undefined" />
+                    }
+                  </div>
+                  <div>
+                    <h3>
+                      {{ review.name || ('report.reviewer' | translate: { number: review.index + 1 }) }}
+                    </h3>
+                    @if (review.date) {
+                      <time>{{ review.date | date: 'mediumDate' : undefined : locale }}</time>
+                    }
+                  </div>
+                  <div class="rating">
+                    {{ (review.average | number: '1.1-1' : locale) ?? '—' }} <small>/ 10</small>
+                  </div>
+                </div>
+                @if (review.comment) {
+                  <p class="comment">{{ review.comment }}</p>
+                }
+                <details class="scores">
+                  <summary>
+                    <span class="sr-only"
+                      >{{
+                        review.name || ('report.reviewer' | translate: { number: review.index + 1 })
+                      }}
+                      · </span
+                    >{{ 'report.breakdown' | translate }}
+                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </summary>
+                  <dl>
+                    @for (item of review.criteria; track item.key) {
+                      <div>
+                        <dt>{{ 'reviewDesk.criteria.' + item.key | translate }}</dt>
+                        <dd>{{ (item.value | number: '1.1-1' : locale) ?? '—' }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </details>
+              </article>
+            }
+          </section>
+        } @else if (!active.scored) {
+          <section class="lab-empty">
+            <h2>{{ 'report.empty' | translate }}</h2>
+            @if (rounds.length > 1 && !active.number) {
+              <button type="button" class="lab-action" (click)="selectRound(rounds[1].number)">
+                {{ 'report.past' | translate }}
+              </button>
+            }
+          </section>
+        }
+      }
+      <dialog
+        class="lab-dialog"
+        #preview
+        aria-labelledby="preview-title"
+        (close)="showPreview = false"
+        (click)="$event.target === preview && preview.close()"
+      >
+        <div class="preview-body">
+          <div class="preview-title">
+            <h2 id="preview-title">{{ 'report.previewTitle' | translate }}</h2>
+            <button type="button" (click)="preview.close()" [attr.aria-label]="'report.close' | translate">
+              ×
+            </button>
+          </div>
+          @if (showPreview) {
+            <app-solution [solution]="solution"></app-solution>
+          }
+        </div>
+      </dialog>
+    }
+  </div>
+</main>
+<app-footer></app-footer>
 <app-chatbot></app-chatbot>

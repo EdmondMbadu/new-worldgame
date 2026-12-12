@@ -1,4 +1,28 @@
 {
+  "report": {
+    "read": "Read solution",
+    "loading": "Loading evaluation summary…",
+    "failed": "This evaluation summary couldn’t be loaded.",
+    "evaluation": "evaluation",
+    "evaluations": "evaluations",
+    "pick": "Evaluation round",
+    "round": "Past round {{number}}",
+    "current": "Current round",
+    "submitted": "Submitted",
+    "preview": "Preview",
+    "overall": "Overall score",
+    "method": "How is the score calculated?",
+    "calculation": "For each criterion, the Lab averages all ratings, including zeros, and rounds up to the next whole number. It then averages the six results and rounds up again. A dash means no score was recorded.",
+    "feedback": "Evaluator feedback",
+    "comment": "written comment",
+    "comments": "written comments",
+    "reviewer": "Evaluator {{number}}",
+    "breakdown": "Scores by criterion",
+    "empty": "No evaluations for this version yet",
+    "past": "View the previous round",
+    "previewTitle": "Solution preview",
+    "close": "Close preview"
+  },
   "reviewDesk": {
     "read": "Back to reading",
     "my": "My",

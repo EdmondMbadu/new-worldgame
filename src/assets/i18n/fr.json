@@ -1,4 +1,28 @@
 {
+  "report": {
+    "read": "Lire la solution",
+    "loading": "Chargement du bilan…",
+    "failed": "Impossible de charger ce bilan.",
+    "evaluation": "évaluation",
+    "evaluations": "évaluations",
+    "pick": "Série d’évaluations",
+    "round": "Série précédente {{number}}",
+    "current": "Série actuelle",
+    "submitted": "Soumission du",
+    "preview": "Aperçu",
+    "overall": "Note globale",
+    "method": "Comment la note est-elle calculée ?",
+    "calculation": "Pour chaque critère, le Lab calcule la moyenne des notes, zéros compris, et l’arrondit à l’entier supérieur. Il fait ensuite la moyenne des six résultats et l’arrondit à nouveau à l’entier supérieur. Un tiret indique une note manquante.",
+    "feedback": "Avis des évaluateurs",
+    "comment": "commentaire écrit",
+    "comments": "commentaires écrits",
+    "reviewer": "Évaluateur {{number}}",
+    "breakdown": "Notes par critère",
+    "empty": "Aucune évaluation pour cette version",
+    "past": "Voir la série précédente",
+    "previewTitle": "Aperçu de la solution",
+    "close": "Fermer l’aperçu"
+  },
   "reviewDesk": {
     "read": "Reprendre",
     "my": "Mes",
