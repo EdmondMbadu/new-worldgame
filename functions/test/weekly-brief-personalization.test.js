@@ -178,3 +178,30 @@ test('the same research pool gives two different projects distinct, evidenced fu
   assert.deepEqual(first.selectedUrls.map(i => i.url).sort(),[pool[0].url,pool[1].url]);
   assert.deepEqual(second.selectedUrls.map(i => i.url).sort(),[pool[2].url,pool[3].url]);
 });
+
+test('Socratic Lens keeps evidenced AI education matches without relaxing geography or accepting AI alone', () => {
+  const project = recipient({ solutionTitle: 'Socratic Lens', solutionArea: 'AI and Education',
+    solutionDescription: 'Students use chatbots. A tutoring system asks targeted questions that adapt to the learner’s reasoning gaps.',
+    sdgs: ['SDG4 Quality Education'], location: '' });
+  const profile = buildBriefSolutionProfile(project);
+  assert.ok(profile.keywords.includes('ai'));
+  const grant = {title:'AI Research Open Call', evidence:'Proposal deadline at 6 pm Pacific time.',
+    eligibilityEvidence:'Researchers affiliated with accredited universities worldwide.',
+    relevance:'AI tutoring, learning and reasoning for students.'};
+  const sources = [
+    source(1, 'news', {title:'How AI Can Help Students Improve Their Own Thinking', evidence:'A recent study about artificial intelligence.'}),
+    source(2, 'funding', grant),
+    source(3, 'funding', {...grant, eligibilityEvidence:'United States applicants only.', topicEvidence:'How artificial intelligence changes education.'}),
+    source(4, 'funding', {...grant, topicEvidence:'Studying how artificial intelligence affects schools.'}),
+    source(5, 'news', {title:'Teaching critical thinking', evidence:'New techniques to help learners reason about problems.'}),
+    source(6, 'news', {title:'AI in real estate', evidence:'Reports on housing costs.', relevance:'AI and education for students.'}),
+  ];
+  const pick = history => personalizeBriefContent(sources, profile, project.solutionTitle, 'test', 'seed', history, now);
+  const result = pick([]);
+  assert.equal(result.validNewsCount,2);
+  assert.equal(result.validFundersCount,1);
+  assert.deepEqual(result.review.map(item => item.selected),[true,false,false,true,true,false]);
+  assert.match(result.review[2].reason,/geographic/);
+  assert.match(result.review[1].reason,/topic/);
+  assert.equal(pick(result.selectedUrls).selectedUrls.length,0);
+});

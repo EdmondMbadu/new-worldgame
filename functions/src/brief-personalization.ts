@@ -82,6 +82,7 @@ export type BriefSolutionProfile = {
   regionLabel: string;
   location: string;
   keywords: string[];
+  concepts?: string[];
   confidence: number;
   signals: string[];
 };
@@ -127,6 +128,7 @@ export type PersonalizedBriefContent = {
   validFundersCount: number;
   validNewsCount: number;
   selectedUrls: BriefHistoryItem[];
+  review: Array<{ selected: boolean; reason: string }>;
   quality: {
     packId: string;
     profileConfidence: number;
@@ -150,11 +152,29 @@ export function sdgNumbers(values: unknown): number[] {
   });
 }
 
+// Each group counts once. A topic like AI needs a second, independent signal
+// (e.g. students or tutoring) even when the project title contains "AI".
+const CONCEPTS = [
+  ['ai', 'artificial intelligence', 'generative ai', 'chatbot', 'chatbots', 'large language model', 'llm'],
+  ['education', 'educational', 'student', 'students', 'learner', 'learners', 'school', 'schools', 'k 12', 'teaching', 'tutor', 'tutors', 'tutoring'],
+  ['critical thinking', 'socratic', 'reasoning', 'metacognition', 'inquiry based learning'],
+  ['solar', 'photovoltaic', 'photovoltaics', 'pv'],
+  ['clinic', 'clinics', 'health centre', 'health center', 'health facilities', 'hospital', 'hospitals'],
+  ['electricity', 'electrification', 'electric power', 'power supply'],
+  ['agriculture', 'agricultural', 'farming', 'farmers', 'smallholders'],
+  ['cold storage', 'cold chain', 'refrigeration'],
+  ['drinking water', 'potable water', 'safe water'],
+  ['sanitation', 'wastewater', 'sewage'],
+];
+function conceptsIn(text: string): string[] {
+  return CONCEPTS.filter(group => group.some(term => containsTerm(text, term))).map(group => group[0]);
+}
+
 function keywordList(title: string, area: string, description: string): string[] {
   const weighted = `${title} ${title} ${area} ${area} ${description}`;
   const counts = new Map<string, number>();
   normalize(weighted).trim().split(' ').forEach(token => {
-    if (token.length < 4 || STOP_WORDS.has(token) || /^\d+$/.test(token)) return;
+    if ((token.length < 4 && token !== 'ai' && token !== 'pv') || STOP_WORDS.has(token) || /^\d+$/.test(token)) return;
     counts.set(token, (counts.get(token) || 0) + 1);
   });
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 14).map(([token]) => token);
@@ -203,6 +223,7 @@ export function buildBriefSolutionProfile(input: BriefRecipientInput): BriefSolu
     regionLabel,
     location: location || (countryCodes(geographicText).length === 1 ? geographicText.trim().slice(0, 300) : ''),
     keywords: keywordList(title, area, description),
+    concepts: conceptsIn(normalize([title, area, description].join(' '))),
     confidence: Number(confidence.toFixed(2)),
     signals,
   };
@@ -327,37 +348,51 @@ export function personalizeBriefContent(
   const topic = TOPIC_BY_ID.get(profile.primaryTopic)!;
   const project = normalize(solutionTitle);
   const anchors = profile.keywords.filter(term => !countryCodes(term).length);
-  const candidates = sources.flatMap(source => {
+  const review = sources.map(source => ({ selected: false, reason: source.reason }));
+  const concepts = profile.concepts ?? conceptsIn(normalize([solutionTitle, ...anchors].join(' ')));
+  const candidates = sources.flatMap((source, index) => {
+    const decision = review[index];
+    if (source.status === 'verified') decision.reason = 'Outside the verification, publication or deadline window.';
     if (!eligibleSource(source, now)) return [];
     const funding = source.kind === 'funding';
     // A generated explanation is never evidence of geography or subject matter.
-    const evidence = [source.title, source.evidence, source.eligibilityEvidence].join(' ');
+    const evidence = [source.title, source.evidence, source.topicEvidence].join(' ');
     const text = normalize(evidence);
     const scope = funding ? (source.eligibilityEvidence || source.eligibility) : evidence;
+    decision.reason = 'The project location does not match the documented geographic scope.';
     if (!scope || !geographyFits(profile.location, profile.regionId, scope, funding)) return [];
     const matches = anchors.filter(term => containsTerm(text, term) ||
       (term.length >= 5 && containsTerm(text, term.endsWith('s') ? term.slice(0, -1) : term + 's')));
     const direct = matches.filter(term => containsTerm(project, term));
     const terms = topic.terms.filter(term => containsTerm(text, term));
-    if (!matches.length || (!direct.length && matches.length < 2)) return [];
-    if (matches.length === 1 && anchors.length > 1) {
-      if (!terms.length || ['health', 'energy', 'education', 'food', 'water', 'climate', 'technology',
-        'power', 'care', 'clean', 'data', 'access', 'innovation'].includes(matches[0])) return [];
-    }
+    const shared = conceptsIn(text).filter(term => concepts.includes(term));
+    decision.reason = 'Insufficient topic overlap in the title and verified passages.';
+    const specific = matches.filter(term => !['ai', 'pv', 'health', 'energy', 'education', 'food', 'water', 'climate',
+      'technology', 'power', 'care', 'clean', 'data', 'access', 'innovation'].includes(term));
+    const distinct = new Set(matches.map(term => CONCEPTS.find(group => group.includes(term))?.[0] || term));
+    const exactFit = distinct.size >= 2 || (specific.length === 1 && direct.length === 1 &&
+      (terms.length || anchors.length === 1));
+    if (!exactFit && shared.length < 2) return [];
+    const signals = [...new Set([...matches, ...shared])];
     const weight = direct.length * 12 + matches.length * 5 + Math.min(3, terms.length) * 3 +
       source.score / 4 + (!funding && now - Date.parse(source.date) < 7 * DAY_MS ? 7 : 0);
-    return [{ source, weight, matches, tie: hashNumber(recipientSeed + source.url) }];
+    return [{ source, decision, weight: weight + shared.length * 6, matches: signals, tie: hashNumber(recipientSeed + source.url) }];
   }).sort((a,b) => b.weight - a.weight || a.tie - b.tie);
 
   const selected: BriefSource[] = [];
   const hosts = new Set<string>();
   const keywords = new Set<string>();
-  for (const {source, matches} of candidates) {
+  for (const {source, matches, decision} of candidates) {
     const key = urlKey(source.url);
     const title = storyKey(source.title);
     const host = new URL(source.url).hostname.replace(/^www\./, '');
-    if (!title || urls.has(key) || titles.has(title) || hosts.has(source.kind + ':' + host)) continue;
+    decision.reason = 'Duplicate, recently sent or excluded source.';
+    if (!title || urls.has(key) || titles.has(title)) continue;
+    decision.reason = 'A higher ranked item from this publisher or category was selected.';
+    if (hosts.has(source.kind + ':' + host)) continue;
     if (selected.filter(s => s.kind === source.kind).length >= 3) continue;
+    decision.selected = true;
+    decision.reason = 'Matched on ' + matches.join(', ') + '.';
     urls.add(key);
     titles.add(title);
     hosts.add(source.kind + ':' + host);
@@ -370,7 +405,7 @@ export function personalizeBriefContent(
   return {
     fundersHtml: renderBriefSources(selected, 'funding', now),
     newsHtml: renderBriefSources(selected, 'news', now),
-    validFundersCount, validNewsCount: selected.length - validFundersCount, selectedUrls,
+    validFundersCount, validNewsCount: selected.length - validFundersCount, selectedUrls, review,
     quality: { packId, profileConfidence: profile.confidence, newSourceRatio: selected.length ? 1 : 0,
       matchedKeywords: [...keywords].slice(0, 8) },
   };

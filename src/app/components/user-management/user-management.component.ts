@@ -316,6 +316,14 @@ export class UserManagementComponent implements OnInit {
     finally { this.briefPreviewBusy = false; }
   }
 
+  private resetBriefPreview(): void {
+    this.briefPreviewHtml = '';
+    this.briefPreviewSources = [];
+    this.briefPreviewQuality = null;
+    this.briefPreviewError = '';
+    this.briefPreviewOmittedLinks = 0;
+  }
+
   async previewAIInsightsBrief(force = false, excludeUrl = '', restoreUrl = ''): Promise<void> {
     const solution = this.aiInsightsSelectedSolution;
     if (!solution) { this.briefPreviewError = 'Select a solution in Single mode to review its sources.'; return; }
@@ -325,7 +333,9 @@ export class UserManagementComponent implements OnInit {
       this.briefPreviewError = 'Enter a valid http or https video link.';
       return;
     }
-    this.briefPreviewBusy = true; this.briefPreviewError = '';
+    this.aiInsightsError = '';
+    this.resetBriefPreview();
+    this.briefPreviewBusy = true;
     try {
       const result = await firstValueFrom(this.fns.httpsCallable('previewAIInsightsBrief', { timeout: 540000 })({
         solutionId: solution.solutionId, videoSummaryUrl: videoSummaryUrl.trim(),
@@ -787,6 +797,7 @@ export class UserManagementComponent implements OnInit {
       this.aiInsightsAdditionalLinks = additionalLinks.map((link) => ({
         ...link,
       }));
+      this.resetBriefPreview();
       this.aiInsightsSavedAdditionalLinks = additionalLinks.map((link) => ({
         ...link,
       }));
@@ -812,7 +823,7 @@ export class UserManagementComponent implements OnInit {
   clearAIInsightsVideoSummaryStatus(): void {
     this.briefPreviewVideo = null;
     this.briefVideoPreviewError = '';
-    this.briefPreviewHtml = '';
+    this.resetBriefPreview();
     this.aiInsightsVideoSummaryMessage = '';
     this.aiInsightsVideoSummaryError = '';
   }
@@ -3408,7 +3419,7 @@ ${solutionSources}`;
 
   // Select a solution from the dropdown
   selectAIInsightsSolution(sol: Solution) {
-    this.briefPreviewHtml = ''; this.briefPreviewSources = []; this.briefPreviewQuality = null;
+    this.resetBriefPreview();
     this.aiInsightsSelectedSolution = sol;
     this.aiInsightsSolutionSearch = sol.title || 'Untitled Solution';
     this.showAIInsightsSolutionDropdown = false;

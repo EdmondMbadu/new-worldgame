@@ -907,29 +907,6 @@
             </div>
             <p *ngIf="briefVideoPreviewError" role="alert" class="text-sm text-rose-600">{{ briefVideoPreviewError }}</p>
             <p *ngIf="briefPreviewVideo?.reason" class="text-sm text-amber-700 dark:text-amber-300">{{ briefPreviewVideo.reason }}</p>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" (click)="previewAIInsightsBrief()" [disabled]="briefPreviewBusy || aiInsightsMode !== 'single' || !aiInsightsSelectedSolution" class="rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{{ briefPreviewBusy ? 'Preparing preview…' : 'Preview email & review sources' }}</button>
-              <button type="button" (click)="previewAIInsightsBrief(true)" [disabled]="briefPreviewBusy || aiInsightsMode !== 'single' || !aiInsightsSelectedSolution" class="rounded-lg border border-violet-300 px-4 py-2 text-sm disabled:opacity-50">Find fresh sources</button>
-            </div>
-            <p class="text-xs text-slate-500">Select a solution in Single mode to review its recommendations. Preparing new sources may take several minutes. Preview does not send email.</p>
-            <p *ngIf="briefPreviewError" role="alert" class="text-sm text-rose-600">{{ briefPreviewError }}</p>
-            <p *ngIf="briefPreviewQuality" class="text-sm">{{ briefPreviewQuality.accepted }} selected sources · {{ briefPreviewQuality.rejected }} rejected or unverified · checked {{ briefPreviewQuality.checkedAt | date:'short' }}</p>
-            <p *ngIf="briefPreviewOmittedLinks" class="text-sm text-amber-700">{{ briefPreviewOmittedLinks }} additional link(s) could not be verified and were omitted.</p>
-            <details *ngIf="briefPreviewSources.length" class="rounded border p-3">
-              <summary class="cursor-pointer font-semibold">Source quality review</summary>
-              <div *ngFor="let source of briefPreviewSources" class="border-t py-3 mt-2 text-sm">
-                <a [href]="source.url" target="_blank" rel="noopener" class="font-semibold text-violet-700">{{ source.title || source.url }}</a>
-                <p>{{ source.kind }} · {{ source.status }} · {{ source.score }}/100
-                  <strong *ngIf="source.status === 'verified'">{{ source.selected ? ' · In this preview' : ' · Not selected for this project' }}</strong></p><p>{{ source.reason }}</p>
-                <p *ngIf="source.evidence" class="mt-1 text-xs text-slate-500">Evidence: {{ source.evidence }}</p>
-                <button type="button" *ngIf="source.status === 'verified'" (click)="previewAIInsightsBrief(false, source.url)" [disabled]="briefPreviewBusy" class="mt-2 underline">Exclude this source for this solution</button>
-                <button type="button" *ngIf="source.reason === 'Excluded by administrator'" (click)="previewAIInsightsBrief(false, '', source.url)" [disabled]="briefPreviewBusy" class="mt-2 underline">Restore and recheck this source</button>
-              </div>
-            </details>
-            <details *ngIf="briefPreviewHtml" class="rounded border p-3">
-              <summary class="cursor-pointer font-semibold">Email preview</summary>
-              <iframe title="Weekly brief email preview" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" [srcdoc]="briefPreviewHtml" class="mt-3 w-full bg-white border-0" style="height:1000px"></iframe>
-            </details>
           </div>
 
           <div class="mt-5 border-t border-violet-200 pt-4 dark:border-violet-900/70">
@@ -1219,7 +1196,7 @@
               <button
                 type="button"
                 (click)="sendAIInsightsEmail()"
-                [disabled]="!aiInsightsSelectedUserData?.user?.email || !aiInsightsSelectedSolution?.solutionId || aiInsightsSending || !isValidAIInsightsVideoUrl(aiInsightsVideoSummaryUrl)"
+                [disabled]="!aiInsightsSelectedUserData?.user?.email || !aiInsightsSelectedSolution?.solutionId || aiInsightsSending || briefPreviewBusy || !isValidAIInsightsVideoUrl(aiInsightsVideoSummaryUrl)"
                 class="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-white transition-all duration-200
                        bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white
                        disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1236,20 +1213,21 @@
               <button
                 type="button"
                 (click)="sendAIInsightsEmail(true)"
-                [disabled]="!auth.currentUser?.email || !aiInsightsSelectedSolution?.solutionId || aiInsightsSending || !isValidAIInsightsVideoUrl(aiInsightsVideoSummaryUrl)"
+                [disabled]="!auth.currentUser?.email || !aiInsightsSelectedSolution?.solutionId || aiInsightsSending || briefPreviewBusy || !isValidAIInsightsVideoUrl(aiInsightsVideoSummaryUrl)"
                 class="rounded-lg border border-violet-300 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
               >
                 Send test to me
               </button>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              Choose a recipient and solution above to enable sending. Send test to me delivers the selected solution’s brief to your signed-in email.
+              <ng-container *ngIf="!aiInsightsSelectedSolution">Choose a recipient and solution above.</ng-container>
+              <ng-container *ngIf="aiInsightsSelectedSolution">Send test to me goes only to {{ auth.currentUser?.email }}. A recipient’s real brief may omit sources they’ve already received.</ng-container>
             </p>
           </div>
 
           <!-- Right Column: Preview -->
           <div *ngIf="aiInsightsMode === 'single' && aiInsightsSelectedSolution" class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-5 border border-slate-200 dark:border-slate-700">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-4">Email Preview</p>
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-4">Selected solution</p>
 
             <!-- Solution Image -->
             <div *ngIf="aiInsightsSelectedSolution.image" class="mb-4 rounded-lg overflow-hidden">
@@ -1320,19 +1298,19 @@
                   <svg class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                   </svg>
-                  <span>3-5 relevant funding opportunities</span>
+                  <span>Up to 3 matching funding opportunities</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                   </svg>
-                  <span>3 recent news headlines in their field</span>
+                  <span>Up to 3 recent articles</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                   </svg>
-                  <span>Link to join team video call</span>
+                  <span>Team video call link, if available</span>
                 </li>
                 <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1351,6 +1329,35 @@
             </svg>
             <p class="text-sm text-slate-500 dark:text-slate-400">Select a user and solution to preview the email</p>
           </div>
+
+          <section *ngIf="aiInsightsMode === 'single' && aiInsightsSelectedSolution" class="min-w-0 space-y-3 lg:col-span-2" aria-label="Email preview and source review">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" (click)="previewAIInsightsBrief()" [disabled]="aiInsightsSending || briefPreviewBusy || aiInsightsMode !== 'single' || !aiInsightsSelectedSolution" class="rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{{ briefPreviewBusy ? 'Preparing preview…' : 'Preview email & review sources' }}</button>
+              <button type="button" (click)="previewAIInsightsBrief(true)" [disabled]="aiInsightsSending || briefPreviewBusy || aiInsightsMode !== 'single' || !aiInsightsSelectedSolution" class="rounded-lg border border-violet-300 px-4 py-2 text-sm disabled:opacity-50">Find fresh sources</button>
+            </div>
+            <p class="text-xs text-slate-500">Preview uses the test email template and sends nothing. Searching for new sources can take a few minutes.</p>
+            <p *ngIf="briefPreviewError" role="alert" class="text-sm text-rose-600">{{ briefPreviewError }}</p>
+            <p *ngIf="briefPreviewQuality" role="status" class="text-sm">
+              <span *ngIf="briefPreviewQuality.articles != null">{{ briefPreviewQuality.articles }} articles · {{ briefPreviewQuality.funding }} funding opportunities · </span>
+              {{ briefPreviewQuality.accepted }} selected · {{ briefPreviewQuality.rejected }} rejected or unverified · checked {{ briefPreviewQuality.checkedAt | date:'short' }}</p>
+            <p *ngIf="briefPreviewQuality?.accepted === 0" role="status" class="text-sm text-amber-700 dark:text-amber-300">Layout preview only. No matching sources were selected. Review the reasons below or try Find fresh sources before sending.</p>
+            <p *ngIf="briefPreviewOmittedLinks" class="text-sm text-amber-700">{{ briefPreviewOmittedLinks }} additional link(s) could not be verified and were omitted.</p>
+            <details *ngIf="briefPreviewSources.length" class="rounded border p-3">
+              <summary class="cursor-pointer font-semibold">Source quality review</summary>
+              <div *ngFor="let source of briefPreviewSources" class="border-t py-3 mt-2 text-sm">
+                <a [href]="source.url" target="_blank" rel="noopener" class="font-semibold text-violet-700">{{ source.title || source.url }}</a>
+                <p>{{ source.kind }} · {{ source.status }} · {{ source.score }}/100
+                  <strong *ngIf="source.status === 'verified'">{{ source.selected ? ' · In this preview' : ' · Not selected for this project' }}</strong></p><p>{{ source.reason }}</p>
+                <p *ngIf="source.topicEvidence || source.evidence" class="mt-1 text-xs text-slate-500">{{ source.topicEvidence || source.evidence }}</p>
+                <button type="button" *ngIf="source.status === 'verified'" (click)="previewAIInsightsBrief(false, source.url)" [disabled]="briefPreviewBusy" class="mt-2 underline">Exclude this source for this solution</button>
+                <button type="button" *ngIf="source.reason === 'Excluded by administrator'" (click)="previewAIInsightsBrief(false, '', source.url)" [disabled]="briefPreviewBusy" class="mt-2 underline">Restore and recheck this source</button>
+              </div>
+            </details>
+            <details open *ngIf="briefPreviewHtml" class="rounded border p-3">
+              <summary class="cursor-pointer font-semibold">Email preview</summary>
+              <iframe title="Weekly brief email preview" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" [srcdoc]="briefPreviewHtml" class="mt-3 mx-auto block w-full max-w-2xl bg-white border-0" style="height:1000px"></iframe>
+            </details>
+          </section>
 
           <!-- Bulk Column: Controls -->
           <div *ngIf="aiInsightsMode === 'bulk'" class="space-y-5">

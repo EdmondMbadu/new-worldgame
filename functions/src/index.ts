@@ -2825,13 +2825,17 @@ const generateSolutionAIContent = async (
 ) => {
   const context = JSON.stringify({ title: solutionTitle, area: solutionArea || '', sdgs: sdgs || [],
     location, description: solutionDescription || '' });
-  const result = await prepareBriefContent(GEMINI_KEY, solutionId, context, force);
   const history = email ? await loadBriefHistory(email) : [];
   const profile = buildBriefSolutionProfile({userEmail: email, solutionId, solutionTitle,
     solutionDescription, solutionArea, sdgs, location});
-  const selection = personalizeBriefContent(result.sources || [], profile, solutionTitle,
+  const select = (sources: BriefSource[]) => personalizeBriefContent(sources, profile, solutionTitle,
     solutionId, email || solutionId, history);
-  return { ...result, ...selection, quality: result.quality, history };
+  const result = await prepareBriefContent(GEMINI_KEY, solutionId, context, force,
+    (sources, kind) => !select(sources).selectedUrls.some(item => item.kind === kind));
+  const selection = select(result.sources || []);
+  const quality = result.quality && { ...result.quality, verified: result.quality.accepted,
+    accepted: selection.selectedUrls.length, articles: selection.validNewsCount, funding: selection.validFundersCount };
+  return { ...result, ...selection, quality, history };
 };
 
 const hydrateBriefExtras = async (data: AIInsightsPayload): Promise<AIInsightsPayload> => {
@@ -3180,7 +3184,7 @@ const buildAIInsightsEmailFromCache = (
         <td style="font:14px/21px Arial,sans-serif">With appreciation,<br><strong style="font:700 19px/25px Georgia,serif">Medard Gabel</strong><br>Global Solutions Lab Designer</td>
       </tr></table>
     </td></tr>
-    ${videoSummarySection}
+    ${videoSummarySection ? `<tr><td style="padding:0 6%">${videoSummarySection}</td></tr>` : ''}
     <tr><td style="padding:22px 6% 24px">
       <div style="border-top:1px solid #deded5;padding-top:22px">${label(discovery ? 'Featured solution' + match : 'Your solution')}</div>
       <h1 style="font:normal 34px/1.1 Georgia,serif;letter-spacing:-1px;margin:0 0 16px">${project}</h1>
@@ -3230,9 +3234,13 @@ const buildAIInsightsEmail = async (data: AIInsightsPayload & { testToSelf?: boo
     data.sdgs, false, data.location, data.testToSelf ? '' : data.userEmail
   );
   if (!cachedContent.validFundersCount && !cachedContent.validNewsCount) {
+    const verified = cachedContent.quality?.verified || 0;
+    const reason = verified
+      ? `${verified} verified source(s) found, but none matched the project topic, location and recent-send rules.`
+      : 'No current article or funding opportunity passed the source checks.';
     throw new functions.https.HttpsError(
       'failed-precondition',
-      'The brief was not sent because no sources passed verification. Use Preview email & review sources or Find fresh sources to try again.'
+      `Brief not sent. ${reason} Open Preview email & review sources for details or use Find fresh sources.`
     );
   }
 
@@ -3549,18 +3557,22 @@ export const previewAIInsightsBrief = functions.runWith({ timeoutSeconds: 540, m
         excludedUrls: data.restoreUrl ? admin.firestore.FieldValue.arrayRemove(url) : admin.firestore.FieldValue.arrayUnion(url), updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       }, { merge: true });
     }
-    const content = await generateSolutionAIContent(solutionId, solution.title || 'Untitled Solution', briefSolutionResearchDescription(solution), solution.solutionArea || '', solution.sdgs || [], data.force === true || !!data.restoreUrl, projectLocation(solution));
-    const enriched = await hydrateBriefExtras({ solutionId, solutionTitle: solution.title || 'Untitled Solution',
+    // Match the single-send request, including the short description used for its cache key.
+    const payload: AIInsightsPayload = { solutionId, solutionTitle: solution.title || 'Untitled Solution',
       userEmail: String(context.auth?.token.email || ''), userFirstName: user?.firstName || 'there',
-      recruitment: solution.recruitmentProfile, solutionDescription: briefSolutionResearchDescription(solution), solutionImage: solution.image || '', videoSummaryUrl: String(data.videoSummaryUrl || ''), additionalLinks: data.additionalLinks || [],
-    });
+      solutionDescription: solution.description || '', solutionArea: solution.solutionArea || '',
+      sdgs: solution.sdgs || [], location: projectLocation(solution), meetLink: solution.meetLink || '',
+      solutionImage: solution.image || '', videoSummaryUrl: String(data.videoSummaryUrl || ''), additionalLinks: data.additionalLinks || [],
+    };
+    const [teamMembers, joinOpportunities] = await Promise.all([
+      hydrateAIInsightsTeamMembers(payload), hydrateAIInsightsJoinOpportunities(payload),
+    ]);
+    const enriched = await hydrateBriefExtras({ ...payload, teamMembers, joinOpportunities });
+    const content = await generateSolutionAIContent(solutionId, payload.solutionTitle, payload.solutionDescription,
+      payload.solutionArea, payload.sdgs, data.force === true || !!data.restoreUrl, payload.location);
     const rendered = buildAIInsightsEmailFromCache(enriched, content);
-    const snapshot = content.quality ? (await admin.firestore().collection('ai_insights_content_cache').doc(content.quality.cacheId).get()).data() : undefined;
-    const included = new Set(content.selectedUrls.map(item => item.url));
     return { html: rendered.html, quality: content.quality || null,
-      sources: (snapshot?.sources || []).map((source: BriefSource) => ({
-        ...source, selected: source.status === 'verified' && included.has(source.url),
-      })),
+      sources: (content.sources || []).map((source, index) => ({ ...source, ...content.review[index] })),
       video: enriched.briefVideo || null, omittedAdditionalLinks: (data.additionalLinks || []).length - (enriched.additionalLinks || []).length };
   }
 );

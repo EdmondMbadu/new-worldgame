@@ -45,9 +45,29 @@ test('research pipeline reuses fresh structured cache, revalidates stale pages, 
     const second=await prepareBriefContent('test','solution','water');
     assert.equal(second.quality.snapshotId,first.quality.snapshotId); assert.equal(fetches,6); assert.equal(searches,2);
     assert.equal(second.usage.calls, 0);
+    // Three verified funding links, but none fits the project. Only funding
+    // should be retried. A second click must reuse both the result and the cooldown.
+    const missingFunding=(_sources, kind)=>kind==='funding';
+    const refill=await prepareBriefContent('test','solution','water',false,missingFunding);
+    assert.equal(refill.usage.groundedCalls,1);
+    assert.equal(refill.validNewsCount,3);
+    assert.equal(refill.validFundersCount,3);
+    const retry=await prepareBriefContent('test','solution','water',false,missingFunding);
+    assert.equal(retry.usage.calls,0);
+    assert.equal(retry.quality.snapshotId,refill.quality.snapshotId);
     const cachePath=`ai_insights_content_cache/${first.quality.cacheId}`;
+    // A legacy cache may contain a date without any quote on subject matter.
+    const legacy=docs.get(cachePath);
+    legacy.refilledAt=0;
+    delete legacy.sources.find(s=>s.kind==='funding').topicEvidence;
+    const repaired=await prepareBriefContent('test','solution','water',false,
+      (items,kind)=>kind==='funding' && items.some(s=>s.kind===kind && s.topicEvidence===undefined));
+    assert.equal(repaired.usage.calls,1);
+    assert.equal(repaired.usage.groundedCalls,0);
+    assert.equal(repaired.validNewsCount,3);
+    assert.equal(repaired.validFundersCount,3);
     docs.get(cachePath).checkedAt=Date.now()-31*24*60*60*1000;
-    await prepareBriefContent('test','solution','water'); assert.equal(fetches,12); assert.equal(searches,2);
+    await prepareBriefContent('test','solution','water'); assert.equal(fetches,13); assert.equal(searches,3);
     assert.deepEqual(docs.get(`ai_insights_content_snapshots/${first.quality.snapshotId}`),immutable);
     docs.set('solutions/solution/weeklyBrief/settings',{excludedUrls:['https://news0.org/program']});
     const excluded=await prepareBriefContent('test','solution','water'); assert.equal(excluded.validNewsCount,2);

@@ -167,3 +167,13 @@ test('custom thumbnails with a similar filename on other hosts remain selected',
   }));
   assert.equal(video.thumbnailUrl, custom);
 });
+
+test('only verified passages can add topical evidence to a source', () => {
+  const evidence='Researchers observed better results in a controlled trial.';
+  const topicEvidence='Researchers evaluated AI tutors in secondary schools.';
+  const date=source().date;
+  const page={url:source().url, title:'Study', text:[date,evidence,topicEvidence].join(' ')};
+  const review={accept:true, authoritative:true, pageMatches:true, score:90, date, dateEvidence:date, evidence, topicEvidence};
+  assert.equal(reviewedSource(source(),page,review,now).topicEvidence,topicEvidence);
+  assert.equal(reviewedSource(source(),page,{...review,topicEvidence:'AI researchers worked with school teachers worldwide.'},now).topicEvidence,'');
+});

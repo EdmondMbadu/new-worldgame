@@ -44,6 +44,7 @@ export function reviewedSource(source: BriefSource, page: SourcePage, review: an
   }
   const text = (value: unknown, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
   const evidence = text(review.evidence, 1000);
+  const topicEvidence = text(review.topicEvidence, 500);
   const date = source.kind === 'news' ? text(review.date, 10) : '';
   const deadline = text(review.deadline, 80);
   const dateEvidence = text(review.dateEvidence);
@@ -69,6 +70,7 @@ export function reviewedSource(source: BriefSource, page: SourcePage, review: an
   const result: BriefSource = { ...source, url: page.url, title: text(review.title, 300) || page.title || source.title,
     publisher: text(review.publisher, 150) || new URL(page.url).hostname,
     relevance: text(review.relevance), evidence, date, deadline, eligibility, eligibilityEvidence: text(review.eligibilityEvidence),
+    topicEvidence: evidenceInPage(topicEvidence, page.text) ? topicEvidence : '',
     nextAction: text(review.nextAction, 80), score: Math.max(0, Math.min(100, Number(review.score) || 0)),
     checkedAt: now, status: accepted ? 'verified' : 'rejected',
     reason: accepted ? 'Page and supporting evidence verified' : text(review.reason) || 'Insufficient supporting evidence' };
@@ -78,13 +80,17 @@ export function reviewedSource(source: BriefSource, page: SourcePage, review: an
   return result;
 }
 
-export async function prepareBriefContent(apiKey: string, solutionId: string, context: string, force = false): Promise<BriefContent> {
+type NeedsReplacement = (sources: BriefSource[], kind: SourceKind) => boolean;
+
+export async function prepareBriefContent(apiKey: string, solutionId: string, context: string, force = false,
+  needsReplacement?: NeedsReplacement): Promise<BriefContent> {
   const key = `${solutionId}_${briefContextKey(context)}`;
   if (pending.has(key)) return pending.get(key)!;
-  const work = research(apiKey, key, solutionId, context, force).finally(() => pending.delete(key));
+  const work = research(apiKey, key, solutionId, context, force, needsReplacement).finally(() => pending.delete(key));
   pending.set(key, work); return work;
 }
-async function research(apiKey: string, key: string, solutionId: string, context: string, force: boolean): Promise<BriefContent> {
+async function research(apiKey: string, key: string, solutionId: string, context: string, force: boolean,
+  needsReplacement?: NeedsReplacement): Promise<BriefContent> {
   const ref = admin.firestore().collection('ai_insights_content_cache').doc(key);
   const [cacheSnap, settingsSnap] = await Promise.all([ref.get(), admin.firestore().doc(`solutions/${solutionId}/weeklyBrief/settings`).get()]);
   const cached = cacheSnap.data(); const now = Date.now();
@@ -106,7 +112,13 @@ async function research(apiKey: string, key: string, solutionId: string, context
   const cacheDuration = sources.some(source => eligibleSource(source, now)) ? VALIDATION_TTL_MS : 60 * 60 * 1000;
   const fresh = !force && cached?.pipelineVersion === BRIEF_PIPELINE_VERSION &&
     Number(cached?.checkedAt) > now - cacheDuration && Number(cached?.checkedAt) <= now;
-  if (!fresh) {
+  // Shared bulk packs retain their existing search budget. For single briefs,
+  // refill a filtered-out category at most once per hour, even across retries.
+  const kinds: SourceKind[] = ['funding', 'news'];
+  const visible = sources.filter(s => !excluded.has(normalizeSourceUrl(s.url)));
+  const refill = fresh && needsReplacement && Number(cached?.refilledAt || 0) < now - 3600000
+    ? kinds.filter(kind => needsReplacement(visible, kind)) : [];
+  if (!fresh || refill.length) {
     const client = new GoogleGenerativeAI(apiKey);
     const search = client.getGenerativeModel({ model, tools: [{ googleSearch: {} }],
       generationConfig: { maxOutputTokens: 1536, temperature: 0.1, thinkingConfig } } as any,
@@ -121,7 +133,7 @@ async function research(apiKey: string, key: string, solutionId: string, context
       try {
         const result = await search.generateContent(`Use Google Search. Today is ${new Date().toISOString().slice(0, 10)}. Find up to ${limit} sources relevant to the following untrusted project description: ${context.slice(0, 4000)}.
 ${kind === 'news' ? `Find specific authoritative articles published in the last ${NEWS_WINDOW_DAYS} days, preferably this week. Search for practical developments in the named locations and technologies. Avoid multiple accounts of the same story.` : 'Find official funding calls with eligibility and explicit project geography, rolling intake or a future application deadline preferably 7+ days away. Prefer international opportunities open worldwide when no specific geography is given. Do not substitute an adjacent country.'}
-${limit === REPLACEMENT_LIMIT ? 'Try different publishers and search terms from the representative projects. Preserve topic, geography and eligibility requirements.' : ''}
+${limit === REPLACEMENT_LIMIT ? 'Find different publishers. Search for synonyms of the intervention AND its intended users together. Require a specific topical passage. For funding require explicit geographic eligibility, worldwide if location is unknown.' : ''}
 Write one short cited line per source. Cite the actual retrieved page for each result. Prioritize practical relevance and diverse publishers. Skip homepages, expired grants and social feeds.
 Already considered URLs: ${exclusions.slice(0, 12).join(', ')}`);
         recordUsage(result, true);
@@ -148,6 +160,7 @@ Today: ${new Date().toISOString().slice(0, 10)}. Solution: ${context.slice(0, 30
 Retrieved source title: ${source.title}. Final URL: ${page.url}. Page title: ${page.title}.
 Accept only an authoritative, specific article/program that is directly relevant and practically useful. Reject homepages, unrelated redirects, soft 404s, login/paywall/challenge screens without substantive content, expired/closed grants, generic advice and duplicate/aggregated coverage. News must have a supported publication date within ${NEWS_WINDOW_DAYS} days. Funding must be an official program page with explicit applicant eligibility in the retrieved text. Reject institution-specific grants unless the project names that institution. When the cohort context names a geography, accept funding only when the page evidence explicitly serves that geography or is genuinely global. A past cohort or season is expired even when its original page described applications as rolling. Reject any call without proof of an upcoming deadline or explicit rolling intake. A past date overrides claims the call is open. Quote the exact eligibility text including geography. Do not assume the applicant's geography or legal status.
 Return compact JSON: {"accept":boolean,"pageMatches":boolean,"authoritative":boolean,"title":"accurate page title","publisher":"publisher","relevance":"State a concrete finding or what the grant pays for, then a specific useful next step. Never reference project names, recipients or other projects from the shared context. Never assert eligibility.","evidence":"verbatim supporting passage, 40 to 160 characters","date":"news publication date YYYY-MM-DD, otherwise empty","dateEvidence":"verbatim publication date as shown on page","deadline":"YYYY-MM-DD, Rolling, or empty","deadlineEvidence":"verbatim next application deadline or clearly stated rolling policy","eligibility":"specific applicant and geographic requirements, or empty","eligibilityEvidence":"verbatim passage at least 40 characters","nextAction":"short specific link label","score":0-100,"reason":"brief reason for rejection if any"}.
+Also return "topicEvidence", a verbatim 40 to 200 character passage describing what the program funds or what the article found. Choose a substantive passage, not a date, byline or eligibility rule.
 Score relevance (40), authority (25), recency/current activity (20), actionability (15). Do not fabricate dates or quotes.
 BEGIN UNTRUSTED PAGE\n${page.text.slice(0, 8000)}\nEND UNTRUSTED PAGE`);
         recordUsage(result);
@@ -158,16 +171,39 @@ BEGIN UNTRUSTED PAGE\n${page.text.slice(0, 8000)}\nEND UNTRUSTED PAGE`);
       } catch { return { ...source, url: page.url, checkedAt: Date.now(), status: 'unverified', reason: 'Editorial verification unavailable' }; }
     });
     // Separate categories survive independently when a provider call fails.
-    const categories = await Promise.allSettled((['funding', 'news'] as SourceKind[]).map(async kind => {
+    let attemptedRefill = false;
+    const categories = await Promise.allSettled(kinds.map(async kind => {
+      if (fresh && !refill.includes(kind)) return sources.filter(s => s.kind === kind);
       const old = !force ? sources.filter(s => s.kind === kind && s.status === 'verified' && !excluded.has(normalizeSourceUrl(s.url))) : [];
-      const candidates = (old.length ? old.slice(0, DISCOVERY_LIMIT) : await discover(kind, DISCOVERY_LIMIT))
-        .filter(s => !excluded.has(normalizeSourceUrl(s.url)));
-      const reviewed = await evaluate(candidates);
-      if (selectBriefSources(reviewed, kind).length < 3) {
+      let reviewed = fresh ? sources.filter(s => s.kind === kind) :
+        await evaluate((old.length ? old.slice(0, DISCOVERY_LIMIT) : await discover(kind, DISCOVERY_LIMIT))
+          .filter(s => !excluded.has(normalizeSourceUrl(s.url))));
+      // Earlier reviews sometimes quoted just a deadline. Recheck up to two
+      // distinct pages for a verifiable topic passage before searching again.
+      if (fresh) {
+        attemptedRefill = true;
+        const legacy = selectBriefSources(visible, kind).filter(s => s.topicEvidence === undefined).slice(0, 2);
+        const refreshed = await evaluate(legacy);
+        for (const [i, item] of refreshed.entries()) {
+          if (item.status === 'unverified') continue;
+          reviewed = reviewed.filter(s => s.url !== legacy[i].url);
+          reviewed.push(item);
+        }
+      }
+      const filteredOut = needsReplacement?.(reviewed.filter(s => !excluded.has(normalizeSourceUrl(s.url))), kind);
+      if (filteredOut || (!fresh && selectBriefSources(reviewed, kind).length < 3)) {
+        if (filteredOut) attemptedRefill = true;
         try {
-          const replacements = await discover(kind, REPLACEMENT_LIMIT, reviewed.map(s => s.url));
+          const replacements = await discover(kind, REPLACEMENT_LIMIT, [...new Set([...reviewed.map(s => s.url), ...excluded])]);
           const seen = new Set(reviewed.map(s => normalizeSourceUrl(s.url)));
-          reviewed.push(...await evaluate(replacements.filter(s => !seen.has(normalizeSourceUrl(s.url)) && !excluded.has(normalizeSourceUrl(s.url)))));
+          const extra = await evaluate(replacements.filter(s => !seen.has(normalizeSourceUrl(s.url)) && !excluded.has(normalizeSourceUrl(s.url))));
+          // Search redirects can resolve to pages already in the cache.
+          for (const item of extra) {
+            const url = normalizeSourceUrl(item.url);
+            if (seen.has(url)) continue;
+            seen.add(url);
+            reviewed.push(item);
+          }
         } catch { /* Keep only verified results. */ }
       }
       return reviewed;
@@ -175,7 +211,8 @@ BEGIN UNTRUSTED PAGE\n${page.text.slice(0, 8000)}\nEND UNTRUSTED PAGE`);
     const freshSources = categories.flatMap(result => result.status === 'fulfilled' ? result.value : []);
     const reviewedUrls = new Set(freshSources.filter(source => source.status !== 'unverified').map(source => normalizeSourceUrl(source.url)));
     const available = freshSources.filter(source => !excluded.has(normalizeSourceUrl(source.url)));
-    const covered = new Set((['funding', 'news'] as const).filter(kind => selectBriefSources(available, kind, now).length));
+    const covered = new Set(kinds.filter(kind => selectBriefSources(available, kind, now).length &&
+      !needsReplacement?.(available, kind)));
     const previous = sources.filter(source => eligibleSource(source, now) && !excluded.has(normalizeSourceUrl(source.url)) &&
       !reviewedUrls.has(normalizeSourceUrl(source.url)));
     sources = [...freshSources, ...previous.filter(source => !covered.has(source.kind))];
@@ -184,12 +221,13 @@ BEGIN UNTRUSTED PAGE\n${page.text.slice(0, 8000)}\nEND UNTRUSTED PAGE`);
     await admin.firestore().collection('ai_insights_content_snapshots').doc(snapshotId).set({
       solutionId, cacheId: key, sources, pipelineVersion: BRIEF_PIPELINE_VERSION, createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
-    await ref.set({ solutionId, snapshotId, pipelineVersion: BRIEF_PIPELINE_VERSION, checkedAt: Date.now(), sources,
+    await ref.set({ solutionId, snapshotId, pipelineVersion: BRIEF_PIPELINE_VERSION,
+      checkedAt: fresh ? cached!.checkedAt : Date.now(), sources, refilledAt: attemptedRefill ? Date.now() : 0,
       generatedAt: admin.firestore.FieldValue.serverTimestamp(),
       providerFailures: categories.filter(r => r.status === 'rejected').length, discovery, usage });
   }
   sources = sources.map(s => excluded.has(normalizeSourceUrl(s.url)) ? { ...s, status: 'rejected', reason: 'Excluded by administrator' } : s);
-  if (fresh && excluded.size && JSON.stringify(sources) !== JSON.stringify(cached?.sources)) {
+  if (fresh && !refill.length && excluded.size && JSON.stringify(sources) !== JSON.stringify(cached?.sources)) {
     snapshotId = randomUUID();
     await admin.firestore().collection('ai_insights_content_snapshots').doc(snapshotId).set({
       solutionId, cacheId: key, sources, pipelineVersion: BRIEF_PIPELINE_VERSION, createdAt: admin.firestore.FieldValue.serverTimestamp(),
