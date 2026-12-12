@@ -79,6 +79,25 @@ describe('Lab instructions', () => {
       expect(ids).toContain(anchor.hash.slice(1));
   });
 
+  it('plays the full tour from the main button or cover and seeks from the contents', () => {
+    const shortcuts = element.querySelectorAll<HTMLButtonElement>('nav .chapter-play');
+    expect(shortcuts.length).toBe(page.chapters.length);
+    shortcuts.forEach((button, i) => {
+      button.click();
+      expect(player.currentTime).toBe(page.chapters[i].time);
+    });
+    for (const selector of ['.watch-tour', '.poster']) {
+      page.play(48);
+      element.querySelector<HTMLButtonElement>(selector)!.click();
+      expect(player.currentTime).toBe(0);
+      expect(element.querySelector('dialog')!.open).toBeTrue();
+    }
+    languageChanges$.next({ lang: 'fr' });
+    fixture.detectChanges();
+    expect(element.querySelector('.watch-tour')?.textContent).toContain('Voir la vidéo');
+    expect(element.querySelector('.jump')?.textContent).toContain('Voir à partir de');
+  });
+
   it('starts only on request, seeks to each chapter and pauses on close', () => {
     expect(player.preload).toBe('none');
     expect(player.play).not.toHaveBeenCalled();

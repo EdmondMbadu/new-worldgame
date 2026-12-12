@@ -1,6 +1,8 @@
 @let user = user$ | async;
 @let fr = locale() === 'fr';
 @let lang = fr ? 1 : 0;
+@let watchFrom = fr ? 'Voir à partir de' : 'Watch from';
+@let movieTitle = fr ? 'Moins de gaspillage à la cantine' : 'Less waste at lunch';
 <app-navbar
   [sideBarSmall]="true"
   [sideBarBig]="false"
@@ -25,6 +27,11 @@
           {{ fr ? 'Comment utiliser' : 'How to use' }}<br />
           Global Solutions <em>Lab</em>
         </h1>
+        <button type="button" class="lab-action primary watch-tour" (click)="play()" aria-haspopup="dialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg>
+          {{ fr ? 'Voir la vidéo' : 'Watch the video' }}
+          <time datetime="PT1M30S">1:30</time>
+        </button>
         <p>
           {{
             fr
@@ -46,16 +53,19 @@
         </a>
       </div>
       <div class="film">
-        <button type="button" class="poster" (click)="play()" aria-haspopup="dialog">
+        <button
+          type="button"
+          class="poster"
+          (click)="play()"
+          aria-haspopup="dialog"
+          [attr.aria-label]="(fr ? 'Voir la vidéo ' : 'Play video ') + movieTitle + ' · 1:30'"
+        >
           <img src="/assets/videos/lab-tour.jpg" width="800" height="450" alt="" fetchpriority="high" />
           <span class="play"
             ><svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1Z" /></svg
           ></span>
-          <span class="watch"
-            >{{ fr ? 'Découvrir le Lab en vidéo' : 'Watch the Lab tour' }}
-            <time datetime="PT1M30S">1:30</time></span
-          >
+          <span class="watch">{{ movieTitle }} <time datetime="PT1M30S">1:30</time></span>
         </button>
         <details class="transcript">
           <summary>
@@ -82,14 +92,26 @@
       <nav [attr.aria-label]="fr ? 'Sommaire' : 'On this page'">
         <h2 class="lab-kicker">{{ fr ? 'Sommaire' : 'On this page' }}</h2>
         @for (chapter of chapters; track chapter.id; let i = $index) {
-          <a
-            routerLink="."
-            [fragment]="chapter.id"
-            [attr.aria-current]="current() === chapter.id ? 'location' : null"
-          >
-            <span>0{{ i + 1 }}</span
-            >{{ chapter.name[lang] }}
-          </a>
+          <div class="chapter-row">
+            <a
+              routerLink="."
+              [fragment]="chapter.id"
+              [attr.aria-current]="current() === chapter.id ? 'location' : null"
+            >
+              <span>0{{ i + 1 }}</span
+              >{{ chapter.name[lang] }}
+            </a>
+            <button
+              type="button"
+              class="chapter-play"
+              aria-haspopup="dialog"
+              (click)="play(chapter.time)"
+              [attr.aria-label]="watchFrom + ' ' + timestamp(chapter.time) + ' · ' + chapter.name[lang]"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg>
+              {{ timestamp(chapter.time) }}
+            </button>
+          </div>
         }
         <a
           routerLink="."
@@ -106,19 +128,14 @@
             <div class="section-head">
               <p class="lab-kicker">0{{ i + 1 }} &nbsp; / &nbsp; {{ chapter.name[lang] }}</p>
               <button
-                class="jump"
+                class="lab-action primary jump"
                 type="button"
                 aria-haspopup="dialog"
                 (click)="play(chapter.time)"
-                [attr.aria-label]="
-                  (fr ? 'Voir la vidéo à ' : 'Play video at ') +
-                  timestamp(chapter.time) +
-                  ' · ' +
-                  chapter.name[lang]
-                "
+                [attr.aria-label]="watchFrom + ' ' + timestamp(chapter.time) + ' · ' + chapter.name[lang]"
               >
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg>
-                {{ timestamp(chapter.time) }}
+                {{ watchFrom }} {{ timestamp(chapter.time) }}
               </button>
             </div>
             <h2 [id]="chapter.id + '-title'">{{ chapter.title[lang] }}</h2>
@@ -257,7 +274,7 @@
 >
   <div>
     <header>
-      <h2 id="tour-title">{{ fr ? 'Moins de gaspillage à la cantine' : 'Less waste at lunch' }}</h2>
+      <h2 id="tour-title">{{ movieTitle }}</h2>
       <button
         type="button"
         autofocus
@@ -305,7 +322,9 @@
             position() >= chapter.time && position() < (chapters[i + 1]?.time ?? 90) ? 'true' : null
           "
         >
-          <span>{{ timestamp(chapter.time) }}</span
+          <span
+            ><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg
+            >{{ timestamp(chapter.time) }}</span
           >{{ chapter.name[lang] }}
         </button>
       }
