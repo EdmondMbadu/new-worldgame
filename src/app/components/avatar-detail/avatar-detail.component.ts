@@ -1,37 +1,22 @@
 // src/app/pages/avatar-detail/avatar-detail.component.ts
-import {
-  Component,
-  OnInit,
-  ViewChild,
-  ElementRef,
-  ChangeDetectorRef,
-  HostListener,
-  OnDestroy,
-} from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, HostListener, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  AngularFirestore,
-  AngularFirestoreDocument,
-} from '@angular/fire/compat/firestore';
+import { AngularFirestore, AngularFirestoreDocument } from '@angular/fire/compat/firestore';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
-import { lastValueFrom, Subscription } from 'rxjs';
-import { AvatarRegistryService } from '../../services/avatar-registry.service';
+import { lastValueFrom, Subscription, takeWhile, timeout } from 'rxjs';
+import { AiGuide, AvatarRegistryService } from '../../services/avatar-registry.service';
 import { AuthService } from '../../services/auth.service';
 import { ChatBotService } from '../../services/chat-bot.service';
 import { BoxService } from '../../services/box.service';
-import { Avatar } from 'src/app/models/user';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { VoiceService } from '../../services/voice.service';
 
 interface DisplayMessage {
   text: string;
   type: 'PROMPT' | 'RESPONSE';
   loading?: boolean;
-  pending?: string;
-  typing?: boolean;
+  html?: string;
 }
 
 interface AvatarIntroVideo {
@@ -48,29 +33,34 @@ interface AvatarIntroVideo {
 }
 
 @Component({
-    selector: 'app-avatar-detail',
-    templateUrl: './avatar-detail.component.html',
-    standalone: false
+  selector: 'app-avatar-detail',
+  templateUrl: './avatar-detail.component.html',
+  styleUrl: './avatar-detail.component.css',
+  standalone: false,
 })
 export class AvatarDetailComponent implements OnInit, OnDestroy {
-  @ViewChild('bottomAnchor') private bottomAnchor!: ElementRef<HTMLDivElement>;
-  @ViewChild('chatWindow') chatWindow!: ElementRef;
-  @ViewChild('promptInput') promptInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('messages') messages?: ElementRef<HTMLDivElement>;
+  @ViewChild('promptInput') promptInput?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('player') player?: ElementRef<HTMLVideoElement>;
+  @ViewChild('preview') preview?: ElementRef<HTMLDialogElement>;
+  @ViewChild('about') about?: ElementRef<HTMLDetailsElement>;
 
-  avatar!: Avatar;
-  allAvatars: Avatar[] = [];
+  avatar!: AiGuide;
+  allAvatars: AiGuide[] = [];
+  draft = '';
+  waiting = false;
+  playbackFailed = false;
+  private answer?: Subscription;
+  private session = 0;
+  private scrollFrame = 0;
   status = '';
   errorMsg = '';
   singleCopyStates: string[] = [];
   responses: DisplayMessage[] = [];
-  private readonly typewriterDelay = 0;
-  private readonly typewriterTimers = new WeakMap<DisplayMessage, number>();
-  private readonly typewriterChunkSize = 4;
   voiceStatus = '';
   isRecording = false;
   voiceProcessing = false;
   autoSpeak = false;
-  private spokenMessages = new WeakSet<DisplayMessage>();
   private readonly voiceLanguage = 'en-US';
   conversationMode = false;
   private readonly maxConversationRecordingMs = 15000;
@@ -101,16 +91,15 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     private registry: AvatarRegistryService,
     private afs: AngularFirestore,
     private storage: AngularFireStorage,
-    private cdRef: ChangeDetectorRef,
     public chat: ChatBotService,
     public auth: AuthService,
     private box: BoxService,
-    public voice: VoiceService
+    public voice: VoiceService,
   ) {}
 
   get isAdmin(): boolean {
     const user = this.auth?.currentUser;
-    return user?.admin?.toLowerCase() === 'true' || user?.role === 'admin';
+    return String(user?.admin).toLowerCase() === 'true' || user?.role === 'admin';
   }
 
   /** NEW: unify actor id so backend can attribute prompts */
@@ -132,19 +121,14 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
         return;
       }
 
-      const state = history.state as Record<string, any> | null;
-      const candidate = state?.hasOwnProperty('avatar')
-        ? (state['avatar'] as Avatar | undefined)
-        : undefined;
-
-      this.loadAvatar(slug, candidate);
+      this.loadAvatar(slug);
     });
   }
 
   ngOnDestroy(): void {
+    this.resetSession();
     this.introVideoSub?.unsubscribe();
     document.body.style.overflow = '';
-    this.endConversation();
   }
 
   /** NEW: create or restore a stable guest id */
@@ -170,44 +154,68 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
   switchAvatar(slug: string) {
     const a = this.allAvatars.find((v) => v.slug === slug);
     if (!a) return;
-    this.router.navigate(['/avatar', a.slug], { state: { avatar: a } });
+    this.router.navigate(['/avatar', a.slug]);
   }
 
-  private loadAvatar(slug: string, stateAvatar?: Avatar) {
-    const next = stateAvatar ?? this.registry.getBySlug(slug);
+  private resetSession() {
+    this.session++;
+    this.answer?.unsubscribe();
+    cancelAnimationFrame(this.scrollFrame);
+    this.preview?.nativeElement.close();
+    this.stopIntro();
+    if (this.about) this.about.nativeElement.open = false;
+    if (this.isRecording) this.voice.cancelRecording();
+    this.isRecording = false;
+    this.voice.stopPlayback();
+    this.endConversation();
+    this.draft = '';
+    this.waiting = false;
+    this.errorMsg = '';
+  }
+
+  watchIntro() {
+    const player = this.player?.nativeElement;
+    if (!this.introVideo?.url || !player) return;
+    this.playbackFailed = false;
+    this.voice.stopPlayback();
+    this.preview?.nativeElement.showModal();
+    player.src = this.introVideo.url;
+    // If autoplay is blocked, the native controls are still available.
+    void player.play().catch(() => {});
+  }
+
+  stopIntro() {
+    const player = this.player?.nativeElement;
+    if (!player?.hasAttribute('src')) return;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  }
+
+  private loadAvatar(slug: string) {
+    const next = this.registry.getBySlug(slug);
     if (!next) {
       this.router.navigate(['/other-ais']);
       return;
     }
 
+    if (this.currentAvatarSlug) this.resetSession();
     this.currentAvatarSlug = slug;
     this.isEditMode = false;
     this.showVideoEditor = false;
     document.body.style.overflow = '';
     this.avatar = { ...next, slug };
     this.watchIntroVideo(slug);
-    this.responses = [{ text: this.avatar.name || '', type: 'RESPONSE' }];
+    this.responses = [];
     this.singleCopyStates = [];
-    this.spokenMessages = new WeakSet<DisplayMessage>();
-    this.endConversation();
     this.voiceStatus = '';
     this.isRecording = false;
     this.voiceProcessing = false;
-    this.status =
-      this.avatar.requiresAdmin && !this.isAdmin ? 'Admin-only avatar.' : '';
+    this.status = this.avatar.requiresAdmin && !this.isAdmin ? 'Admin-only avatar.' : '';
 
-    setTimeout(() => window.scrollTo({ top: 0 }), 0);
-
-    // Keep pending prompt behavior for logged users; guests can just type now.
     const pending = sessionStorage.getItem('pendingPrompt');
     if (pending && this.isLoggedIn) {
-      setTimeout(() => {
-        this.scrollToChat();
-        if (this.promptInput?.nativeElement) {
-          this.promptInput.nativeElement.value = pending;
-          this.promptInput.nativeElement.focus();
-        }
-      }, 0);
+      this.draft = pending;
       sessionStorage.removeItem('pendingPrompt');
     }
   }
@@ -227,7 +235,15 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     this.introVideoSub = this.afs
       .doc<AvatarIntroVideo>(`avatar_intro_videos/${slug}`)
       .valueChanges()
-      .subscribe((video) => (this.introVideo = video || null));
+      .subscribe({
+        next: (video) => {
+          if (video?.url !== this.introVideo?.url) this.preview?.nativeElement.close();
+          this.introVideo = video || null;
+        },
+        error: () => {
+          this.introVideo = null;
+        },
+      });
   }
 
   openVideoEditor(): void {
@@ -255,14 +271,13 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     this.selectedVideoFile = input.files?.[0] || null;
     this.videoError = '';
-    this.videoStatus = this.selectedVideoFile
-      ? `${this.selectedVideoFile.name} is ready to upload.`
-      : '';
+    this.videoStatus = this.selectedVideoFile ? `${this.selectedVideoFile.name} is ready to upload.` : '';
   }
 
   async saveIntroVideo(): Promise<void> {
     if (!this.isAdmin) {
-      this.videoError = 'Your account no longer has permission to manage this video. Refresh the page and sign in again.';
+      this.videoError =
+        'Your account no longer has permission to manage this video. Refresh the page and sign in again.';
       return;
     }
     if (this.isSavingVideo) {
@@ -360,7 +375,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
                 createdBy: userId,
               }),
         },
-        { merge: true }
+        { merge: true },
       );
       if (file && oldStoragePath && oldStoragePath !== newStoragePath) {
         await this.deleteStoredVideo(oldStoragePath);
@@ -370,9 +385,10 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Could not save avatar introduction video', error);
       const code = (error as any)?.code || '';
-      this.videoError = code === 'storage/unauthorized'
-        ? 'Firebase Storage denied this upload. The video storage rules need to be deployed.'
-        : 'Could not save this video. Please try again.';
+      this.videoError =
+        code === 'storage/unauthorized'
+          ? 'Firebase Storage denied this upload. The video storage rules need to be deployed.'
+          : 'Could not save this video. Please try again.';
       // Only clean up when Storage confirmed that a file was created. A denied
       // upload has nothing to delete and would otherwise create a second 403.
       if (newStoragePath && uploadCompleted) await this.deleteStoredVideo(newStoragePath);
@@ -420,243 +436,121 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     );
   }
 
-  scrollToChat() {
-    // CHANGED: allow guests (no redirect)
-    this.chatWindow?.nativeElement.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-    setTimeout(() => this.promptInput?.nativeElement.focus(), 250);
-  }
-
-  // keyboard: "/" focuses the prompt
   @HostListener('document:keydown', ['$event'])
-  onKeydown(e: KeyboardEvent) {
-    if (e.key === '/') {
-      e.preventDefault();
-      this.promptInput?.nativeElement.focus();
-    }
+  onKeydown(event: KeyboardEvent) {
+    if (
+      event.key !== '/' ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      this.showVideoEditor ||
+      this.preview?.nativeElement.open ||
+      (event.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable]')
+    )
+      return;
+    event.preventDefault();
+    this.promptInput?.nativeElement.focus();
   }
 
-  private scrollToBottom(behavior: ScrollBehavior = 'smooth'): void {
-    this.bottomAnchor?.nativeElement.scrollIntoView({ behavior });
-  }
-
-  get introSnippet(): string {
-    if (!this.avatar?.intro) return '';
-    const text = this.toPlainText(this.avatar.intro).trim();
-    if (!text) return '';
-    const words = text.split(/\s+/).filter(Boolean);
-    const limit = 30;
-    if (words.length <= limit) {
-      return words.join(' ');
-    }
-    return words.slice(0, limit).join(' ') + '…';
-  }
-
-  private toPlainText(html: string): string {
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || '';
+  private followChat(force = false) {
+    const list = this.messages?.nativeElement;
+    if (!force && list && list.scrollHeight - list.clientHeight - list.scrollTop > 75) return;
+    cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = requestAnimationFrame(() => {
+      const el = this.messages?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
   }
 
   copySingleMessage(text: string, idx: number): void {
+    const states = this.singleCopyStates;
     this.box
       .copy(text)
       .then(() => {
-        this.singleCopyStates[idx] = 'Copied!';
-        setTimeout(() => (this.singleCopyStates[idx] = 'Copy'), 2000);
+        states[idx] = 'Copied!';
+        setTimeout(() => (states[idx] = 'Copy'), 2000);
       })
       .catch(() => {});
   }
 
-  scrollTo(id: string) {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  quickPromptFill(text: string) {
+    this.draft = text;
+    this.promptInput?.nativeElement.focus();
   }
 
-  // CHANGED: guests can use quick prompts too (no redirect)
-  quickPromptFill(str: string) {
-    if (!this.promptInput) return;
-    this.promptInput.nativeElement.value = str;
-    this.promptInput.nativeElement.focus();
-  }
-
-  // CHAT FLOW
-  async submitPrompt(
-    event: Event,
-    promptInputEl: HTMLInputElement
-  ): Promise<void> {
+  sendOnEnter(event: KeyboardEvent) {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    const val = promptInputEl.value.trim();
-    if (!val) return;
-
-    // CHANGED: no login requirement
-    promptInputEl.value = '';
-    await this.sendPrompt(val);
+    void this.submitPrompt();
   }
 
-  private async sendPrompt(value: string): Promise<void> {
+  async submitPrompt() {
+    if (!this.draft.trim() || this.waiting || this.isRecording || this.voiceProcessing) return;
+    const prompt = this.draft.trim();
+    this.draft = '';
+    await this.sendPrompt(prompt);
+  }
+
+  private async sendPrompt(value: string) {
     const prompt = value.trim();
-    if (!prompt) return;
-
-    this.voiceStatus = '';
-    this.responses.push({ text: prompt, type: 'PROMPT' });
-    this.singleCopyStates.push('Copy');
-    this.scrollToBottom();
-
-    const placeholder: DisplayMessage = {
-      text: '',
-      type: 'RESPONSE',
-      loading: true,
+    if (!prompt || this.waiting || (this.avatar.requiresAdmin && !this.isAdmin)) return;
+    const session = this.session;
+    this.waiting = true;
+    this.errorMsg = this.voiceStatus = '';
+    const reply: DisplayMessage = { type: 'RESPONSE', text: '', loading: true };
+    this.responses.push({ type: 'PROMPT', text: prompt }, reply);
+    this.followChat(true);
+    const fail = () => {
+      if (session !== this.session) return;
+      this.waiting = false;
+      this.responses.pop();
+      if (!this.draft) {
+        this.responses.pop();
+        this.draft = prompt;
+      }
+      this.errorMsg = 'otherAis.chat.status.error';
     };
-    const placeholderIndex = this.responses.push(placeholder) - 1;
-    this.singleCopyStates.push('Copy');
-    this.scrollToBottom('auto');
-    this.status = 'thinking…';
-    this.spokenMessages.delete(placeholder);
-
-    const id = this.afs.createId();
-    const discussionRef = this.afs.doc(
-      `${this.avatar.collectionPath}${id}`
-    ) as AngularFirestoreDocument<any>;
-
+    // Resolve the current identity at send time, even after a direct page load.
+    const avatar = this.registry.getBySlug(this.currentAvatarSlug);
+    if (!avatar?.collectionPath) return fail();
+    const ref = this.afs.doc(avatar.collectionPath + this.afs.createId()) as AngularFirestoreDocument<any>;
     try {
-      await discussionRef.set({
-        prompt,
-        actorId: this.actorId,
-        actorType: this.actorType,
-        createdAt: new Date(),
+      await ref.set({ prompt, actorId: this.actorId, actorType: this.actorType, createdAt: new Date() });
+    } catch {
+      return fail();
+    }
+    if (session !== this.session) return;
+    this.answer = ref
+      .valueChanges()
+      .pipe(
+        timeout({ each: 90000 }),
+        takeWhile((item) => !['COMPLETED', 'ERRORED'].includes(item?.status?.state), true),
+      )
+      .subscribe({
+        next: (item) => {
+          const state = item?.status?.state;
+          if (state === 'ERRORED') return fail();
+          if (item?.response && item.response !== reply.text) {
+            reply.loading = false;
+            reply.text = item.response;
+            reply.html = this.chat.formatText(reply.text);
+            this.followChat();
+          }
+          if (state === 'COMPLETED') {
+            if (!reply.text) return fail();
+            this.waiting = false;
+            this.speakAnswer(reply);
+          }
+        },
+        error: fail,
       });
-    } catch (err) {
-      this.status = 'Unable to send that. Please try again.';
-      placeholder.loading = false;
-      this.responses.splice(placeholderIndex, 1);
-      this.singleCopyStates.splice(placeholderIndex, 1);
-      throw err;
-    }
-
-    let hasReceivedText = false;
-    const destroy = discussionRef.valueChanges().subscribe({
-      next: (conversation) => {
-        if (!conversation) return;
-        const state = conversation.status?.state;
-        const latestText: string = conversation.response || '';
-        const totalRenderedLength =
-          (placeholder.text?.length || 0) + (placeholder.pending?.length || 0);
-
-        if (latestText) {
-          hasReceivedText = true;
-          placeholder.loading = false;
-          const diff = latestText.slice(totalRenderedLength);
-          if (diff) {
-            placeholder.pending = (placeholder.pending || '') + diff;
-            this.startTypewriter(placeholder);
-          } else if (!placeholder.pending && !placeholder.typing) {
-            this.onTypewriterComplete(placeholder);
-          }
-          if (!this.singleCopyStates[placeholderIndex]) {
-            this.singleCopyStates[placeholderIndex] = 'Copy';
-          }
-        }
-
-        if (state === 'PROCESSING') {
-          this.status = hasReceivedText ? 'writing…' : 'thinking…';
-          return;
-        }
-
-        if (state === 'COMPLETED') {
-          this.status = '';
-          placeholder.loading = false;
-          if (latestText.length > totalRenderedLength) {
-            const finalDiff = latestText.slice(totalRenderedLength);
-            placeholder.pending = (placeholder.pending || '') + finalDiff;
-            this.startTypewriter(placeholder);
-          } else if (!placeholder.pending && !placeholder.typing) {
-            this.onTypewriterComplete(placeholder);
-          }
-          destroy.unsubscribe();
-        } else if (state === 'ERRORED') {
-          this.status = 'Oh no! Something went wrong. Please try again.';
-          placeholder.loading = false;
-          this.stopTypewriter(placeholder);
-          this.responses.splice(placeholderIndex, 1);
-          this.singleCopyStates.splice(placeholderIndex, 1);
-          destroy.unsubscribe();
-        }
-      },
-      error: (err) => {
-        this.errorMsg = err.message;
-        this.stopTypewriter(placeholder);
-        destroy.unsubscribe();
-      },
-    });
   }
 
-  private startTypewriter(msg: DisplayMessage): void {
-    if (!msg.pending || msg.pending.length === 0) {
-      if (!msg.typing) {
-        this.onTypewriterComplete(msg);
-      }
-      return;
-    }
-    if (msg.typing) return;
-
-    const step = () => {
-      if (!msg.pending || msg.pending.length === 0) {
-        msg.typing = false;
-        const timer = this.typewriterTimers.get(msg);
-        if (timer) {
-          clearTimeout(timer);
-          this.typewriterTimers.delete(msg);
-        }
-        this.cdRef.detectChanges();
-        this.onTypewriterComplete(msg);
-        return;
-      }
-
-      msg.typing = true;
-      const chunk =
-        msg.pending.length <= this.typewriterChunkSize
-          ? msg.pending
-          : msg.pending.slice(0, this.typewriterChunkSize);
-      msg.pending = msg.pending.slice(chunk.length);
-      msg.text += chunk;
-      this.cdRef.detectChanges();
-      this.scrollToBottom('auto');
-
-      const handle = window.setTimeout(step, this.typewriterDelay);
-      this.typewriterTimers.set(msg, handle);
-    };
-
-    step();
-  }
-
-  private stopTypewriter(msg: DisplayMessage): void {
-    const timer = this.typewriterTimers.get(msg);
-    if (timer) {
-      clearTimeout(timer);
-      this.typewriterTimers.delete(msg);
-    }
-    msg.typing = false;
-    msg.pending = '';
-  }
-
-  private onTypewriterComplete(msg: DisplayMessage): void {
-    if (msg.type !== 'RESPONSE') return;
-    if (msg.typing) return;
-    if (msg.pending && msg.pending.length) return;
-    if (!msg.text || !msg.text.trim()) return;
-    if (this.spokenMessages.has(msg)) return;
-
-    this.spokenMessages.add(msg);
-    if (!this.autoSpeak) {
+  private speakAnswer(msg: DisplayMessage) {
+    if (!this.autoSpeak || this.preview?.nativeElement.open) {
       if (this.conversationMode) {
         this.voiceStatus = 'Listening…';
-        setTimeout(
-          () => this.beginConversationListening().catch(() => {}),
-          250
-        );
+        setTimeout(() => this.beginConversationListening().catch(() => {}), 250);
       }
       return;
     }
@@ -670,14 +564,12 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       .playText(speechPayload, { languageCode: this.voiceLanguage })
       .then(() => {
         this.lastAssistantSpeechText = speechPayload;
-        this.lastAssistantSpeechTextNormalized =
-          this.normalizeForComparison(speechPayload);
+        this.lastAssistantSpeechTextNormalized = this.normalizeForComparison(speechPayload);
         this.handleSpeechCompletion();
       })
       .catch(() => {
         this.lastAssistantSpeechText = speechPayload;
-        this.lastAssistantSpeechTextNormalized =
-          this.normalizeForComparison(speechPayload);
+        this.lastAssistantSpeechTextNormalized = this.normalizeForComparison(speechPayload);
         this.handleSpeechCompletion();
       });
   }
@@ -713,12 +605,16 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       try {
         this.suppressNextAutoListen = this.conversationMode;
         this.voice.stopPlayback();
+        const session = this.session;
         await this.voice.startRecording();
+        if (session !== this.session) {
+          this.voice.cancelRecording();
+          return;
+        }
         this.isRecording = true;
         this.voiceStatus = 'Listening… tap again to send.';
       } catch (err: any) {
-        this.voiceStatus =
-          err?.message || 'Microphone access was blocked. Please allow it.';
+        this.voiceStatus = err?.message || 'Microphone access was blocked. Please allow it.';
         this.voice.cancelRecording();
         this.isRecording = false;
       }
@@ -729,6 +625,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
   }
 
   private async finishVoiceRecording(autoTriggered = false): Promise<void> {
+    const session = this.session;
     this.clearConversationTimer();
     this.isRecording = false;
     this.voiceProcessing = true;
@@ -739,10 +636,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       if (!recording) {
         if (this.conversationMode) {
           this.voiceStatus = 'Didn’t catch that. Listening…';
-          setTimeout(
-            () => this.beginConversationListening().catch(() => {}),
-            600
-          );
+          setTimeout(() => this.beginConversationListening().catch(() => {}), 600);
         } else {
           this.voiceStatus = 'No audio captured. Try again.';
         }
@@ -752,10 +646,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       if (recording.durationMs < 400) {
         if (this.conversationMode) {
           this.voiceStatus = 'Too short. Listening…';
-          setTimeout(
-            () => this.beginConversationListening().catch(() => {}),
-            600
-          );
+          setTimeout(() => this.beginConversationListening().catch(() => {}), 600);
         } else {
           this.voiceStatus = 'Audio was too short. Try again.';
         }
@@ -765,17 +656,15 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       const transcriptRaw = await this.voice.transcribeRecording(
         recording.base64,
         recording.mimeType,
-        this.voiceLanguage
+        this.voiceLanguage,
       );
+      if (session !== this.session) return;
       const transcript = this.prepareSpeechText(transcriptRaw);
 
       if (!transcript) {
         if (this.conversationMode) {
           this.voiceStatus = 'I did not catch that. Listening…';
-          setTimeout(
-            () => this.beginConversationListening().catch(() => {}),
-            600
-          );
+          setTimeout(() => this.beginConversationListening().catch(() => {}), 600);
         } else {
           this.voiceStatus = 'I did not catch any words. Try again.';
         }
@@ -787,10 +676,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     } catch (err: any) {
       this.voiceStatus = 'Something went wrong. Listening…';
       if (this.conversationMode) {
-        setTimeout(
-          () => this.beginConversationListening().catch(() => {}),
-          1200
-        );
+        setTimeout(() => this.beginConversationListening().catch(() => {}), 1200);
       }
     } finally {
       this.voiceProcessing = false;
@@ -835,9 +721,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     try {
       await this.beginConversationListening();
     } catch (err: any) {
-      this.voiceStatus =
-        err?.message ||
-        'Could not access the microphone. Conversation stopped.';
+      this.voiceStatus = err?.message || 'Could not access the microphone. Conversation stopped.';
       this.endConversation();
     }
   }
@@ -920,14 +804,10 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
 
   private isLikelyEcho(transcript: string): boolean {
     const normTranscript = this.normalizeForComparison(transcript);
-    if (!normTranscript || !this.lastAssistantSpeechTextNormalized)
-      return false;
+    if (!normTranscript || !this.lastAssistantSpeechTextNormalized) return false;
 
     const normLast = this.lastAssistantSpeechTextNormalized;
-    if (
-      normLast.includes(normTranscript) ||
-      normTranscript.includes(normLast)
-    ) {
+    if (normLast.includes(normTranscript) || normTranscript.includes(normLast)) {
       return true;
     }
 
@@ -940,18 +820,11 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
       if (lastWords.has(word)) overlap++;
     });
 
-    const overlapRatio =
-      overlap / Math.min(transcriptWords.size, lastWords.size);
+    const overlapRatio = overlap / Math.min(transcriptWords.size, lastWords.size);
     const lengthRatio =
-      Math.abs(normTranscript.length - normLast.length) /
-      Math.max(normTranscript.length, normLast.length);
+      Math.abs(normTranscript.length - normLast.length) / Math.max(normTranscript.length, normLast.length);
 
     return overlapRatio >= 0.8 && lengthRatio <= 0.2;
-  }
-
-  // SDG pills (simple labels)
-  sdgLabel(n: number) {
-    return `SDG ${n}`;
   }
 
   get isLoggedIn(): boolean {

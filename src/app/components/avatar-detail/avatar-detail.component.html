@@ -1,506 +1,362 @@
-<!-- src/app/pages/avatar-detail/avatar-detail.component.html -->
-<div
-  class="min-h-screen dark:bg-slate-950 bg-slate-50 text-slate-900 dark:text-slate-100"
->
-  <!-- NAV -->
-  <app-navbar
-    [hoveredOtherAisPath]="'bg-gray-100 dark:bg-gray-700'"
-    [showMoreOrLess]="true"
-    [sideBarSmall]="true"
-    [sideBarBig]="false"
-    [email]="auth.currentUser?.email"
-    [firstName]="auth.currentUser?.firstName"
-    [lastName]="auth.currentUser?.lastName"
-    [path]="'home'"
-  >
-  </app-navbar>
-
-  <!-- HERO -->
-  <header class="relative">
-    <div class="absolute inset-0 -z-10">
-      <div
-        class="h-64 bg-gradient-to-br from-indigo-600 via-sky-500 to-emerald-500 blur-2xl opacity-30"
-      ></div>
-    </div>
-
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24">
-      <div
-        class="rounded-3xl p-[2px] bg-gradient-to-br from-indigo-500 via-sky-400 to-emerald-400 shadow-2xl"
-      >
-        <div
-          class="rounded-3xl bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl"
+@let user = auth.currentUser;
+<app-navbar
+  hoveredOtherAisPath="ai"
+  [showMoreOrLess]="false"
+  [sideBarSmall]="true"
+  [sideBarBig]="false"
+  [email]="user?.email || ''"
+  [firstName]="user?.firstName || ''"
+  [lastName]="user?.lastName || ''"
+  [path]="user?.email ? 'home' : ''"
+  current=""
+/>
+@if (avatar) {
+  @let bio = 'otherAis.avatars.' + avatar.guideKey;
+  @let question = bio + '.question' | translate;
+  <main class="lab-workspace" [class.guest]="!isLoggedIn">
+    <div class="lab-wrap">
+      <nav>
+        <a routerLink="/other-ais"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7" /></svg
+          >{{ 'otherAis.chat.back' | translate }}</a
         >
-          <div
-            class="px-6 md:px-10 py-10 md:py-12 flex flex-col md:flex-row items-center md:items-start gap-8"
+        <label class="switch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4" /></svg>
+          {{ 'otherAis.chat.switch' | translate }}
+          <select
+            #switchSel
+            [value]="avatar.slug"
+            (change)="switchAvatar(switchSel.value)"
+            [attr.aria-label]="'otherAis.chat.switch' | translate"
           >
-            <div class="relative flex-shrink-0">
-              <span
-                class="absolute -inset-4 rounded-full bg-white/30 dark:bg-slate-800/30 blur-xl"
-              ></span>
-              <img
-                [src]="avatar.avatarPath"
-                [alt]="avatar.name"
-                class="relative h-40 w-40 md:h-48 md:w-48 rounded-full ring-8 ring-white dark:ring-slate-900 shadow-2xl object-cover"
-              />
-            </div>
-
-            <div class="flex-1 min-w-0 text-center md:text-left">
-              <div
-                class="flex items-center justify-center md:justify-between text-xs text-slate-600 dark:text-slate-300/80 mb-2"
-              >
-                <button
-                  type="button"
-                  (click)="backToPool()"
-                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-white/60 dark:bg-slate-800/60 border border-black/10 dark:border-white/10 hover:bg-white/90 dark:hover:bg-slate-800/80 transition shadow-sm"
-                >
-                  <svg
-                    class="h-3.5 w-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M15 19l-7-7 7-7"
-                    />
-                  </svg>
-                  All avatars
-                </button>
-
-                <div class="hidden md:flex items-center gap-2">
-                  <label for="switchSel" class="opacity-70">Switch</label>
-                  <select
-                    #switchSel
-                    id="switchSel"
-                    (change)="switchAvatar(switchSel.value)"
-                    class="max-w-[14rem] truncate bg-transparent border rounded-lg px-2 py-1 border-black/10 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400 text-xs"
-                  >
-                    <option
-                      *ngFor="let a of allAvatars"
-                      [value]="a.slug"
-                      [selected]="a.slug === avatar.slug"
-                    >
-                      {{ a.name }}
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div *ngIf="isAdmin" class="mb-4 flex justify-center md:justify-end">
-                <button
-                  type="button"
-                  (click)="toggleEditMode()"
-                  [attr.aria-pressed]="isEditMode"
-                  class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  [ngClass]="isEditMode
-                    ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
-                    : 'border-black/10 bg-white/60 text-slate-600 hover:bg-white dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:bg-slate-800'"
-                >
-                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 3.487 3.651 3.651M18.688 2a2.121 2.121 0 0 1 3 3L8.5 18.188 3 19.5l1.313-5.5L18.688 2Z" />
-                  </svg>
-                  {{ isEditMode ? 'Exit edit mode' : 'Edit mode' }}
-                </button>
-              </div>
-              <h1
-                class="text-3xl md:text-5xl font-extrabold tracking-tight break-words"
-              >
-                {{ avatar.name }}
-              </h1>
-              <p
-                class="mt-3 text-lg opacity-80 md:max-w-2xl mx-auto md:mx-0 line-clamp-5 break-words"
-              >
-                {{ introSnippet }}
-              </p>
-
-              <!-- SDG chips -->
-              <div
-                class="mt-5 flex flex-wrap gap-2 justify-center md:justify-start"
-              >
-                <span
-                  *ngFor="let s of avatar.sdgs"
-                  class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs bg-white/60 dark:bg-slate-800/60 border-black/10 dark:border-white/10"
-                >
-                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                  {{ sdgLabel(s) }}
-                </span>
-              </div>
-
-              <!-- CTA -->
-              <div
-                class="mt-6 flex flex-wrap gap-3 justify-center md:justify-start"
-              >
-                <button
-                  (click)="scrollToChat()"
-                  class="rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow"
-                >
-                  Start chatting
-                </button>
-
-              </div>
-            </div>
+            @for (a of allAvatars; track a.slug) {
+              @if (!a.requiresAdmin || isAdmin) {
+                <option [value]="a.slug" [selected]="a.slug === avatar.slug">{{ a.name }}</option>
+              }
+            }
+          </select>
+        </label>
+      </nav>
+      <header>
+        <img [src]="avatar.avatarPath" width="118" height="118" alt="" fetchpriority="high" />
+        <div class="identity">
+          <p class="lab-kicker">{{ 'otherAis.chat.' + avatar.group | translate }}</p>
+          <h1>{{ avatar.name }}</h1>
+          <p>{{ bio + '.focus' | translate }}</p>
+        </div>
+        @if (introVideo?.url) {
+          <button
+            class="lab-action primary intro"
+            type="button"
+            aria-haspopup="dialog"
+            [disabled]="isRecording || voiceProcessing"
+            (click)="watchIntro()"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg>
+            {{ 'otherAis.chat.watch' | translate }}
+          </button>
+        }
+      </header>
+      <div class="secondary">
+        <details #about>
+          <summary>
+            {{ 'otherAis.chat.about' | translate }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p [innerHTML]="bio + '.intro' | translate: { name: avatar.name }"></p>
+          @for (n of avatar.sdgs; track n) {
+            <span class="sdg">{{ n }} · {{ 'landingHome.sdgs.items.' + n + '.name' | translate }}</span>
+          }
+        </details>
+        @if (isAdmin) {
+          <div class="edit">
+            @if (isEditMode) {
+              <button type="button" (click)="openVideoEditor()">
+                {{ introVideo ? 'Edit intro video' : 'Add intro video' }}
+              </button>
+            }
+            <button type="button" (click)="toggleEditMode()" [attr.aria-pressed]="isEditMode">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 5 4 4m-16 12 5-1L21 7a3 3 0 0 0-4-4L4 16z" />
+              </svg>
+              {{ isEditMode ? 'Done' : 'Edit' }}
+            </button>
           </div>
-        </div>
+        }
       </div>
-
-      <!-- Admin notice if needed -->
-      <div
-        *ngIf="status"
-        class="mt-3 text-center text-sm text-amber-600 dark:text-amber-400"
-      >
-        {{ status }}
-      </div>
-    </div>
-  </header>
-
-  <!-- BODY -->
-  <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 grid gap-10">
-    <section
-      *ngIf="introVideo || (isAdmin && isEditMode)"
-      aria-labelledby="intro-video-heading"
-      class="overflow-hidden rounded-3xl bg-slate-950 text-white border border-slate-800 shadow-2xl"
-    >
-      <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-6">
-        <div>
-          <p class="text-xs font-bold uppercase tracking-[0.2em] text-sky-300">Character introduction</p>
-          <h2 id="intro-video-heading" class="mt-1 text-xl font-bold md:text-2xl">
-            {{ introVideo?.title || ('Introduce ' + avatar.name) }}
-          </h2>
-          <p *ngIf="introVideo" class="mt-1 text-sm text-slate-300">Watch this short introduction before starting your conversation.</p>
-        </div>
-        <button *ngIf="isAdmin && isEditMode" type="button" (click)="openVideoEditor()" class="inline-flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-sky-400">
-          {{ introVideo ? 'Edit intro video' : 'Add intro video' }}
-        </button>
-      </div>
-      <div *ngIf="introVideo; else noIntroVideo" class="bg-black">
-        <video class="aspect-video max-h-[70vh] w-full bg-black object-contain" [src]="introVideo.url" controls playsinline preload="metadata" [attr.aria-label]="introVideo.title">
-          Your browser does not support video playback.
-        </video>
-      </div>
-      <ng-template #noIntroVideo>
-        <div class="border-t border-white/10 px-5 py-10 text-center text-slate-300 md:px-8">
-          <p class="font-semibold">No introduction video has been added yet.</p>
-          <p class="mt-1 text-sm">Use “Add intro video” to upload one for this avatar.</p>
-        </div>
-      </ng-template>
-    </section>
-
-    <!-- CHAT -->
-    <section
-      #chatWindow
-      class="rounded-3xl overflow-hidden bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl border border-black/5 dark:border-white/10 shadow-2xl"
-    >
-      <!-- NON-BLOCKING guest banner -->
-      <div
-        *ngIf="!isLoggedIn"
-        class="p-3 text-xs sm:text-sm bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-200"
-      >
-        You’re chatting as a guest.
-        <button (click)="goToLogin()" class="underline">Sign in</button> to save
-        your conversation history.
-      </div>
-
-      <!-- quick prompts -->
-      <div class="p-4 border-b border-black/5 dark:border-white/10">
-        <div class="flex flex-wrap gap-2">
-          <button
-            class="rounded-full text-xs px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:opacity-90"
-            (click)="
-              quickPromptFill(
-                'Help me map stakeholders and risks for a local SDG project.'
-              )
-            "
-          >
-            Stakeholder map
-          </button>
-          <button
-            class="rounded-full text-xs px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:opacity-90"
-            (click)="
-              quickPromptFill(
-                'Suggest 3 actionable pilots with low cost, high impact.'
-              )
-            "
-          >
-            3 pilot ideas
-          </button>
-          <button
-            class="rounded-full text-xs px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:opacity-90"
-            (click)="
-              quickPromptFill(
-                'Turn this idea into a one-page plan with KPIs and timeline:'
-              )
-            "
-          >
-            1-page plan
-          </button>
-          <button
-            class="rounded-full text-xs px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:opacity-90"
-            (click)="
-              quickPromptFill(
-                'Rewrite my draft to be clear, concise, and compelling:'
-              )
-            "
-          >
-            Polish draft
-          </button>
-          <span class="ml-auto text-xs opacity-60 hidden md:inline"
-            >Tip: press “/” to focus</span
-          >
-        </div>
-      </div>
-
-      <!-- messages -->
-      <div class="h-[70vh] flex flex-col">
-        <div class="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          <ng-container *ngFor="let resp of responses; let i = index">
-            <div
-              class="flex"
-              [ngClass]="
-                resp.type === 'PROMPT' ? 'justify-end' : 'justify-start'
-              "
-            >
-              <img
-                *ngIf="resp.type !== 'PROMPT'"
-                class="h-12 w-12 mr-2 rounded-full self-end"
-                [src]="avatar.avatarPath"
-                [alt]="avatar.name"
-              />
-              <div class="relative group max-w-[75vw]">
-                <div
-                  [ngClass]="
-                    resp.type === 'PROMPT'
-                      ? 'bg-indigo-600 text-white ml-auto'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 mr-auto'
-                  "
-                  class="rounded-2xl px-4 py-2 shadow-sm text-sm leading-relaxed"
-                >
-                  <!-- loading -->
-                  <div
-                    *ngIf="resp.loading"
-                    class="flex items-center gap-2 text-gray-500 dark:text-gray-400"
-                  >
-                    <span
-                      class="animate-pulse h-2.5 w-2.5 rounded-full bg-gray-400"
-                    ></span>
-                    <span>preparing answer...</span>
+      @if (avatar.requiresAdmin && !isAdmin) {
+        <p role="alert">{{ status }}</p>
+      } @else {
+        <section class="chat">
+          @if (responses.length) {
+            <div class="messages" #messages role="log" tabindex="0" [attr.aria-label]="avatar.name">
+              @for (resp of responses; track resp; let i = $index) {
+                @if (resp.type === 'PROMPT') {
+                  <p class="mine">{{ resp.text }}</p>
+                } @else {
+                  <div class="reply">
+                    <img [src]="avatar.avatarPath" width="34" height="34" alt="" />
+                    @if (resp.loading) {
+                      <span class="thinking">{{ 'otherAis.chat.status.thinking' | translate }}</span>
+                    } @else {
+                      <div>
+                        <div [innerHTML]="resp.html"></div>
+                        @if (!waiting || !$last) {
+                          <button type="button" class="copy" (click)="copySingleMessage(resp.text, i)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <rect x="8" y="8" width="13" height="13" rx="2" />
+                              <path d="M15 5V3H3v12h2" />
+                            </svg>
+                            {{
+                              (singleCopyStates[i] === 'Copied!'
+                                ? 'otherAis.chat.copy.success'
+                                : 'otherAis.chat.copy.default'
+                              ) | translate
+                            }}
+                          </button>
+                        }
+                      </div>
+                    }
                   </div>
-
-                  <!-- real answer -->
-                  <p
-                    *ngIf="!resp.loading"
-                    class="select-text"
-                    [innerHTML]="chat.formatText(resp.text)"
-                  ></p>
-                </div>
-
-                <!-- copy -->
-                <button
-                  *ngIf="resp.type === 'RESPONSE' && !resp.loading"
-                  (click)="copySingleMessage(resp.text, i)"
-                  class="absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center h-6 w-6 rounded-full bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600"
-                  [attr.aria-label]="
-                    singleCopyStates[i] === 'Copied!' ? 'Copied' : 'Copy answer'
-                  "
-                >
-                  <ng-container
-                    *ngIf="singleCopyStates[i] !== 'Copied!'; else done"
-                  >
-                    <svg
-                      class="h-4 w-4 text-gray-700 dark:text-gray-200"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                      <path
-                        d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"
-                      ></path>
-                    </svg>
-                  </ng-container>
-                  <ng-template #done>
-                    <svg
-                      class="h-4 w-4 text-emerald-600"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="3"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  </ng-template>
-                </button>
-              </div>
+                }
+              }
             </div>
-          </ng-container>
-          <div #bottomAnchor></div>
-        </div>
-
-        <!-- composer -->
-        <form
-          class="border-t border-black/5 dark:border-white/10 p-3 flex items-center gap-3"
-          (ngSubmit)="submitPrompt($event, promptInput)"
-        >
-          <button
-            type="button"
-            (click)="toggleVoiceRecording()"
-            [disabled]="voiceProcessing || !voice.supportsRecording"
-            class="shrink-0 p-2 rounded-full border border-black/10 dark:border-white/10 transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
-            [ngClass]="
-              isRecording
-                ? 'bg-emerald-600 text-white animate-pulse'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-            "
-            [attr.aria-pressed]="isRecording"
-            [attr.title]="
-              isRecording
-                ? 'Stop and send your recording'
-                : 'Talk to ' + (avatar.name || 'the AI')
-            "
-          >
-            <svg
-              *ngIf="!voiceProcessing; else voiceBusyIcon"
-              class="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0m6 6v4m-4 0h8"
-              />
-            </svg>
-          </button>
-          <ng-template #voiceBusyIcon>
-            <svg
-              class="h-5 w-5 animate-spin"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M12 4v2m5.657.343-1.414 1.414M20 12h-2m-.343 5.657-1.414-1.414M12 20v-2m-5.657.343 1.414-1.414M4 12h2m.343-5.657 1.414 1.414"
-              />
-            </svg>
-          </ng-template>
-
-          <button
-            type="button"
-            (click)="toggleAutoSpeak()"
-            class="shrink-0 p-2 rounded-full border border-black/10 dark:border-white/10 transition-colors flex items-center justify-center"
-            [ngClass]="
-              autoSpeak
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-            "
-            [attr.aria-pressed]="autoSpeak"
-            [attr.title]="
-              autoSpeak ? 'Mute spoken responses' : 'Play responses aloud'
-            "
-          >
-            <svg
-              class="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M9 5 5 9H3v6h2l4 4V5Zm9 3a4 4 0 0 1 0 8m-3-5a1 1 0 0 1 0 2"
-              />
-            </svg>
-          </button>
-
-          <input
-            #promptInput
-            id="promptInput"
-            type="text"
-            placeholder="Ask {{ avatar.name }} anything…"
-            class="flex-1 px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-sm placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400"
-          />
-          <button
-            type="submit"
-            class="shrink-0 p-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white"
-          >
-            <svg
-              class="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="m12 18-7 3 7-18 7 18-7-3Zm0 0v-5"
-              />
-            </svg>
-          </button>
-        </form>
-        <div
-          *ngIf="voiceStatus"
-          class="text-center text-sm text-indigo-600 dark:text-indigo-300 py-2"
-        >
-          {{ voiceStatus }}
-        </div>
-        <div
-          *ngIf="status"
-          class="text-center text-sm text-gray-500 dark:text-gray-300 py-2"
-        >
-          {{ status }}
-        </div>
-      </div>
-    </section>
+          } @else {
+            <div class="welcome">
+              <p class="lab-kicker">{{ 'otherAis.chat.start' | translate }}</p>
+              <button type="button" (click)="quickPromptFill(question)">
+                {{ question }} <span aria-hidden="true">↘</span>
+              </button>
+            </div>
+          }
+          <form (ngSubmit)="submitPrompt()">
+            <textarea
+              #promptInput
+              rows="2"
+              name="prompt"
+              [(ngModel)]="draft"
+              (keydown)="sendOnEnter($event)"
+              [placeholder]="'otherAis.chat.prompt' | translate: { name: avatar.name }"
+              [attr.aria-label]="'otherAis.chat.prompt' | translate: { name: avatar.name }"
+            ></textarea>
+            <div class="controls">
+              <button
+                type="button"
+                (click)="toggleVoiceRecording()"
+                [disabled]="waiting || voiceProcessing || !voice.supportsRecording"
+                [attr.aria-pressed]="isRecording"
+                [attr.aria-label]="(isRecording ? 'otherAis.chat.stop' : 'otherAis.chat.record') | translate"
+                [title]="(isRecording ? 'otherAis.chat.stop' : 'otherAis.chat.record') | translate"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8" />
+                </svg>
+              </button>
+              <button type="button" (click)="toggleAutoSpeak()" [attr.aria-pressed]="autoSpeak">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 4 5 9H2v6h3l6 5zM15 9q3 3 0 6m3-9q6 6 0 12" />
+                </svg>
+                {{ 'otherAis.chat.aloud' | translate }}
+              </button>
+              <button
+                type="submit"
+                class="lab-action primary"
+                [disabled]="!draft.trim() || waiting || isRecording || voiceProcessing"
+                [attr.aria-label]="'otherAis.chat.send' | translate"
+              >
+                <span>{{ 'otherAis.chat.send' | translate }}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7" /></svg>
+              </button>
+            </div>
+          </form>
+          @if (voiceStatus) {
+            <p role="status">{{ voiceStatus }}</p>
+          }
+          @if (errorMsg) {
+            <p role="alert">{{ errorMsg | translate }}</p>
+          }
+        </section>
+        @if (!responses.length) {
+          <div class="starters">
+            @for (n of [0, 1, 2, 3]; track n) {
+              @let promptText = 'otherAis.chat.starters.' + n + '.1' | translate;
+              <button type="button" class="lab-action" (click)="quickPromptFill(promptText)">
+                {{ 'otherAis.chat.starters.' + n + '.0' | translate }}
+              </button>
+            }
+          </div>
+        }
+        <p class="note">
+          {{ 'otherAis.chat.disclaimer' | translate }}
+          @if (!isLoggedIn) {
+            <button (click)="goToLogin()">{{ 'otherAis.chat.signIn' | translate }}</button>
+          }
+        </p>
+      }
+    </div>
   </main>
-
-  <div *ngIf="showVideoEditor && isAdmin && isEditMode" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="video-editor-title" (click)="closeVideoEditor()">
-    <div class="w-full max-w-lg rounded-3xl bg-white p-6 text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-slate-100 md:p-8" (click)="$event.stopPropagation()">
+  <dialog
+    #preview
+    class="lab-dialog"
+    (close)="stopIntro()"
+    (click)="$event.target === preview && preview.close()"
+    aria-labelledby="intro-title"
+  >
+    <div class="bar">
+      <h2 id="intro-title">{{ introVideo?.title || avatar.name }}</h2>
+      <button
+        type="button"
+        autofocus
+        [attr.aria-label]="'otherAis.chat.close' | translate"
+        (click)="preview.close()"
+      >
+        ×
+      </button>
+    </div>
+    <video
+      #player
+      controls
+      playsinline
+      preload="none"
+      [attr.aria-label]="introVideo?.title"
+      (error)="playbackFailed = true"
+    ></video>
+    @if (playbackFailed) {
+      <p role="alert">{{ 'otherAis.chat.videoError' | translate }}</p>
+    }
+  </dialog>
+  <div
+    *ngIf="showVideoEditor && isAdmin && isEditMode"
+    class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="video-editor-title"
+    (click)="closeVideoEditor()"
+  >
+    <div
+      class="w-full max-w-lg rounded-3xl bg-white p-6 text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-slate-100 md:p-8"
+      (click)="$event.stopPropagation()"
+    >
       <div class="flex items-start justify-between gap-4">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-300">Admin controls</p>
-          <h2 id="video-editor-title" class="mt-1 text-2xl font-bold">{{ introVideo ? 'Edit' : 'Add' }} {{ avatar.name }}’s intro video</h2>
+          <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-300">
+            Admin controls
+          </p>
+          <h2 id="video-editor-title" class="mt-1 text-2xl font-bold">
+            {{ introVideo ? 'Edit' : 'Add' }} {{ avatar.name }}’s intro video
+          </h2>
         </div>
-        <button type="button" (click)="closeVideoEditor()" [disabled]="isSavingVideo" class="rounded-full p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800" aria-label="Close video editor"><span aria-hidden="true" class="text-2xl leading-none">×</span></button>
+        <button
+          type="button"
+          (click)="closeVideoEditor()"
+          [disabled]="isSavingVideo"
+          class="rounded-full p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+          aria-label="Close video editor"
+        >
+          <span aria-hidden="true" class="text-2xl leading-none">×</span>
+        </button>
       </div>
 
       <form class="mt-6 space-y-5" (submit)="$event.preventDefault()">
         <div>
           <label for="introVideoTitle" class="mb-1.5 block text-sm font-semibold">Video title</label>
-          <input id="introVideoTitle" name="introVideoTitle" [(ngModel)]="videoTitle" maxlength="120" required class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-800" placeholder="Meet Albert Einstein" />
+          <input
+            id="introVideoTitle"
+            name="introVideoTitle"
+            [(ngModel)]="videoTitle"
+            maxlength="120"
+            required
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-800"
+            placeholder="Meet Albert Einstein"
+          />
         </div>
         <div>
-          <label for="introVideoFile" class="mb-1.5 block text-sm font-semibold">{{ introVideo ? 'Replace video file (optional)' : 'Video file' }}</label>
-          <input id="introVideoFile" type="file" accept="video/*" (change)="onIntroVideoSelected($event)" class="block w-full rounded-xl border border-dashed border-slate-300 p-3 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-indigo-700 dark:border-slate-700" />
-          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">MP4 or WebM is recommended. The video appears prominently above the avatar biography.</p>
-          <p *ngIf="selectedVideoFile" class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-            Selected: {{ selectedVideoFile.name }} ({{ selectedVideoFile.size / 1024 / 1024 | number:'1.1-1' }} MB)
+          <label for="introVideoFile" class="mb-1.5 block text-sm font-semibold">{{
+            introVideo ? 'Replace video file (optional)' : 'Video file'
+          }}</label>
+          <input
+            id="introVideoFile"
+            type="file"
+            accept="video/*"
+            (change)="onIntroVideoSelected($event)"
+            class="block w-full rounded-xl border border-dashed border-slate-300 p-3 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-indigo-700 dark:border-slate-700"
+          />
+          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            MP4 or WebM is recommended. Viewers can play it with the Watch intro button.
+          </p>
+          <p
+            *ngIf="selectedVideoFile"
+            class="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            Selected: {{ selectedVideoFile.name }} ({{
+              selectedVideoFile.size / 1024 / 1024 | number: '1.1-1'
+            }}
+            MB)
           </p>
         </div>
         <div *ngIf="videoUploadProgress !== null" class="space-y-1.5" aria-live="polite">
-          <div class="flex justify-between text-xs font-semibold"><span>Uploading video</span><span>{{ videoUploadProgress }}%</span></div>
-          <div class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-full bg-indigo-600 transition-all" [style.width.%]="videoUploadProgress"></div></div>
+          <div class="flex justify-between text-xs font-semibold">
+            <span>Uploading video</span><span>{{ videoUploadProgress }}%</span>
+          </div>
+          <div class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div class="h-full bg-indigo-600 transition-all" [style.width.%]="videoUploadProgress"></div>
+          </div>
         </div>
-        <p *ngIf="videoError" class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300" role="alert">{{ videoError }}</p>
-        <p *ngIf="videoStatus && !videoError" class="text-sm font-medium text-indigo-700 dark:text-indigo-300" aria-live="polite">{{ videoStatus }}</p>
-        <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 dark:border-slate-700 sm:flex-row sm:justify-between">
-          <button *ngIf="introVideo" type="button" (click)="deleteIntroVideo()" [disabled]="isSavingVideo || isDeletingVideo" class="rounded-full px-5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/40">{{ isDeletingVideo ? 'Deleting…' : 'Delete video' }}</button>
+        <p
+          *ngIf="videoError"
+          class="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
+          role="alert"
+        >
+          {{ videoError }}
+        </p>
+        <p
+          *ngIf="videoStatus && !videoError"
+          class="text-sm font-medium text-indigo-700 dark:text-indigo-300"
+          aria-live="polite"
+        >
+          {{ videoStatus }}
+        </p>
+        <div
+          class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 dark:border-slate-700 sm:flex-row sm:justify-between"
+        >
+          <button
+            *ngIf="introVideo"
+            type="button"
+            (click)="deleteIntroVideo()"
+            [disabled]="isSavingVideo || isDeletingVideo"
+            class="rounded-full px-5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/40"
+          >
+            {{ isDeletingVideo ? 'Deleting…' : 'Delete video' }}
+          </button>
           <div class="flex gap-3 sm:ml-auto">
-            <button type="button" (click)="closeVideoEditor()" [disabled]="isSavingVideo" class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800">Cancel</button>
-            <button type="button" (click)="saveIntroVideo()" [disabled]="isSavingVideo || isDeletingVideo" class="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">{{ isSavingVideo ? (videoUploadProgress !== null ? 'Uploading ' + videoUploadProgress + '%…' : 'Saving…') : (introVideo ? 'Save changes' : 'Add video') }}</button>
+            <button
+              type="button"
+              (click)="closeVideoEditor()"
+              [disabled]="isSavingVideo"
+              class="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              (click)="saveIntroVideo()"
+              [disabled]="isSavingVideo || isDeletingVideo"
+              class="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {{
+                isSavingVideo
+                  ? videoUploadProgress !== null
+                    ? 'Uploading ' + videoUploadProgress + '%…'
+                    : 'Saving…'
+                  : introVideo
+                    ? 'Save changes'
+                    : 'Add video'
+              }}
+            </button>
           </div>
         </div>
       </form>
     </div>
   </div>
-
-  <footer class="py-10"></footer>
-</div>
+}

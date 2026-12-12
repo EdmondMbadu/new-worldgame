@@ -3,6 +3,8 @@ import { Injectable } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { Avatar } from '../models/user';
 
+export type AiGuide = Avatar & { guideKey: string };
+
 @Injectable({ providedIn: 'root' })
 export class AvatarRegistryService {
   constructor(private auth: AuthService) {}
@@ -40,7 +42,7 @@ export class AvatarRegistryService {
     return map[name] ?? name.toLowerCase().split(' ')[0];
   }
 
-  getAll(): Avatar[] {
+  getAll(): AiGuide[] {
     const uid = this.auth?.currentUser?.uid ?? 'anon';
     const base: Omit<Avatar, 'slug' | 'collectionPath'>[] = [
       {
@@ -155,6 +157,7 @@ export class AvatarRegistryService {
       const key = this.collectionKeyFor(b.name!);
       return {
         ...b,
+        guideKey: key === 'business' ? 'logos' : key,
         slug: this.slugify(b.name!),
         collectionPath: `users/${uid}/${key}/`,
         requiresAdmin: b.requiresAdmin ?? undefined,
@@ -162,7 +165,7 @@ export class AvatarRegistryService {
     });
   }
 
-  getBySlug(slug: string): Avatar | undefined {
+  getBySlug(slug: string): AiGuide | undefined {
     return this.getAll().find((a) => a.slug === slug);
   }
 }

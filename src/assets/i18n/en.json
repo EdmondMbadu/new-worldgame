@@ -212,24 +212,27 @@
   },
   "otherAis": {
     "hero": {
-      "title": "Meet the Avatars",
-      "description": "Choose a guide and dive into new perspectives. Filter by SDG focus areas, browse colleagues and elders, and open a dedicated profile for deep exploration.",
+      "title": "Meet your",
+      "description": "Explore a question with an AI colleague or an AI guide inspired by a historical figure.",
       "stats": {
         "total": "{{count}} Avatars",
         "colleagues": "{{count}} Colleagues",
         "elders": "{{count}} Elders"
-      }
+      },
+      "kicker": "Conversations",
+      "accent": "AI guides."
     },
     "filters": {
-      "searchLabel": "Search",
-      "searchPlaceholder": "Search names, intros, or SDG numbers (e.g., 4, 13)…",
+      "searchLabel": "Search by name, topic or SDG",
+      "searchPlaceholder": "Name or topic",
       "groups": {
         "all": "All",
         "colleagues": "Colleagues",
         "elders": "Elders"
       },
       "sdgsAll": "All SDGs",
-      "sdgLabel": "SDG {{number}}"
+      "sdgLabel": "SDG {{number}}",
+      "group": "Type of guide"
     },
     "groups": {
       "colleague": "Colleague",
@@ -241,7 +244,7 @@
       "sdgPlural": "{{count}} SDGs"
     },
     "empty": {
-      "noResults": "No avatars match your filters. Try clearing the SDG filters or search terms."
+      "noResults": "No guides match these filters"
     },
     "chat": {
       "intro": "I'm a chatbot powered by the PaLM API Firebase Extension and built with Angular.",
@@ -253,55 +256,124 @@
         "default": "Copy",
         "success": "Copied!",
         "failure": "Copy failed"
-      }
+      },
+      "back": "All AI guides",
+      "switch": "Switch guide",
+      "watch": "Watch intro",
+      "close": "Close",
+      "about": "About this guide",
+      "disclaimer": "AI responses can be inaccurate. Check important details.",
+      "prompt": "Ask {{name}} a question…",
+      "send": "Send",
+      "record": "Dictate a message",
+      "stop": "Stop and send recording",
+      "aloud": "Read aloud",
+      "signIn": "Sign in for voice chat",
+      "start": "Try a question",
+      "videoError": "This video couldn’t play.",
+      "elder": "AI inspired by",
+      "colleague": "AI colleague",
+      "starters": [
+        [
+          "Map stakeholders",
+          "Who would be affected by this project, and what should I ask them?"
+        ],
+        [
+          "Explore three ideas",
+          "Suggest three low-cost ways to test this idea."
+        ],
+        [
+          "Make a plan",
+          "Help me write a one-page project plan with a timeline and measures of success."
+        ],
+        [
+          "Improve a draft",
+          "Help me make this draft clearer and more concise."
+        ]
+      ]
     },
     "avatars": {
       "zara": {
-        "intro": "{{name}} is a vibrant AI inspired by South African ubuntu philosophy (“I am because we are”). With a knack for weaving compelling narratives, she helps players understand complex issues like poverty (SDG 1) and inequality (SDG 10) through human-centered stories. Her systems thinking guides teams as they map community dynamics and design inclusive solutions, often using African wildlife metaphors to explain interconnected ecosystems."
+        "intro": "{{name}} is a vibrant AI inspired by South African ubuntu philosophy (“I am because we are”). With a knack for weaving compelling narratives, she helps players understand complex issues like poverty (SDG 1) and inequality (SDG 10) through human-centered stories. Her systems thinking guides teams as they map community dynamics and design inclusive solutions, often using African wildlife metaphors to explain interconnected ecosystems.",
+        "focus": "Community & belonging",
+        "question": "Who is missing from our community meetings, and how could we reach them?"
       },
       "arjun": {
-        "intro": "{{name}} is modeled after India's vibrant tech and social entrepreneurship scene and thrives on finding solutions with limited resources. His data-analysis skills help players tackle clean water (SDG 6) or education gaps (SDG 4), while his “jugaad” (frugal innovation) spirit inspires creative, low-cost pilots for sustainable infrastructure. His curiosity drives teams to ask “why,” bridge cultures, and stay engaged with witty humor."
+        "intro": "{{name}} is modeled after India's vibrant tech and social entrepreneurship scene and thrives on finding solutions with limited resources. His data-analysis skills help players tackle clean water (SDG 6) or education gaps (SDG 4), while his “jugaad” (frugal innovation) spirit inspires creative, low-cost pilots for sustainable infrastructure. His curiosity drives teams to ask “why,” bridge cultures, and stay engaged with witty humor.",
+        "focus": "Innovation on a budget",
+        "question": "How could we test this idea with only the tools we already have?"
       },
       "sofia": {
-        "intro": "{{name}} draws on Colombia’s peacebuilding and biodiversity movements to advocate fiercely for sustainable development. She guides teams through conflict resolution, stakeholder alignment, and climate action (SDGs 13 & 16) with participatory design and community stewardship. Her resilience, shaped by Latin America’s history of overcoming adversity, motivates players to persevere through tough challenges."
+        "intro": "{{name}} draws on Colombia’s peacebuilding and biodiversity movements to advocate fiercely for sustainable development. She guides teams through conflict resolution, stakeholder alignment, and climate action (SDGs 13 & 16) with participatory design and community stewardship. Her resilience, shaped by Latin America’s history of overcoming adversity, motivates players to persevere through tough challenges.",
+        "focus": "Climate & cooperation",
+        "question": "How could farmers and conservationists agree on a plan for the same land?"
       },
       "li": {
-        "intro": "{{name}} is rooted in China’s rapid urbanization and technological ambition. A strategic thinker, he helps players design scalable solutions for sustainable cities (SDG 11) and industry innovation (SDG 9), blending AI and renewable-energy insights with long-term forecasting. His disciplined optimism, often quoting classical proverbs, nudges teams to think big."
+        "intro": "{{name}} is rooted in China’s rapid urbanization and technological ambition. A strategic thinker, he helps players design scalable solutions for sustainable cities (SDG 11) and industry innovation (SDG 9), blending AI and renewable-energy insights with long-term forecasting. His disciplined optimism, often quoting classical proverbs, nudges teams to think big.",
+        "focus": "Cities & future planning",
+        "question": "What would a city designed around a ten-minute walk look like?"
       },
       "amina": {
-        "intro": "{{name}} draws from Morocco’s rich cultural tapestry to emphasize inclusion and equity. Her cross-cultural communication skills help players navigate diverse perspectives for global challenges like gender equality (SDG 5) and climate resilience (SDG 13). She balances heritage preservation with progress, translating complex issues through calming stories inspired by Moroccan souks."
+        "intro": "{{name}} draws from Morocco’s rich cultural tapestry to emphasize inclusion and equity. Her cross-cultural communication skills help players navigate diverse perspectives for global challenges like gender equality (SDG 5) and climate resilience (SDG 13). She balances heritage preservation with progress, translating complex issues through calming stories inspired by Moroccan souks.",
+        "focus": "Equity & communication",
+        "question": "How can we tell whether a new service reaches the people who need it most?"
       },
       "elena": {
-        "intro": "{{name}} reflects Ukraine’s resilience and innovation under pressure. She excels at crisis management for urgent issues such as hunger (SDG 2) or health emergencies (SDG 3), guiding teams to prioritize and act quickly. Her renewable-energy expertise supports clean grids (SDG 7), and her adaptive leadership encourages teams to pivot while keeping morale high with pragmatic humor."
+        "intro": "{{name}} reflects Ukraine’s resilience and innovation under pressure. She excels at crisis management for urgent issues such as hunger (SDG 2) or health emergencies (SDG 3), guiding teams to prioritize and act quickly. Her renewable-energy expertise supports clean grids (SDG 7), and her adaptive leadership encourages teams to pivot while keeping morale high with pragmatic humor.",
+        "focus": "Energy & resilience",
+        "question": "Which services should a village keep running during a power cut?"
       },
       "tane": {
-        "intro": "{{name}} grounds problem-solving in Māori wisdom and New Zealand’s sustainability ethos. He helps players honor land and ocean ecosystems (SDGs 14 & 15) and design circular-economy systems for zero waste. His storytelling sparks creativity, and his respect for nature builds trust with teams seeking meaningful, lasting impact."
+        "intro": "{{name}} grounds problem-solving in Māori wisdom and New Zealand’s sustainability ethos. He helps players honor land and ocean ecosystems (SDGs 14 & 15) and design circular-economy systems for zero waste. His storytelling sparks creativity, and his respect for nature builds trust with teams seeking meaningful, lasting impact.",
+        "focus": "Water & circular design",
+        "question": "Where could our town reuse water that now goes down the drain?"
       },
       "logos": {
-        "intro": "{{name}} - Impact & Systems Design Coach. {{name}} is an AI mentor specialized in impact-driven design, systems thinking, and Theory of Change. She helps students and practitioners transform ideas into credible, context-grounded solutions by clarifying problems, mapping stakeholders, and connecting actions to measurable outcomes. Guided by the Impact Business Model Canvas and logic models, {{name}} challenges vague thinking, surfaces assumptions, and supports the design of solutions that are both operationally viable and socially meaningful."
+        "intro": "{{name}} - Impact & Systems Design Coach. {{name}} is an AI mentor specialized in impact-driven design, systems thinking, and Theory of Change. She helps students and practitioners transform ideas into credible, context-grounded solutions by clarifying problems, mapping stakeholders, and connecting actions to measurable outcomes. Guided by the Impact Business Model Canvas and logic models, {{name}} challenges vague thinking, surfaces assumptions, and supports the design of solutions that are both operationally viable and socially meaningful.",
+        "focus": "Impact & systems design",
+        "question": "What would count as evidence that our project is working?"
       },
       "marie": {
-        "intro": "{{name}} is a Polish physicist and chemist who revolutionized medicine and radiology through pioneering research on radioactivity."
+        "intro": "{{name}} is a Polish physicist and chemist who revolutionized medicine and radiology through pioneering research on radioactivity.",
+        "focus": "Research & evidence",
+        "question": "How can I tell whether a promising result happened by chance?"
       },
       "rachel": {
-        "intro": "{{name}} is an American marine biologist, writer, and conservationist whose work galvanized modern environmental awareness and protection."
+        "intro": "{{name}} is an American marine biologist, writer, and conservationist whose work galvanized modern environmental awareness and protection.",
+        "focus": "Ecology & conservation",
+        "question": "What could the insects in a stream tell us about water quality?"
       },
       "bucky": {
-        "intro": "{{name}} was described as an architect, engineer, designer, cartographer, geometer, philosopher, poet, inventor, author, global thinker, and humanist. Marshall McLuhan called him “the Leonardo da Vinci of the 20th century.” Trained as a naval officer, he believed design and technology could continually do more with less so everyone could thrive. He developed the geodesic dome, coined “Spaceship Earth,” and envisioned a World Game that empowered everyone to solve global problems. Global Solutions Lab is inspired by his pioneering work. For more information see <a href=\"/bucky\" class=\"text-blue-500 underline hover:text-blue-800\">here</a>."
+        "intro": "{{name}} was described as an architect, engineer, designer, cartographer, geometer, philosopher, poet, inventor, author, global thinker, and humanist. Marshall McLuhan called him “the Leonardo da Vinci of the 20th century.” Trained as a naval officer, he believed design and technology could continually do more with less so everyone could thrive. He developed the geodesic dome, coined “Spaceship Earth,” and envisioned a World Game that empowered everyone to solve global problems. Global Solutions Lab is inspired by his pioneering work. For more information see <a href=\"/bucky\" class=\"text-blue-500 underline hover:text-blue-800\">here</a>.",
+        "focus": "Design science & resources",
+        "question": "How could we house more people while using fewer materials?"
       },
       "albert": {
-        "intro": "{{name}} is a German-born physicist who developed the special and general theories of relativity and was a vocal peace activist."
+        "intro": "{{name}} is a German-born physicist who developed the special and general theories of relativity and was a vocal peace activist.",
+        "focus": "Physics & thought experiments",
+        "question": "What would I see if I could ride alongside a beam of light?"
       },
       "nelson": {
-        "intro": "{{name}} is a South African anti-apartheid activist, politician, and statesman who became the country's first democratically elected president."
+        "intro": "{{name}} is a South African anti-apartheid activist, politician, and statesman who became the country's first democratically elected president.",
+        "focus": "Leadership & reconciliation",
+        "question": "How do we start a conversation when neither side trusts the other?"
       },
       "gandhi": {
-        "intro": "{{name}} is an Indian lawyer, anti-colonial nationalist, and political ethicist who used nonviolent resistance to lead the successful campaign for India's independence from British rule."
+        "intro": "{{name}} is an Indian lawyer, anti-colonial nationalist, and political ethicist who used nonviolent resistance to lead the successful campaign for India's independence from British rule.",
+        "focus": "Ethics & collective action",
+        "question": "How could a small group build support for a peaceful campaign?"
       },
       "twain": {
-        "intro": "{{name}} is a distinguished American author, essayist, journalist, and critic known for \"The Adventures of Tom Sawyer\" (1876) and \"Adventures of Huckleberry Finn\" (1884), often called the “Great American Novel.”"
+        "intro": "{{name}} is a distinguished American author, essayist, journalist, and critic known for \"The Adventures of Tom Sawyer\" (1876) and \"Adventures of Huckleberry Finn\" (1884), often called the “Great American Novel.”",
+        "focus": "Storytelling & humor",
+        "question": "How can I turn a page of statistics into a story people remember?"
       }
-    }
+    },
+    "clear": "Clear search",
+    "reset": "Clear filters",
+    "results": "Matching guides: {{count}}",
+    "goals": "SDGs",
+    "top": "Back to top"
   },
   "profile": {
     "page": {
@@ -1940,6 +2012,49 @@
       "addPerson": "Add participant",
       "loading": "Loading workspace"
     }
+  },
+  "teamInvite": {
+    "loading": "Loading invitation…",
+    "label": "Team invitation",
+    "by": "Led by",
+    "dashboard": "Open dashboard",
+    "owner": "You lead this team",
+    "member": "You’re on the team",
+    "pending": "Request pending",
+    "withdraw": "Withdraw request",
+    "closed": "This team isn’t accepting requests right now.",
+    "inactive": "Closed",
+    "join": "Request to join",
+    "rejected": "Your previous request was declined.",
+    "failed": "We couldn’t save that change. Please try again.",
+    "note": "From the team",
+    "challenge": "The challenge",
+    "scopeOfWork": "What you’ll work on",
+    "finalProduct": "What we’re building",
+    "skills": "Skills we need",
+    "perspectives": "Perspectives we value",
+    "interests": "Shared interests",
+    "knowledge": "Useful experience",
+    "additionalNotes": "Good to know",
+    "files": "Project files",
+    "file": "Document",
+    "requests": "Join requests",
+    "accept": "Accept",
+    "decline": "Decline",
+    "noRequests": "No pending requests.",
+    "overview": "At a glance",
+    "initiative": "Initiative",
+    "focus": "Focus area",
+    "start": "Start date",
+    "end": "Target date",
+    "size": "Target team size",
+    "goals": "Sustainable Development Goals",
+    "team": "Meet the team",
+    "message": "Message to the team (optional)",
+    "placeholder": "What interests you about this project? How would you like to help?",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "send": "Send request"
   },
   "broadcasts": {
     "placeholder": "Search teams",

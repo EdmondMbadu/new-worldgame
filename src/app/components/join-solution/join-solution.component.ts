@@ -1,7 +1,19 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, ViewChild, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, catchError, combineLatest, distinctUntilChanged, map, of, shareReplay, startWith, switchMap, timeout } from 'rxjs';
-import { Solution, SolutionRecruitmentProfile } from 'src/app/models/solution';
+import {
+  Subscription,
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  of,
+  shareReplay,
+  startWith,
+  switchMap,
+  timeout,
+} from 'rxjs';
+import { Solution, JoinRequest, SolutionRecruitmentProfile } from 'src/app/models/solution';
+import { User } from '../../models/user';
 import { SolutionService } from 'src/app/services/solution.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
@@ -11,10 +23,10 @@ import { isSolutionOwner } from 'src/app/utils/solution-ownership';
 type ReqStatus = 'unavailable' | 'checking' | 'none' | 'pending' | 'cancelled' | 'approved' | 'rejected';
 
 @Component({
-    selector: 'app-join-solution',
-    templateUrl: './join-solution.component.html',
-    styleUrl: './join-solution.component.css',
-    standalone: false
+  selector: 'app-join-solution',
+  templateUrl: './join-solution.component.html',
+  styleUrl: './join-solution.component.css',
+  standalone: false,
 })
 export class JoinSolutionComponent implements OnInit, OnDestroy {
   solution: Solution = {};
@@ -36,24 +48,25 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
   decliningId: string | null = null;
 
   // owner view of requests
-  pendingRequests$ = of<any[]>([]);
+  pendingRequests$ = of<JoinRequest[]>([]);
   isOwner = false;
 
   // modal
   showRequestModal = false;
-  showRequestsModal = false;
+  @ViewChild('requestDialog') requestDialog?: ElementRef<HTMLDialogElement>;
+  actionFailed = false;
   requestMessage = '';
   maxLen = 280;
 
   private sub?: Subscription;
-  private id!: string;
+  id!: string;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private solutionService: SolutionService,
     public auth: AuthService,
-    public data: DataService
+    public data: DataService,
   ) {}
 
   ngOnInit(): void {
@@ -70,22 +83,33 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
     const solution$ = this.solutionService.getSolution(this.id).pipe(
       timeout({ first: 15000 }),
       catchError(() => of(undefined)),
-      shareReplay({ bufferSize: 1, refCount: true })
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
 
     // A denied or slow request lookup must not hide an otherwise readable invitation.
     const user$ = this.auth.user$.pipe(distinctUntilChanged((a, b) => a?.uid === b?.uid));
-    const status$ = user$.pipe(
-      switchMap(user => user?.uid
-        ? this.solutionService.getJoinRequestForUser(this.id, user.uid).pipe(
-            timeout({ first: 10000 }),
-            map((request): ReqStatus => request?.status ?? 'none'),
-            startWith('checking' as const),
-            catchError(() => of('unavailable' as const))
-          )
-        : of('none' as const)),
+    const status$ = combineLatest([solution$, user$]).pipe(
+      map(([solution, user]) =>
+        user?.uid &&
+        solution &&
+        !isSolutionOwner(solution, user) &&
+        !this.isUserInParticipants(solution.participants, user.email)
+          ? user.uid
+          : null,
+      ),
+      distinctUntilChanged(),
+      switchMap((uid) =>
+        uid
+          ? this.solutionService.getJoinRequestForUser(this.id, uid).pipe(
+              timeout({ first: 10000 }),
+              map((request): ReqStatus => request?.status ?? 'none'),
+              startWith('checking' as const),
+              catchError(() => of('unavailable' as const)),
+            )
+          : of('none' as const),
+      ),
       timeout({ first: 10000 }),
-      catchError(() => of('unavailable' as const))
+      catchError(() => of('unavailable' as const)),
     );
     this.sub = combineLatest([solution$, status$]).subscribe(([solution, status]) => {
       this.loading = false;
@@ -96,20 +120,22 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
       this.isOwner = this.isOwnerOf(solution);
       this.alreadyMember = this.isUserInParticipants(solution.participants, this.auth.currentUser?.email);
       this.myRequestStatus = status;
-      if (this.requestUnavailable) this.closeRequestModal();
+      if (!this.canRequest && !this.joining) this.closeRequestModal();
     });
 
     this.pendingRequests$ = combineLatest([solution$, user$]).pipe(
       map(([solution, user]) => isSolutionOwner(solution, user)),
       distinctUntilChanged(),
-      switchMap(owner => owner
-        ? this.solutionService.listPendingJoinRequests(this.id).pipe(timeout({ first: 10000 }))
-        : of([])),
+      switchMap((owner) =>
+        owner
+          ? this.solutionService.listPendingJoinRequests(this.id).pipe(timeout({ first: 10000 }))
+          : of([]),
+      ),
       catchError(() => {
         this.requestsFailed = true;
         return of([]);
       }),
-      shareReplay({ bufferSize: 1, refCount: true })
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
   }
 
@@ -119,18 +145,21 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
 
   // ----- Actions -----
   openRequestModal() {
-    if (this.requestUnavailable) return;
+    if (!this.canRequest) return;
     if (!this.ensureAuthenticated()) return;
-    this.requestMessage = '';
+    this.actionFailed = false;
     this.showRequestModal = true;
+    this.requestDialog?.nativeElement.showModal();
   }
   closeRequestModal() {
     this.showRequestModal = false;
+    this.requestDialog?.nativeElement.close();
   }
 
   async sendJoinRequest() {
-    if (this.joining || this.requestUnavailable) return;
+    if (this.joining || !this.canRequest || this.requestMessage.length > this.maxLen) return;
     if (!this.ensureAuthenticated()) return;
+    this.actionFailed = false;
     this.joining = true;
     try {
       const user = this.auth.currentUser;
@@ -145,21 +174,22 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
           firstName: user.firstName,
           lastName: user.lastName,
         },
-        this.requestMessage || ''
+        this.requestMessage || '',
       );
       this.myRequestStatus = 'pending';
-      this.showRequestModal = false;
-    } catch (e) {
-      console.error(e);
-      alert('Could not send request. Try again.');
+      this.closeRequestModal();
+      this.requestMessage = '';
+    } catch {
+      this.actionFailed = true;
     } finally {
       this.joining = false;
     }
   }
 
   async cancelMyRequest() {
-    if (this.joining || this.requestUnavailable) return;
+    if (this.joining || this.myRequestStatus !== 'pending') return;
     if (!this.ensureAuthenticated()) return;
+    this.actionFailed = false;
     this.joining = true;
     try {
       const user = this.auth.currentUser;
@@ -168,9 +198,8 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
       }
       await this.solutionService.cancelJoinRequest(this.id, user.uid);
       this.myRequestStatus = 'cancelled';
-    } catch (e) {
-      console.error(e);
-      alert('Could not cancel request.');
+    } catch {
+      this.actionFailed = true;
     } finally {
       this.joining = false;
     }
@@ -179,66 +208,49 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
   // ----- Helpers -----
   get designersCount(): number {
     const p = this.solution?.participants;
-    if (!p) return 0;
+    if (!p) return this.designersList.length;
     return Array.isArray(p) ? p.length : Object.keys(p).length;
   }
-  get sdgs() {
-    return this.solution?.sdgs || [];
-  }
-  get designersList() {
-    return (this.solution as any).teamMembers || [];
-  }
-  trackByIndex(i: number) {
-    return i;
-  }
 
+  get designersList(): User[] {
+    const members = (this.solution as Solution & { teamMembers?: User[] }).teamMembers;
+    return Array.isArray(members) ? members : [];
+  }
   get recruitmentProfile(): SolutionRecruitmentProfile {
-    const profile = this.solution?.recruitmentProfile ?? {};
-    return {
-      teamLabel: profile.teamLabel || 'Team 1',
-      initiativeName:
-        profile.initiativeName || this.solution?.title || 'Solution initiative',
-      focusArea:
-        profile.focusArea ||
-        this.solution?.solutionArea ||
-        this.solution?.sdgs?.join(', ') ||
-        'Focus area not provided',
-      challengeDescription:
-        profile.challengeDescription || this.solution?.description || '',
-      scopeOfWork: profile.scopeOfWork || '',
-      finalProduct: profile.finalProduct || '',
-      startDate: profile.startDate || '',
-      completionDate: profile.completionDate || '',
-      timeCommitment: profile.timeCommitment || '1 hour per week',
-      teamSizeMin: profile.teamSizeMin ?? null,
-      teamSizeMax: profile.teamSizeMax ?? null,
-      perspectives:
-        profile.perspectives || 'Global perspective\nCross-cultural curiosity',
-      interests:
-        profile.interests ||
-        'Interest in the global energy situation and equitable solutions',
-      knowledge:
-        profile.knowledge ||
-        'Experience living in or understanding regions such as Africa, China, India, Latin America',
-      skills:
-        profile.skills ||
-        'Researching data and trends\nTurning insights into stories\nWorking with AI, maps, charts',
-      additionalNotes: profile.additionalNotes || '',
-    };
+    return this.solution.recruitmentProfile || {};
+  }
+  get closed() {
+    return !!this.solution.broadcastStatus && this.solution.broadcastStatus !== 'active';
+  }
+  get canRequest() {
+    return (
+      !this.loading &&
+      !this.loadFailed &&
+      !this.closed &&
+      !this.isOwner &&
+      !this.alreadyMember &&
+      !this.requestUnavailable &&
+      !['pending', 'approved'].includes(this.myRequestStatus)
+    );
   }
 
-  splitLines(value?: string | null): string[] {
-    if (!value) return [];
-    return value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-  }
+  // Some older invitations store free-form dates such as “TBD”.
+  readonly calendarDate = /^\d{4}-\d{2}-\d{2}$/;
 
-  formatRequesterLabel(request: any): string {
+  readonly briefFields = [
+    'scopeOfWork',
+    'finalProduct',
+    'skills',
+    'perspectives',
+    'interests',
+    'knowledge',
+    'additionalNotes',
+  ] as const;
+
+  formatRequesterLabel(request: JoinRequest): string {
     if (!request) return 'A designer';
     const parts = [request.firstName, request.lastName]
-      .map((p: string) => (p || '').trim())
+      .map((p) => (p || '').trim())
       .filter((p: string) => p.length > 0);
     if (parts.length) {
       return parts.join(' ');
@@ -251,7 +263,6 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
     if (user?.uid) {
       return true;
     }
-    alert('Please log in to join this solution.');
     this.auth?.setRedirectUrl?.(this.router.url);
     this.router.navigate(['/login']);
     return false;
@@ -261,22 +272,23 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
     return isSolutionOwner(s, this.auth?.currentUser);
   }
 
-  private isUserInParticipants(
-    participants: any,
-    email?: string | null
-  ): boolean {
+  private isUserInParticipants(participants: any, email?: string | null): boolean {
     if (!participants || !email) return false;
-    if (Array.isArray(participants)) {
-      return participants.some(
-        (p: any) =>
-          (p?.name || '').trim().toLowerCase() === email.trim().toLowerCase()
-      );
-    }
-    return !!participants[email] || Object.values(participants).includes(email);
+    const target = email.trim().toLowerCase();
+    const entries = Array.isArray(participants)
+      ? participants
+      : [...Object.keys(participants), ...Object.values(participants)];
+    return entries.some(
+      (p: any) =>
+        String(p?.name || p?.email || p)
+          .trim()
+          .toLowerCase() === target,
+    );
   }
 
-  async accept(r: any) {
-    if (!r?.uid || !r?.email) return;
+  async accept(r: JoinRequest) {
+    this.actionFailed = false;
+    if (!this.isOwner || this.acceptingId || this.decliningId || !r?.uid || !r?.email) return;
     this.acceptingId = r.uid;
     try {
       await this.solutionService.approveJoinRequest(this.id, {
@@ -285,34 +297,23 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
         firstName: r.firstName,
         lastName: r.lastName,
       });
-      // Optional toast
-      // alert(`${r.email} added to participants.`);
-    } catch (e) {
-      console.error(e);
-      alert('Could not approve request. Please try again.');
+    } catch {
+      this.actionFailed = true;
     } finally {
       this.acceptingId = null;
     }
   }
 
-  async decline(r: any) {
-    if (!r?.uid) return;
+  async decline(r: JoinRequest) {
+    this.actionFailed = false;
+    if (!this.isOwner || this.acceptingId || this.decliningId || !r?.uid) return;
     this.decliningId = r.uid;
     try {
       await this.solutionService.declineJoinRequest(this.id, r.uid);
-    } catch (e) {
-      console.error(e);
-      alert('Could not decline request. Please try again.');
+    } catch {
+      this.actionFailed = true;
     } finally {
       this.decliningId = null;
     }
-  }
-
-  openRequestsModal(): void {
-    this.showRequestsModal = true;
-  }
-
-  closeRequestsModal(): void {
-    this.showRequestsModal = false;
   }
 }
