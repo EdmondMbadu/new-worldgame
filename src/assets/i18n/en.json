@@ -112,7 +112,7 @@
     "donate": "Donate",
     "resources": {
       "title": "Resources",
-      "fullerMap": "Dymaxion map · Unmet",
+      "fullerMap": "Fuller Map · Unmet",
       "archive": "Global Solutions Lab Archive Pictures",
       "internship": "Internship",
       "team": "Our Team"
@@ -1235,7 +1235,7 @@
       "supportCta": "Support Global Solutions Lab"
     },
     "atlas": {
-      "title": "Dymaxion map · Explore Unmet",
+      "title": "Fuller Map · Explore Unmet",
       "skip": "Unfold map",
       "replay": "Replay",
       "water": "Water",

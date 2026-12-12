@@ -112,7 +112,7 @@
     "donate": "Faire un don",
     "resources": {
       "title": "Ressources",
-      "fullerMap": "Carte Dymaxion · Unmet",
+      "fullerMap": "Carte de Fuller · Unmet",
       "archive": "Archives photographiques de Global Solutions Lab",
       "internship": "Stage",
       "team": "Notre équipe"
@@ -1236,7 +1236,7 @@
       "supportCta": "Soutenir Global Solutions Lab"
     },
     "atlas": {
-      "title": "Carte Dymaxion · Explorer Unmet",
+      "title": "Carte de Fuller · Explorer Unmet",
       "skip": "Déplier la carte",
       "replay": "Rejouer",
       "water": "Eau",
