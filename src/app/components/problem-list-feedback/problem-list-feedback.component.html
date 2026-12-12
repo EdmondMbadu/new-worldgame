@@ -1,13 +1,128 @@
-<app-navbar [hoveredEvaluationPath]="'bg-gray-100 dark:bg-gray-700'" [showMoreOrLess]="true" [email]="this.auth.currentUser.email"[firstName]="this.auth.currentUser.firstName" [lastName]="this.auth.currentUser.lastName"[path]="'home'" [currentPageEvaluation]="true" ></app-navbar>
-
-<div class="dark:bg-slate-900 min-h-screen  ">
-    <div class="flex flex-col mx-auto justify-center mt-20">
-        <div class=" flex flex-col mx-auto justify-center mb-6">
-            <h1 class="text-center text-xl font-bold font-Nunito dark:text-white">{{title}} ({{evaluation}})</h1>
-        </div> 
-            <div class="flex flex-col justify-center mx-auto ">
-                <app-problem-list [viewAllPath]="'/problem-list-feedback'" [users]="evaluationSolutionsUsers" [solutions]="evaluationSolutions" [margin]="'md:mx-16 p-4'"></app-problem-list>
+<div class="lab-workspace" [class.expanded]="expanded">
+  <app-navbar
+    [sideBarSmall]="!expanded"
+    [sideBarBig]="expanded"
+    [email]="auth.currentUser?.email"
+    [firstName]="auth.currentUser?.firstName"
+    [lastName]="auth.currentUser?.lastName"
+    path="home"
+    [currentPageEvaluation]="true"
+    (toggleAsideEvent)="expanded = !expanded"
+  ></app-navbar>
+  <main class="lab-wrap">
+    <header class="lab-mast">
+      <div>
+        <p class="lab-kicker">{{ 'problemListView.workspace' | translate }}</p>
+        <h1>
+          {{ 'reviewDesk.my' | translate }} <em>{{ 'reviewDesk.title' | translate }}</em>
+        </h1>
+      </div>
+      <a class="lab-action" routerLink="/evaluators" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+        </svg>
+        {{ 'reviewDesk.guide' | translate }} ↗
+      </a>
+    </header>
+    @if (loading) {
+      <div class="lab-grid" role="status">
+        <span class="sr-only">{{ 'reviewDesk.loading' | translate }}</span>
+        @for (i of [1, 2, 3]; track i) {
+          <div class="lab-skeleton"></div>
+        }
+      </div>
+    } @else if (failed) {
+      <div class="lab-empty" role="alert">
+        <h2>{{ 'reviewDesk.unavailable' | translate }}</h2>
+        <button class="lab-action" (click)="retry.next()">{{ 'reviewDesk.retry' | translate }}</button>
+      </div>
+    } @else if (!cards.length) {
+      <div class="lab-empty">
+        <h2>{{ 'reviewDesk.empty' | translate }}</h2>
+        <p>{{ 'reviewDesk.emptyText' | translate }}</p>
+        <a routerLink="/problem-list-view" class="lab-action"
+          >{{ 'problemListView.workspace' | translate }} →</a
+        >
+      </div>
+    } @else {
+      <div class="tools">
+        <div class="pending" role="status">
+          {{ 'reviewDesk.pending' | translate }} <span>{{ results.length }}</span>
+        </div>
+        <label class="lab-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            type="search"
+            [(ngModel)]="search"
+            (ngModelChange)="filter()"
+            [placeholder]="'reviewDesk.search' | translate"
+            [attr.aria-label]="'reviewDesk.search' | translate"
+          />
+        </label>
+        <label class="lab-action sort">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h17M3 12h12M3 18h7" /></svg>
+          {{ 'reviewDesk.' + order | translate }}
+          <select
+            [(ngModel)]="order"
+            (ngModelChange)="filter()"
+            [attr.aria-label]="'reviewDesk.sort' | translate"
+          >
+            @for (key of ['newest', 'oldest', 'alphabetical']; track key) {
+              <option [value]="key">{{ 'reviewDesk.' + key | translate }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (!results.length) {
+        <div class="lab-empty">
+          <h2>{{ 'reviewDesk.noResults' | translate }}</h2>
+          <button class="lab-action" (click)="search = ''; filter()">
+            {{ 'reviewDesk.clear' | translate }}
+          </button>
+        </div>
+      }
+      <div class="lab-grid">
+        @for (card of results; track card.solution.solutionId) {
+          <a class="lab-card" [routerLink]="['/problem-feedback', card.solution.solutionId]">
+            <figure>
+              <img
+                [src]="card.image"
+                [attr.loading]="$index < 3 ? 'eager' : 'lazy'"
+                decoding="async"
+                (error)="coverFailed($event, card.solution)"
+                alt=""
+              />
+              @if (card.goal) {
+                <span class="goal"
+                  >{{ 'landingHome.ai.sdgLabel' | translate: { number: card.goal } }} ·
+                  {{ 'landingHome.sdgs.items.' + card.goal + '.name' | translate }}</span
+                >
+              }
+            </figure>
+            <div class="card-body">
+              <h2>{{ card.solution.title || ('reviewDesk.untitled' | translate) }}</h2>
+              @if (card.excerpt) {
+                <p class="summary">{{ card.excerpt }}</p>
+              }
+              <footer>
+                @if (card.date) {
+                  <time>{{
+                    card.date.toLocaleDateString(language.currentLanguage, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })
+                  }}</time>
+                }
+                <span>{{ 'reviewDesk.review' | translate }} <span aria-hidden="true">→</span></span>
+              </footer>
             </div>
-    
-    </div>
+          </a>
+        }
+      </div>
+    }
+  </main>
 </div>

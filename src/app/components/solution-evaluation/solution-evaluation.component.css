@@ -1,0 +1,242 @@
+:host {
+  display: block;
+  min-width: 0;
+  --text: GSLText, Georgia, serif;
+  --serif: var(--lab-serif);
+  --sans: var(--lab-sans);
+  --ink: var(--lab-ink);
+  --ink-2: var(--lab-copy);
+  --accent: var(--lab-teal);
+  --muted: var(--lab-muted);
+  --bg-2: var(--lab-soft);
+  --rule: var(--lab-line);
+  --rule-2: var(--lab-line);
+}
+header {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(250px, 26cqw, 350px);
+  background: #103c3a;
+  border-radius: 22px;
+  overflow: hidden;
+  color: #fff;
+  padding: clamp(22px, 3.3cqw, 44px);
+}
+.cover,
+header::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+header::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(0deg, #041918ed 0%, #031a1b99 45%, #0011150d 95%);
+}
+h1 {
+  font: 400 clamp(38px, 5.4cqw, 68px) / 1.03 var(--serif);
+  margin: 12px 0 0;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.byline,
+.credits,
+.member,
+nav,
+.end,
+.end button,
+.metric {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.byline {
+  font-size: 14px;
+  color: #fafffc;
+  line-height: 1.35;
+}
+.byline > * + *::before {
+  content: '·';
+  margin-right: 10px;
+}
+.credits {
+  font-size: 14px;
+  gap: 10px 20px;
+  margin-block: 20px;
+}
+.credits:empty {
+  display: none;
+}
+.member {
+  gap: 8px;
+  font-weight: 500;
+}
+.member:hover,
+.text:hover,
+.end button:not(.primary):hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.member img,
+.member span {
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--lab-tint);
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.sdg {
+  background: var(--lab-tint);
+  color: var(--accent);
+  border-radius: 16px;
+  font-size: 12px;
+  padding: 6px 12px;
+}
+.sdg:hover {
+  text-decoration: underline;
+}
+nav {
+  padding: 12px 0;
+  border-block: 1px solid var(--rule);
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  gap: 6px;
+}
+nav button {
+  font-size: 14px;
+  flex: none;
+  color: var(--accent);
+  border-radius: 9px;
+  padding: 8px 11px;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+nav button:hover {
+  background: var(--lab-tint);
+}
+.reader-prose {
+  max-width: 69ch;
+  margin: clamp(28px, 3.5cqw, 46px) auto;
+}
+:host ::ng-deep .reader-prose .reader-anchor {
+  scroll-margin-top: 118px;
+}
+@container (max-width:880px) {
+  :host ::ng-deep .reader-prose .reader-anchor {
+    scroll-margin-top: 176px;
+  }
+}
+.end {
+  padding: 20px 0;
+  border-block: 1px solid var(--rule);
+  gap: 12px 22px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.end button {
+  gap: 6px;
+  min-height: 40px;
+}
+.end button[aria-pressed='true'] svg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.end .primary {
+  margin-left: auto;
+}
+details,
+.text {
+  border-bottom: 1px solid var(--rule);
+  padding-block: 16px;
+}
+.text {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 14px;
+  display: block;
+}
+details .text {
+  border: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+summary::marker {
+  color: var(--accent);
+}
+summary:hover {
+  color: var(--accent);
+}
+details[open] summary {
+  margin-bottom: 18px;
+}
+.metric {
+  font-size: 14px;
+  justify-content: space-between;
+  margin-block: 8px;
+  color: var(--ink-2);
+}
+.post {
+  font-size: 15px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.post time {
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: 12px;
+}
+.post p {
+  white-space: pre-wrap;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+textarea {
+  display: block;
+  background: var(--lab-panel);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  width: 100%;
+  margin-block: 8px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+[role='alert'] {
+  color: var(--lab-danger);
+}
+@container (max-width:575px) {
+  :host ::ng-deep .reader-prose {
+    font-size: 17px;
+  }
+  .byline {
+    font-size: 12px;
+  }
+  .end .primary {
+    margin-left: 0;
+  }
+  .credits {
+    font-size: 13px;
+  }
+}

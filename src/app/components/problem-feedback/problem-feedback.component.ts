@@ -1,40 +1,57 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
-
-import { Evaluation, Solution } from 'src/app/models/solution';
-import { User } from 'src/app/models/user';
-import { AuthService } from 'src/app/services/auth.service';
-import { SolutionService } from 'src/app/services/solution.service';
-import { TimeService } from 'src/app/services/time.service';
+import { catchError, distinctUntilChanged, map, of, startWith, Subject, switchMap, takeUntil } from 'rxjs';
+import { Evaluation, Solution } from '../../models/solution';
+import { User } from '../../models/user';
+import { AuthService } from '../../services/auth.service';
+import { SolutionService } from '../../services/solution.service';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
+import { solutionParticipantEmails } from '../solution-view/solution-reader-content';
+
+import { evaluationCriteria } from './review-presentation';
 
 @Component({
-    selector: 'app-problem-feedback',
-    templateUrl: './problem-feedback.component.html',
-    styleUrls: ['./problem-feedback.component.css'],
-    standalone: false
+  selector: 'app-problem-feedback',
+  templateUrl: './problem-feedback.component.html',
+  styleUrls: ['./problem-feedback.component.css'],
+  standalone: false,
 })
 export class ProblemFeedbackComponent implements OnInit, OnDestroy {
-  user: User = {};
-  id: any;
-  solutionId: string = '';
-  displayTableEvaluator: boolean[] = [];
+  @ViewChild('confirmation') confirmation!: ElementRef<HTMLDialogElement>;
+  @ViewChild('success') success!: ElementRef<HTMLDialogElement>;
+  atForm = false;
+  private readingPosition = 0;
+  private panelObserver?: IntersectionObserver;
+  @ViewChild('scorePanel', { read: ElementRef })
+  set scorePanel(panel: ElementRef<HTMLElement> | undefined) {
+    this.panelObserver?.disconnect();
+    if (!panel) return;
+    this.panelObserver = new IntersectionObserver(
+      ([entry]) => {
+        this.atForm = entry.isIntersecting;
+      },
+      { rootMargin: '0px 0px -30% 0px' },
+    );
+    this.panelObserver.observe(panel.nativeElement);
+  }
   private readonly destroy$ = new Subject<void>();
-
+  readonly retry = new Subject<void>();
+  readonly criteria = evaluationCriteria;
+  values = this.criteria.map(() => 0);
+  loading = true;
+  unavailable = false;
+  expanded = false;
+  id = '';
+  userSolution: Solution = {};
+  user: User = {};
   teamMembers: User[] = [];
-  timeElapsed: string = '';
-  submitDisplay: boolean = false;
-  comment: string = '';
+  private membersKey = '';
+  comment = '';
   hasZeroScores = false;
   hasAllZeroScores = false;
-
-  sendFeedback: boolean = false;
-  evaluationSummary: Evaluation = {};
+  evaluation: Evaluation = {};
   evaluationDetails: Evaluation[] = [];
-  userId: string = '';
   submitError: string | null = null;
-  submissionSucceeded = false;
   isLoggedIn = false;
   guestMode = false;
   guestName = '';
@@ -43,121 +60,105 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
   guestNameRequired = false;
   guestEmailInvalid = false;
   isSubmitting = false;
-  disabled = false;
-  max = 10;
-  min = 0;
-  showTicks = true;
-  step = 1;
-  thumbLabel = false;
-  value = 0;
-  average: number = 0;
-  evaluationArray: string[] = [
-    'Achieve Preferred State',
-    'Technologically Feasible',
-    'Ecologically positive',
-    'Economical',
-    'Equitable',
-    'Understandable',
-  ];
-  evaluation: Evaluation = {};
-  evaluators: any = {};
-  comments: any[] = [];
 
-  values: number[] = this.evaluationArray.map((data) => {
-    return 0;
-  });
-
-  userSolution: Solution = {};
-  ngOnInit(): void {
-    window.scroll(0, 0);
-
-    this.auth.user$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((user: User | null) => {
-        this.isLoggedIn = !!user?.uid;
-        if (user) {
-          this.user = user;
-        }
-      });
-  }
   constructor(
     public auth: AuthService,
     private activatedRoute: ActivatedRoute,
     private solution: SolutionService,
-    private time: TimeService,
     private router: Router,
-    private fns: AngularFireFunctions
-  ) {
-    this.id = this.activatedRoute.snapshot.paramMap.get('id');
+    private fns: AngularFireFunctions,
+  ) {}
 
-    this.solution.getSolution(this.id).subscribe((data) => {
-      this.userSolution = data!;
-      if (data?.evaluationDetails !== undefined) {
-        this.evaluationDetails = data?.evaluationDetails!;
-      }
-
-      this.timeElapsed = this.time.timeAgo(data?.submissionDate!);
-      this.getMembers();
-      this.comments = this.userSolution.comments!;
+  ngOnInit() {
+    this.auth.user$.pipe(takeUntil(this.destroy$)).subscribe((user: User | null) => {
+      this.isLoggedIn = !!user?.uid;
+      this.user = user || {};
     });
-    this.displayTableEvaluator = new Array(6).fill(false);
+    this.activatedRoute.paramMap
+      .pipe(
+        map((params) => params.get('id') || ''),
+        distinctUntilChanged(),
+        switchMap((id) => {
+          this.id = id;
+          this.atForm = false;
+          this.readingPosition = 0;
+          this.confirmation?.nativeElement.close();
+          this.success?.nativeElement.close();
+          this.values = this.criteria.map(() => 0);
+          this.comment = '';
+          this.commentRequired = false;
+          this.submitError = null;
+          this.membersKey = '';
+          this.teamMembers = [];
+          window.scrollTo(0, 0);
+          return this.retry.pipe(
+            startWith(undefined),
+            switchMap(() => {
+              this.loading = true;
+              return this.solution.getSolution(id).pipe(catchError(() => of(undefined)));
+            }),
+          );
+        }),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((data) => {
+        this.loading = false;
+        this.unavailable = !data;
+        if (!data) return;
+        this.userSolution = { ...data, solutionId: this.id };
+        this.evaluationDetails = data.evaluationDetails || [];
+        const emails = solutionParticipantEmails(data.participants);
+        const key = emails.join(',');
+        if (this.membersKey !== key) {
+          this.membersKey = key;
+          this.teamMembers = [];
+          this.auth
+            .getUsersByEmails(emails)
+            .then((users) => {
+              if (this.membersKey === key) this.teamMembers = users;
+            })
+            .catch(() => {
+              this.membersKey = '';
+            });
+        }
+      });
   }
 
-  ngOnDestroy(): void {
+  ngOnDestroy() {
+    this.panelObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  getMembers() {
-    if (!this.userSolution.participants) return;
-
-    for (const key in this.userSolution.participants) {
-      let participant = this.userSolution.participants[key];
-      let email = Object.values(participant)[0];
-      this.auth.getUserFromEmail(email).subscribe((data) => {
-        // Check if the email of the incoming data is already in the teamMembers
-        if (
-          data &&
-          data[0] &&
-          !this.teamMembers.some((member) => member.email === data[0].email)
-        ) {
-          this.teamMembers.push(data[0]);
-        }
+  toggleReading() {
+    if (this.atForm) {
+      window.scrollTo({
+        top: this.readingPosition,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
+    } else {
+      this.readingPosition = window.scrollY;
+      this.jump('feedback-form-section');
     }
   }
 
-  scrollToFeedbackSection() {
-    document
-      .getElementById('feedback-form-section')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  scrollToSuggestionBox() {
-    const suggestionBox = document.getElementById('strategyComment');
-
-    (suggestionBox || document.getElementById('feedback-form-section'))
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-    setTimeout(() => {
-      suggestionBox?.focus();
-    }, 350);
-  }
-
-  scrollToScoresPanel() {
-    document
-      .getElementById('feedback-scores-panel')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  jump(id: string) {
+    const target = document.getElementById(id);
+    if (id === 'feedback-form-section' && target && getComputedStyle(target).position === 'sticky') {
+      target.querySelector('input')?.focus();
+      return;
+    }
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: id === 'feedback-form-section' ? 'start' : 'nearest',
+    });
   }
 
   continueAsGuest() {
     this.guestMode = true;
-    this.submissionSucceeded = false;
     this.submitError = null;
-
-    setTimeout(() => {
-      document.getElementById('guest-name-input')?.focus();
-    }, 0);
+    setTimeout(() => this.jump('guest-name-input'));
   }
 
   goToLoginForFeedback() {
@@ -168,12 +169,11 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
   }
 
   makeSureBeforeSubmit() {
-    this.submissionSucceeded = false;
     this.submitError = null;
     this.commentRequired = this.comment.trim().length === 0;
 
     if (this.commentRequired) {
-      this.scrollToSuggestionBox();
+      this.jump('strategyComment');
       return;
     }
 
@@ -182,7 +182,7 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
 
     if (!this.isLoggedIn) {
       if (!this.guestMode) {
-        this.scrollToFeedbackSection();
+        this.jump('feedback-form-section');
         return;
       }
 
@@ -190,24 +190,21 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
       this.guestEmailInvalid = !this.isValidEmail(this.guestEmail);
 
       if (this.guestNameRequired || this.guestEmailInvalid) {
-        this.scrollToFeedbackSection();
+        this.jump(this.guestNameRequired ? 'guest-name-input' : 'guest-email-input');
         return;
       }
     }
 
     this.hasZeroScores = this.values.some((v) => v === 0);
     this.hasAllZeroScores = this.values.every((v) => v === 0);
-    this.submitDisplay = true;
+    this.confirmation.nativeElement.showModal();
   }
   async submitEvaluation() {
     this.evaluation = this.mapNumbersToEvaluation(this.values);
 
     const nextEvaluationDetails = [...this.evaluationDetails, this.evaluation];
-    const nextEvaluationSummary =
-      this.calculateAverageEvaluation(nextEvaluationDetails);
-    const nextEvaluationCount = (
-      Number(this.userSolution.numberofTimesEvaluated || '0') + 1
-    ).toString();
+    const nextEvaluationSummary = this.calculateAverageEvaluation(nextEvaluationDetails);
+    const nextEvaluationCount = (Number(this.userSolution.numberofTimesEvaluated || '0') + 1).toString();
 
     const updatedSolution: Solution = {
       ...this.userSolution,
@@ -221,15 +218,18 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
       await this.solution.addEvaluation(updatedSolution);
       this.userSolution = updatedSolution;
       this.evaluationDetails = nextEvaluationDetails;
-      this.evaluationSummary = nextEvaluationSummary;
-      this.submissionSucceeded = true;
+
       this.comment = '';
       this.submitError = null;
-      this.sendSolutionEvaluationCompleteEmail();
     } catch (error) {
       this.submitError = 'submit_failed';
       console.error('An error occurred while submitting the evaluation.', error);
       throw error;
+    }
+    try {
+      this.sendSolutionEvaluationCompleteEmail();
+    } catch (error) {
+      console.error('Feedback saved, but team notification failed.', error);
     }
   }
 
@@ -250,23 +250,17 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
 
   mapNumbersToEvaluation(numbers: number[]): Evaluation {
     if (numbers.length !== 6) {
-      throw new Error('Expected an array of 7 numbers.');
+      throw new Error('Expected six scores.');
     }
 
-    let average = this.findAverage(this.values);
+    const average = this.findAverage(numbers);
     const guestSubmission = !this.isLoggedIn;
     const currentUser = this.auth.currentUser;
-    const evaluatorName = guestSubmission
-      ? this.guestName.trim()
-      : this.getLoggedInDisplayName();
-    const evaluatorEmail = guestSubmission
-      ? this.guestEmail.trim()
-      : currentUser?.email || '';
+    const evaluatorName = guestSubmission ? this.guestName.trim() : this.getLoggedInDisplayName();
+    const evaluatorEmail = guestSubmission ? this.guestEmail.trim() : currentUser?.email || '';
 
     return {
-      evaluatorId: guestSubmission
-        ? `guest-${Date.now()}`
-        : currentUser?.uid || `user-${Date.now()}`,
+      evaluatorId: guestSubmission ? `guest-${Date.now()}` : currentUser?.uid || `user-${Date.now()}`,
       evaluatorName,
       evaluatorEmail,
       isGuest: guestSubmission,
@@ -295,89 +289,54 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
   }
 
   findAverage(values: number[]) {
-    return (this.average = Math.ceil(
-      values.reduce((x, y) => x + y) / values.length
-    ));
+    return Math.ceil(values.reduce((x, y) => x + y, 0) / values.length);
   }
 
   calculateAverageEvaluation(evaluations: Evaluation[]): Evaluation {
-    const keys: (keyof Evaluation)[] = [
-      'achievable',
-      'feasible',
-      'ecological',
-      'economical',
-      'equitable',
-      'understandable',
-    ];
+    const keys = this.criteria;
 
-    const sums = keys.reduce<{ [key in keyof Evaluation]?: number }>(
-      (acc, key) => {
-        acc[key] = evaluations.reduce((sum, ev) => sum + Number(ev[key]), 0);
-        return acc;
-      },
-      {}
-    );
+    const sums = keys.reduce<{ [key in keyof Evaluation]?: number }>((acc, key) => {
+      acc[key] = evaluations.reduce((sum, ev) => sum + Number(ev[key]), 0);
+      return acc;
+    }, {});
 
     const averages = Object.fromEntries(
-      Object.entries(sums).map(([key, value]) => [
-        key,
-        Math.ceil(value! / evaluations.length),
-      ])
+      Object.entries(sums).map(([key, value]) => [key, Math.ceil(value! / evaluations.length)]),
     );
 
-    const average = Math.ceil(
-      keys.reduce((sum, key) => sum + (averages[key] ?? 0), 0) / keys.length
-    );
+    const average = Math.ceil(keys.reduce((sum, key) => sum + (averages[key] ?? 0), 0) / keys.length);
 
     return {
       evaluatorId: 'aggregate',
       average: average.toString(),
-      ...Object.fromEntries(
-        Object.entries(averages).map(([key, value]) => [key, value!.toString()])
-      ),
+      ...Object.fromEntries(Object.entries(averages).map(([key, value]) => [key, value!.toString()])),
     };
   }
-  closeSubmission() {
-    this.submitDisplay = false;
-  }
 
-  adjustSliderGrades() {
-    this.closeSubmission();
-    setTimeout(() => {
-      this.scrollToScoresPanel();
-    }, 0);
-  }
-
-  closeSuccessModal() {
-    this.submissionSucceeded = false;
-  }
   async accept() {
     if (this.isSubmitting) return;
-
     this.isSubmitting = true;
-    this.sendFeedback = true;
-
     try {
       await this.submitEvaluation();
-      this.closeSubmission();
+      this.confirmation.nativeElement.close();
+      this.success.nativeElement.showModal();
+    } catch {
+      this.confirmation.nativeElement.close();
+      this.jump('strategyComment');
     } finally {
       this.isSubmitting = false;
     }
   }
+
   sendSolutionEvaluationCompleteEmail() {
-    const solutionEvaluationComplete = this.fns.httpsCallable(
-      'solutionEvaluationComplete'
-    );
+    const solutionEvaluationComplete = this.fns.httpsCallable('solutionEvaluationComplete');
     const submitterName = this.getSubmitterDisplayName();
 
     this.teamMembers.forEach((team) => {
       const emailData = {
         email: team.email,
         subject: `${submitterName} has evaluated your solution: ${this.userSolution.title}`,
-        // title: this.myForm.value.title,
-        // description: this.myForm.value.description,
         path: `https://newworld-game.org/evaluation-summary/${this.userSolution.solutionId}`,
-        // Include any other data required by your Cloud Function
       };
 
       solutionEvaluationComplete(emailData).subscribe(
@@ -386,34 +345,10 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
         },
         (error) => {
           console.error('Error sending email:', error);
-        }
+        },
       );
     });
   }
-  openPopups(index: number) {
-    this.displayTableEvaluator[index] = true;
-  }
-  onHoverPopup(index: number) {
-    this.displayTableEvaluator[index] = !this.displayTableEvaluator[index];
-  }
-  onLeavePopup(index: number) {
-    this.displayTableEvaluator[index] = !this.displayTableEvaluator[index];
-  }
-  showWelcomeModal = true;
-
-  closeModal() {
-    this.showWelcomeModal = false;
-  }
-
-  openEvaluationGuide() {
-    // e.g. open link in new tab
-    // windoow open router evaluation guide
-    // windown open a local path
-    window.open('/evaluators', '_blank');
-    // window.open('https://yourGuideUrl...', '_blank');
-    this.closeModal();
-  }
-
   private isValidEmail(email: string): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   }

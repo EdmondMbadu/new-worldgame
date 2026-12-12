@@ -1,310 +1,178 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { Solution, Evaluation } from 'src/app/models/solution';
-import { User } from 'src/app/models/user';
-import { AuthService } from 'src/app/services/auth.service';
-import { DataService } from 'src/app/services/data.service';
-import { SolutionService } from 'src/app/services/solution.service';
-import { TimeService } from 'src/app/services/time.service';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { take } from 'rxjs';
+import { Solution } from '../../models/solution';
+import { User } from '../../models/user';
+import { AuthService } from '../../services/auth.service';
+import { SolutionService } from '../../services/solution.service';
+import { TimeService } from '../../services/time.service';
+import { LanguageService } from '../../services/language.service';
+import { communityCover } from '../../../../functions/src/solution-cover';
+import { communityShareUrl, openSolutionShare } from '../../utils/solution-share';
+import { prepareReaderContent, ReaderContent } from '../solution-view/solution-reader-content';
+import {
+  evaluationCriteria,
+  coverFailed,
+  goalNumbers,
+  reviewDate,
+} from '../problem-feedback/review-presentation';
 
 @Component({
-    selector: 'app-solution-evaluation',
-    templateUrl: './solution-evaluation.component.html',
-    styleUrls: ['./solution-evaluation.component.css'],
-    standalone: false
+  selector: 'app-solution-evaluation',
+  templateUrl: './solution-evaluation.component.html',
+  styleUrls: ['../solution-view/solution-reader-prose.css', './solution-evaluation.component.css'],
+  standalone: false,
 })
-export class SolutionEvaluationComponent implements OnInit {
+export class SolutionEvaluationComponent implements OnChanges, OnDestroy {
   @Input() currentSolution: Solution = {};
   @Input() teamMembers: User[] = [];
-  @Input() comments: any[] = [];
   @Input() user: User = {};
-  @Input() timeElapsed: string = '';
-  @Input() evaluationSummary: any = {};
-  @Input() colors: any = {};
-  @Input() showChatbot = true;
+  @Output() feedback = new EventEmitter<void>();
+  @Output() requestLogin = new EventEmitter<void>();
+  @ViewChild('report') report?: ElementRef<HTMLElement>;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly solution = inject(SolutionService);
+  private readonly time = inject(TimeService);
+  readonly language = inject(LanguageService);
+  readonly coverFailed = coverFailed;
+  readonly reviewDate = reviewDate;
+  private shareDialog?: HTMLDialogElement;
+  private lastHtml?: string;
+  reading?: ReaderContent;
+  date: Date | null = null;
+  cover = '';
+  goals: number[] = [];
+  comment = '';
+  posting = false;
+  liking = false;
+  failed = false;
+  readonly authors = new Map<string, User>();
+  readonly measures = evaluationCriteria;
 
-  // Extra, if needed:
-  comment: string = '';
-  commentUserNames: string[] = [];
-  commentUserProfilePicturePath: string[] = [];
-  commentTimeElapsed: string[] = [];
-  numberOfcomments: number = 0;
-
-  hoverLikes = false;
-  hoverShare = false;
-  hoverTournament = false;
-  hoverWinner = false;
-  displayEvaluationSummary = false;
-  displaySharePost = false;
-  isCopied = false;
-  showPopUpTeam: boolean[] = [];
-  edited = '';
-  currentUser: User = {};
-  avatarNoPicturePath: string = '../../../assets/img/user.png';
-
-  // For controlling "edit solution" or "delete solution" modals, etc. (if you wish)
-  displayEditSolution = false;
-  confirmationEditSolution = false;
-  confirmationDeleteSolution = false;
-
-  // Example flags for identifying if the current user is a contributor
-  isContributorOfThisSolution = false;
-  iscreatorOfThisSolution = false;
-
-  constructor(
-    private time: TimeService,
-    public auth: AuthService,
-    private router: Router,
-    public data: DataService,
-    private solutionService: SolutionService
-  ) {}
-
-  ngOnInit(): void {
-    // Save the current user for reference
-    this.currentUser = this.auth.currentUser;
-
-    // If no time elapsed was passed in, we can set it here
-    if (!this.timeElapsed && this.currentSolution.submissionDate) {
-      this.timeElapsed = this.time.timeAgo(this.currentSolution.submissionDate);
+  ngOnChanges() {
+    const item = this.currentSolution;
+    this.date = reviewDate(item.submissionDate);
+    this.cover = communityCover(item);
+    this.goals = goalNumbers(item);
+    const html = item.content || item.description || '';
+    if (this.lastHtml !== html) {
+      this.lastHtml = html;
+      this.reading = prepareReaderContent(html, document);
     }
-
-    // If no teamMembers array was passed, we can look them up
-    if (this.teamMembers.length === 0 && this.currentSolution.participants) {
-      this.getMembers();
-    }
-
-    // Convert evaluation summary to numeric (colors, percentages, etc.)
-    if (this.currentSolution.evaluationSummary) {
-      this.evaluationSummary = this.data.mapEvaluationToNumeric(
-        this.currentSolution.evaluationSummary
-      );
-      this.colors = this.data.mapEvaluationToColors(
-        this.currentSolution.evaluationSummary
-      );
-    }
-
-    // Initialize the comments to show usernames, profile images, etc.
-    this.initializeComments();
-
-    // If you have logic to check if user is contributor:
-    this.checkIfContributor();
-  }
-
-  /**
-   * Load the team members’ user data given the solution.participants array
-   */
-  getMembers() {
-    if (!this.currentSolution.participants) return;
-    for (const key in this.currentSolution.participants) {
-      let participant = this.currentSolution.participants[key];
-      let email = Object.values(participant)[0];
-      this.auth.getUserFromEmail(email).subscribe((data) => {
-        if (data && data[0]) {
-          // Add only if not already in the array
-          if (!this.teamMembers.some((m) => m.email === data[0].email)) {
-            this.teamMembers.push(data[0]);
-          }
-        }
-      });
+    for (const comment of item.comments || []) {
+      const id = comment.authorId;
+      if (!id || comment.authorName || this.authors.has(id)) continue;
+      this.authors.set(id, {});
+      this.auth
+        .getAUser(id)
+        .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (author) => this.authors.set(id, author || {}),
+          error: () => this.authors.delete(id),
+        });
     }
   }
 
-  /**
-   * Fill in local arrays for comment authors, time-ago stamps, etc.
-   */
-  async initializeComments() {
-    if (this.comments && this.comments.length > 0) {
-      this.numberOfcomments = this.comments.length;
-      const userPromises = this.comments.map((comment) => {
-        if (comment.date) {
-          this.commentTimeElapsed.push(this.time.timeAgo(comment.date));
-        }
-        if (comment.authorId) {
-          // fetch the user by authorId
-          return new Promise<any>((resolve, reject) => {
-            this.auth.getAUser(comment.authorId).subscribe(
-              (data: any) => resolve(data),
-              (error) => reject(error)
-            );
-          });
-        } else {
-          return Promise.resolve(null);
-        }
-      });
-      const users = await Promise.all(userPromises);
-      users.forEach((data: any) => {
-        if (data) {
-          const fullName = data.firstName + ' ' + data.lastName;
-          this.commentUserNames.push(fullName);
-          if (data.profilePicture?.downloadURL) {
-            this.commentUserProfilePicturePath.push(
-              data.profilePicture.downloadURL
-            );
-          } else {
-            this.commentUserProfilePicturePath.push(''); // or push an empty string
-          }
-        }
-      });
+  ngOnDestroy() {
+    this.shareDialog?.close();
+  }
+
+  jumpTo(id: string) {
+    const anchor = this.reading?.anchors?.find((entry) => entry.id === id);
+    if (!anchor) return;
+    const element = this.report?.nativeElement.querySelector<HTMLElement>('.' + anchor.key);
+    if (!element) return;
+    element.tabIndex = -1;
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({
+      block: 'start',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+
+  followAnchor(event: MouseEvent) {
+    const href = (event.target as Element)?.closest('a')?.getAttribute('href');
+    if (!href?.startsWith('#')) return;
+    event.preventDefault();
+    this.jumpTo(href.slice(1));
+  }
+
+  get liked() {
+    return !!this.user.uid && !!this.currentSolution.likes?.includes(this.user.uid);
+  }
+
+  async addLike() {
+    if (!this.user.uid) return this.requestLogin.emit();
+    if (this.liking) return;
+    const likes = this.currentSolution.likes || [];
+    this.liking = true;
+    this.failed = false;
+    try {
+      if (this.liked) {
+        await this.solution.removeLikes({
+          ...this.currentSolution,
+          likes: likes.filter((id) => id !== this.user.uid),
+        });
+      } else {
+        await this.solution.addLikes({ ...this.currentSolution, likes: [...likes, this.user.uid] });
+      }
+    } catch {
+      this.failed = true;
+    } finally {
+      this.liking = false;
     }
   }
 
-  /**
-   * Example logic for liking a solution
-   */
-  addLike() {
-    if (!this.currentSolution.likes) {
-      this.currentSolution.likes = [];
-    }
-    if (!this.currentUser.uid) return;
-    const idx = this.currentSolution.likes.indexOf(this.currentUser.uid);
-    if (idx === -1) {
-      // not liked yet, so push
-      this.currentSolution.likes.push(this.currentUser.uid);
-      this.solutionService.addLikes(this.currentSolution);
-    } else {
-      // un-like
-      this.currentSolution.likes.splice(idx, 1);
-      this.solutionService.removeLikes(this.currentSolution);
-    }
+  share() {
+    const item = this.currentSolution;
+    if (!item.solutionId) return;
+    this.shareDialog = openSolutionShare({
+      title: item.title || 'Global Solutions Lab',
+      url: communityShareUrl('/solution-view', item.solutionId),
+      image: this.cover,
+      french: this.language.currentLanguage === 'fr',
+      onShare: () => {
+        void this.solution.addNumShare(item).catch(() => {
+          this.failed = true;
+        });
+      },
+    });
   }
 
-  openSharetoSocialMedia() {
-    this.displaySharePost = true;
-  }
-  closeSharePost() {
-    this.displaySharePost = false;
-  }
-
-  share(social: string) {
-    const link = `https://new-worldgame.web.app/solution-view-external/${this.currentSolution.solutionId}`;
-    if (social === 'facebook') {
-      // etc. your existing logic
-    } else if (social === 'twitter') {
-      // ...
-    } else if (social === 'email') {
-      // ...
-    } else if (social === 'linkedin') {
-      // ...
-    } else {
-      this.copyToClipboard();
-    }
-    // Increase the solution’s share count
-    this.solutionService.addNumShare(this.currentSolution);
-  }
-
-  copyToClipboard(): void {
-    const link = `https://new-worldgame.web.app/solution-view-external/${this.currentSolution.solutionId}`;
-    // Basic approach
-    const listener = (e: ClipboardEvent) => {
-      e.clipboardData!.setData('text/plain', link);
-      e.preventDefault();
-    };
-    document.addEventListener('copy', listener);
-    document.execCommand('copy');
-    document.removeEventListener('copy', listener);
-    this.isCopied = true;
-    setTimeout(() => (this.isCopied = false), 2000);
-  }
-
-  // Simple hover booleans
-  onHoverLikes() {
-    this.hoverLikes = true;
-  }
-  onLeaveLikes() {
-    this.hoverLikes = false;
-  }
-  onHoverShare() {
-    this.hoverShare = true;
-  }
-  onLeaveShare() {
-    this.hoverShare = false;
-  }
-  onHoverTournament() {
-    this.hoverTournament = true;
-  }
-  onLeaveTournament() {
-    this.hoverTournament = false;
-  }
-  onHoverWinner() {
-    this.hoverWinner = true;
-  }
-  onLeaveWinner() {
-    this.hoverWinner = false;
-  }
-
-  onHoverEvaluation() {
-    this.displayEvaluationSummary = true;
-  }
-  onLeaveEvaluation() {
-    this.displayEvaluationSummary = false;
-  }
-
-  onHoverImageTeam(index: number) {
-    this.showPopUpTeam[index] = true;
-  }
-  onLeaveTeam(index: number) {
-    this.showPopUpTeam[index] = false;
-  }
-
-  /**
-   * Post a new comment
-   */
-  addComment() {
-    if (!this.auth.currentUser) {
-      // e.g. show “Please log in” message
-      return;
-    }
-    if (!this.comments) {
-      this.comments = [];
-    }
-    const newComment = {
-      authorId: this.auth.currentUser.uid,
+  async addComment() {
+    if (!this.user.uid) return this.requestLogin.emit();
+    if (!this.comment.trim() || this.posting) return;
+    const comment = {
+      authorId: this.user.uid,
       date: this.time.todaysDate(),
-      content: this.comment,
+      content: this.comment.trim(),
       likes: '0',
       dislikes: '0',
     };
-    this.comments.push(newComment);
-    // Save to Firestore or whichever DB
-    this.solutionService.addCommentToSolution(
-      this.currentSolution,
-      this.comments
-    );
-
-    this.comment = '';
-  }
-
-  // If you want to navigate to an evaluation summary:
-  goToEvaluationSummary() {
-    this.router.navigate([
-      '/evaluation-summary/' + this.currentSolution.solutionId,
-    ]);
-  }
-
-  // Example logic to see if the current user is a contributor
-  checkIfContributor() {
-    if (!this.currentSolution.participants || !this.currentUser?.uid) return;
-    // you can set flags like:
-    // this.isContributorOfThisSolution = ...
-    // this.iscreatorOfThisSolution = ...
-  }
-
-  // Example modals to edit or delete the solution
-  toggleEditSolution() {
-    this.displayEditSolution = !this.displayEditSolution;
-  }
-  toggleConfirmationEditSolution() {
-    this.confirmationEditSolution = !this.confirmationEditSolution;
-  }
-  submitEditSolution() {
-    // do your edit
-    this.toggleConfirmationEditSolution();
-  }
-  toggleConfirmationDeleteSolution() {
-    this.confirmationDeleteSolution = !this.confirmationDeleteSolution;
-  }
-  submitDeleteSolution() {
-    // do your delete
-    this.toggleConfirmationDeleteSolution();
+    this.posting = true;
+    this.failed = false;
+    try {
+      await this.solution.addCommentToSolution(this.currentSolution, [
+        ...(this.currentSolution.comments || []),
+        comment,
+      ]);
+      this.comment = '';
+    } catch {
+      this.failed = true;
+    } finally {
+      this.posting = false;
+    }
   }
 }
