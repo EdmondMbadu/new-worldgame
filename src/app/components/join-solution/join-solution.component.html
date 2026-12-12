@@ -8,7 +8,8 @@
     [email]="auth.currentUser?.email || ''"
     [firstName]="auth.currentUser?.firstName || ''"
     [lastName]="auth.currentUser?.lastName || ''"
-    path="join"
+    path="home"
+    hoveredCollaboratePath="join"
     current=""
   ></app-navbar>
 
@@ -31,21 +32,23 @@
   <!-- CONTENT -->
   <ng-template #loaded>
     <main class="flex-1 pt-24 pb-16 px-4 md:px-8 max-w-6xl mx-auto w-full">
+      <a class="lab-action mb-4" routerLink="/broadcasts">← {{ 'broadcasts.back' | translate }}</a>
+      @if (loadFailed) {
+        <div class="lab-empty" role="alert">
+          <h2>{{ 'broadcasts.notFound' | translate }}</h2>
+          <button class="lab-action" (click)="load()">{{ 'broadcasts.retry' | translate }}</button>
+        </div>
+      } @else {
+      @if ((!alreadyMember && myRequestStatus === 'unavailable') || requestsFailed) {
+        <div class="join-notice" role="status">
+          {{ (requestsFailed ? 'broadcasts.requestsUnavailable' : 'broadcasts.unavailable') | translate }}
+          <button type="button" class="lab-action" (click)="load()">{{ 'broadcasts.retry' | translate }}</button>
+        </div>
+      }
       <!-- HERO -->
       <section class="relative rounded-2xl overflow-hidden shadow-lg">
-        <img
-          *ngIf="solution.image; else genericImg"
-          [src]="solution.image"
-          alt="Solution"
-          class="w-full h-56 md:h-72 object-cover"
-        />
-        <ng-template #genericImg>
-          <img
-            src="/assets/img/generic.webp"
-            class="w-full h-56 md:h-72 object-cover"
-            alt="generic"
-          />
-        </ng-template>
+        <img #hero [src]="cover.image" alt="" class="w-full h-56 md:h-72 object-cover"
+          (error)="hero.getAttribute('src') !== cover.fallback && (hero.src = cover.fallback)" />
 
         <!-- overlay gradient -->
         <div
@@ -118,7 +121,7 @@
             </span>
           </div>
 
-          <div class="mt-6 hidden sm:flex flex-wrap items-center gap-4">
+          <div *ngIf="alreadyMember || !requestUnavailable" class="mt-6 hidden sm:flex flex-wrap items-center gap-4">
             <span
               class="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.32em] text-white/90 shadow-sm"
             >
@@ -223,7 +226,7 @@
 
       <!-- CTA BAR (sticky on mobile) -->
       <div
-        class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 sm:hidden w-[calc(100%-2rem)]"
+        *ngIf="alreadyMember || !requestUnavailable" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 sm:hidden w-[calc(100%-2rem)]"
       >
         <div
           class="rounded-3xl border border-emerald-200/60 dark:border-emerald-500/30 bg-gradient-to-br from-white/95 to-emerald-100/80 dark:from-slate-900/90 dark:to-slate-800/80 shadow-[0_18px_45px_-20px_rgba(16,185,129,0.95)] backdrop-blur-xl px-4 py-3 space-y-3"
@@ -301,7 +304,7 @@
 
           <!-- No request yet (or was cancelled/rejected) -->
           <button
-            *ngIf="!alreadyMember && myRequestStatus !== 'pending'"
+            *ngIf="!alreadyMember && !requestUnavailable && myRequestStatus !== 'pending'"
             (click)="openRequestModal()"
             [disabled]="joining"
             class="w-full inline-flex justify-center items-center gap-3 rounded-full px-3 py-3.5 text-base font-semibold bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 text-white shadow-[0_25px_60px_-22px_rgba(16,185,129,0.95)] hover:-translate-y-0.5 transition transform disabled:opacity-70"
@@ -433,8 +436,7 @@
               class="mt-4 text-base md:text-lg leading-relaxed text-emerald-50/90 whitespace-pre-line"
             >
               {{
-                solution.broadCastInviteMessage ||
-                  "No pitch message provided yet."
+                solution.broadCastInviteMessage || recruitmentProfile.challengeDescription
               }}
             </p>
 
@@ -565,6 +567,8 @@
                 </ng-container>
                 <ng-template #requestStatus>
                   <ng-container [ngSwitch]="myRequestStatus">
+                    <span *ngSwitchCase="'checking'">{{ 'broadcasts.checking' | translate }}</span>
+                    <span *ngSwitchCase="'unavailable'">{{ 'broadcasts.statusUnavailable' | translate }}</span>
                     <span *ngSwitchCase="'pending'">Request pending</span>
                     <span *ngSwitchCase="'approved'">Request approved</span>
                     <span *ngSwitchCase="'rejected'">Request declined</span>
@@ -936,7 +940,7 @@
                 release together.
               </p>
 
-              <div class="mt-6 space-y-3">
+              <div *ngIf="alreadyMember || !requestUnavailable" class="mt-6 space-y-3">
                 <!-- Already member -->
                 <button
                   *ngIf="alreadyMember"
@@ -984,7 +988,7 @@
 
                 <!-- Not requested -->
                 <button
-                  *ngIf="!alreadyMember && myRequestStatus !== 'pending'"
+                  *ngIf="!alreadyMember && !requestUnavailable && myRequestStatus !== 'pending'"
                   (click)="openRequestModal()"
                   [disabled]="joining"
                   class="w-full inline-flex justify-center items-center gap-3 rounded-full px-6 py-3 text-base font-semibold bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 text-white hover:from-emerald-300 hover:via-emerald-400 hover:to-teal-400 shadow-[0_22px_50px_-20px_rgba(16,185,129,0.95)] transition transform hover:-translate-y-0.5 disabled:opacity-70 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900/40"
@@ -1070,7 +1074,7 @@
           </div>
 
           <section
-            *ngIf="isOwner"
+            *ngIf="isOwner && !requestsFailed"
             class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm"
           >
             <div class="flex items-center justify-between mb-2">
@@ -1192,6 +1196,7 @@
           </section>
         </aside>
       </div>
+      }
     </main>
   </ng-template>
 </div>

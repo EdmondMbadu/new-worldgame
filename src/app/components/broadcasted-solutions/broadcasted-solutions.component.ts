@@ -1,292 +1,144 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import {
-  BehaviorSubject,
-  of,
-  Subscription,
-  map,
-  shareReplay,
-  switchMap,
-  startWith,
-  combineLatest,
-} from 'rxjs';
-import {
-  Solution,
-  SolutionRecruitmentProfile,
-} from 'src/app/models/solution';
-import { AuthService } from 'src/app/services/auth.service';
-import { SolutionService } from 'src/app/services/solution.service';
-import { TranslateService } from '@ngx-translate/core';
-import { isSolutionOwner } from 'src/app/utils/solution-ownership';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, startWith, Subject, switchMap, timeout } from 'rxjs';
+import { invitationCover } from '../../utils/invitation-cover';
+import { Broadcast, Solution } from '../../models/solution';
+import { AuthService } from '../../services/auth.service';
+import { SolutionService } from '../../services/solution.service';
 
-type Status = 'active' | 'paused' | 'stopped';
+type Status = 'all' | 'active' | 'paused';
+type Sort = 'newest' | 'oldest' | 'title';
 
-interface BroadcastVM {
-  broadcastId: string;
-  solutionId: string;
-  title: string;
-  message: string;
-  includeReadMe: boolean;
-  readMe?: string;
-  channels?: {
-    email?: boolean;
-    broadcastFeed?: boolean;
-    social?: boolean;
-    customApi?: boolean;
-  };
-  inviteLink: string;
-  joinLink: string;
-  status: Status;
-  active: boolean;
-  createdAt?: any;
-  updatedAt?: any;
-
-  // Enriched from Solution
-  image?: string;
-  authorName?: string;
-  authorAccountId?: string;
-  designersCount: number;
-  sdgsCount: number;
-  recruitmentProfile?: SolutionRecruitmentProfile;
-
-  // UI helpers
-  isOwner: boolean;
+function plainText(value?: string) {
+  return String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
+
+function invitation(broadcast: Broadcast, solution?: Solution) {
+  const profile = solution?.recruitmentProfile;
+  const title = plainText(broadcast.title) || plainText(solution?.title);
+  const author = solution?.ownerName || solution?.authorName || broadcast.createdByName;
+  const message =
+    plainText(solution?.broadCastInviteMessage) ||
+    plainText(broadcast.message) ||
+    plainText(profile?.challengeDescription) ||
+    plainText(profile?.scopeOfWork) ||
+    (broadcast.includeReadMe && plainText(broadcast.readMe)) ||
+    plainText(solution?.description);
+  const cover = {
+    title,
+    solutionId: broadcast.solutionId,
+    category: solution?.category,
+    solutionArea: solution?.solutionArea,
+  };
+  const goals = solution?.sdgs || [];
+
+  return {
+    id: broadcast.broadcastId,
+    solutionId: broadcast.solutionId,
+    title,
+    author,
+    message,
+    status: broadcast.status,
+    ...invitationCover({ ...cover, image: solution?.image }),
+    designers: Object.keys(solution?.participants || {}).length,
+    goals: goals.length,
+    commitment: profile?.timeCommitment?.trim(),
+    search: [
+      title,
+      author,
+      solution?.authorName,
+      message,
+      profile?.focusArea,
+      profile?.skills,
+      profile?.teamLabel,
+      profile?.interests,
+      solution?.solutionArea,
+      ...goals,
+    ]
+      .join(' ')
+      .toLowerCase(),
+  };
+}
+
 @Component({
-    selector: 'app-broadcasted-solutions',
-    templateUrl: './broadcasted-solutions.component.html',
-    styleUrl: './broadcasted-solutions.component.css',
-    standalone: false
+  selector: 'app-broadcasted-solutions',
+  templateUrl: './broadcasted-solutions.component.html',
+  styleUrl: './broadcasted-solutions.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class BroadcastedSolutionsComponent implements OnInit, OnDestroy {
-  // filters
-  searchTerm = new BehaviorSubject<string>('');
-  statusFilter = new BehaviorSubject<'all' | 'active' | 'paused'>('all');
-  sort = new BehaviorSubject<'newest' | 'oldest' | 'title'>('newest');
+export class BroadcastedSolutionsComponent {
+  readonly user$ = inject(AuthService).user$;
+  private readonly service = inject(SolutionService);
+  readonly retry = new Subject<void>();
+  readonly query = signal('');
+  readonly status = signal<Status>('all');
+  readonly sort = signal<Sort>('newest');
+  readonly filters = ['all', 'active', 'paused'] as const;
+  readonly sorts = ['newest', 'oldest', 'title'] as const;
 
-  // loading state
-  loading$ = new BehaviorSubject<boolean>(true);
-
-  // outputs
-  cards$ = of<BroadcastVM[]>([]);
-  stats$ = of<{ total: number; active: number } | undefined>(undefined);
-
-  // busy actions (pause/stop)
-  busyId: string | null = null;
-
-  private sub?: Subscription;
-  isLoggedIn: boolean = false;
-  constructor(
-    public auth: AuthService,
-    private solutionService: SolutionService,
-    private router: Router,
-    private translate: TranslateService
-  ) {
-    this.auth.getCurrentUserPromise().then((user) => {
-      this.isLoggedIn = !!user;
-    });
-  }
-
-  ngOnInit(): void {
-    // Stream of broadcasts (active=true OR paused while active=true)
-    // We fetch all active broadcasts at the collection and keep those with status active/paused.
-    const broadcasts$ = this.solutionService.listActiveBroadcasts().pipe(
-      map((list) =>
-        list.filter((b) => b.status === 'active' || b.status === 'paused')
+  // The feed is already ordered newest first. Local filters never restart either listener.
+  readonly feed = toSignal(
+    this.retry.pipe(
+      startWith(undefined),
+      switchMap(() =>
+        this.service.listActiveBroadcasts().pipe(
+          switchMap((rows) => {
+            const visible = rows.filter(
+              (row) => row.solutionId && (row.status === 'active' || row.status === 'paused'),
+            );
+            if (!visible.length) return of([]);
+            return this.service.getSolutionsByIds(visible.map((row) => row.solutionId)).pipe(
+              map((solutions) => {
+                const byId = new Map(solutions.map((s) => [s.solutionId, s]));
+                return visible.map((row) => invitation(row, byId.get(row.solutionId)));
+              }),
+            );
+          }),
+          timeout({ first: 15000 }),
+          catchError(() => of(null)),
+          startWith(undefined),
+        ),
       ),
-      shareReplay(1)
-    );
+    ),
+  );
 
-    const enriched$ = broadcasts$.pipe(
-      switchMap((bcs: any[]) => {
-        const ids = bcs.map((b) => b.solutionId);
-        if (!ids.length) return of([] as BroadcastVM[]);
-        return this.solutionService.getSolutionsByIds(ids).pipe(
-          map((solutions: Solution[]) => {
-            const byId = new Map(solutions.map((s) => [s.solutionId!, s]));
+  private readonly matches = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    const cards = this.feed() ?? [];
+    return term ? cards.filter((card) => card.search.includes(term)) : cards;
+  });
 
-            return bcs.map((b) => {
-              const s = byId.get(b.solutionId);
-              const designersCount = this.countParticipants(s?.participants);
-              const sdgsCount = Array.isArray(s?.sdgs) ? s!.sdgs!.length : 0;
-              const profile = s?.recruitmentProfile;
-              const latestMessage =
-                s?.broadCastInviteMessage?.trim().length
-                  ? s.broadCastInviteMessage
-                  : b.message || '';
+  readonly counts = computed(() => {
+    const all = this.matches().length;
+    const active = this.matches().filter((card) => card.status === 'active').length;
+    return { all, active, paused: all - active };
+  });
 
-              // ✅ Compare only if both sides exist
-              const isOwner = isSolutionOwner(s, this.auth.currentUser);
-
-              const vm: BroadcastVM = {
-                broadcastId: b.broadcastId,
-                solutionId: b.solutionId,
-                title:
-                  b.title ||
-                  s?.title ||
-                  this.translate.instant(
-                    'broadcasts.cards.untitledSolution'
-                  ),
-                message: latestMessage,
-                includeReadMe: !!b.includeReadMe,
-                readMe: b.readMe,
-                channels: b.channels,
-                inviteLink: b.inviteLink,
-                joinLink: b.joinLink || `/join/${b.solutionId}`,
-                status: (b.status || 'active') as Status,
-                active: b.active !== false,
-                createdAt: b.createdAt,
-                updatedAt: b.updatedAt,
-
-                image: s?.image,
-                authorName: s?.authorName,
-                authorAccountId: s?.authorAccountId,
-                designersCount,
-                sdgsCount,
-                recruitmentProfile: profile,
-
-                isOwner,
-              };
-              return vm;
-            });
-          })
-        );
-      }),
-      shareReplay(1)
-    );
-
-    // Stats
-    this.stats$ = enriched$.pipe(
-      map((arr) => ({
-        total: arr.length,
-        active: arr.filter((a) => a.status === 'active').length,
-      })),
-      startWith({ total: 0, active: 0 })
-    );
-
-    // Apply filters and sorts
-    this.cards$ = combineLatest([
-      enriched$,
-      this.searchTerm.pipe(startWith('')),
-      this.statusFilter.pipe(startWith('all')),
-      this.sort.pipe(startWith('newest')),
-    ]).pipe(
-      map(([arr, q, status, sort]) => {
-        const needle = (q || '').toLowerCase();
-
-        let out = arr.filter((c) => {
-          const matchesQ =
-            !needle ||
-            c.title?.toLowerCase().includes(needle) ||
-            c.message?.toLowerCase().includes(needle) ||
-            c.authorName?.toLowerCase().includes(needle);
-
-          const matchesStatus = status === 'all' ? true : c.status === status;
-
-          return matchesQ && matchesStatus;
-        });
-
-        // Sort
-        if (sort === 'title') {
-          out = out.sort((a, b) =>
-            (a.title || '').localeCompare(b.title || '')
-          );
-        } else if (sort === 'oldest') {
-          out = out.sort((a, b) => {
-            const ta = a.createdAt?.toMillis?.() ?? 0;
-            const tb = b.createdAt?.toMillis?.() ?? 0;
-            return ta - tb;
-          });
-        } else {
-          // newest
-          out = out.sort((a, b) => {
-            const ta = a.createdAt?.toMillis?.() ?? 0;
-            const tb = b.createdAt?.toMillis?.() ?? 0;
-            return tb - ta;
-          });
-        }
-
-        return out;
-      }),
-      shareReplay(1)
-    );
-
-    // Simulate loading pulse end when first data arrives
-    this.sub = this.cards$.subscribe(() => this.loading$.next(false));
-  }
-
-  ngOnDestroy(): void {
-    this.sub?.unsubscribe();
-  }
-  onSearchInput(e: Event) {
-    const val = (e.target as HTMLInputElement)?.value ?? '';
-    this.searchTerm.next(val.trim());
-  }
-  onStatusChange(e: Event) {
-    const val = (e.target as HTMLSelectElement).value as
-      | 'all'
-      | 'active'
-      | 'paused';
-    this.statusFilter.next(val);
-  }
-  onSortChange(e: Event) {
-    const val = (e.target as HTMLSelectElement).value as
-      | 'newest'
-      | 'oldest'
-      | 'title';
-    this.sort.next(val);
-  }
-
-  // Actions
-  async togglePause(c: BroadcastVM) {
-    if (!c.isOwner) return;
-    this.busyId = c.broadcastId;
-    try {
-      await this.solutionService.setBroadcastPaused(
-        c.solutionId,
-        c.status === 'active'
-      );
-    } catch (e) {
-      console.error(e);
-      alert('Could not update status. Please try again.');
-    } finally {
-      this.busyId = null;
+  readonly cards = computed(() => {
+    const status = this.status();
+    const cards = this.matches().filter((card) => status === 'all' || card.status === status);
+    switch (this.sort()) {
+      case 'oldest':
+        return cards.reverse();
+      case 'title':
+        return cards.sort((a, b) => a.title.localeCompare(b.title));
+      default:
+        return cards;
     }
+  });
+
+  reset() {
+    this.query.set('');
+    this.status.set('all');
   }
 
-  async stop(c: BroadcastVM) {
-    if (!c.isOwner) return;
-    if (!confirm('Stop this broadcast? It will disappear from the list.'))
-      return;
-    this.busyId = c.broadcastId;
-    try {
-      await this.solutionService.stopBroadcastBySolutionId(c.solutionId);
-    } catch (e) {
-      console.error(e);
-      alert('Could not stop broadcast.');
-    } finally {
-      this.busyId = null;
-    }
-  }
-
-  // Helpers
-  trackById = (_: number, x: BroadcastVM) => x.broadcastId;
-
-  private countParticipants(p: any): number {
-    if (!p) return 0;
-    // supports both array of {name} or map form
-    if (Array.isArray(p)) return p.length;
-    return Object.keys(p).length;
-  }
-
-  // Expose Observables to template (for template binding convenience)
-  get search$() {
-    return this.searchTerm.asObservable();
-  }
-  get statusFilter$() {
-    return this.statusFilter.asObservable();
-  }
-  get sort$() {
-    return this.sort.asObservable();
+  useFallback(image: HTMLImageElement, fallback: string) {
+    if (image.getAttribute('src') !== fallback) image.src = fallback;
   }
 }

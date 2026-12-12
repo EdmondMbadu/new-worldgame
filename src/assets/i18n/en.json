@@ -1942,38 +1942,48 @@
     }
   },
   "broadcasts": {
+    "placeholder": "Search teams",
+    "back": "All invitations",
+    "notFound": "This invitation is unavailable.",
+    "unavailable": "We couldn’t check your join request. You can still read the invitation.",
+    "requestsUnavailable": "Team requests couldn’t be loaded.",
+    "statusUnavailable": "Status unavailable",
+    "checking": "Checking request…",
     "hero": {
-      "title": "You are Invited to Join These Challenges!",
-      "subtitle": "Discover solutions currently inviting collaborators across Global Solutions Lab.",
-      "filters": {
-        "searchPlaceholder": "Search by title, pitch, author…",
-        "allStatuses": "All statuses",
-        "sort": {
-          "newest": "Newest",
-          "oldest": "Oldest",
-          "title": "Title (A→Z)"
-        }
-      }
+      "title": "Find your",
+      "accent": "team.",
+      "subtitle": "Explore projects looking for collaborators. Open an invitation to see what the team needs and request to join."
+    },
+    "search": "Search projects, people or skills",
+    "clear": "Clear search",
+    "filter": "Invitation status",
+    "order": "Sort invitations",
+    "sort": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "title": "Title A–Z"
     },
     "statuses": {
-      "active": "Active",
-      "paused": "Paused",
-      "stopped": "Stopped"
+      "all": "All",
+      "active": "Recruiting",
+      "paused": "Paused"
     },
-    "stats": {
-      "active": "Active",
-      "total": "Total"
-    },
+    "results": "Matching invitations: {{count}}",
+    "loading": "Loading invitations…",
+    "error": "Invitations couldn’t load",
+    "retry": "Try again",
     "empty": {
-      "title": "No broadcasts yet",
-      "description": "When a solution owner broadcasts, you’ll see it here."
+      "title": "No invitations yet",
+      "description": "When teams invite new members, their projects will appear here."
     },
+    "noResults": "No matching invitations",
+    "reset": "Clear filters",
     "cards": {
-      "designersLabel": "designers",
-      "sdgsLabel": "SDGs",
-      "noPitch": "No pitch provided.",
-      "viewDetails": "View Details",
-      "unknownAuthor": "Unknown",
+      "member": "member",
+      "members": "members",
+      "goal": "SDG",
+      "goals": "SDGs",
+      "viewDetails": "View invitation",
       "untitledSolution": "Untitled Solution"
     }
   },

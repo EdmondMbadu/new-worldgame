@@ -1,13 +1,14 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, combineLatest, of, switchMap } from 'rxjs';
+import { Subscription, catchError, combineLatest, distinctUntilChanged, map, of, shareReplay, startWith, switchMap, timeout } from 'rxjs';
 import { Solution, SolutionRecruitmentProfile } from 'src/app/models/solution';
 import { SolutionService } from 'src/app/services/solution.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
+import { invitationCover } from '../../utils/invitation-cover';
 import { isSolutionOwner } from 'src/app/utils/solution-ownership';
 
-type ReqStatus = 'none' | 'pending' | 'cancelled' | 'approved' | 'rejected';
+type ReqStatus = 'unavailable' | 'checking' | 'none' | 'pending' | 'cancelled' | 'approved' | 'rejected';
 
 @Component({
     selector: 'app-join-solution',
@@ -18,6 +19,13 @@ type ReqStatus = 'none' | 'pending' | 'cancelled' | 'approved' | 'rejected';
 export class JoinSolutionComponent implements OnInit, OnDestroy {
   solution: Solution = {};
   loading = true;
+  loadFailed = false;
+  requestsFailed = false;
+  cover = invitationCover({});
+
+  get requestUnavailable() {
+    return this.myRequestStatus === 'unavailable' || this.myRequestStatus === 'checking';
+  }
 
   // join state
   joining = false; // submitting request/cancel
@@ -51,39 +59,57 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id')!;
 
-    const sol$ = this.solutionService.getSolution(this.id);
+    this.load();
+  }
 
-    const me = this.auth.currentUser;
-    const myReq$ = me?.uid
-      ? this.solutionService.getJoinRequestForUser(this.id, me.uid)
-      : of(undefined);
+  load() {
+    this.sub?.unsubscribe();
+    this.loading = true;
+    this.loadFailed = false;
+    this.requestsFailed = false;
+    const solution$ = this.solutionService.getSolution(this.id).pipe(
+      timeout({ first: 15000 }),
+      catchError(() => of(undefined)),
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
 
-    // 1) main state
-    this.sub = combineLatest([sol$, myReq$]).subscribe(([s, r]: any[]) => {
-      this.solution = s;
+    // A denied or slow request lookup must not hide an otherwise readable invitation.
+    const user$ = this.auth.user$.pipe(distinctUntilChanged((a, b) => a?.uid === b?.uid));
+    const status$ = user$.pipe(
+      switchMap(user => user?.uid
+        ? this.solutionService.getJoinRequestForUser(this.id, user.uid).pipe(
+            timeout({ first: 10000 }),
+            map((request): ReqStatus => request?.status ?? 'none'),
+            startWith('checking' as const),
+            catchError(() => of('unavailable' as const))
+          )
+        : of('none' as const)),
+      timeout({ first: 10000 }),
+      catchError(() => of('unavailable' as const))
+    );
+    this.sub = combineLatest([solution$, status$]).subscribe(([solution, status]) => {
       this.loading = false;
-
-      // robust owner test
-      this.isOwner = this.isOwnerOf(s);
-
-      // membership
-      const userEmail = this.auth?.currentUser?.email ?? null;
-      this.alreadyMember = this.isUserInParticipants(
-        s?.participants,
-        userEmail
-      );
-
-      // my request status
-      this.myRequestStatus = (r?.status as ReqStatus) || 'none';
+      this.loadFailed = !solution;
+      if (!solution) return;
+      this.solution = solution;
+      this.cover = invitationCover(solution);
+      this.isOwner = this.isOwnerOf(solution);
+      this.alreadyMember = this.isUserInParticipants(solution.participants, this.auth.currentUser?.email);
+      this.myRequestStatus = status;
+      if (this.requestUnavailable) this.closeRequestModal();
     });
 
-    // 2) owner-gated stream of pending requests
-    this.pendingRequests$ = sol$.pipe(
-      switchMap((s: any) =>
-        this.isOwnerOf(s)
-          ? this.solutionService.listPendingJoinRequests(this.id)
-          : of([])
-      )
+    this.pendingRequests$ = combineLatest([solution$, user$]).pipe(
+      map(([solution, user]) => isSolutionOwner(solution, user)),
+      distinctUntilChanged(),
+      switchMap(owner => owner
+        ? this.solutionService.listPendingJoinRequests(this.id).pipe(timeout({ first: 10000 }))
+        : of([])),
+      catchError(() => {
+        this.requestsFailed = true;
+        return of([]);
+      }),
+      shareReplay({ bufferSize: 1, refCount: true })
     );
   }
 
@@ -93,6 +119,7 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
 
   // ----- Actions -----
   openRequestModal() {
+    if (this.requestUnavailable) return;
     if (!this.ensureAuthenticated()) return;
     this.requestMessage = '';
     this.showRequestModal = true;
@@ -102,7 +129,7 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
   }
 
   async sendJoinRequest() {
-    if (this.joining) return;
+    if (this.joining || this.requestUnavailable) return;
     if (!this.ensureAuthenticated()) return;
     this.joining = true;
     try {
@@ -131,7 +158,7 @@ export class JoinSolutionComponent implements OnInit, OnDestroy {
   }
 
   async cancelMyRequest() {
-    if (this.joining) return;
+    if (this.joining || this.requestUnavailable) return;
     if (!this.ensureAuthenticated()) return;
     this.joining = true;
     try {

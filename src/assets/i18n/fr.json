@@ -1943,38 +1943,48 @@
     }
   },
   "broadcasts": {
+    "placeholder": "Rechercher",
+    "back": "Toutes les invitations",
+    "notFound": "Cette invitation est indisponible.",
+    "unavailable": "Impossible de vérifier votre demande. Vous pouvez toujours lire l’invitation.",
+    "requestsUnavailable": "Impossible de charger les demandes.",
+    "statusUnavailable": "État indisponible",
+    "checking": "Vérification en cours…",
     "hero": {
-      "title": "Vous êtes invité·e à rejoindre ces défis !",
-      "subtitle": "Découvrez les solutions qui recherchent actuellement des collaborateurs dans Global Solutions Lab.",
-      "filters": {
-        "searchPlaceholder": "Rechercher par titre, pitch, auteur…",
-        "allStatuses": "Tous les statuts",
-        "sort": {
-          "newest": "Plus récents",
-          "oldest": "Plus anciens",
-          "title": "Titre (A→Z)"
-        }
-      }
+      "title": "Trouvez votre",
+      "accent": "équipe.",
+      "subtitle": "Découvrez les projets qui recrutent. Ouvrez une invitation pour connaître les besoins de l’équipe et demander à la rejoindre."
+    },
+    "search": "Projet, personne ou compétence",
+    "clear": "Effacer la recherche",
+    "filter": "État de l’invitation",
+    "order": "Trier les invitations",
+    "sort": {
+      "newest": "Plus récentes",
+      "oldest": "Plus anciennes",
+      "title": "Titre A–Z"
     },
     "statuses": {
-      "active": "Actif",
-      "paused": "En pause",
-      "stopped": "Arrêté"
+      "all": "Toutes",
+      "active": "Ouvertes",
+      "paused": "En pause"
     },
-    "stats": {
-      "active": "Actifs",
-      "total": "Total"
-    },
+    "results": "Invitations trouvées : {{count}}",
+    "loading": "Chargement des invitations…",
+    "error": "Les invitations sont indisponibles",
+    "retry": "Réessayer",
     "empty": {
-      "title": "Aucune diffusion pour le moment",
-      "description": "Lorsqu'un propriétaire de solution diffuse une invitation, elle apparaîtra ici."
+      "title": "Aucune invitation pour le moment",
+      "description": "Vous trouverez ici les projets des équipes qui recrutent."
     },
+    "noResults": "Aucune invitation correspondante",
+    "reset": "Effacer les filtres",
     "cards": {
-      "designersLabel": "designers",
-      "sdgsLabel": "ODD",
-      "noPitch": "Aucun pitch fourni.",
-      "viewDetails": "Voir les détails",
-      "unknownAuthor": "Inconnu",
+      "member": "membre",
+      "members": "membres",
+      "goal": "ODD",
+      "goals": "ODD",
+      "viewDetails": "Voir l’invitation",
       "untitledSolution": "Solution sans titre"
     }
   },

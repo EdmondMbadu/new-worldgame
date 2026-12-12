@@ -1,367 +1,184 @@
-<div class="dark:bg-slate-900 bg-white min-h-screen flex flex-col">
-  <!-- Navbar -->
-  <div *ngIf="!isLoggedIn"><app-navbar></app-navbar></div>
-  <div *ngIf="isLoggedIn">
-    <app-navbar
-      [hoveredCollaboratePath]="'bg-gray-100 dark:bg-gray-700'"
-      [sideBarSmall]="true"
-      [sideBarBig]="false"
-      [showMoreOrLess]="true"
-      [email]="auth.currentUser?.email"
-      [firstName]="auth.currentUser?.firstName"
-      [lastName]="auth.currentUser?.lastName"
-    >
-    </app-navbar>
-  </div>
-
-  <!-- LOADING -->
-  <ng-container *ngIf="loading$ | async; else loaded">
-    <div
-      class="flex-1 px-4 md:px-8 max-w-7xl mx-auto w-full animate-pulse pt-24 space-y-6"
-    >
-      <div class="h-36 rounded-2xl bg-slate-200 dark:bg-slate-700"></div>
-      <div class="h-8 w-2/3 rounded bg-slate-200 dark:bg-slate-700"></div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div class="h-72 rounded-2xl bg-slate-200 dark:bg-slate-700"></div>
-        <div class="h-72 rounded-2xl bg-slate-200 dark:bg-slate-700"></div>
-        <div class="h-72 rounded-2xl bg-slate-200 dark:bg-slate-700"></div>
+@let user = user$ | async;
+<app-navbar
+  [sideBarSmall]="true"
+  [sideBarBig]="false"
+  [showMoreOrLess]="false"
+  [email]="user?.email || ''"
+  [firstName]="user?.firstName || ''"
+  [lastName]="user?.lastName || ''"
+  path="home"
+  hoveredCollaboratePath="join"
+  current=""
+/>
+<main class="lab-workspace">
+  <div class="lab-wrap">
+    <header class="lab-mast">
+      <div>
+        <p class="lab-kicker">{{ 'navbar.joinSolution' | translate }}</p>
+        <h1>
+          {{ 'broadcasts.hero.title' | translate }} <em>{{ 'broadcasts.hero.accent' | translate }}</em>
+        </h1>
+        <p class="intro">{{ 'broadcasts.hero.subtitle' | translate }}</p>
       </div>
-    </div>
-  </ng-container>
+      <img src="/assets/img/community/education.webp" width="600" height="315" alt="" fetchpriority="high" />
+    </header>
 
-  <!-- CONTENT -->
-  <ng-template #loaded>
-    <main class="flex-1 pt-24 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full">
-      <!-- Hero / Header -->
-      <section
-        class="rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 text-white shadow-xl overflow-hidden"
-      >
-        <div class="p-6 md:p-8">
-          <div
-            class="flex flex-col md:flex-row md:items-end md:justify-between gap-4"
-          >
-            <div>
-              <h1 class="text-2xl md:text-3xl font-bold">
-                {{ 'broadcasts.hero.title' | translate }}
-              </h1>
-              <p class="mt-1 text-white/90">
-                {{ 'broadcasts.hero.subtitle' | translate }}
-              </p>
-            </div>
-            <div class="flex items-center gap-3 text-sm">
-              <span
-                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 ring-1 ring-white/20"
-              >
-                <svg
-                  class="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M9 12l2 2 4-4"
-                  />
-                </svg>
-                {{ 'broadcasts.stats.active' | translate }}:
-                {{ (stats$ | async)?.active || 0 }}
-              </span>
-              <span
-                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 ring-1 ring-white/20"
-              >
-                <svg
-                  class="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M6 8h12M6 12h12M6 16h12"
-                  />
-                </svg>
-                {{ 'broadcasts.stats.total' | translate }}:
-                {{ (stats$ | async)?.total || 0 }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Filters -->
-          <div
-            class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white/10 rounded-xl p-3 ring-1 ring-white/20"
-          >
-            <div class="col-span-1 sm:col-span-2">
-              <div class="relative">
-                <svg
-                  class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/80"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M21 21l-4.35-4.35M10 18a8 8 0 110-16 8 8 0 010 16z"
-                  />
-                </svg>
-                <input
-                  (input)="onSearchInput($event)"
-                  [placeholder]="
-                    'broadcasts.hero.filters.searchPlaceholder' | translate
-                  "
-                  class="w-full rounded-lg bg-white/20 placeholder-white/70 text-white px-9 py-2.5 outline-none focus:ring-2 focus:ring-white/60"
-                />
-              </div>
-            </div>
-
-            <div>
-              <select
-                class="w-full rounded-lg bg-white/20 text-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-white/60"
-                [value]="(statusFilter$ | async)!"
-                (change)="onStatusChange($event)"
-              >
-                <option value="all">
-                  {{ 'broadcasts.hero.filters.allStatuses' | translate }}
-                </option>
-                <option value="active">
-                  {{ 'broadcasts.statuses.active' | translate }}
-                </option>
-                <option value="paused">
-                  {{ 'broadcasts.statuses.paused' | translate }}
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <select
-                class="w-full rounded-lg bg-white/20 text-white px-3 py-2.5 outline-none focus:ring-2 focus:ring-white/60"
-                [value]="(sort$ | async)!"
-                (change)="onSortChange($event)"
-              >
-                <option value="newest">
-                  {{ 'broadcasts.hero.filters.sort.newest' | translate }}
-                </option>
-                <option value="oldest">
-                  {{ 'broadcasts.hero.filters.sort.oldest' | translate }}
-                </option>
-                <option value="title">
-                  {{ 'broadcasts.hero.filters.sort.title' | translate }}
-                </option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Empty state -->
-      <section *ngIf="(cards$ | async)?.length === 0" class="mt-8">
-        <div
-          class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center"
+    @let items = feed();
+    @if (items === undefined) {
+      <div class="lab-grid loading" role="status">
+        <span class="sr-only">{{ 'broadcasts.loading' | translate }}</span>
+        @for (i of [1, 2, 3]; track i) {
+          <div class="lab-skeleton"></div>
+        }
+      </div>
+    } @else if (items === null) {
+      <div class="lab-empty" role="alert">
+        <h2>{{ 'broadcasts.error' | translate }}</h2>
+        <button type="button" class="lab-action primary" (click)="retry.next()">
+          {{ 'broadcasts.retry' | translate }}
+        </button>
+      </div>
+    } @else if (!items.length) {
+      <div class="lab-empty">
+        <h2>{{ 'broadcasts.empty.title' | translate }}</h2>
+        <p>{{ 'broadcasts.empty.description' | translate }}</p>
+        <a class="lab-action primary" routerLink="/create-solution"
+          >{{ 'navbar.startCustomChallenge' | translate }} →</a
         >
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            {{ 'broadcasts.empty.title' | translate }}
-          </h3>
-          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {{ 'broadcasts.empty.description' | translate }}
-          </p>
+      </div>
+    } @else {
+      <div class="toolbar">
+        <div class="filters" role="group" [attr.aria-label]="'broadcasts.filter' | translate">
+          @for (filter of filters; track filter) {
+            <button type="button" [attr.aria-pressed]="status() === filter" (click)="status.set(filter)">
+              {{ 'broadcasts.statuses.' + filter | translate }} <span>{{ counts()[filter] }}</span>
+            </button>
+          }
         </div>
-      </section>
-
-      <!-- Cards grid -->
-      <section
-        class="mt-8 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
-      >
-        <article
-          *ngFor="let c of cards$ | async; trackBy: trackById"
-          class="group relative rounded-3xl p-[1px] bg-gradient-to-br from-emerald-500/25 via-emerald-500/10 to-teal-500/25 hover:from-emerald-500/50 hover:to-teal-500/50 transition"
-        >
-          <div
-            class="rounded-3xl overflow-hidden bg-white dark:bg-slate-800 shadow-lg ring-1 ring-slate-200/60 dark:ring-slate-700/60 group-hover:shadow-2xl transition"
+        <div class="lab-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            #search
+            type="search"
+            [value]="query()"
+            (input)="query.set(search.value)"
+            [placeholder]="'broadcasts.placeholder' | translate"
+            [attr.aria-label]="'broadcasts.search' | translate"
+          />
+          @if (query()) {
+            <button
+              type="button"
+              (click)="query.set(''); search.focus()"
+              [attr.aria-label]="'broadcasts.clear' | translate"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+            </button>
+          }
+        </div>
+        <label class="sort">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4" />
+          </svg>
+          <select
+            [ngModel]="sort()"
+            (ngModelChange)="sort.set($event)"
+            [attr.aria-label]="'broadcasts.order' | translate"
           >
-            <!-- Cover -->
-            <div class="relative h-44 overflow-hidden">
+            @for (value of sorts; track value) {
+              <option [value]="value">{{ 'broadcasts.sort.' + value | translate }}</option>
+            }
+          </select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
+      </div>
+
+      <p class="sr-only" role="status">{{ 'broadcasts.results' | translate: { count: cards().length } }}</p>
+      <div class="lab-grid">
+        @for (card of cards(); track card.id; let i = $index) {
+          <article class="lab-card">
+            <figure>
               <img
-                *ngIf="c.image; else generic"
-                [src]="c.image"
-                alt="cover"
+                #cover
+                [src]="card.image"
+                (error)="useFallback(cover, card.fallback)"
+                alt=""
+                [loading]="i < 3 ? 'eager' : 'lazy'"
+                decoding="async"
                 referrerpolicy="no-referrer"
-                class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
-              <ng-template #generic>
-                <img
-                  src="/assets/img/generic.webp"
-                  alt="generic"
-                  class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </ng-template>
-
-              <div
-                class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"
-              ></div>
-
-              <!-- status -->
-              <div class="absolute top-3 left-3">
-                <span
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-white"
-                  [ngClass]="{
-                    'bg-emerald-600': c.status === 'active',
-                    'bg-amber-500': c.status === 'paused'
-                  }"
-                >
-                  <span
-                    class="inline-block w-1.5 h-1.5 rounded-full bg-white"
-                  ></span>
-                  {{ ('broadcasts.statuses.' + c.status) | translate }}
-                </span>
-              </div>
-
-              <!-- author mini chip -->
-              <div
-                class="absolute bottom-3 left-3 right-3 flex items-center justify-end"
-              >
-                <span
-                  class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur text-white text-xs"
-                >
-                  <span
-                    class="grid place-items-center w-5 h-5 rounded-full bg-white/90 text-slate-900 font-semibold"
-                  >
-                    {{
-                      (c.authorName ||
-                        ('broadcasts.cards.unknownAuthor' | translate))
-                        | slice : 0 : 1
-                    }}
-                  </span>
+              <span class="availability" [class.paused]="card.status === 'paused'">
+                <span class="lab-dot"></span>{{ 'broadcasts.statuses.' + card.status | translate }}
+              </span>
+            </figure>
+            <div class="card-body">
+              @if (card.author) {
+                <p class="author">
+                  <span aria-hidden="true">{{ card.author | slice: 0 : 1 }}</span
+                  >{{ card.author }}
+                </p>
+              }
+              <h2>
+                <a [routerLink]="['/join', card.solutionId]">{{
+                  card.title || ('broadcasts.cards.untitledSolution' | translate)
+                }}</a>
+              </h2>
+              @if (card.message) {
+                <p class="summary">{{ card.message }}</p>
+              }
+              <div class="meta">
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3.5" />
+                    <path
+                      d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 5"
+                    />
+                  </svg>
+                  {{ card.designers }}
                   {{
-                    c.authorName ||
-                      ('broadcasts.cards.unknownAuthor' | translate)
+                    (card.designers === 1 ? 'broadcasts.cards.member' : 'broadcasts.cards.members')
+                      | translate
                   }}
                 </span>
+                @if (card.goals) {
+                  <span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <circle cx="12" cy="12" r="5" />
+                      <circle cx="12" cy="12" r="1" />
+                    </svg>
+                    {{ card.goals }}
+                    {{ (card.goals === 1 ? 'broadcasts.cards.goal' : 'broadcasts.cards.goals') | translate }}
+                  </span>
+                }
+                @if (card.commitment) {
+                  <span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                    {{ card.commitment }}
+                  </span>
+                }
               </div>
-            </div>
-
-            <!-- Body -->
-            <div class="p-5 space-y-4">
-              <h3
-                class="text-lg font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2"
-              >
-                {{ c.title }}
-              </h3>
-
-              <!-- Featured pitch block -->
-              <div
-                class="relative rounded-xl p-4 bg-slate-50 dark:bg-slate-700/40 ring-1 ring-slate-200/60 dark:ring-slate-600/40"
-              >
-                <div
-                  class="absolute inset-y-3 left-3 w-1 rounded-full bg-gradient-to-b from-emerald-500 to-teal-500"
-                ></div>
-                <p
-                  class="pl-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300 line-clamp-4"
-                >
-                  {{ c.message || ('broadcasts.cards.noPitch' | translate) }}
-                </p>
-              </div>
-
-              <!-- Meta chips -->
-              <div class="flex flex-wrap gap-2">
-                <span
-                  class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200"
-                >
-                  <svg
-                    class="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87M12 12a4 4 0 100-8 4 4 0 000 8z"
-                    />
-                  </svg>
-                  {{ c.designersCount || 0 }}
-                  {{ 'broadcasts.cards.designersLabel' | translate }}
-                </span>
-
-                <span
-                  *ngIf="c.sdgsCount"
-                  class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200"
-                >
-                  <svg
-                    class="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M12 14l9-5-9-5-9 5 9 5z"
-                    />
-                  </svg>
-                  {{ c.sdgsCount }}
-                  {{ 'broadcasts.cards.sdgsLabel' | translate }}
-                </span>
-              </div>
-
-              <!-- <div
-                  *ngIf="c.recruitmentProfile as profile"
-                  class="rounded-xl bg-slate-50 dark:bg-slate-700/30 px-3 py-3 space-y-2 text-xs text-slate-600 dark:text-slate-300"
-                >
-                  <div *ngIf="profile.teamLabel || profile.timeCommitment" class="flex items-center gap-2">
-                    <span class="font-semibold text-slate-800 dark:text-slate-100">
-                      {{ profile.teamLabel || 'Team profile' }}:</span
-                    >
-                    <span *ngIf="profile.timeCommitment">{{ profile.timeCommitment }}</span>
-                  </div>
-                  <div *ngIf="profile.focusArea">
-                    <span class="font-semibold text-slate-800 dark:text-slate-100">Focus</span>
-                    <span class="ml-1">{{ profile.focusArea }}</span>
-                  </div>
-                  <div *ngIf="profile.scopeOfWork">
-                    <span class="font-semibold text-slate-800 dark:text-slate-100">Scope</span>
-                    <span class="ml-1">{{ profile.scopeOfWork }}</span>
-                  </div>
-                  <div *ngIf="profile.skills">
-                    <span class="font-semibold text-slate-800 dark:text-slate-100">Skills</span>
-                    <span class="ml-1">{{ profile.skills }}</span>
-                  </div>
-                </div> -->
-            </div>
-
-            <!-- CTA -->
-            <div class="px-5 pb-5 pt-0">
-              <a
-                [routerLink]="['/join', c.solutionId]"
-                class="group/btn w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 transition"
-              >
-                <svg
-                  class="w-4 h-4 transition-transform group-hover/btn:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
+              <footer>
                 {{ 'broadcasts.cards.viewDetails' | translate }}
-              </a>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+              </footer>
             </div>
+          </article>
+        } @empty {
+          <div class="lab-empty">
+            <h2>{{ 'broadcasts.noResults' | translate }}</h2>
+            <button type="button" class="lab-action" (click)="reset(); search.focus()">
+              {{ 'broadcasts.reset' | translate }}
+            </button>
           </div>
-        </article>
-      </section>
-    </main>
-  </ng-template>
-
-  <app-footer></app-footer>
-</div>
+        }
+      </div>
+    }
+  </div>
+</main>
+<app-footer />

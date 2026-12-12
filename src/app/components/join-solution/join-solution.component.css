@@ -1,0 +1,11 @@
+.join-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 18px;
+  color: var(--lab-ink);
+  background: var(--lab-tint);
+  border-radius: 14px;
+}
