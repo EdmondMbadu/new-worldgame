@@ -47,6 +47,7 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
   teamMembers: User[] = [];
   private membersKey = '';
   comment = '';
+  suggestionsExpanded = false;
   hasZeroScores = false;
   hasAllZeroScores = false;
   evaluation: Evaluation = {};
@@ -86,6 +87,7 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
           this.success?.nativeElement.close();
           this.values = this.criteria.map(() => 0);
           this.comment = '';
+          this.suggestionsExpanded = false;
           this.commentRequired = false;
           this.submitError = null;
           this.membersKey = '';
@@ -153,6 +155,14 @@ export class ProblemFeedbackComponent implements OnInit, OnDestroy {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       block: id === 'feedback-form-section' ? 'start' : 'nearest',
     });
+  }
+
+  toggleSuggestions(field: HTMLTextAreaElement) {
+    this.suggestionsExpanded = !this.suggestionsExpanded;
+    field.focus({ preventScroll: true });
+    if (this.suggestionsExpanded) {
+      requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' }));
+    }
   }
 
   continueAsGuest() {

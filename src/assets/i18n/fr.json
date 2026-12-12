@@ -41,6 +41,8 @@
     "nameRequired": "Saisissez votre nom.",
     "emailRequired": "Saisissez une adresse e-mail valide.",
     "suggestions": "Suggestions pour l’équipe",
+    "expand": "Agrandir",
+    "collapse": "Réduire",
     "prompt": "Quels sont les points forts et les pistes d’amélioration ?",
     "required": "Ajoutez une suggestion pour continuer.",
     "failed": "Échec de l’enregistrement. Veuillez réessayer.",

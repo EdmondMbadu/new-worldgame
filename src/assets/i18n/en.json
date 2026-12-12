@@ -41,6 +41,8 @@
     "nameRequired": "Enter your name.",
     "emailRequired": "Enter a valid email address.",
     "suggestions": "Suggestions for the team",
+    "expand": "Expand",
+    "collapse": "Collapse",
     "prompt": "What works well? What would you improve?",
     "required": "Add a suggestion before continuing.",
     "failed": "We couldn’t save your changes. Please try again.",

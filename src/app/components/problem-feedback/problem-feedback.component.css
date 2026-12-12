@@ -132,7 +132,29 @@ input[type='range']::-moz-range-thumb {
 input[type='range']:hover::-webkit-slider-thumb {
   box-shadow: 0 0 0 5px var(--lab-tint);
 }
-.comment-label,
+.comment-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 3px;
+  font-weight: 550;
+}
+.comment-label button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  color: var(--lab-teal);
+  font-size: 13px;
+}
+.comment-label button:hover {
+  text-decoration: underline;
+}
+.comment-label button svg {
+  width: 15px;
+  height: 15px;
+}
 .guest-fields label {
   display: block;
   margin: 12px 0 6px;
@@ -149,6 +171,9 @@ textarea,
   color: var(--lab-ink);
   resize: vertical;
   display: block;
+}
+textarea {
+  scroll-margin-block: 48px 88px;
 }
 textarea::placeholder {
   color: var(--lab-muted);
@@ -293,17 +318,17 @@ button:disabled {
       margin-bottom: 6px;
       padding-bottom: 10px;
     }
-    .scores textarea {
-      height: 68px;
-    }
     .scores .primary {
       margin-top: 10px;
     }
   }
 }
 @container (max-width:880px) {
-  .scores :is(input, textarea) {
+  .scores input {
     scroll-margin-block: 150px 20px;
+  }
+  .scores textarea {
+    scroll-margin-block-start: 185px;
   }
 }
 @container (max-width:325px) {

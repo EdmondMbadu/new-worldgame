@@ -127,12 +127,27 @@
                 </button>
               </div>
             }
-            <label class="comment-label" for="strategyComment">{{
-              'reviewDesk.suggestions' | translate
-            }}</label>
+            <div class="comment-label">
+              <label for="strategyComment">{{ 'reviewDesk.suggestions' | translate }}</label>
+              <button
+                type="button"
+                aria-controls="strategyComment"
+                [attr.aria-expanded]="suggestionsExpanded"
+                (click)="toggleSuggestions(suggestions)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path [attr.d]="suggestionsExpanded
+                    ? 'M21 3l-7 7m0-6v6h6M3 21l7-7m0 6v-6H4'
+                    : 'M14 10l7-7m-6 0h6v6M10 14l-7 7m6 0H3v-6'" />
+                </svg>
+                {{ (suggestionsExpanded ? 'reviewDesk.collapse' : 'reviewDesk.expand') | translate }}
+              </button>
+            </div>
             <textarea
+              #suggestions
               id="strategyComment"
-              rows="3"
+              rows="4"
+              [style.height]="suggestionsExpanded ? 'clamp(216px, 40dvh, 420px)' : null"
               [(ngModel)]="comment"
               name="comment"
               required
