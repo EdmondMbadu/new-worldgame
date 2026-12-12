@@ -58,7 +58,9 @@ describe('Shared navigation', () => {
     expect(logo.scrollWidth).toBeLessThanOrEqual(logo.parentElement!.clientWidth);
     const initial = links().filter(path => path !== '/blogs/new-features');
     expect(initial).toContain('/school-admin?sid=school');
-    expect(initial).toContain('/solutions');
+    expect(initial).not.toContain('/discover');
+    expect(initial.filter(path => path === '/solutions')).toHaveSize(1);
+    expect(initial[initial.indexOf('/join-tournament') + 1]).toBe('/solutions');
     root.querySelector<HTMLButtonElement>('.rail-toggle')!.click();
     fixture.detectChanges();
     expect(links()).toEqual(initial);

@@ -34,14 +34,13 @@ export class LabSidebarComponent {
     { path: '/problem-list-view', icon: 'workspace', label: 'myWorkspace' },
     { path: '/create-solution', icon: 'start', label: 'startCustomChallenge' },
     { path: '/challenge-spaces', icon: 'spaces', label: 'myChallengeSpaces' },
-    { path: '/solutions', icon: 'library', label: 'solutionsLibrary' },
     { path: '/operating-manual', icon: 'book', label: 'operatingManual' },
   ];
   readonly explore = [
     { path: '/problem-list-feedback', icon: 'evaluation', label: 'evaluations' },
     { path: '/broadcasts', icon: 'join', label: 'joinSolution' },
     { path: '/join-tournament', icon: 'trophy', label: 'tournament' },
-    { path: '/discover', icon: 'globe', label: 'generalAssembly' },
+    { path: '/solutions', icon: 'library', label: 'solutionsLibrary' },
     { path: '/blogs/nwg-solution-tour', icon: 'tour', label: 'solutionTour' },
     { path: '/other-ais', icon: 'ai', label: 'otherAis' },
   ];
