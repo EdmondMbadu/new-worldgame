@@ -1,3 +1,4 @@
+import { ChapterArt } from './ChapterArt';
 import { t, getLocale, getLanguage, useLanguage, LanguageSwitch, campaignHref } from './locale';
 import { Leaderboard, LeaderboardDialog, PlayerControls, RealProjectCard, InviteFriends } from './CommunityPanel';
 import { GameDialog } from './GameDialog';
@@ -9,6 +10,7 @@ import { readActive, type ActiveJourney } from './records';
 import { routePoint } from "./routes";
 import {
   useCallback,
+  useMemo,
   useEffect,
   useRef,
   useState,
@@ -61,18 +63,21 @@ const time = (n: number) => {
 };
 function RouteMap({ engine: e }: { engine: GameEngine }) {
   const m = e.mission;
-  const main = Array.from({ length: 240 }, (_, i) => {
-    const z = (i * m.length) / 239;
-    const point = routePoint(m, z);
-    return `${50 - point.x * 0.4},${112 - (point.z / m.length) * 100}`;
-  }).join(" ");
-  const alternatives = branchSections(m).map(([from, to]) =>
-    Array.from({ length: 35 }, (_, i) => {
-      const z = from + ((to - from) * i) / 34;
-      const point = routePoint(m, z, true);
+  const { main, alternatives } = useMemo(() => {
+    const main = Array.from({ length: 240 }, (_, i) => {
+      const z = (i * m.length) / 239;
+      const point = routePoint(m, z);
       return `${50 - point.x * 0.4},${112 - (point.z / m.length) * 100}`;
-    }).join(" "),
-  );
+    }).join(" ");
+    const alternatives = branchSections(m).map(([from, to]) =>
+      Array.from({ length: 35 }, (_, i) => {
+        const z = from + ((to - from) * i) / 34;
+        const point = routePoint(m, z, true);
+        return `${50 - point.x * 0.4},${112 - (point.z / m.length) * 100}`;
+      }).join(" "),
+    );
+    return { main, alternatives };
+  }, [m]);
   return (
     <svg
       className="route-map"
@@ -80,6 +85,8 @@ function RouteMap({ engine: e }: { engine: GameEngine }) {
       aria-label={t("Route to the clinic")}
     >
       <polyline points={main} className="route-line" />
+      <polyline points={main} pathLength="1" className="route-complete"
+        strokeDasharray={clamp(e.progress / m.length, 0, 1) + ' 1'} />
       {alternatives.map((points, i) => (
         <polyline key={i} points={points} className="route-alt" />
       ))}
@@ -432,6 +439,7 @@ export default function App() {
     saveRef = useRef(save),
     pilotRef = useRef(false);
   const mission = MISSIONS[selected];
+  const previewMission = useMemo(() => missionVariant(mission, variant), [mission, variant]);
   const clinic = CLINICS[selected];
   settingsOpenRef.current = showSettings;
   previewPausedRef.current = previewPaused;
@@ -558,6 +566,7 @@ export default function App() {
       raf = 0,
       last = 0,
       hudTime = 0,
+      graphicsLost = false,
       committed = false, failedCommitted = false, checkpointAt = 0;
     setReady(false);
     setError("");
@@ -631,6 +640,7 @@ export default function App() {
           instance,
           settingsRef.current,
         );
+        if (!openingRef.current) view.finishOpening();
         world.current = view;
         setLoading("Lighting the road");
         await view.prepare();
@@ -657,8 +667,11 @@ export default function App() {
         setReady(true);
         last = performance.now();
         let observedResume = instance.resumeRevision;
-        const frame = (now: number) => {
-          if (cancelled) return;
+        const draw = (now: number) => {
+          if (graphicsLost || document.hidden) {
+            last = now;
+            return;
+          }
           const resumed = observedResume !== instance.resumeRevision;
           observedResume = instance.resumeRevision;
           const dt = resumed ? 0 : (now - last) / 1000;
@@ -692,11 +705,10 @@ export default function App() {
             if(href) history.replaceState(null,'',href + (qa ? '&qa=1' : ''));
           }
           const preview = openingRef.current && !settingsRef.current.reducedMotion;
-          const visible = document.visibilityState !== 'hidden' && document.hasFocus();
-          if (preview && visible && !settingsOpenRef.current && !previewPausedRef.current) {
+          if (preview && !settingsOpenRef.current && !previewPausedRef.current) {
             view.openingTime = Math.min(OPENING_DURATION, (view.openingTime || 0) + Math.min(dt, .06));
             view.render(Math.min(dt, .06), dt);
-          } else if (!openingRef.current && instance.phase !== "paused" && visible) {
+          } else if (!openingRef.current && instance.phase !== "paused") {
             const renderStart = performance.now();
             view.render(Math.min(dt, 0.06), dt);
             view.recordFrame(dt, physicsMs, performance.now() - renderStart);
@@ -705,6 +717,20 @@ export default function App() {
           if (hudTime > 0.08) {
             setTick((t) => t + 1);
             hudTime = 0;
+          }
+        };
+        const frame = (now: number) => {
+          if (cancelled) return;
+          try {
+            draw(now);
+          } catch (cause) {
+            // A thrown render error must not leave a frozen, unresponsive drive.
+            if (!graphicsLost) {
+              console.error("Drive interrupted", cause);
+              interrupt();
+              setError("The scene stopped rendering. Your completed clinics are saved.");
+              return;
+            }
           }
           raf = requestAnimationFrame(frame);
         };
@@ -733,6 +759,7 @@ export default function App() {
     };
     const contextLost = (event: Event) => {
       event.preventDefault();
+      graphicsLost = true;
       interrupt(event);
       setError(
         "The graphics connection was interrupted. Restart this drive to restore the scene. Your completed clinics are saved.",
@@ -743,6 +770,21 @@ export default function App() {
     window.addEventListener("pageshow", interrupt);
     document.addEventListener("visibilitychange", hidden);
     const node = canvas.current;
+    const contextRestored = () => {
+      // Three's listener rebuilds its renderer during the same event.
+      queueMicrotask(() => {
+        if (cancelled || !graphicsLost || !world.current) return;
+        try {
+          world.current.restoreGraphics();
+          last = performance.now();
+          graphicsLost = false;
+          setError("");
+        } catch (cause) {
+          console.error("Could not restore graphics", cause);
+        }
+      });
+    };
+    node.addEventListener("webglcontextrestored", contextRestored);
     node.addEventListener("webglcontextlost", contextLost);
     return () => {
       cancelled = true;
@@ -758,6 +800,7 @@ export default function App() {
       window.removeEventListener("pageshow", interrupt);
       document.removeEventListener("visibilitychange", hidden);
       node.removeEventListener("webglcontextlost", contextLost);
+      node.removeEventListener("webglcontextrestored", contextRestored);
     };
   }, [inGame, selected, run]);
   // Story audio starts while the scene loads, and remains owned by this run.
@@ -932,6 +975,7 @@ export default function App() {
   return (
     <main
       className={`last-light ${inGame ? "in-game" : "at-home"}`}
+      data-chapter={selected} data-still={save.settings.reducedMotion}
       data-phase={inGame ? opening ? 'opening' : e?.phase || 'loading' : 'menu'}
     >
       {guestConflict && !dismissedConflict && <GameDialog title={t('Which journey would you like to continue?')} onClose={dismissConflict}>
@@ -957,6 +1001,7 @@ export default function App() {
       {!inGame && (
         <>
           <div
+            aria-hidden="true"
             className="key-art"
             style={{ backgroundImage: `url(${base}${KEY_ART})` }}
           />
@@ -968,19 +1013,18 @@ export default function App() {
             </a>
             <div className="header-actions">
               <LanguageSwitch onChange={language => void saveLanguagePreference(language)} />
-              <span className="edition">{t("THE SECOND ADVENTURE")}</span>
+              <span className="edition">{t("KEYBOARD · TOUCH · CONTROLLER")}</span>
               <button className="text-button" onClick={settings}>{t(" Settings ↗ ")}</button>
             </div>
           </header>
           <section className="hero">
             <div className="eyebrow">
-              <span className="live-dot" />{t(" A JOURNEY WORTH MAKING ")}</div>
+              <span className="live-dot" />{t("5 CHAPTERS")} · {t("3D DRIVING ADVENTURE")}</div>
             <h1 aria-label="Let There Be Light">
               <span className="title-prelude">LET THERE BE</span>
               <em>light</em><span className="title-period">.</span>
             </h1>
-            <p className="hero-tagline">{t(" The road is rough. ")}<br />{t(" The reason is everything. ")}</p>
-            <p className="hero-description">{t(" Five nights. One reason to keep going. ")}<br />{t(" Reach the clinic. Bring the light. ")}</p>
+            <p className="hero-tagline">{t("Drive through the dusk. Deliver solar power to five clinics before their lights go out.")}</p>
             {canContinue && <div className="journey-continue">
               <button className="primary start-button" disabled={continuing || community.status === 'loading'} onClick={() => void resumeSaved()}><span>{t(continuing ? 'Restoring journey…' : 'Continue journey')}</span><span>↗</span></button>
               <p>{t("Clinic ")}{savedJourney.mission + 1} · {t(CLINICS[savedJourney.mission]?.shortName)}<br/>{t(savedJourney.snapshot ? `${time(savedJourney.snapshot.remaining)} reserve · ${Math.round(savedJourney.snapshot.integrity)}% kit · safe checkpoint` : 'Your next delivery is ready.')}</p>
@@ -997,42 +1041,8 @@ export default function App() {
             </div>}
             {community.status === 'unavailable' && <p className="entry-verification" role="status">{t(community.message)} <button className="text-button" onClick={() => location.reload()}>{t('Retry connection')}</button></p>}
             {community.player && !community.player.verified && <p className="entry-verification" role="status">{t(verificationDelayed ? 'Your account is ready. Verification email is delayed. Keep playing, or resend it for leaderboard access.' : 'Keep playing. Verify your email to join the leaderboard.')} <button className="text-button" onClick={() => authHandoff('verify-email')}>{t('Verify email')}</button></p>}
-            <SupportActions onShare={() => setSharing(true)} />
-            <div
-              className="road-edition"
-              role="group"
-              aria-label={t("Road conditions")}
-            >
-              <button
-                aria-pressed={variant === 0}
-                onClick={() => setVariant(0)}
-              >{t(" Valley run ")}</button>
-              <button
-                aria-pressed={variant === 1}
-                onClick={() => setVariant(1)}
-              >{t(" Fresh tracks ")}</button>
-            </div>
-            <div className="hero-meta">
-              <span>{t("3D DRIVING ADVENTURE")}</span>
-              <i /> <span>{t("5 CHAPTERS")}</span>
-              <i />
-              <span>{t("KEYBOARD · TOUCH · CONTROLLER")}</span>
-            </div>
+
           </section>
-          <aside className="mission-preview">
-            <span className="eyebrow">{t(" YOUR NEXT DELIVERY / ")}{t(String(selected + 1).padStart(2, "0"))}
-            </span>
-            <h2>{t(mission.title)}</h2>
-            <p>{t(mission.tagline)}</p>
-            <div className="preview-rule" />
-            <span>{t(mission.place)}</span>
-            <span className="preview-distance">
-              {t((pathLength(mission) / 1000).toLocaleString(getLocale(), { maximumFractionDigits: 1 }))}{t(" km ·")}{t(" ")}
-              {t(chapterLook(mission).name.toLowerCase())}
-            </span>
-            <span className="preview-region">{t(mission.region)}</span>
-            <span className="preview-signature">{t(mission.signature)}</span>
-          </aside>
           <section className="campaign" aria-label={t("Choose a chapter")}>
             <div className="campaign-label">
               <span className="eyebrow">{t("A CHAIN OF LIGHT")}</span>
@@ -1051,10 +1061,14 @@ export default function App() {
                     onClick={() => { if (guardClinic(i)) setSelected(i); }}
                     aria-pressed={selected === i}
                   >
+                    <ChapterArt id={i} />
                     <span className="chapter-number">
                       {t(String(i + 1).padStart(2, "0"))}{t(" ")}
                       <span>
-                        {t(community.status === 'guest' && i > 0 ? "○" : save.story.completed.includes(i) ? "✦" : open ? "↗" : "○")}
+                        {save.story.completed.includes(i) ? '✓' : open && !(community.status === 'guest' && i > 0) ? '↗' :
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                            <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+                          </svg>}
                       </span>
                     </span>
                     <strong>{t(m.title)}</strong>
@@ -1069,9 +1083,34 @@ export default function App() {
                 );
               })}
             </div>
+            <aside className="trip-plan" aria-live="polite">
+              <div>
+                <span className="eyebrow">{t(mission.region)} · {t(chapterLook(mission).name.toLowerCase())} · {(pathLength(previewMission) / 1000).toLocaleString(getLocale(), { maximumFractionDigits: 1 })} km</span>
+                <h2>{t(mission.place)}</h2>
+                <p>{t(mission.signature)}</p>
+              </div>
+              <div
+                className="road-edition"
+                role="group"
+                aria-label={t("Road conditions")}
+              >
+                <button
+                  aria-pressed={variant === 0}
+                  onClick={() => setVariant(0)}
+                >{t(" Valley run ")}</button>
+                <button
+                  aria-pressed={variant === 1}
+                  onClick={() => setVariant(1)}
+                >{t(" Fresh tracks ")}</button>
+              </div>
+              <button className="primary" disabled={continuing || community.status === 'loading'} onClick={() => start(selected)}>
+                <span>{t("Start delivery")}</span><span aria-hidden="true">→</span>
+              </button>
+            </aside>
           </section>
           {t(handoffError && <p className="challenge-welcome" role="status">{t(handoffError)}</p>)}
           {challenge && <aside className="challenge-welcome"><strong>{t("You’re invited to chapter ")}{challenge.mission+1}: {t(CLINICS[challenge.mission].shortName)}.</strong><p>{t(community.status === 'guest' && challenge.mission > 0 ? 'Create an account or log in to play this challenge. You can also try the first delivery as a guest.' : 'This invitation opens this chapter; earlier chapters still count only when you complete them.')}</p>{community.status === 'guest' && challenge.mission > 0 && <button className="secondary" onClick={() => { setSelected(0); start(0); }}>{t('Play the first delivery as a guest')}</button>}</aside>}
+          <SupportActions onShare={() => setSharing(true)} />
           <section className="home-community" aria-label={t("The players and the real project")}><Leaderboard mission={selected} mode={save.settings.mode} variant={variant}/><RealProjectCard/></section>
           <footer className="home-footer">
             <a href="/games/lost-in-orbit/" target="_top">{t(" ← Adventure 01 · Lost in Orbit ")}</a>
@@ -1093,7 +1132,7 @@ export default function App() {
             <ClinicStoryView
               key={`${selected}:${run}:${opening ? 'opening' : 'closing'}`}
               clinic={clinic} chapter={selected} scene={opening ? 'opening' : 'closing'}
-              mission={e?.mission || mission} previewTime={world.current?.openingTime || 0}
+              mission={e?.mission || previewMission} previewTime={world.current?.openingTime || 0}
               previewPaused={previewPaused || showSettings} onPreviewPause={() => setPreviewPaused(v => !v)}
               settings={save.settings} narration={sound.current?.narration || { status: 'idle', progress: 0, scene: null }}
               onVoice={storyVoice} onSettings={settings} onHome={home}
@@ -1128,7 +1167,7 @@ export default function App() {
                 <div className="drive-identity">
                   <span className="eyebrow">{t(" LET THERE BE LIGHT / ")}{t(String(selected + 1).padStart(2, "0"))}
                   </span>
-                  <strong>{t(clinic.shortName)}</strong>
+                  <strong>{t(mission.title)}</strong>
                 </div>
                 <div className={`reserve ${e.time < 40 ? "urgent" : ""}`}>
                   <span>{t("CLINIC RESERVE")}</span>
@@ -1138,6 +1177,17 @@ export default function App() {
                   </div>
                 </div>
                 <div className="drive-actions">
+                  <button className="icon-button" aria-pressed={!!world.current?.highCamera}
+                    aria-label={t("Elevated camera")} title={t("Elevated camera")}
+                    onClick={() => {
+                      const view = world.current;
+                      if (view) { view.highCamera = !view.highCamera; setTick(t => t + 1); }
+                      canvas.current?.focus({ preventScroll: true });
+                    }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2 8h5l2-3h6l2 3h5v12H2z"/><circle cx="12" cy="14" r="3.6"/>
+                    </svg>
+                  </button>
                   <button
                     className="icon-button"
                     onClick={() => {
@@ -1151,14 +1201,17 @@ export default function App() {
                       t(save.settings.sound ? "Mute sound" : "Enable sound")
                     }
                   >
-                    {t(save.settings.sound ? "♪" : "♩")}
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+                      <path d={save.settings.sound ? "M16 8q4 4 0 8M19 5q6 7 0 14" : "M16 9l6 6m0-6-6 6"}/>
+                    </svg>
                   </button>
                   <button
                     className="icon-button"
                     onClick={pause}
                     aria-label={t("Pause game")}
                   >
-                    Ⅱ
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1.5"/><rect x="12" y="3" width="4" height="14" rx="1.5"/></svg>
                   </button>
                 </div>
               </header>}
@@ -1202,6 +1255,11 @@ export default function App() {
                     <RouteMap engine={e} />
                   </div>
                   <div className="speedometer">
+                    <svg className="speed-dial" aria-hidden="true" viewBox="0 0 144 144" fill="none" strokeLinecap="round">
+                      <path d="M21 123a72 72 0 1 1 102 0" transform="translate(7 7) scale(.9)" stroke="#ffffff48" strokeWidth="5"/>
+                      <path d="M21 123a72 72 0 1 1 102 0" transform="translate(7 7) scale(.9)" stroke="var(--light)" strokeWidth="5" pathLength="1" strokeDasharray={Math.min(1, Math.abs(e.speed) * .036) + ' 1'}/>
+                      {Array.from({ length: 21 }, (_,i) => <path key={i} transform={`rotate(${i * 13.5 - 135} 72 72)`} d={i%5===0?'M72 14v7':'M72 14v2'} stroke="#fff9" strokeWidth="1.7"/>)}
+                    </svg>
                     <strong>{Math.round(Math.abs(e.speed) * 3.6)}</strong>
                     <span>{t(" KM/H")}{t(" ")}
                       <b className="gear">{t(e.speed < -0.5 ? "R" : e.gear)}</b>

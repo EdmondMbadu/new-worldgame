@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { batch, box, cylinder, sphere, label, material } from './art';
+import { batch, box, cylinder, sphere, label, material, mesh } from './art';
 import { createStaff } from './staff';
 import { heightAt, roadX, type Mission } from './missions';
 import { toWorld } from './routes';
@@ -48,7 +48,31 @@ export class VillageLife {
           wall = plaster[house % 3];
         box(home, stone, 0, -0.3, 0, width + 0.6, 1.2, depth + 0.6);
         box(home, wall, 0, 1.4, 0, width, 2.8, depth, 0.05);
+        // Close the gable ends, then cut the long side elevation with framed
+        // windows, rain hoods and open timber shutters facing the approach.
+        const peak=3.1+Math.tan(.27)*depth*.26;
+        box(home,iron,0,peak+.037,0,width+.89,.095,.16);
+        const paint=house%2 ? trim : plaster[2];
         for (const s of [-1, 1]) {
+          const x=s*width/2;
+          const end=new T.BufferGeometry();
+          end.setAttribute('position',new T.Float32BufferAttribute([
+            x,2.76,-depth*.5*s,x,peak,0,x,2.76,depth*.5*s
+          ],3));
+          end.computeVertexNormals();
+          mesh(end,wall,home);
+          box(home,paint,x,.55,0,.055,.39,depth+.02);
+          box(home,timber,x,2.79,0,.1,.105,depth+.05);
+          box(home,timber,x,1.69,0,.082,1.15,1.49);
+          box(home,warm,x+s*.054,1.69,0,.044,.94,1.26);
+          box(home,timber,x+s*.094,1.69,0,.06,.94,.055);
+          box(home,timber,x+s*.094,1.69,0,.061,.054,1.25);
+          box(home,paint,x+s*.14,2.32,0,.51,.077,1.87).rotation.z=-s*.15;
+          for (const side of [-1,1]) {
+            box(home,paint,x+s*.091,1.69,side*1.056,.094,1.12,.54);
+            for(const y of [1.31,2.07])
+              box(home,timber,x+s*.15,y,side*1.056,.045,.072,.54);
+          }
           const panel = box(
             home,
             roof,

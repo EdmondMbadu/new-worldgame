@@ -39,14 +39,14 @@ export function OpeningBriefing({ mission, seconds, still, onPause, paused }: {
   const beat = still ? 0 : openingBeat(seconds);
   const story = OPENING_STORIES[mission.id], clinic = CLINICS[mission.id];
   const beats = [
-    { label: 'THE CALL', title: `${t(story.lead)} ${t(story.emphasis)}`, detail: 'A charged battery for tonight. Solar panels for the days ahead.' },
+    { label: 'THE CALL', title: mission.place, detail: 'A charged battery for tonight. Solar panels for the days ahead.' },
     { label: 'THE CARE', title: story.careTitle, detail: story.careDetail },
     { label: 'THE ROAD', title: story.roadTitle, detail: story.roadDetail },
     { label: 'THE KIT', title: 'Tonight’s power is on your truck.', detail: 'Keep the battery and solar panels secure. A safe arrival matters more than a fast corner.' },
     { label: 'YOUR TURN', title: `Bring the power to ${clinic.shortName}.`, detail: 'Reach the marked courtyard. Stop safely. Hand over the kit.' },
   ];
   return <aside className="opening-visual" aria-label={t("Delivery briefing")}>
-    <div className="opening-sequence-top"><span>{t("YOUR DELIVERY · CHAPTER ")}{t(String(mission.id + 1).padStart(2, '0'))}</span>
+    <div className="opening-sequence-top"><span>{t(mission.title)}</span>
       {!still && seconds < OPENING_DURATION && <button className="text-button" onClick={onPause}>{t(paused ? 'Resume animation' : 'Pause animation')}</button>}
     </div>
     <div className="opening-beats" aria-hidden="true">{beats.map((b, i) => <span key={b.label} className={i <= beat ? 'is-active' : ''}><i />{t(b.label)}</span>)}</div>

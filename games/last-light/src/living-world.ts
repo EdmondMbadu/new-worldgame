@@ -1,3 +1,4 @@
+import { routePoint } from './routes';
 import { VillageLife } from './village';
 import { HerdArt } from './herd-art';
 import { bendStatic } from './route-art';
@@ -308,7 +309,8 @@ export class LivingWorld {
   private setPieces: SetPieceArt;
 
   private lastClock = 0;
-  update(e: GameEngine, clock: number) {
+  update(e: GameEngine, clock: number, viewStation = e.progress) {
+    const view = viewStation === e.progress ? e.position : routePoint(this.mission, viewStation);
     this.time.value = clock;
     let nearest = 220,
       lit: T.Group | null = null;
@@ -325,7 +327,7 @@ export class LivingWorld {
         p.rotation.z,
         p.rotation.w,
       );
-      actor.group.visible = Math.abs(e.position.z - p.z) < 320;
+      actor.group.visible = Math.abs(view.z - p.z) < 320;
       const distance = Math.hypot(e.position.x - p.x, e.position.z - p.z);
       if (actor.event.kind !== 'tree' && actor.group.visible && distance < nearest) {
         nearest = distance;
@@ -354,10 +356,10 @@ export class LivingWorld {
     this.herds.forEach((herd) => {
       herd.update(clock);
     });
-    this.village.update(clock, e.position);
+    this.village.update(clock, view);
     this.setPieces.update(
       { ...e.position, station: e.progress, speed: e.speed },
-      clock,
+      clock, viewStation,
     );
     this.lastClock = clock;
   }

@@ -4,7 +4,7 @@ import { allowHeavyDownloads } from './network';
 /**
  * Photographic surface detail, in two steps. A light base set (about 350 KB of
  * WebP) is all a drive waits for. Where the connection and device allow it, a
- * sharper set streams in once the drive has started and replaces the images in
+ * sharper set streams in during preparation and replaces the images in
  * place: the materials never change, so the view simply becomes crisper.
  */
 const NAMES = ['road-color', 'road-normal', 'ground-color', 'ground-normal'] as const;
@@ -34,7 +34,7 @@ export function loadSurfaces() {
     );
   })());
 }
-/** Stream the sharper images after the drive has started, never before it. */
+/** The optional upgrade never blocks the first playable frame. */
 export function sharpenSurfaces() {
   if (!allowHeavyDownloads()) return Promise.resolve();
   return (sharpening ??= (async () => {
@@ -42,6 +42,9 @@ export function sharpenSurfaces() {
     for (const name of SHARPER) {
       try {
         const image = await loader.loadAsync(url(`hd/${name}`));
+        // The image load event can precede decoding. Avoid doing that work
+        // synchronously in the first frame that samples the new texture.
+        if (image.decode) await image.decode();
         // A new source makes the renderer allocate full-size storage for it.
         const source = new T.Source(image);
         const base = loaded.get(name);

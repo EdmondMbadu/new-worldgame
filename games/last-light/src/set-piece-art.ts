@@ -556,17 +556,17 @@ export class SetPieceArt {
     this.group.add(fixed);
     this.roadSign(event.z - 115, 'LANDSLIDE · CRAWL THROUGH', event.side);
   }
-  update(truck: { x: number; z: number; station: number; speed: number }, clock: number) {
+  update(truck: { x: number; z: number; station: number; speed: number }, clock: number, viewStation = truck.station) {
     const dt = clamp(clock - this.lastClock, 0, 0.1);
     this.lastClock = clock;
     const flash = Math.sin(clock * 5.2) > 0 ? 3.2 : 0.05;
     this.hazards.forEach((h) => (h.emissiveIntensity = flash));
     this.lanterns.forEach((l, i) => (l.emissiveIntensity = 1.5 + Math.sin(clock * 7 + i) * 0.1));
     const m = this.m;
-    // The market's people are only drawn while the truck is near.
-    for (const crowd of this.crowds) crowd.group.visible = Math.abs(truck.station - crowd.z) < 260;
+    // Culling follows the camera. Crossing decisions still use the truck.
+    for (const crowd of this.crowds) crowd.group.visible = Math.abs(viewStation - crowd.z) < 260;
     for (const { event, list } of this.walkers) {
-      const near = Math.abs(truck.station - event.z) < 260;
+      const near = Math.abs(viewStation - event.z) < 260;
       for (const w of list) {
         if (!near) continue;
         const width = roadWidth(m, w.walker.z);

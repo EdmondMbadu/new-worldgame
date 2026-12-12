@@ -128,7 +128,8 @@ export function createClinicArchitecture(id: number) {
     }
   } else {
     wing(-12, -0.4, 5.2, 11);
-    wing(12, -1.3, 5.2, 9);
+    // Set the east wing back behind the power cabinet and its service aisle.
+    wing(12, -3.1, 5.2, 9);
     canopy(0, 6.4, 8, 5.1);
     wing(7.5, -9, 5, 4.5);
   }

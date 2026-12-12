@@ -2,6 +2,7 @@ import { t as translate } from './locale';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { modulePosition, PITCH } from './roof-layout';
 import { random } from './missions';
 export const materials = new Set<T.Material>(),
   geometries = new Set<T.BufferGeometry>(),
@@ -110,32 +111,32 @@ export function texture(
   const image = ctx.createImageData(256, 256);
   for (let y = 0; y < 256; y++)
     for (let x = 0; x < 256; x++) {
-      const grain =
-        (rng() - 0.5) * 35 + Math.sin(x * 0.22) * Math.sin(y * 0.19) * 8;
+      const grain = kind === 'plaster'
+        ? (rng() - .5)*20 + Math.sin(x*.033+y*.013)*2.5
+        : (rng() - 0.5) * 35 + Math.sin(x * 0.22) * Math.sin(y * 0.19) * 8;
       const n = (y * 256 + x) * 4;
       for (let k = 0; k < 3; k++) image.data[n + k] = base[k] + grain;
       image.data[n + 3] = 255;
     }
   ctx.putImageData(image, 0, 0);
   if (kind === 'panel') {
-    ctx.strokeStyle = '#a4c0c0';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 9; i++) {
+    // Mono cells with chamfered corners and fine silver contacts. Leave the
+    // pale backsheet exposed between cells so the array reads at chase distance.
+    ctx.fillStyle = '#bbd1e2';
+    ctx.fillRect(0,0,256,256);
+    for (let y=0; y<256; y+=32) for (let x=0; x<256; x+=32) {
+      const glass = ctx.createLinearGradient(x,y,x+26,y+32);
+      glass.addColorStop(0, rng() > .5 ? '#254f93' : '#3064a4');
+      glass.addColorStop(1,'#081c43');
+      ctx.fillStyle=glass;
       ctx.beginPath();
-      ctx.moveTo(i * 32, 0);
-      ctx.lineTo(i * 32, 256);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, i * 32);
-      ctx.lineTo(256, i * 32);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#456777';
-    for (let i = 0; i < 64; i++) {
-      ctx.beginPath();
-      ctx.moveTo(i * 4, 0);
-      ctx.lineTo(i * 4, 256);
-      ctx.stroke();
+      for (const [u,v] of [[4,1],[28,1],[31,4],[31,28],[28,31],[4,31],[1,28],[1,4]])
+        ctx.lineTo(x+u,y+v);
+      ctx.fill();
+      ctx.fillStyle='#9abde999';
+      for (const u of [10,21]) ctx.fillRect(x+u,y+1,1,30);
+      ctx.fillStyle='#98bef933';
+      for (let v=4;v<30;v+=3) ctx.fillRect(x+2,y+v,28,1);
     }
   }
   if (kind === 'earth') {
@@ -232,7 +233,7 @@ export function createTruck() {
   const root = new T.Group(),
     fixed = new T.Group();
   root.add(fixed);
-  const ivory = material('#c9cebf', 0.32, 0.35),
+  const ivory = material('#f2e6c9', 0.27, 0.31),
     dark = material('#162422', 0.66, 0.2),
     rubber = material('#151917', 0.94),
     steel = material('#84958e', 0.24, 0.85),
@@ -472,7 +473,25 @@ export function createTruck() {
     box(fixed, steel, side * 0.77, 1.12, -1.64, 0.065, 0.48, 0.07);
     box(fixed, steel, side * 0.77, 1.36, -1.64, 0.075, 0.06, 1.3);
   }
+  // Recovery hooks, side flashes, cab lights and the padded load cradle.
+  const amber = material('#ffae32', .43);
+  amber.emissive.set('#8e3606');
+  for (const sign of [-1,1]) {
+    box(fixed,teal,sign*.929,.34,-.1,.026,.125,1.89);
+    box(fixed,amber,sign*.929,.43,-.1,.026,.024,1.89);
+    box(fixed,dark,sign*.72,.2,-2.47,.28,.19,.1,.03);
+    const hook = mesh(new T.TorusGeometry(.072,.018,6,14),amber,fixed,sign*.72,.12,-2.535);
+    hook.rotation.x=.38;
+    box(fixed,amber,sign*.768,.782,-2.332,.16,.048,.024);
+    box(fixed,steel,sign*.68,1.16,-1.38,.065,1.28,.07).rotation.x=.68;
+    box(fixed,dark,sign*.68,1.6,-1.03,.11,.12,.14);
+    box(tailgate,teal,sign*.6,.235,-.064,.12,.19,.012);
+  }
+  box(tailgate,dark,0,.375,-.064,.31,.052,.028,.009);
+  box(fixed,dark,0,1.63,.54,1.43,.13,.12,.022);
+  for(let i=-3;i<=3;i++) box(fixed,headlights,i*.185,1.63,.61,.145,.07,.025);
   batch(fixed);
+  batch(tailgate);
   const wheels: T.Group[] = [],
     tires: T.Group[] = [];
   for (const z of [1.25, -1.3])
@@ -546,26 +565,44 @@ export function createTruck() {
     }
   const cargo = new T.Group();
   root.add(cargo);
-  const panelMat = material('#a5c1c7', 0.2, 0.55);
+  const panelMat = material('#d6e8ff', .25, .22);
   panelMat.map = texture('panel');
-  panelMat.envMapIntensity = 1.4;
-  for (let i = 0; i < 3; i++) {
-    box(cargo, steel, 0, 1.01 + i * 0.095, -1.57, 1.54, 0.055, 1.08, 0.016);
-    box(cargo, panelMat, 0, 1.044 + i * 0.095, -1.57, 1.46, 0.01, 1);
+  panelMat.emissiveMap = panelMat.map;
+  panelMat.emissive.set('#9acaff');
+  panelMat.emissiveIntensity = .42;
+  panelMat.envMapIntensity = .52;
+  const rack = new T.Group();
+  rack.rotation.x = -.81;
+  rack.position.set(0,1.29,-1.58);
+  // Rotate the rack about its hinge while the battery stays level.
+  // Cargo origin is the hinge so the same assembly can be carried off the truck.
+  cargo.position.copy(rack.position);
+  rack.position.set(0,0,0);
+  for (let i=0; i<3; i++) {
+    box(rack,steel,0,i*.069,0,1.51,.061,1.04,.013);
+    box(rack,panelMat,0,i*.069+.033,0,1.45,.009,.99);
   }
-  for (const x of [-0.53, 0.53]) {
-    box(cargo, teal, x, 1.29, -1.57, 0.055, 0.024, 1.12);
-    box(cargo, teal, x, 0.93, -2.13, 0.055, 0.73, 0.02);
-    box(cargo, steel, x, 0.92, -2.15, 0.08, 0.1, 0.025, 0.015);
+  for (const x of [-.58,.58]) {
+    box(rack,amber,x,.193,0,.061,.023,1.081);
+    for(const z of [-.534,.534]) box(rack,amber,x,.076,z,.061,.24,.026);
+    box(rack,dark,x,.204,-.344,.091,.031,.145,.008);
+    box(rack,steel,x,.224,-.344,.067,.012,.093);
   }
-  box(cargo, dark, 0, 0.73, -1.5, 0.62, 0.43, 0.61, 0.04);
-  box(cargo, teal, 0, 0.75, -1.815, 0.35, 0.16, 0.013);
+  for(const sign of [-1,1]) {
+    box(rack,dark,sign*.78,.05,0,.062,.068,.73,.014);
+    box(cargo,steel,sign*.265,-.185,0,.055,.38,.074);
+    box(cargo,steel,sign*.31,-.55,.08,.036,.46,.63);
+  }
+  box(cargo, dark, 0, -.56, .08, 0.62, 0.43, 0.61, 0.04);
+  box(cargo, teal, 0, -.54, -.235, 0.35, 0.16, 0.013);
   batch(cargo);
+  cargo.add(batch(rack));
   return {
     root,
     wheels,
     tires,
     cargo,
+    rack,
     headlights,
     tail,
     panelMat,
@@ -747,17 +784,18 @@ export function createPerson(shirt: string, skin = '#67432d', scale = 1) {
     skin: skinned,
   };
 }
-export function createClinic(name: string, large = false) {
+export function createClinic(name: string, large = false, chapter = 0) {
   const root = new T.Group(),
     staticPart = new T.Group();
   root.add(staticPart);
-  const plaster = material('#d9d5b9');
+  const plaster = material('#fff6df');
   plaster.map = texture('plaster');
+  plaster.map.repeat.set(1.8,2.3);
   const roofMat = material('#a1b3ad', 0.48, 0.5);
   roofMat.map = texture('metal');
   roofMat.map.repeat.set(3, 1);
   const wood = material('#77684e'),
-    trim = material('#437368'),
+    trim = material(['#256962','#3f6953','#236183','#346573','#295763'][chapter]),
     dark = material('#132b2c'),
     concrete = material('#b6af97'),
     warm = material('#1d2a26', 0.35);
@@ -862,18 +900,77 @@ export function createClinic(name: string, large = false) {
   }
   const porch = box(staticPart, roofMat, 0, 3.95, 2.65, w + 1, 0.14, 2.4);
   porch.rotation.x = 0.06;
-  box(
-    staticPart,
-    label(name.toUpperCase()),
-    0,
-    3.75,
-    3.9,
-    Math.min(w - 1, 11),
-    0.55,
-    0.035,
-  );
-  box(staticPart, trim, 0, 5.17, 2, 0.22, 0.8, 0.06);
-  box(staticPart, trim, 0, 5.17, 2, 0.72, 0.22, 0.06);
+  // A deep timber veranda with a shaded soffit, knee braces, painted
+  // masonry piers and a glazed transom. All fixed detail is batched below.
+  const cream = material('#e5d9bf'), ochre = material('#d09650');
+  const enamel = material('#18413b', .48);
+  const boardW = Math.min(w*.74,Math.max(5.6, name.length*.35+2));
+  box(staticPart,wood,0,3.92,3.89,w+1.15,.28,.23);
+  box(staticPart,cream,0,4.07,3.94,w+1.2,.075,.24);
+  box(staticPart,trim,0,3.75,3.91,w+1.05,.13,.22);
+  box(staticPart,ochre,0,3.68,3.93,w+1.04,.035,.23);
+  for(let x=-w/2;x<=w/2+.1;x+=.52)
+    box(staticPart,wood,x,3.83,2.65,.061,.12,2.54).rotation.x=.06;
+  for(const side of [-1,1]){
+    // Two-tone plaster with a drip edge above the splash course.
+    const span=w/2-1.28;
+    box(staticPart,trim,side*(1.28+span/2),.71,1.627,span,.71,.045);
+    box(staticPart,ochre,side*(1.28+span/2),1.105,1.635,span,.074,.058);
+    box(staticPart,cream,side*(1.28+span/2),1.175,1.64,span,.069,.065);
+    box(staticPart,trim,side*w/2,.71,-1.5,.074,.71,6.02);
+    box(staticPart,ochre,side*w/2,1.104,-1.5,.086,.074,6.03);
+    const win=side*w*.34;
+    box(staticPart,cream,win,1.15,1.76,3.1,.115,.38);
+    box(staticPart,wood,win,3.41,1.81,3.09,.09,.52).rotation.x=.11;
+    for(const k of [-1,1]){
+      box(staticPart,wood,win+k*1.46,2.27,1.72,.11,2.14,.14);
+      box(staticPart,cream,win+k*.69,2.25,1.70,.035,2.02,.046);
+    }
+    for(let j=0;j<4;j++)
+      box(staticPart,trim,win,3.19-j*.083,1.735,2.68,.034,.11).rotation.x=.42;
+    // Partly open paired doors seen behind the entry columns.
+    const door=new T.Group();
+    door.position.set(side*1.18,.36,1.7);
+    door.rotation.y=side*.34;
+    box(door,trim,side*.43,1.53,0,.86,3.06,.095);
+    for(let j=0;j<3;j++){
+      box(door,enamel,side*.43,.55+j*.95,.052,.7,.81,.036);
+      box(door,trim,side*.43,.55+j*.95,.077,.61,.73,.032);
+    }
+    cylinder(door,ochre,side*.12,1.26,.14,.024,.024,.46,8);
+    staticPart.add(door);
+    for(const offset of [.18,.47]){
+      const x=side*offset*w;
+      box(staticPart,trim,x,.77,3.45,.37,.91,.38);
+      box(staticPart,cream,x,1.24,3.45,.41,.1,.42);
+      box(staticPart,wood,x,2.49,3.45,.214,2.44,.218);
+      box(staticPart,ochre,x,3.23,3.45,.248,.09,.25);
+      box(staticPart,trim,x,3.68,3.45,.42,.19,.39);
+      for(const dir of [-1,1]){
+        if(offset===.47 && dir===side)continue;
+        box(staticPart,wood,x+dir*.31,3.48,3.45,.116,.86,.14).rotation.z=-dir*.84;
+      }
+    }
+    for(let i=0;i<3;i++)
+      box(staticPart,cream,win,.96+i*.126,2.39,2.21,.104,.07).rotation.x=-.14;
+    for(const dx of [-.9,.9]) box(staticPart,dark,win+dx,.95,2.32,.058,.71,.065);
+  }
+  // Screen the waiting end, leaving the power cabinet accessible on the right.
+  const screenX = -w * .5 - .15;
+  for (let j = 0; j < 13; j++)
+    box(staticPart, wood, screenX, 2.09, 1.67 + j * .137, .085, 3.43, .078);
+  box(staticPart, trim, screenX, 1.15, 2.55, .16, .17, 2.02);
+  box(staticPart, cream, screenX, .53, 2.55, .21, .33, 2.03);
+  // Sloped apron nosing.
+  box(staticPart,trim,0,.29,4.27,w+1.98,.108,.055);
+  box(staticPart,cream,0,.42,5.25,6.04,.051,.104);
+  box(staticPart,cream,0,.24,5.56,6.54,.052,.104);
+  // A painted sign fixed to the fascia, above every chapter's canopy.
+  box(staticPart,ochre,0,4.19,4.04,boardW+.16,.91,.14);
+  box(staticPart,enamel,0,4.19,4.13,boardW,.81,.08);
+  box(staticPart,label(name.toUpperCase(),'#fff3ce','#17483f',960,180),.43,4.19,4.18,boardW-.99,.75,.028);
+  for(const horizontal of [true,false])
+    box(staticPart,cream,-boardW*.5+.49,4.19,4.2,horizontal?.57:.17,horizontal?.17:.57,.072);
   for (const x of [-w * 0.35, w * 0.35]) {
     box(staticPart, wood, x, 0.62, 2.65, 2.2, 0.12, 0.53);
     for (const dx of [-0.9, 0.9])
@@ -942,17 +1039,18 @@ export function createClinic(name: string, large = false) {
   const frame = material('#728987', 0.3, 0.65),
     panel = material('#d1e2e5', 0.25, 0.5);
   panel.map = texture('panel');
+  panel.emissiveMap = panel.map;
+  panel.emissive.set('#8cafff');
+  panel.emissiveIntensity = .31;
+  panel.envMapIntensity = .4;
   for (let i = 0; i < (large ? 10 : 6); i++) {
-    const x = ((i % 5) - 2) * 2;
-    const z = -1 + (i >= 5 ? -1.7 : 0);
     const g = new T.Group();
     roofPanels.add(g);
-    g.position.set(x, 5.46, z);
-    g.rotation.x = 0.27;
-    g.userData.rest = g.position.clone();
+    g.position.copy(modulePosition(i,large));
+    g.rotation.x = PITCH;
     box(g, frame, 0, 0, 0, 1.85, 0.08, 1.4);
     box(g, panel, 0, 0.05, 0, 1.76, 0.01, 1.31);
-    // Each panel stays its own node, so the arrival can install them one by one.
+    // Keep modules separate so the crew can lower the last one onto its rails.
     batch(g);
   }
   const battery = new T.Group();
@@ -960,7 +1058,17 @@ export function createClinic(name: string, large = false) {
   box(battery, dark, w * 0.48, 1.05, 1.95, 0.85, 1.55, 0.65, 0.045);
   box(battery, warm, w * 0.48, 1.31, 2.29, 0.42, 0.32, 0.02);
   box(battery, trim, w * 0.48, 0.6, 2.3, 0.65, 0.06, 0.02);
+  // Isolator, charge meter and vented housing.
+  const blue = material('#1c313c', .35);
+  box(battery,blue,w*.48,1.34,2.31,.34,.19,.026,.009);
+  for(let k=0;k<5;k++) {
+    box(battery,trim,w*.48, .82+k*.052,2.286,.55,.023,.028);
+    box(battery,warm,w*.48-.124+k*.062,1.34,2.328,.044,.083,.008);
+  }
+  cylinder(battery, blue, w*.48-.178, 1.164, 2.302, .085, .085, .05, 24).rotation.x = Math.PI/2;
   batch(battery);
+  const switchCap = cylinder(battery, material('#ef8c39'), w*.48-.178, 1.164, 2.345, .059, .059, .064, 24);
+  switchCap.rotation.x = Math.PI/2;
   // Inverter status lamp: red on reserve, amber while connecting, green on power.
   const status = new T.MeshStandardMaterial({ color: '#2a1411', emissive: '#ff4d32', emissiveIntensity: 1.4, roughness: 0.3 });
   materials.add(status);
@@ -996,6 +1104,7 @@ export function createClinic(name: string, large = false) {
     panes,
     roofPanels,
     battery,
+    switchCap,
     status,
     display: warm,
     width: w,

@@ -24,6 +24,7 @@ const query = new URLSearchParams(location.search);
 // &cam=ex,ey,ez,ax,ay,az frames a clinic-local viewpoint (development only).
 if (query.get('cam')) { const v = query.get('cam')!.split(',').map(Number); (window as any).__llCam = { eye: v.slice(0, 3), aim: v.slice(3, 6) }; }
 import '../src/style.css';
+import '../src/journey.css';
 
 function StoryQA() {
   const [id, setId] = useState(Number(query.get('id') || 0)), [scene, setScene] = useState<QAScene | null>((query.get('scene') as QAScene) || null), [ready, setReady] = useState(false), [, tick] = useState(0), [report, setReport] = useState('Not checked');
@@ -113,7 +114,7 @@ function StoryQA() {
     } catch (error) { setReport(`FAIL — ${error}\n${rows.join('\n')}`); }
     finally { await context.close(); }
   };
-  return scene ? <main className="last-light in-game">
+  return scene ? <main className="last-light in-game" data-chapter={id}>
     {scene === 'opening' && <div style={{position:'fixed',bottom:4,right:8,zIndex:30,background:'#132d30',padding:6,fontSize:11}}>
       <label>Preview shot <select aria-label="Preview shot" value={previewPaused.current ? String(previewTime.current) : 'auto'} onChange={event => {
         previewPaused.current = event.target.value !== 'auto';

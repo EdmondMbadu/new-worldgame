@@ -91,7 +91,10 @@ export class FrameGovernor {
   sample(dt: number): 'scale' | 'tier' | null {
     if (!this.adaptive || dt <= 0) return null;
     // Tab switches and pauses are not rendering cost.
-    if (dt > 0.25) return null;
+    if (!Number.isFinite(dt) || dt >= 1) return null;
+    // A string of sub-4-fps frames still needs help. Limit how much
+    // one exceptional frame contributes to the sampling window.
+    dt = Math.min(dt, .25);
     if (this.settle > 0) {
       this.settle -= dt;
       return null;
@@ -127,4 +130,11 @@ export class FrameGovernor {
     } else this.calm = 0;
     return null;
   }
+}
+
+/** Bound HDR fill cost on Retina displays without blurring the HTML instruments. */
+export function sceneRatio(tier: Tier, scale: number, dpr: number, width: number, height: number, auto: boolean) {
+  const cap = Math.min(dpr, TIERS.pixelCap[tier]);
+  const budget = [950000, 1450000, 1950000][tier];
+  return scale * (auto ? Math.min(cap, Math.sqrt(budget / Math.max(width * height, 1))) : cap);
 }

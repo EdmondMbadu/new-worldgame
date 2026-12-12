@@ -44,3 +44,28 @@ describe('frame presentation', () => {
     expect(world.renderer.setSize).not.toHaveBeenCalled();
   });
 });
+
+it('stops polling shader programs when a loading drive is replaced', async () => {
+  const world = Object.create(GameWorld.prototype);
+  const gl = {
+    getExtension: () => ({ COMPLETION_STATUS_KHR: 0x91b1 }),
+    isContextLost: () => false,
+    getProgramParameter: vi.fn(() => false),
+  };
+  world.tier = 0;
+  world.post = { composer: { readBuffer: {} } };
+  world.renderer = {
+    compile: vi.fn(),
+    setRenderTarget: vi.fn(),
+    getContext: () => gl,
+    info: { programs: [{ program: {} }] },
+  };
+  world.render = vi.fn();
+  const ready = world.prepare();
+  expect(gl.getProgramParameter).toHaveBeenCalledOnce();
+  world.disposed = true;
+  await ready;
+  expect(gl.getProgramParameter).toHaveBeenCalledOnce();
+  expect(world.render).not.toHaveBeenCalled();
+  expect(world.renderer.setRenderTarget).toHaveBeenLastCalledWith(null);
+});

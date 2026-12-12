@@ -1,3 +1,4 @@
+import { fitPortrait, type Portrait } from './portraits';
 import * as T from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -24,6 +25,7 @@ export const loadStaff = () =>
 type Merged = {
   attributes: Record<string, T.BufferAttribute>;
   index: T.BufferAttribute;
+  bodyIndex?: T.BufferAttribute;
   parts: { name: string; color: T.Color }[];
   part: Uint8Array;
   sphere: T.Sphere;
@@ -93,9 +95,33 @@ function mergeParts(scene: T.Object3D): Merged | null {
     const mat = mesh.material as T.MeshStandardMaterial;
     parts.push({ name: mat.name, color: mat.color.clone() });
   });
+  // Smooth split normals along the clothing and skin seams while preserving
+  // material boundaries. This only runs once for the shared rig buffers.
+  const seams=new Map<string,T.Vector3>();
+  const smoothing = Array.from({length:vertices},(_,i)=>{
+    const key=part[i]+':'+Math.round(position[3*i]*1e4)+':'+Math.round(position[3*i+1]*1e4)+':'+Math.round(position[3*i+2]*1e4);
+    const sum=seams.get(key)??new T.Vector3();
+    sum.add(n.fromArray(normal,i*3));
+    seams.set(key,sum);
+    return sum;
+  });
+  for(const sum of seams.values())sum.normalize();
+  smoothing.forEach((sum,i)=>sum.toArray(normal,i*3));
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.BufferAttribute(position, 3));
   geometry.computeBoundingSphere();
+  // Keep the neck and its joint weights. Clinic close-ups have a separate
+  // head, while distant extras continue to share the original low-cost mesh.
+  const headIndex=ref.skeleton.bones.findIndex(b=>b.name==='Head');
+  const body:number[]=[];
+  const onHead=(i:number)=>{
+    for(let j=i*4;j<i*4+4;j++) if(skinIndex[j]===headIndex && skinWeight[j]>.77)return true;
+    return false;
+  };
+  for(let i=0;i<index.length;i+=3) {
+    if(!onHead(index[i])&&!onHead(index[i+1])&&!onHead(index[i+2]))
+      body.push(index[i],index[i+1],index[i+2]);
+  }
   return {
     attributes: {
       position: geometry.attributes.position as T.BufferAttribute,
@@ -104,6 +130,7 @@ function mergeParts(scene: T.Object3D): Merged | null {
       skinWeight: new T.BufferAttribute(skinWeight, 4),
     },
     index: new T.BufferAttribute(index, 1),
+    bodyIndex: body.length<index.length ? new T.Uint32BufferAttribute(body,1) : undefined,
     parts,
     part,
     sphere: geometry.boundingSphere!.clone(),
@@ -112,7 +139,7 @@ function mergeParts(scene: T.Object3D): Merged | null {
 let staffMaterial: T.MeshStandardMaterial | null = null;
 /** Optional per-part colours, keyed by the source material name (e.g. trousers, shoes, hair). */
 export type StaffParts = Partial<Record<'LightBlue' | 'LightBrown' | 'Red_Dark' | 'White' | 'Hair' | 'Eyebrows', string>>;
-export function createStaff(color: string, skin: string, scale = 1, parts: StaffParts = {}) {
+export function createStaff(color: string, skin: string, scale = 1, parts: StaffParts = {}, portrait?: Portrait) {
   if (!source) return null;
   if (merged === undefined) merged = mergeParts(source.scene);
   const group = new T.Group(),
@@ -140,6 +167,7 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
     if (/Skin/.test(name)) c.set(skin).multiplyScalar(name === 'Skin_Darker' ? 0.8 : 1);
     return c;
   };
+  const detailed = portrait && merged?.bodyIndex && model.getObjectByName("Head");
   if (merged) {
     const parts: T.SkinnedMesh[] = [];
     model.traverse((o) => {
@@ -148,7 +176,7 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
     const ref = parts[0];
     const geometry = new T.BufferGeometry();
     for (const [name, attribute] of Object.entries(merged.attributes)) geometry.setAttribute(name, attribute);
-    geometry.setIndex(merged.index);
+    geometry.setIndex(detailed ? merged.bodyIndex! : merged.index);
     const palette = merged.parts.map((p) => recolored(p.name, p.color));
     const rgb = new Uint8Array(merged.part.length * 3);
     merged.part.forEach((k, i) => {
@@ -238,6 +266,13 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
     b ? new T.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert()) : new T.Vector3(0, 0, 1);
   const headForward = forwardOf(head), torsoForward = forwardOf(torso);
   const headUp = head ? new T.Vector3(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new T.Quaternion()).invert()) : new T.Vector3(0, 1, 0);
+  const face = detailed && portrait && head ? fitPortrait(head,skin,portrait) : null;
+  // The mixer skips unchanged tracks. Remove our procedural poses before it
+  // samples the next frame, including when transitioning back to idle.
+  const posed = [torso, head, leftArm, rightArm, leftFore, rightFore,
+    ...legs.flatMap(({ upper, lower, foot }) => [upper, lower, foot])]
+    .filter((b): b is T.Object3D => !!b)
+    .map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() }));
   const baseY = model.position.y;
   const aim = (b: T.Object3D, local: T.Vector3, world: T.Vector3, weight = 1) => {
     b.updateWorldMatrix(true, false);
@@ -256,6 +291,8 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
     leftHand,
     rightHand,
     animate(mode: 'idle' | 'walk' | 'wave' | 'connect' | 'carry', dt: number) {
+      model.position.y = baseY;
+      face?.update(dt);
       const clip =
         mode === 'walk' || mode === 'carry'
           ? 'Walk'
@@ -266,10 +303,20 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
               : 'Idle_Neutral';
       if (clip !== current) {
         actions.get(current)?.fadeOut(0.18);
-        actions.get(clip)?.reset().fadeIn(0.18).play();
+        const next = actions.get(clip)?.reset();
+        if (current) next?.fadeIn(.18);
+        next?.play();
         current = clip;
       }
+      for (const { b, q, p } of posed) {
+        b.quaternion.copy(q);
+        b.position.copy(p);
+      }
       mixer.update(dt * (mode === 'carry' ? 0.6 : 1));
+      for (const { b, q, p } of posed) {
+        q.copy(b.quaternion);
+        p.copy(b.position);
+      }
       if (mode === 'carry') {
         // Keep the authored walk in the legs while both arms support the kit.
         for (const [arm, fore, side] of [
@@ -281,6 +328,7 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
         }
       }
     },
+    smile(amount:number) {face?.smile(amount);},
     hold(left: T.Vector3, right: T.Vector3) {
       for (const [upper, lower, hand, target, side] of [
         [leftArm, leftFore, leftHand, left, 1],
@@ -389,6 +437,7 @@ export function createStaff(color: string, skin: string, scale = 1, parts: Staff
       aim(torso, torsoForward, tilted, 1);
     },
     dispose() {
+      face?.dispose();
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       mats.forEach((m) => m.dispose());

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { geometries, materials } from './art';
+import { geometries, materials, textures } from './art';
 import { atmosphereUniforms } from './atmosphere';
 import type { PlantKind } from './scenery-layout';
 
@@ -22,6 +22,7 @@ function rng(seed: number) {
 
 class Builder {
   pos: number[] = [];
+  sprigs:number[]=[];
   nor: number[] = [];
   col: number[] = [];
   leaf: number[] = [];
@@ -85,12 +86,29 @@ class Builder {
       this.leaf.push(leaf);
     }
   }
+  /** A thin spray of leaves projecting from the crown. Two triangles,
+   * carried by the tree's existing wind shader and instance transform. */
+  spray(centre:T.Vector3,angle:number,w:number,h:number,color:string){
+    this.sprigs.push(this.pos.length/3);
+    const horiz=new T.Vector3(Math.cos(angle)*w,0,Math.sin(angle)*w);
+    const up=new T.Vector3(-Math.sin(angle)*.19*h,h,Math.cos(angle)*.19*h);
+    const point=(x:number,y:number)=>centre.clone().addScaledVector(horiz,x).addScaledVector(up,y);
+    const a=point(-1,-1),b=point(1,-1),c=point(1,1),d=point(-1,1);
+    const tint=new T.Color(color).multiplyScalar(1.52);
+    this.tri(a,b,c,tint,1,.72);
+    this.tri(a,c,d,tint,1,.72);
+  }
   build() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3));
     g.setAttribute('leaf', new T.Float32BufferAttribute(this.leaf, 1));
+    if(this.sprigs.length){
+      const uv=new Float32Array(this.pos.length/3*2).fill(.032);
+      for(const start of this.sprigs)uv.set([.1,.04,.99,.04,.99,.99, .1,.04,.99,.99,.1,.99],start*2);
+      g.setAttribute('uv',new T.BufferAttribute(uv,2));
+    }
     g.computeBoundingSphere();
     geometries.add(g);
     return g;
@@ -121,6 +139,44 @@ function blob(b: Builder, c: T.Vector3, r: number, sy: number, color: string, de
   compose(c.x, c.y, c.z, 0, hash(c.x, c.y, c.z) * 6, 0, 1, sy, 1);
   b.add(g, M, color, leaf, { center: c.clone(), soft: 0.75, shade: [0.5, 1.15], jitter: 0.32 });
   g.dispose();
+  if(detail>0 && leaf && r>1.2){
+    const variation=rng(1+Math.floor(hash(c.x,c.y,c.z)*9999));
+    for(let j=0;j<14;j++){
+      const a=j*2.4+variation()*.33;
+      const upper=j>=10;
+      const y=upper?.76:variation()*.91-.38;
+      const out=r*(upper?.49:.84);
+      const centre=new T.Vector3(c.x+out*Math.cos(a), c.y+y*r*sy, c.z+out*Math.sin(a));
+      b.spray(centre,a+.9+variation()*1.3,r*.48,r*.53*sy,color);
+    }
+  }
+}
+
+/** One local leaf atlas, with an opaque swatch for trunks and the dense core. */
+export function leafAtlas(){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d')!;
+  const random=rng(738);
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,234,22,22);
+  for(let j=0;j<12;j++){
+    const a=j*2.399;
+    const cx=140+56*Math.cos(a),cy=136+59*Math.sin(a);
+    ctx.strokeStyle='#aaad94';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(140,215);ctx.quadraticCurveTo(140,164,cx,cy);ctx.stroke();
+    for(let k=0;k<27;k++){
+      const angle=random()*Math.PI*2,d=random()*49;
+      const x=cx+Math.cos(angle)*d,y=cy+Math.sin(angle)*d;
+      const l=7+random()*10;
+      const value=Math.round(213+random()*41-y*.34);
+      ctx.fillStyle='rgb('+value+','+(value+8)+','+(value-9)+')';
+      ctx.beginPath();ctx.ellipse(x,y,l,l*.43,angle+.47,0,Math.PI*2);ctx.fill();
+    }
+  }
+  const atlas=new T.CanvasTexture(canvas);
+  textures.add(atlas);
+  return atlas;
 }
 
 /**
@@ -138,6 +194,7 @@ function fronds(
   dark: string,
   light: string,
   leaflet: number,
+  segments = 8,
 ) {
   for (let f = 0; f < count; f++) {
     const a = (f / count) * Math.PI * 2 * 2.618 + r() * 0.4;
@@ -147,8 +204,8 @@ function fronds(
     const L = length * (0.8 + r() * 0.4),
       rise = lift * (0.7 + r() * 0.6) + up;
     const pts: T.Vector3[] = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
       pts.push(
         top
           .clone()
@@ -156,16 +213,17 @@ function fronds(
           .add(new T.Vector3(0, Math.sin(t * Math.PI * 0.7) * rise - t * t * droop, 0)),
       );
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < segments; i++) {
       const a0 = pts[i],
         a1 = pts[i + 1];
-      const len = Math.sin(Math.min(1, (i + 1) / 7) * Math.PI * 0.9) * leaflet + 0.15;
+      const t = (i + .5) / segments;
+      const len = Math.sin(t * Math.PI) * leaflet + .11;
       for (const s of [-1, 1]) {
         const tip = a0
           .clone()
-          .addScaledVector(side, s * len)
-          .addScaledVector(dir, 0.3)
-          .add(new T.Vector3(0, -0.25 - i * 0.04, 0));
+          .addScaledVector(side, s * len * (.95 + .12 * Math.sin(13*f + 2*i + s)))
+          .addScaledVector(dir, .25 + t * .28)
+          .add(new T.Vector3(0, -.19 - t * .44, 0));
         b.tri(a0, s > 0 ? a1 : tip, s > 0 ? tip : a1, (f + i) % 3 === 0 ? light : dark, 1);
       }
     }
@@ -236,26 +294,29 @@ export function speciesGeometry(kind: PlantKind, detail: number, palette: Palett
     b.add(g, M, '#6c5a45', 0, { shade: [0.75, 1.05] });
     g.dispose();
     const top = v(1.5, 9.4, 0.1);
-    const fronds = 13;
-    for (let f = 0; f < fronds; f++) {
-      const a = (f / fronds) * Math.PI * 2 + r() * 0.3;
+    // The newer, shorter fronds arch above last season's longer hanging ones.
+    // More pairs of fine leaflets up close, still one instanced draw per grove.
+    const segments = detail ? 23 : 9;
+    for (let f = 0; f < 13; f++) {
+      const a = f * 2.39996 + r() * .3;
       const dir = v(Math.cos(a), 0, Math.sin(a));
       const side = v(-dir.z, 0, dir.x);
-      const L = 3.6 + r() * 1.2,
-        lift = 0.6 + r() * 1.3;
-      const pts: T.Vector3[] = [];
-      for (let i = 0; i <= 9; i++) {
-        const t = i / 9;
-        pts.push(top.clone().addScaledVector(dir, t * L).add(v(0, Math.sin(t * Math.PI * 0.75) * lift - t * t * 2.4, 0)));
-      }
-      for (let i = 0; i < 9; i++) {
-        const a0 = pts[i],
-          a1 = pts[i + 1];
-        const len = (1 - i / 10) * 1.05 + 0.2;
+      const age = f / 12;
+      const length = 2.35 + 1.65 * age + r() * .72;
+      const lift = 2.35 - 2 * age + r() * .6;
+      let prev = top;
+      for (let i = 1; i <= segments; i++) {
+        const t = i / segments;
+        const end = top.clone().addScaledVector(dir, t * length);
+        end.y += Math.sin(t * Math.PI * .69) * lift - t * t * (.72 + 2.11 * age);
         for (const s of [-1, 1]) {
-          const tip = a0.clone().addScaledVector(side, s * len).addScaledVector(dir, 0.35).add(v(0, -0.35 - i * 0.03, 0));
-          b.tri(a0, s > 0 ? a1 : tip, s > 0 ? tip : a1, i % 3 === 0 ? palette.leafDry : palette.leaf, 1);
+          const span = (.13 + .66 * Math.sin(t * Math.PI)) * (.98 + .11 * Math.sin(i * 2 + f + s));
+          const tip = prev.clone().addScaledVector(side, s * span).addScaledVector(dir, .26 + .36 * t);
+          tip.y -= .08 + span * .32 + .45 * t * age;
+          const tint = (i + f) % 6 === 0 ? palette.leafDry : age < .7 ? palette.leaf : palette.leafDeep;
+          b.tri(prev, s > 0 ? end : tip, s > 0 ? tip : end, tint, 1);
         }
+        prev = end;
       }
     }
     blob(b, top.clone().add(v(0, -0.2, 0)), 0.45, 0.8, '#7a5a3a', 0, 0);
@@ -317,7 +378,7 @@ export function speciesGeometry(kind: PlantKind, detail: number, palette: Palett
     b.add(trunk, M, '#5a4a38', 0, { shade: [0.65, 1.05] });
     trunk.dispose();
     const top = v(Math.sin(height * 0.35) * 0.12, height, 0);
-    fronds(b, r, top, 20, 3.1, 1.3, 1.4, palette.leafDeep, palette.leaf, 0.9);
+    fronds(b, r, top, 20, 3.1, 1.3, 1.4, palette.leafDeep, palette.leaf, 0.9, detail ? 16 : 8);
     // A few dead fronds hang beneath the crown.
     fronds(b, r, top.clone().add(v(0, -0.35, 0)), 5, 2.4, -0.2, 2.6, '#6b5a36', '#7d6a40', 0.6);
     blob(b, top.clone().add(v(0, 0.1, 0)), 0.6, 0.9, palette.leafDeep, 0, 0.4);
@@ -424,6 +485,14 @@ export function grassClumpGeometry(base: string, tip: string, blades = 9) {
       pr = rr;
       pc = col;
     }
+    if(i%4===0 && pl && pr){
+      const base=pl.clone().lerp(pr,.5);
+      const tip=base.clone().addScaledVector(dir,.12).add(new T.Vector3(0,.33,0));
+      const mid=base.clone().lerp(tip,.42);
+      const l=mid.clone().addScaledVector(side,.032),right=mid.clone().addScaledVector(side,-.032);
+      b.tri(base,l,tip,'#e5b563',1);
+      b.tri(base,tip,right,'#ebc986',1);
+    }
   }
   return b.build();
 }
@@ -482,15 +551,19 @@ function leafClusters(fragment: string) {
       '#include <color_fragment>',
       `#include <color_fragment>
       vec3 lp = vLeafWorld * 1.35;
-      float clusters = leafNoise(lp) * 0.62 + leafNoise(lp * 2.7 + 4.1) * 0.38;
-      diffuseColor.rgb *= mix(1.0, 0.62 + clusters * 0.72, vLeaf * 0.85);`,
+      float fineWeight = 1. - smoothstep(.08,.45,length(fwidth(lp)));
+      float crown = leafNoise(lp);
+      float leaflets = mix(.5,leafNoise(lp * 4.7 + 4.1),fineWeight);
+      float clusters = crown*.56 + leaflets*.44;
+      diffuseColor.rgb *= mix(1.0, .39 + clusters*1.23, vLeaf);`,
     )
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
-      vec3 lq = vLeafWorld * 2.1;
-      vec3 jitter = vec3(leafNoise(lq), leafNoise(lq + 17.3), leafNoise(lq + 31.7)) - 0.5;
-      normal = normalize(normal + jitter * 1.1 * vLeaf);`,
+      // Reuse the colour noise for surface relief, fading fine detail
+      // below pixel size so distant leaves do not sparkle in motion.
+      vec3 jitter = vec3(leaflets-.5, crown-.5, leaflets-crown);
+      normal = normalize(normal + jitter * .93 * vLeaf);`,
     );
 }
 
@@ -527,7 +600,7 @@ export function foliageMaterial(time: Wind, strength: number, opts: { double?: b
       ).replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
-        vec4 lw = vec4(transformed, 1.0);
+        vec4 lw = vec4(position, 1.0);
         #ifdef USE_INSTANCING
           lw = instanceMatrix * lw;
         #endif

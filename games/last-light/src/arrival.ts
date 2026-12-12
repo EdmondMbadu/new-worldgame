@@ -9,6 +9,7 @@ export const ARRIVAL = {
   unload: 4.5,
   tailgateOpen: 4.8,
   lift: 5.8,
+  crossCourt: 7.0,
   setDown: 10,
   /** The battery is connected; the inverter lamp turns green. */
   connect: 10,

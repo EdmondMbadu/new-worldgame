@@ -1,0 +1,245 @@
+/* Title and illustrated chapter selection */
+.last-light { --light: #ffd68c; --night: #081322; --wash: #112439; }
+.last-light[data-chapter="1"] { --light: #9fefce; --wash: #0e3235; }
+.last-light[data-chapter="2"] { --light: #ffb69d; --wash: #302036; }
+.last-light[data-chapter="3"] { --light: #c8c6ff; --wash: #171932; }
+.last-light[data-chapter="4"] { --light: #ffcb82; --wash: #192237; }
+.at-home { --cover: clamp(550px, 73svh, 890px); background: var(--night); }
+.at-home .home-header { height: clamp(66px, 9svh, 86px); }
+.at-home .key-art,.at-home .home-shade { height: calc(var(--cover) + 66px); }
+.at-home .key-art {
+  background-size:contain; background-position:right center; background-repeat:no-repeat;
+  mask-image:linear-gradient(to left,#000 calc((var(--cover) + 66px) * 1.42),transparent calc((var(--cover) + 66px) * 1.775));
+}
+.at-home .home-shade {
+  background: linear-gradient(0deg, var(--night) 0%, #081322d9 8%, transparent 30%),
+    linear-gradient(90deg,#06101ff7 0%, #06101f99 27%, transparent 61%),
+    linear-gradient(#020b199e,transparent 22%);
+}
+.at-home .header-actions { gap: 24px; }
+.at-home .language-switch { border: 1px solid #fff4; background: #081322a6; padding: 3px; }
+.at-home .language-switch button { font-size: 12px; padding: 7px 12px; }
+.at-home .hero {
+  min-height: calc(var(--cover) - clamp(66px, 9svh, 86px));
+  padding: clamp(26px,4svh,55px) 0 24px; display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start; max-width: min(480px,45vw);
+}
+.at-home .hero h1 { font-size: clamp(94px, min(10vw,15svh),164px); margin: 24px 0 16px; }
+.at-home .title-prelude { margin-bottom: 0; font-size: .116em; letter-spacing: .44em; }
+.at-home .hero-tagline { font-size: clamp(16px,1.26vw,21px); line-height: 1.45; max-width: 23em; color: #f0f2ee; text-wrap: pretty; margin-bottom: 24px; }
+.at-home .hero > .eyebrow { font-size: 9px; }
+.at-home .live-dot { width: 7px; height: 7px; background: #ffe6aa; box-shadow: 0 0 0 4px #ffcb7126,0 0 12px #ffca63; }
+.last-light .primary { border-radius: 9px; background: linear-gradient(105deg,#ffe5ad,#f0bd69); color: #202536; box-shadow: inset 0 1px #fff6,0 4px 24px #100b0536; transition: filter .18s,transform .18s; }
+.last-light .primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+.at-home .start-button { min-height: 52px; padding: 12px 22px; font-size: 15px; }
+.at-home .secondary.start-button { border: 0; background: none; color: #ffdb9a; text-align:left; margin: 2px 0; padding: 6px 0; font-size: 13px; min-height: 36px; }
+.at-home .secondary.start-button span+span { margin-left: 10px; }
+.at-home .journey-continue p { line-height: 1.42; margin-top: 9px; }
+.at-home .entry-account-actions { margin: 6px 0 0; font-size: 13px; gap: 4px 12px; max-width: 400px; }
+.at-home .entry-account-actions p { color:#ccd5df; }
+.at-home .campaign { padding-top: 4px; }
+.at-home .campaign-label { margin: 0 0 14px; }
+.at-home .campaign-label:after { content:""; height:1px; background:#fff2; flex:1; }
+.at-home .campaign-label span:last-child { order:1; color:#dee3eb; }
+.at-home .chapters { gap:clamp(8px,1vw,18px); border:none; }
+.at-home .chapter {
+  position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column;
+  gap:5px; border:1px solid #ffffff30; border-radius:13px; padding:14px 16px;
+  min-height:clamp(146px,10.8vw,215px); background:#101e30; opacity:1;
+  color:#fff7e7; transition:border-color .2s,transform .2s;
+}
+.chapter-art,.at-home .chapter:after { z-index:-1; position:absolute; inset:0; width:100%; height:100%; transition:transform .55s; }
+.at-home .chapter:after { content:""; background:linear-gradient(#070f2244, transparent 24%, #07101e11 40%, #081020eb 79%, #081020); }
+.at-home .chapter.selected { border-color:var(--light); box-shadow:0 0 0 1px var(--light),0 6px 32px #0004; }
+.at-home .chapter.selected:before { display:none; }
+.at-home .chapter-number { width:100%; margin-bottom:auto; flex-direction:row; align-items:center; font-size:12px; color:white; font-weight:700; text-shadow:0 1px 4px #000; }
+.at-home .chapter-number > span { display:grid; place-items:center; width:26px; height:26px; background:#07132377; border-radius:50%; font-size:15px; }
+.at-home .selected .chapter-number > span { background:var(--light); color:#111d30; text-shadow:none; }
+.at-home .chapter strong { font-size:clamp(15px,1.2vw,22px); font-weight:650; line-height:1.1; text-shadow:0 1px 8px #000; }
+.at-home .chapter-detail { color:#d4dce2; font-size:11px; }
+.at-home .chapter:not(:disabled):hover { transform:translateY(-3px); border-color:#fff9; }
+.at-home .chapter:not(:disabled):hover svg.chapter-art { transform:scale(1.065); }
+.trip-plan,.at-home > .support-actions { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:24px 0; }
+.trip-plan > div:first-child { margin-right:auto; }
+.trip-plan .eyebrow { color:var(--light); font-size:10px; text-transform:uppercase; }
+.trip-plan h2 { margin:6px 0; font:normal 24px Georgia,serif; }
+.trip-plan p { color:#d5dee4; margin:0; font-size:13px; }
+.trip-plan .road-edition { margin:0; }
+.trip-plan .road-edition button { background:#132233; color:#d4dce2; border-color:#fff3; min-height:40px; }
+.trip-plan .road-edition button[aria-pressed=true] { color:var(--light); border-color:var(--light); background:var(--wash); }
+.at-home > .support-actions { max-width:none; margin:0; border-width:1px 0; border-radius:0; background:none; }
+.at-home > .support-actions :is(p,small) { margin:0; }
+@media (max-aspect-ratio: 3/2), (max-width:1090px) {
+  .at-home .key-art { background-size:cover; background-position:65% center; }
+}
+@media (max-width: 950px) {
+  .at-home .chapters { grid-template-columns: repeat(5,minmax(168px,1fr)); overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -4vw; padding:6px 4vw 12px; scroll-padding:4vw; scrollbar-width:thin; }
+  .at-home .chapter { scroll-snap-align:start; padding:12px; min-height:160px; }
+  .at-home .chapter-art { width:100%; }
+  .at-home .hero { max-width:410px; }
+  .at-home .header-actions { gap:8px; }
+}
+@media (max-width: 700px) {
+  .at-home { --cover: 532px; }
+  .at-home .home-shade { background:linear-gradient(0deg,var(--night) 2%, #081322cf 30%,transparent 74%),linear-gradient(90deg,#071322cc,transparent 84%),linear-gradient(#071322ba,transparent 35%); }
+  .at-home .key-art { background-size:auto 496px; background-position:68% top; }
+  .at-home .hero { padding:92px 0 22px; max-width:100%; }
+  .at-home .hero h1 { font-size:90px; margin:15px 0; }
+  .at-home .hero-tagline { max-width:340px; margin-bottom:16px; text-shadow:0 1px 6px #000; }
+  .at-home .header-actions { flex-wrap:nowrap; }
+  .at-home .language-switch button { padding:6px; font-size:10px; }
+  .at-home .brand { max-width:115px; }
+  .at-home .home-header .text-button { font-size:11px; }
+  .at-home .campaign-label { margin-bottom:6px; }
+  .at-home .campaign-label:after { display:none; }
+  .trip-plan { padding-top:12px; gap:14px; }
+  .trip-plan .primary { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .at-home .chapter,.at-home .chapter-art,.last-light .primary { transition:none; }
+}
+
+/* The landscape print becomes a title card, then dissolves into the live clinic. */
+.clinic-story--urgent .story-landscape { isolation:isolate; animation:none; background:var(--wash); }
+.story-landscape .chapter-art { left:35%; width:70%; }
+.chapter-slate {
+  position:absolute; left:48%; right:3%; top:25%; text-align:center;
+  color:white; text-shadow:0 2px 14px #091327d4;
+}
+.chapter-slate span { display:inline-block; text-transform:uppercase; font-size:11px; font-weight:700; letter-spacing:3px; }
+.chapter-slate strong { display:block; margin-top:12px; font:italic clamp(40px,5vw,100px)/1 Georgia,serif; text-wrap:balance; }
+.in-game .story-header { background:linear-gradient(#050c19a3,transparent); }
+.in-game .story-content h1 em,.in-game .story-clinic-name,.in-game .opening-beats .is-active { color:var(--light); }
+.in-game .opening-beats .is-active i { background:var(--light); }
+.in-game .opening-sequence-top > span { font-size:10px; color:var(--light); text-transform:uppercase; }
+.in-game .opening-sequence-top { margin-bottom:4px; }
+.in-game .opening-shot-copy { min-height:0; }
+.in-game .opening-shot-copy .eyebrow { display:none; }
+.in-game .opening-shot-copy p { color:#d8e1ed; }
+@media (min-width:651px) {
+  .in-game .clinic-story--urgent .story-shade {
+    background:linear-gradient(90deg,var(--night),color-mix(in srgb, var(--wash) 96%,transparent) 34%, transparent 68%),
+      linear-gradient(0deg,#061021e8,transparent 44%);
+  }
+  .in-game .opening-visual { width:min(490px,43vw); bottom:3vh; padding:4px 20px 14px; background:#071221ce; border-radius:15px; border-color:#fff2; }
+  .in-game .opening-visual .briefing-route { height:60px; }
+  .in-game .opening-visual-caption { color:#c6ced8; font-size:10px; }
+  .in-game .story-content { max-width:580px; }
+  .in-game .story-primary { min-height:51px; padding:11px 20px; }
+}
+@media (min-width:651px) and (max-height:690px) {
+  .in-game .opening-visual .briefing-route { display:none; }
+  .in-game .opening-shot-copy h2 { font-size:20px; }
+}
+@media (max-width:650px) {
+  .story-landscape .chapter-art { inset:0; width:100%; height:345px; }
+  .chapter-slate { inset:119px 14px auto; }
+  .chapter-slate strong { font-size:36px; }
+  .chapter-slate span { font-size:9px; }
+  .in-game .clinic-story--urgent .story-content { background:linear-gradient(transparent,var(--wash) 95px,var(--night)); }
+  .in-game .clinic-story--urgent .story-shade { background:linear-gradient(0deg,var(--wash) 38%,transparent 77%); }
+}
+
+/* Driving instruments. Keep the centre open for hazards and the load. */
+.in-game { --glass:linear-gradient(115deg,#08162be6,#101c2ec2); }
+.in-game .game-vignette { background:linear-gradient(#050e21a6, transparent 19%, transparent 73%, #040b1899); }
+.in-game .icon-button,.in-game .route-map,.in-game .drive-coach,.in-game .reserve,.in-game .destination,.in-game .cargo-state {
+  background:var(--glass); border:1px solid #ffffff2e; box-shadow:0 5px 20px #0002; text-shadow:none;
+}
+.in-game .icon-button:hover,.in-game .icon-button[aria-pressed=true] { background:var(--light); color:#101d35; }
+.in-game .reserve { border-radius:16px; padding:9px 17px 12px; top:16px; }
+.in-game .reserve strong { line-height:1.03; font-weight:600; font-size:38px; }
+.in-game .reserve.urgent { background:#601b16ed; color:#ffdbb9; }
+.in-game .reserve-track,.in-game .cargo-track { height:4px; border-radius:5px; overflow:hidden; }
+.in-game .reserve:not(.urgent) .reserve-track i { background:var(--light); }
+.in-game .cargo-track i { background:#79e2bb; }
+.in-game .cargo-state { width:124px; padding:10px 13px; border-radius:14px; }
+.in-game .cargo-state > span:last-child { font-size:9px; }
+.in-game .route-map { border-radius:22px; width:100px; backdrop-filter:none; }
+.in-game .route-complete { fill:none; stroke:var(--light); stroke-width:3; }
+.in-game .map-truck { stroke:var(--wash); stroke-width:1.5px; fill:#fff; }
+.in-game .destination { border-radius:14px; padding:12px 16px; top:93px; }
+.in-game .destination-symbol { color:#0b1829; background:var(--light); font-weight:600; }
+.in-game .destination strong { font-size:16px; }
+.in-game .telemetry { top:93px; gap:12px; }
+.in-game .drive-coach {
+  top:auto; bottom:4vh; width:fit-content; max-width:55vw; padding:13px 22px; border-radius:16px;
+}
+.in-game .drive-coach p { font-size:16px; margin:2px 0; }
+.in-game .drive-coach:not(.drive-coach--ready) { display:flex; align-items:center; padding-block:4px; gap:12px; }
+.in-game .drive-coach:not(.drive-coach--ready) .eyebrow { display:none; }
+.in-game .drive-coach .text-button { color:var(--light); }
+.in-game:has(.radio) .drive-coach:not(.drive-coach--ready) { display:none; }
+.in-game .speed-dial { display:none; }
+@media (min-width:800px) and (min-height:610px) {
+  .in-game .speedometer { width:154px; padding:33px 0 10px; display:flex; flex-direction:column; align-items:center; isolation:isolate; }
+  .in-game .speed-dial { display:block; position:absolute; left:0; top:0; width:154px; height:154px; background:radial-gradient(circle,#081324eb 22%,#0c1a30bf 68%,transparent 69%); z-index:-1; }
+  .in-game .speed-dial path { transition:stroke-dasharray .1s linear; }
+  .in-game .speedometer strong { font-size:54px; font-variant-numeric:tabular-nums; }
+  .in-game .speedometer .rpm-track { margin:9px 0 20px; }
+  .in-game .speedometer small { font-size:10px; text-align:center; text-shadow:0 1px 5px #000; }
+  .in-game .speedometer .traffic-status { font-size:10px; }
+}
+@media (max-width:799px), (max-height:609px) {
+  .in-game .drive-header { padding:13px; }
+  .in-game .drive-identity strong { font-size:12px; max-width:105px; }
+  .in-game .drive-identity .eyebrow { display:none; }
+  .in-game .drive-actions { gap:4px; }
+  .in-game .icon-button { width:32px; height:32px; padding:0; }
+  .in-game .drive-coach { bottom:20px; max-width:60%; padding:9px 14px; }
+  .in-game .drive-coach p { font-size:13px; }
+  .in-game .reserve { top:10px; min-width:96px; padding:5px 10px 9px; border-radius:12px; }
+  .in-game .reserve > span { letter-spacing:.75px; font-size:7px; }
+  .in-game .reserve strong { font-size:28px; }
+  .in-game .telemetry { top:72px; right:12px; gap:6px; }
+  .in-game .cargo-state { padding:6px 9px; width:88px; border-radius:11px; }
+  .in-game .cargo-state > strong { font-size:22px; }
+  .in-game .cargo-state > span:last-child { font-size:7px; }
+  .in-game .route-map { width:68px; height:90px; border-radius:15px; }
+  .in-game .destination { left:12px; top:64px; padding:8px; max-width:34vw; }
+  .in-game .destination strong { font-size:12px; }
+  .in-game .destination-symbol,.in-game .destination .eyebrow { display:none; }
+  .in-game .speedometer { left:13px; }
+  .in-game .speedometer strong { font-size:34px; }
+  .in-game .speedometer .traffic-status { max-width:104px; }
+}
+@media (orientation:portrait) {
+
+  .in-game .speedometer { bottom:155px; grid-template-columns:max-content max-content; gap:3px; }
+  .in-game .speedometer > small,.in-game .speedometer .rpm-track { grid-column:1 / -1; }
+  .in-game .speedometer .gear { margin-left:1px; }
+  .in-game .speedometer .traffic-status { max-width:min(25vw,104px); }
+  .in-game .speedometer > span { letter-spacing:0; }
+
+}
+@media (max-height:539px) and (orientation:landscape) {
+  .in-game .drive-coach { max-width:44%; bottom:9px; }
+  .in-game .drive-coach :is(small,.eyebrow) { display:none; }
+  .in-game .route-map { width:58px; height:76px; }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  .in-game:has(.touch-controls) .route-map { display:none; }
+}
+@media (max-width:350px) {
+  .in-game .drive-header { padding:8px; }
+  .in-game .drive-identity strong { max-width:88px; }
+  .in-game .drive-actions { gap:1px; }
+}
+
+.last-light .modal-backdrop { background:#030b1b9e; }
+.last-light :is(.pause-card,.settings-panel) { background:linear-gradient(150deg,var(--wash),var(--night)); border-radius:20px; border-color:#ffffff29; }
+.last-light .pause-card .secondary { border-radius:9px; }
+.last-light .pause-card > .eyebrow { color:var(--light); }
+.in-game .story-content h1:focus { outline:none; }
+.in-game .drive-coach .text-button { white-space:nowrap; }
+@media (orientation:portrait) {
+  .in-game .drive-coach,.in-game .drive-coach:not(.drive-coach--ready) {
+    left:12px; top:132px; bottom:auto; transform:none; max-width:calc(100% - 118px); width:max-content; text-align:left; padding:10px;
+  }
+  .in-game .drive-coach .eyebrow { display:none; }
+  .in-game .drive-coach:not(.drive-coach--ready) { gap:5px; }
+}
+@media (min-width:800px) and (min-height:610px) and (orientation:landscape) {
+  .in-game:not(:has(.touch-controls)) .drive-coach { bottom:1.8vh; }
+}
+.last-light[data-still=true] :is(.chapter,.chapter-art,.primary) { transition:none; transform:none; }

@@ -1,3 +1,4 @@
+import { ChapterArt } from './ChapterArt';
 import { t, getLocale, campaignHref } from './locale';
 import { useEffect, useRef } from 'react';
 import { CompletionScreen } from './CompletionScreen';
@@ -57,7 +58,13 @@ function OpeningStoryView(p: ClinicStoryProps) {
   const sceneCaption = 'ILLUSTRATIVE CLINIC & CHARACTER';
   return (
     <section className={`clinic-story clinic-story--opening clinic-story--urgent ${settings.reducedMotion ? 'story-still' : ''} ${p.previewPaused ? 'story-preview-paused' : ''}`} aria-labelledby="clinic-story-heading" data-story-scene="opening" data-opening-beat={beat}>
-      <div className="story-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}story/clinic-evening.webp)` }} aria-hidden="true" />
+      <div className="story-art story-landscape" aria-hidden="true">
+        <ChapterArt id={p.chapter} />
+        <div className="chapter-slate">
+          <span>{t((p.mission || MISSIONS[p.chapter]).region)}</span>
+          <strong>{t((p.mission || MISSIONS[p.chapter]).title)}</strong>
+        </div>
+      </div>
       <div className="story-shade" aria-hidden="true" />
       <header className="story-header">
         <button className="story-back" onClick={p.onHome} aria-label={t("Back to chapter map")}>← <span>{t("LET THERE BE LIGHT")}</span></button>

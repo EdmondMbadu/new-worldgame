@@ -27,7 +27,7 @@ class SunShaftsPass extends Pass {
         void main(){
           vec4 base = texture2D(tDiffuse, vUv);
           if (uStrength <= 0.001) { gl_FragColor = base; return; }
-          const int N = 36;
+          const int N = 18;
           vec2 delta = (uSun - vUv) / float(N) * 0.9;
           vec2 uv = vUv + delta * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
           float decay = 1.0; vec3 acc = vec3(0.);
@@ -38,7 +38,7 @@ class SunShaftsPass extends Pass {
             vec3 s = texture2D(tDiffuse, c).rgb;
             float l = max(dot(s, vec3(0.3, 0.55, 0.15)) - 0.7, 0.);
             acc += sky * min(s * l, vec3(3.)) * decay;
-            decay *= 0.955;
+            decay *= 0.912;
           }
           base.rgb += acc / float(N) * uStrength * uTint;
           gl_FragColor = base;
@@ -75,16 +75,15 @@ class GradePass extends Pass {
         uContrast: { value: 1.12 },
         uVibrance: { value: 0.25 },
         uVignette: { value: 0.35 },
-        uTime: { value: 0 },
-        uGrain: { value: 0.025 },
+        uGrain: { value: 0.004 },
         uWarm: { value: 1 },
         uAberration: { value: 0 },
       },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform float uSat, uContrast, uVibrance, uVignette, uTime, uGrain, uWarm, uAberration;
+        uniform sampler2D tDiffuse; uniform float uSat, uContrast, uVibrance, uVignette, uGrain, uWarm, uAberration;
         varying vec2 vUv;
-        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 3.1) * 43758.5453); }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){
           vec2 off = (vUv - 0.5) * uAberration;
           vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
@@ -127,14 +126,22 @@ export type PostFrame = {
   bloomScale?: number;
 };
 
+// Bloom is already a soft image. Its five blur levels can use smaller
+// targets without lowering the resolution of the scene or the instruments.
+class SoftBloom extends UnrealBloomPass {
+  override setSize(width: number, height: number) {
+    super.setSize(Math.max(32, Math.round(width*.67)), Math.max(32, Math.round(height*.67)));
+  }
+}
+
 export class PostFX {
   composer: EffectComposer;
   private bloom: UnrealBloomPass | null = null;
   private shafts: SunShaftsPass | null = null;
   private grade: GradePass;
   private fxaa: FXAAPass | null = null;
-  private time = 0;
   private projected = new T.Vector3();
+  private forward = new T.Vector3();
   constructor(
     private renderer: T.WebGLRenderer,
     scene: T.Scene,
@@ -152,13 +159,14 @@ export class PostFX {
       target.depthTexture.type = T.UnsignedIntType;
     }
     this.composer = new EffectComposer(renderer, target);
+    this.composer.setPixelRatio(1);
     this.composer.addPass(new RenderPass(scene, camera));
     if (options.shafts) {
       this.shafts = new SunShaftsPass();
       this.composer.addPass(this.shafts);
     }
     if (options.bloom) {
-      this.bloom = new UnrealBloomPass(new T.Vector2(size.x / 2, size.y / 2), 0.4, 0.55, 0.92);
+      this.bloom = new SoftBloom(new T.Vector2(size.x / 2, size.y / 2), 0.4, 0.55, 0.92);
       this.composer.addPass(this.bloom);
     }
     this.grade = new GradePass();
@@ -171,13 +179,12 @@ export class PostFX {
     }
   }
   setSize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
-    this.composer.setPixelRatio(pixelRatio);
-    this.composer.setSize(width, height);
+    // A custom render target uses a composer pixel ratio of one. Resize
+    // once, in physical pixels, including the bloom and FXAA buffers.
+    this.composer.setSize(Math.max(1,Math.round(width * pixelRatio)), Math.max(1,Math.round(height * pixelRatio)));
   }
   render(f: PostFrame) {
-    this.time += f.dt;
     const g = this.grade.material.uniforms;
-    g.uTime.value = this.time % 100;
     g.uWarm.value = 1 - f.darkness * 0.8;
     g.uSat.value = 1.1 - f.darkness * 0.12;
     g.uContrast.value = 1.09 - f.darkness * 0.08;
@@ -191,11 +198,13 @@ export class PostFX {
     }
     if (this.shafts) {
       const u = this.shafts.material.uniforms;
+      this.camera.updateMatrixWorld();
       this.projected.copy(this.camera.position).addScaledVector(f.sun, 1000).project(this.camera);
-      const forward = this.camera.getWorldDirection(new T.Vector3());
+      const forward = this.camera.getWorldDirection(this.forward);
       const facing = Math.max(0, forward.dot(f.sun));
       u.uSun.value.set(this.projected.x * 0.5 + 0.5, this.projected.y * 0.5 + 0.5);
       u.uStrength.value = f.shaftStrength * Math.pow(facing, 2.5) * (1 - f.darkness);
+      this.shafts.enabled = u.uStrength.value > .001;
       u.uTint.value.copy(f.sunColor);
     }
     this.composer.render(f.dt);

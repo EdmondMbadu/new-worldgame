@@ -1,3 +1,5 @@
+import { courtyard } from './courtyard';
+import { createInstallation } from './installation';
 import { bendStatic } from './route-art';
 import { FrameHealth } from './frame-health';
 import { TrafficArt } from './traffic-art';
@@ -48,7 +50,7 @@ import {
   type Mission,
 } from './missions';
 import type { Settings } from './save';
-import { surfaceTexture } from './surfaces';
+import { sharpenSurfaces, surfaceTexture } from './surfaces';
 import { LivingWorld } from './living-world';
 import { surfaceAt } from './vehicle';
 import { branchSections, roadSections, slideHeight } from './road-sections';
@@ -64,18 +66,19 @@ import {
   hillCanopyGeometry,
   moundGeometry,
   paletteFor,
-  speciesGeometry,
+  speciesGeometry, leafAtlas,
   SPECIES,
 } from './biome';
 import { LUSH, sceneryLayout, villageSites, worldPose, type Post } from './scenery-layout';
 import { Birds, Fireflies, mistDecks, ridgelines, routeBounds, Smoke, valleyWater } from './landscape';
 import { CameraRig } from './camera-rig';
 import { PostFX } from './post';
-import { detectTier, deviceHints, FrameGovernor, TIERS, type Tier } from './quality';
-import { sharpenSurfaces } from './surfaces';
+import { detectTier, deviceHints, sceneRatio, FrameGovernor, TIERS, type Tier } from './quality';
 import { CARE_ROOM, createClinicCare } from './clinic-care';
 import { ARRIVAL, arrivalShot, stillShot, type ArrivalShot } from './arrival';
-import { OPENING_BEATS, OPENING_DURATION } from './opening-story';
+import { frameTruck, frameVista, vistaStation } from './cinematography';
+import { routeLandmarks } from './landmarks';
+import { OPENING_BEATS } from './opening-story';
 
 /** Slow start, quick middle, long gentle landing: the opening crane's pacing. */
 const craneEase = (x: number) => 1 - Math.pow(1 - x * x * (3 - 2 * x), 3);
@@ -105,12 +108,13 @@ const TINT_COOL = new T.Color(0.8, 0.97, 0.9),
 function foliageTint(hue: number, light: number, out: T.Color) {
   return out.copy(TINT_COOL).lerp(TINT_WARM, hue).multiplyScalar(0.84 + light * 0.32);
 }
-type Chunk = { mesh: T.Object3D; start: number; end: number; ahead: number; behind: number };
+type Chunk = { tree?: { near: T.BufferGeometry; far: T.BufferGeometry }; mesh: T.Object3D; start: number; end: number; ahead: number; behind: number };
 type Knock = { index: number; t: number; vx: number; vz: number; spin: number };
 
 export class GameWorld {
   /** Briefing camera only. Physics, route progress and the reserve remain frozen. */
   openingTime: number | null = null;
+  highCamera = false;
 
   finishOpening() {
     this.openingTime = null;
@@ -135,34 +139,48 @@ export class GameWorld {
       toWorld(px * 0.5 + 0.4, 1.9, pz * 0.45 + 3.5, this.aim);
       if (!still) this.aim.lerp(this.localAim.copy(truck).addScaledVector(forward, 10).setY(truck.y + 0.7), 1 - smooth(0, 2.6, t));
     } else if (shot === 'unload') {
-      // Follow the kit from the tailgate to the power cabinet.
-      // From beside the power cabinet, watching the kit come across the courtyard.
-      const kit = t < A.lift ? this.tailLocal : this.kitLocal;
-      const d = k(A.unload, A.setDown);
-      const cx = W * 0.48;
-      toWorld(cx + 3.4 - d * 1.0, 2.35 - d * 0.35, 11 - d * 2.2, this.eye);
-      toWorld(kit.x, 1.1, kit.z, this.aim);
+      // Cut on the lift, then track backward with the two carriers.
+      const kit = this.kitLocal;
+      const radius = portrait ? 7.3 : 4.4;
+      if (t < A.crossCourt) {
+        const d = k(A.unload,A.crossCourt);
+        toWorld(kit.x - radius*(.48-.24*d),2.65-.42*d,kit.z+radius, this.eye);
+        toWorld(kit.x,1.42,kit.z-.28,this.aim);
+      } else {
+        const d = k(A.crossCourt,A.setDown);
+        toWorld(kit.x + radius*(.45-.35*d),2.23+.32*d,kit.z+radius*.93,this.eye);
+        toWorld(kit.x,1.04,kit.z,this.aim);
+      }
     } else if (shot === 'connect') {
       const cx = W * 0.48;
       const d = k(A.connect, A.panels);
-      toWorld(cx + 2.1 - d * 0.45, 1.9 - d * 0.12, 4.5 - d * 0.55, this.eye);
+      toWorld(cx + 1.56 - d * .46, 1.81 - d * .09, (portrait ? 5.2 : 4.15) - d * .38, this.eye);
       toWorld(cx - 0.05, 1.38, 2.2, this.aim);
     } else if (shot === 'panels') {
       const d = k(A.panels, A.firstLight);
-      toWorld(-8.6 * scale + d * 1.4, 8.4 - d * 0.4, 13.2 - d * 1.0, this.eye);
-      toWorld(0.4, 4.2, -1.0, this.aim);
+      const reveal = smooth(A.panels + 2.3, A.firstLight + .35, t);
+      const radius = (portrait ? 7.8 : 4.0) + reveal * 4.5 * scale;
+      toWorld(-1.4 + 2.9*d, 7.92 + reveal*2.8, 1 + radius, this.eye);
+      toWorld(0, 5.56 - .6*d, 1.08 - .6*reveal, this.aim);
     } else if (shot === 'inside') {
+      // Cut to eye level for the exchange between the family and clinician.
+      if (!still && t >= A.devices+.64) {
+        const reaction=k(A.devices+.64,A.pullBack);
+        toWorld(.61 + reaction*.24,2.02-reaction*.14,portrait ? -.88 : -1.86-reaction*.31,this.eye);
+        toWorld(1.14+reaction*.08,1.77+reaction*.06,-3.41,this.aim);
+        return;
+      }
       const d = k(A.firstLight, A.pullBack);
       toWorld(-1.45 + d * 0.22, 2.42 - d * 0.1, 0.75 - d * 0.5, this.eye);
-      // Eyes go to the ceiling as the tube light flickers on.
+      // Follow the light up, then settle back on the patient.
       const up = still ? 0 : Math.max(0, 1 - Math.abs(t - (A.lightsOn + 0.9)) / 1.6);
-      toWorld(0.6, 1.15 + up * 1.1, -3.1 + up * 0.8, this.aim);
+      toWorld(0.6, 1.41 + up * .72, -3.1 + up * 0.8, this.aim);
     } else {
       // Out through the door, across the porch, then a long, low arc that reveals the lit compound.
-      const final = portrait ? new T.Vector3(9.6 * scale, 4.4, 30.5) : new T.Vector3(11 * scale, 3.2, 22.5);
+      const final = portrait ? new T.Vector3(9.6 * scale, 8.2, 30.5) : new T.Vector3(10 * scale, 7.1, 21.8);
       const pts = this.pullCurve.points;
       const set = [
-        [-1.23, 2.32, 0.25], [-0.12, 2.08, 1.5], [0.3, 2.12, 4.3], [2.4 * scale, 2.3, 9.6], [7.2 * scale, 2.8, 17.5], [final.x, final.y, final.z],
+        [-1.23, 2.32, 0.25], [-0.12, 2.08, 1.5], [0.3, 2.12, 4.3], [2.4 * scale, 2.3, 9.6], [6.6 * scale, 4.35, 16.5], [final.x, final.y, final.z],
       ];
       pts.length = set.length;
       set.forEach(([x, y, z], i) => (pts[i] = pts[i] ?? new T.Vector3()).set(x, y, z));
@@ -171,9 +189,9 @@ export class GameWorld {
       const u = 1 - Math.pow(1 - x, 2.2);
       const eye = this.pullCurve.getPointAt(u, this.localAim2);
       root.localToWorld(this.eye.copy(eye));
-      const aim = this.localAim.set(0.6, 1.15, -3.1)
+      const aim = this.localAim.set(0.6, 1.41, -3.1)
         .lerp(this.localAim2.set(0, 2.1, 1.2), smooth(0.02, 0.12, u))
-        .lerp(this.localAim2.set(-1.4 * scale, portrait ? 2.9 : 2.7, -0.4), smooth(0.12, 0.6, u));
+        .lerp(this.localAim2.set(-1.4 * scale, portrait ? 2.6 : 2.2, -0.4), smooth(0.12, 0.6, u));
       root.localToWorld(this.aim.copy(aim));
     }
   }
@@ -182,19 +200,16 @@ export class GameWorld {
   camera = new T.PerspectiveCamera(56, 1, 0.15, 3200);
   private storyCameraOffset = 0;
   private storyCameraOffsetY = 0;
-  private openingShot: 'care' | 'road' | null = null;
-  private arrivalShotName: ArrivalShot | null = null;
-  private careSky: boolean | null = null;
+  private openingShot: 'care' | 'road' | 'kit' | null = null;
+
   private careLight = 0;
+  private clinicInitialized = false;
   private exposureAdapt = 1;
   private bloomAdapt = 1;
   private scratchForward = new T.Vector3();
-  private truckLocal = new T.Vector3();
   private tailLocal = new T.Vector3();
   private cabinetLocal = new T.Vector3();
-  private kitCurve = new T.CatmullRomCurve3([new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()], false, 'centripetal');
   private kitLocal = new T.Vector3();
-  private kitTangent = new T.Vector3();
   private kitWorld = new T.Vector3();
   private kitTangentWorld = new T.Vector3();
   private kitPerp = new T.Vector3();
@@ -226,7 +241,7 @@ export class GameWorld {
   dust: T.Points;
   dustData: Float32Array;
   headlights: T.SpotLight[] = [];
-  transferKit = new T.Group();
+  private cargoRest = new T.Vector3(0,1.29,-1.58);
   private resizeObserver: ResizeObserver;
   private clock = 0;
   private aim = new T.Vector3();
@@ -251,8 +266,9 @@ export class GameWorld {
   private particles: Float32Array;
   private disposed = false;
   private environmentTarget: T.WebGLRenderTarget | null = null;
-  private envElevation = 999;
-  private envTimer = 0;
+  private garden: ReturnType<typeof courtyard>;
+  private installation: ReturnType<typeof createInstallation>;
+
   private living: LivingWorld;
   private windTime = { value: 0 };
   private chunks: Chunk[] = [];
@@ -261,6 +277,8 @@ export class GameWorld {
   private moonFill: T.HemisphereLight;
   private clinicWingGlow: T.MeshStandardMaterial[] = [];
   private speedFov = 56;
+  private currentPose = new T.Vector3();
+  private currentOrientation = new T.Quaternion();
   private renderedPosition = new T.Vector3();
   private renderedRotation = new T.Quaternion();
   private forward = new T.Vector3();
@@ -294,6 +312,11 @@ export class GameWorld {
     const night = nightProfile(m);
     const look = chapterLook(m);
     this.skyNow = skyState(m, 0);
+    // Different courtyard approaches converge on the same open doorway.
+    const [x, y, z] = [[-9, 6, 21], [8, 3, 18], [-12, 4, 17], [4, 12, 24], [13, 7, 21]][m.id];
+    this.careCurve.points[0].set(x, y, z);
+    this.careCurve.points[1].set(x * .55, 2.5 + y * .2, 12);
+    this.careCurve.points[2].x = x * .17;
     this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: false,
@@ -316,7 +339,8 @@ export class GameWorld {
     this.moonFill = new T.HemisphereLight(this.skyNow.hemiSky, this.skyNow.hemiGround, this.skyNow.hemiIntensity);
     this.scene.add(this.moonFill);
     this.sun.castShadow = true;
-    const shadow = TIERS.shadowMap[this.tier];
+    // Keep the same shadow shader throughout an auto-quality drive.
+    const shadow = TIERS.shadowMap[settings.quality === 'auto' ? Math.min(1, this.tier) : this.tier];
     this.sun.shadow.mapSize.set(shadow, shadow);
     this.sun.shadow.camera.left = -62;
     this.sun.shadow.camera.right = 62;
@@ -351,6 +375,7 @@ export class GameWorld {
     this.buildRoute(m);
     this.buildNature(m);
     this.buildLandscape(m, look);
+    this.scene.add(routeLandmarks(m));
     this.living = new LivingWorld(m, engine.encounters, this.low);
     this.scene.add(this.living.group);
     this.trafficArt = new TrafficArt(engine.traffic, this.low, m.rain);
@@ -368,7 +393,7 @@ export class GameWorld {
       );
       light.position.set(x, 0.66, 2.3);
       light.target.position.set(x, -0.5, 55);
-      light.castShadow = x < 0 && TIERS.headlightShadows[this.tier];
+      light.castShadow = x < 0 && settings.quality !== 'auto' && TIERS.headlightShadows[this.tier];
       light.shadow.mapSize.set(this.low ? 512 : 1024, this.low ? 512 : 1024);
       light.shadow.camera.near = 0.3;
       light.shadow.camera.far = night.beam;
@@ -377,25 +402,12 @@ export class GameWorld {
       this.truck.root.add(light, light.target);
       this.headlights.push(light);
     }
-    const kitFrame = material('#90a49a', 0.32, 0.6);
-    box(this.transferKit, kitFrame, 0, 1.15, 0, 1.55, 0.08, 1.05);
-    box(this.transferKit, this.truck.panelMat, 0, 1.2, 0, 1.46, 0.015, 0.96);
-    box(
-      this.transferKit,
-      material('#263d37'),
-      0,
-      0.56,
-      0,
-      0.64,
-      0.64,
-      0.62,
-      0.04,
-    );
-    this.transferKit.visible = false;
-    this.scene.add(batch(this.transferKit));
-    this.clinic = createClinic(m.place, m.id === 4);
+    this.clinic = createClinic(m.place, m.id === 4, m.id);
     this.clinic.root.position.set(0, roadY(m, m.length), m.length + 19);
     this.clinic.root.rotation.y = Math.PI;
+    this.garden = courtyard(this.clinic.width,m.id);
+    this.clinic.root.add(this.garden.root);
+    this.installation = createInstallation(this.clinic.root, this.clinic.roofPanels, m.id === 4);
     const architecture = clinicArchitecture(m.id);
     this.clinic.root.add(architecture.root);
     this.care = createClinicCare(m.id, this.clinic.width);
@@ -417,7 +429,7 @@ export class GameWorld {
           '#d5ddd1',
         ][i],
         i % 2 ? '#61412c' : '#7b5239',
-        i === 5 ? 0.76 : 1,
+        [1.03,.96,1,.93,1.05,.72,.89][i],
       );
       p.group.position.set(
         (i % 2 ? 1 : -1) * (3.2 + Math.floor(i / 2) * 1.25),
@@ -436,7 +448,9 @@ export class GameWorld {
           '#c4cbc2',
         ][i],
         i % 2 ? '#61412c' : '#7b5239',
-        i === 5 ? 0.76 : 1,
+        [1.03,.96,1,.93,1.05,.72,.89][i],
+        { LightBlue: ['#384657','#244944','#80393a','#65402c','#243b48','#206d78','#91542d'][i] },
+        (['braids','crop','wrap','silver','bun','coils','crew'] as const)[i],
       );
       this.staff.push(actor);
       if (actor) this.scene.add(actor.group);
@@ -513,14 +527,17 @@ export class GameWorld {
     this.dust.frustumCulled = false;
     this.scene.add(this.dust);
     this.dirtTruck();
-    this.post = new PostFX(this.renderer, this.scene, this.camera, TIERS.post[this.tier]);
+    // The automatic profile uses edge filtering. Four samples on both HDR
+    // ping-pong buffers make every pass expensive on high-DPI screens.
+    const profile = settings.quality === 'auto' && this.tier === 2 ? 1 : this.tier;
+    this.post = new PostFX(this.renderer, this.scene, this.camera, TIERS.post[profile]);
     this.scene.traverse((o) => {
       const mat = (o as T.Mesh).material;
       if (Array.isArray(mat)) mat.forEach(atmospheric);
       else if (mat) atmospheric(mat);
     });
     this.applySky(0);
-    this.updateEnvironment(true);
+    this.bakeSky();
     if (import.meta.env.DEV) Object.assign(window as any, { __lastLight: this, __atm: atmospheric, __T: T });
     this.renderer.info.autoReset = false;
     // Resizing clears WebGL's drawing buffer. Always replace that cleared frame,
@@ -531,7 +548,9 @@ export class GameWorld {
   }
   /** Device pixels per CSS pixel: the tier's cap, scaled down when frames run long. */
   private pixelRatio() {
-    return Math.min(devicePixelRatio || 1, TIERS.pixelCap[this.tier]) * (this.governor?.scale ?? 1);
+    return sceneRatio(this.tier, this.governor.scale, devicePixelRatio || 1,
+      this.viewportWidth || this.canvas.clientWidth, this.viewportHeight || this.canvas.clientHeight,
+      this.settings.quality === 'auto');
   }
   private applyResolution() {
     // Keep the displayed canvas intact. Scale only the offscreen scene buffers;
@@ -541,8 +560,10 @@ export class GameWorld {
   /** Step the costly features down to the governor's tier, in place. */
   private applyTier() {
     const tier = this.tier;
-    this.post.dispose();
-    this.post = new PostFX(this.renderer, this.scene, this.camera, TIERS.post[tier]);
+    if (tier === 0 || this.settings.quality !== 'auto') {
+      this.post.dispose();
+      this.post = new PostFX(this.renderer, this.scene, this.camera, TIERS.post[tier]);
+    }
     const size = TIERS.shadowMap[tier];
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.map?.dispose();
@@ -550,7 +571,7 @@ export class GameWorld {
       this.sun.shadow.mapSize.set(size, size);
     }
     for (const mesh of this.terrainMeshes) mesh.castShadow = TIERS.terrainShadows[tier];
-    this.headlights.forEach((light, i) => (light.castShadow = i === 0 && TIERS.headlightShadows[tier]));
+    this.headlights.forEach((light, i) => (light.castShadow = i === 0 && this.settings.quality !== 'auto' && TIERS.headlightShadows[tier]));
     for (const { mesh, full, kind } of this.thinned)
       mesh.count = Math.round((full * TIERS[kind][tier]) / TIERS[kind][this.builtTier]);
     this.applyResolution();
@@ -563,19 +584,33 @@ export class GameWorld {
    * and the loading screen stays responsive.
    */
   async prepare() {
+    // Let the optional textures decode during shader warmup and the briefing,
+    // without delaying the first frame or scheduling a burst during driving.
+    if (this.tier > 0) void sharpenSurfaces();
     const target = this.post.composer.readBuffer;
     this.renderer.setRenderTarget(target);
     try {
-      await this.renderer.compileAsync(this.scene, this.camera);
+      // compileAsync keeps polling released material properties if a drive is
+      // replaced during loading. Submit the same programs, then poll the GPU
+      // directly so leaving the game cancels the wait before the next query.
+      this.renderer.compile(this.scene, this.camera);
     } catch {
       /* The first frame compiles whatever remains. */
     } finally {
       this.renderer.setRenderTarget(null);
     }
-    if (this.disposed) return;
-    this.render(0);
-    // Sharper surface images stream in once the drive is running.
-    if (this.tier > 0) setTimeout(() => void sharpenSurfaces(), 3000);
+    const gl = this.renderer.getContext();
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    if (parallel) {
+      const deadline = performance.now() + 4000;
+      while (!this.disposed && !gl.isContextLost() && performance.now() < deadline) {
+        const pending = this.renderer.info.programs?.some(({ program }) =>
+          program && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR));
+        if (!pending) break;
+        await new Promise(resolve => setTimeout(resolve, 12));
+      }
+    }
+    if (!this.disposed && !gl.isContextLost()) this.render(0);
   }
   private resize() {
     const width = this.canvas.clientWidth,
@@ -593,17 +628,25 @@ export class GameWorld {
     this.post?.setSize(width, height, this.pixelRatio());
     return true;
   }
-  /** Bake the current sky into image-based lighting and reflections. */
-  private updateEnvironment(force = false) {
-    const e = this.skyNow.elevation;
-    if (!force && Math.abs(e - this.envElevation) < 2.2) return;
-    this.envElevation = e;
-    const pmrem = new T.PMREMGenerator(this.renderer);
-    const target = pmrem.fromScene(this.skyScene, 0, 1, 3000);
-    pmrem.dispose();
+  // WebGL recreates buffers on demand, but generated reflections and the
+  // shadow configuration need to be rebuilt after a GPU context reset.
+  restoreGraphics() {
+    if (this.disposed) return;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.environmentTarget?.dispose();
-    this.environmentTarget = target;
-    this.scene.environment = target.texture;
+    this.bakeSky();
+    this.render(0);
+  }
+  /** Bake reflections on load. Direct light, fog and sky still track the drive. */
+  private bakeSky() {
+    const pmrem = new T.PMREMGenerator(this.renderer);
+    try {
+      this.environmentTarget = pmrem.fromScene(this.skyScene, 0, 1, 3000, { size: 64 });
+      this.scene.environment = this.environmentTarget.texture;
+    } finally {
+      pmrem.dispose();
+    }
   }
   private applySky(progress: number) {
     const m = this.engine.mission;
@@ -730,7 +773,7 @@ export class GameWorld {
   private buildTerrain(m: Mission) {
     const full = this.engine.terrain;
     // The render mesh drops every other column away from the road (the road
-    // mesh covers the centre). Kept vertices are identical to the collider's.
+    // mesh covers the centre). Only the riverbed below the deck is visual.
     const keep = TERRAIN_OFFSETS.map((o, i) => (Math.abs(o) <= 8 || i % 2 === 0 ? i : -1)).filter((i) => i >= 0);
     const cols = keep.length,
       rows = full.rows;
@@ -739,7 +782,17 @@ export class GameWorld {
     for (let j = 0; j <= rows; j++)
       keep.forEach((c, k) => {
         const from = (j * full.cols + c) * 3;
-        vertices.set(full.vertices.subarray(from, from + 3), (j * cols + k) * 3);
+        const to = (j * cols + k) * 3;
+        vertices.set(full.vertices.subarray(from, from + 3), to);
+        // The collider has a continuous strip under the planks. Lower only
+        // the visual riverbed so the water actually flows under the span.
+        const z = vertices[to + 2];
+        if (m.river && m.bridge && z > m.bridge[0] && z < m.bridge[1]) {
+          const x = vertices[to], d = Math.abs(x - riverX(m, z)!);
+          const half = m.river.width / 2;
+          const channel = (1 - smooth(half - 1, half + 2, d)) * smooth(5, 8, Math.abs(x - routeX(m, z, true)));
+          vertices[to + 1] = T.MathUtils.lerp(vertices[to+1], riverLevel(m,z) - 1.7, channel);
+        }
         if (k < cols - 1 && j < rows) {
           const a = j * cols + k;
           indices.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
@@ -853,6 +906,8 @@ export class GameWorld {
       geo.setIndex(idx);
       geo.computeVertexNormals();
       const dirt = material('#ffffff', 0.92);
+      dirt.polygonOffset = true;
+      dirt.polygonOffsetFactor = dirt.polygonOffsetUnits = -1;
       dirt.vertexColors = true;
       dirt.map = surfaceTexture('road-color') || texture('earth');
       dirt.normalMap = surfaceTexture('road-normal') || null;
@@ -976,7 +1031,7 @@ export class GameWorld {
   private buildRiver(m: Mission) {
     const span = riverSpan(m)!;
     const half = m.river!.width / 2 + 1.6;
-    const cols = 9;
+    const cols = 13;
     const positions: number[] = [],
       indices: number[] = [];
     let rows = 0;
@@ -984,8 +1039,12 @@ export class GameWorld {
       const centre = riverX(m, z)!;
       const sink = 3.2 * smooth(span[1] - 60, span[1], z);
       for (let i = 0; i < cols; i++) {
-        const x = centre - half + (2 * half * i) / (cols - 1);
-        let y = riverLevel(m, z) - sink;
+        // Extend the two outer strips down into the banks, including the
+        // steep cut next to the bridge, so no water edge hangs in the air.
+        const edge = Math.max(0, Math.abs(i - 6) - 4);
+        const lateral = (i - 6) * (half / 4) + Math.sign(i - 6) * edge * 1.5;
+        const x = centre + lateral;
+        let y = riverLevel(m, z) - sink - edge * edge * 1.4;
         // Where the carved banks give way downstream, tuck the surface under the ground.
         const ground = heightAt(m, x, z);
         if (z > span[1] - 90 && ground < y - 0.25) y = ground - 0.6;
@@ -1002,7 +1061,9 @@ export class GameWorld {
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geo.setIndex(indices);
     geo.computeVertexNormals();
-    const water = flowingWater(this.windTime, '#2f5557', 1);
+    const water = flowingWater(this.windTime, '#367d83', 1);
+    water.emissive.set('#103943');
+    water.emissiveIntensity = .58;
     water.roughness = 0.05;
     water.envMapIntensity = 1.6;
     const river = mesh(geo, water, this.scene);
@@ -1043,7 +1104,7 @@ export class GameWorld {
       const o = mesh(g, mat, this.scene);
       // Terrain self-shadowing is the costliest part of the sun's shadow pass.
       // The road deck lies on the ground and never needs to cast.
-      o.castShadow = worldCoordinates && TIERS.terrainShadows[this.tier];
+      o.castShadow = worldCoordinates && this.settings.quality !== 'auto' && TIERS.terrainShadows[this.tier];
       if (worldCoordinates) this.terrainMeshes.push(o);
       o.userData.routeWorld = worldCoordinates;
       const pos = g.attributes.position;
@@ -1065,22 +1126,44 @@ export class GameWorld {
     const lush = LUSH[m.id] ?? 0.5;
     const palette = paletteFor(lush);
     // Rounder, leafier crowns on capable GPUs; the lightest tier keeps the simplest shapes.
-    const detail = this.tier === 2 ? 2 : this.low ? 0 : 1;
+    const detail = this.tier === 2 && this.settings.quality !== 'auto' ? 2 : this.low ? 0 : 1;
     const treeMat = foliageMaterial(this.windTime, 0.09 + m.rain * 0.05, { double: true });
+    const crownMat = foliageMaterial(this.windTime, 0.09 + m.rain * 0.05, { double: true });
+    if(detail>0){
+      crownMat.map=leafAtlas();
+      crownMat.alphaTest=.44;
+    }
     const obj = new T.Object3D();
     const tint = new T.Color();
-    const span = 180;
+    const span = 120;
     const chunkOf = (z: number) => Math.floor((z + 60) / span);
     const chunkCount = chunkOf(m.length + 120) + 1;
     // Species meshes are split into route chunks so camera and shadow culling work.
     for (const kind of SPECIES) {
-      const plants = layout.plants.filter((p) => p.kind === kind);
+      const plants = layout.plants.filter((p) => p.kind === kind && p.z < m.length + 77);
+      // A shelter belt behind the clinic frames the roof against the valley.
+      // Reuse the existing species buffers and keep the drivable corridor clear.
+      const grove = mulberry(m.seed + 401);
+      for (let i=0; i<35; i++) {
+        const x = (i % 2 ? 1 : -1) * (2 + grove()*15.2);
+        const z = m.length + 28 + grove()*9;
+        const species = i%6===0 ? 'palm' : i%3===0 ? 'mango' : 'banana';
+        const scale = .62 + grove()*.53;
+        const yaw = grove()*6.28, tint = grove();
+        if (kind===species) plants.push({kind,x,z,scale,yaw,tint});
+      }
       if (!plants.length) continue;
       const geo = speciesGeometry(kind, detail, palette);
+      const tree = { near: geo, far: detail > 0 ? speciesGeometry(kind, 0, palette) : geo };
+      const leafy=geo.hasAttribute('uv');
+      if(leafy && !tree.far.hasAttribute('uv')){
+        const uv=new Float32Array(tree.far.getAttribute('position').count*2).fill(.032);
+        tree.far.setAttribute('uv',new T.BufferAttribute(uv,2));
+      }
       for (let c = 0; c < chunkCount; c++) {
         const list = plants.filter((p) => chunkOf(p.z) === c);
         if (!list.length) continue;
-        const inst = new T.InstancedMesh(geo, treeMat, list.length);
+        const inst = new T.InstancedMesh(geo, leafy ? crownMat : treeMat, list.length);
         list.forEach((p, i) => {
           const w = worldPose(m, p.x, p.z, p.yaw);
           obj.position.set(w.x, w.y - 0.05, w.z);
@@ -1095,7 +1178,7 @@ export class GameWorld {
         inst.computeBoundingSphere();
         inst.userData.routeWorld = true;
         this.scene.add(inst);
-        this.chunks.push({ mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 820, behind: 300 });
+        this.chunks.push({ tree, mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 570, behind: 150 });
       }
     }
     // Forested hills: thousands of canopy clumps on the far slopes.
@@ -1106,15 +1189,15 @@ export class GameWorld {
     const rng = mulberry(m.seed * 7 + 3);
     let placed = 0;
     for (let i = 0; i < hillCount * 2 && placed < hillCount; i++) {
-      const z = rng() * (m.length + 400) - 200;
+      const z = rng() * (m.length + 134) - 57;
       const side = rng() > 0.5 ? 1 : -1;
-      const x = roadX(m, z) + side * (48 + Math.pow(rng(), 0.8) * 280);
+      const x = roadX(m, z) + side * (48 + Math.pow(rng(), 0.8) * 268);
       const y = heightAt(m, x, z);
       if (y < this.waterLevel + 1.5) continue;
       if (z > m.length - 40 && Math.abs(x) < 60) continue;
       const w = worldPose(m, x, z);
       const s = 2.2 + rng() * 2.8;
-      obj.position.set(w.x, y + s * 0.45, w.z);
+      obj.position.set(w.x, y + s * 0.24, w.z);
       obj.rotation.set(0, rng() * 6.28, 0);
       obj.scale.set(s * (1 + rng() * 0.6), s * (0.8 + rng() * 0.5), s * (1 + rng() * 0.6));
       obj.updateMatrix();
@@ -1143,10 +1226,11 @@ export class GameWorld {
       if (ridgeAt(m, z) > 0.1 && x < roadX(m, z)) continue;
       if (onBridge(m, z)) continue;
       const w = worldPose(m, x, z);
-      const s = (near ? 0.55 : 0.8) + rng() * 0.8;
+      // Keep sight lines through the verges. Taller stands grow farther back.
+      const s = (near ? .36 : .7) + rng() * (near ? .49 : .86);
       obj.position.set(w.x, w.y - 0.05, w.z);
       obj.rotation.set((rng() - 0.5) * 0.2, rng() * 6.28, (rng() - 0.5) * 0.2);
-      obj.scale.set(s, s * (0.8 + rng() * 0.5), s);
+      obj.scale.set(s * 1.3, s * (.68 + rng() * .5), s * 1.3);
       obj.updateMatrix();
       const c = chunkOf(z);
       if (c >= 0 && c < chunkCount) grassChunks[c].push(obj.matrix.clone());
@@ -1159,7 +1243,7 @@ export class GameWorld {
       inst.receiveShadow = true;
       inst.computeBoundingSphere();
       this.scene.add(inst);
-      this.chunks.push({ mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 420, behind: 160 });
+      this.chunks.push({ mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 265, behind: 90 });
     });
     // Granite kopjes and termite mounds.
     const rockGeo = boulderGeometry();
@@ -1378,12 +1462,13 @@ export class GameWorld {
       m = e.mission;
     const preview = this.openingTime !== null && !this.settings.reducedMotion;
     const careShot = preview && this.openingTime! < OPENING_BEATS.road;
-    const viewProgress = careShot ? m.length : e.progress;
+    const vista = preview && !careShot && this.openingTime! < OPENING_BEATS.kit;
+    const viewProgress = careShot ? m.length : vista ? vistaStation(m) : e.progress;
     this.clock += dt;
     const alpha = e.phase === 'driving' ? e.interpolation : 1;
     this.renderedPosition
       .set(e.previousPosition.x, e.previousPosition.y, e.previousPosition.z)
-      .lerp(new T.Vector3(e.position.x, e.position.y, e.position.z), alpha);
+      .lerp(this.currentPose.set(e.position.x, e.position.y, e.position.z), alpha);
     this.renderedRotation
       .set(
         e.previousRotation.x,
@@ -1392,7 +1477,7 @@ export class GameWorld {
         e.previousRotation.w,
       )
       .slerp(
-        new T.Quaternion(
+        this.currentOrientation.set(
           e.rotation.x,
           e.rotation.y,
           e.rotation.z,
@@ -1406,9 +1491,10 @@ export class GameWorld {
     this.dirtGround.value = p.y - 0.95;
     this.windTime.value = this.clock;
     atmosphereUniforms.uTime.value = this.clock;
-    this.living.update(e, this.clock);
+    this.living.update(e, this.clock, viewProgress);
     this.trafficArt.update(e, alpha, this.settings.reducedMotion);
-    const arriving = e.phase === 'restoring' || e.phase === 'results';
+    const phase = e.phase === 'paused' ? e.previous : e.phase;
+    const arriving = phase === 'restoring' || phase === 'results';
     const arrivalTime = arriving ? (e.phase === 'results' ? ARRIVAL.end : e.restoreTime) : 0;
     this.care.root.visible = careShot || arriving || e.progress > m.length - 100;
     if (!this.care.root.visible) this.careLight = 0;
@@ -1417,14 +1503,23 @@ export class GameWorld {
       this.careLight = this.care.update(careShot ? opening : this.clock, !!this.settings.reducedMotion, {
         // The reserve lamp dims through the opening; the battery then takes over.
         reserve: careShot ? 1 - 0.4 * smooth(OPENING_BEATS.care, OPENING_BEATS.road, opening) : 0.7,
-        power: arrivalTime >= ARRIVAL.lightsOn ? 1 : 0,
+        power: smooth(ARRIVAL.lightsOn, ARRIVAL.lightsOn + .8, arrivalTime),
         since: arrivalTime - ARRIVAL.lightsOn,
         devices: smooth(ARRIVAL.devices, ARRIVAL.devices + 0.8, arrivalTime),
       });
     }
-    for (const chunk of this.chunks)
-      chunk.mesh.visible =
-        chunk.end > viewProgress - chunk.behind && chunk.start < viewProgress + chunk.ahead;
+    for (const chunk of this.chunks) {
+      const distance = Math.max(chunk.start - viewProgress, viewProgress - chunk.end);
+      chunk.mesh.visible = chunk.end > viewProgress - chunk.behind && chunk.start < viewProgress + chunk.ahead;
+      if (chunk.tree && chunk.mesh.visible) {
+        const inst = chunk.mesh as T.InstancedMesh;
+        const threshold = this.settings.quality === 'auto' ? 122 : 210;
+        // Hysteresis prevents toggling between crowns when reversing on a boundary.
+        if (distance > threshold + 35) inst.geometry = chunk.tree.far;
+        else if (distance < threshold) inst.geometry = chunk.tree.near;
+        inst.castShadow = distance < 96;
+      }
+    }
     if (this.water) {
       const mat = this.water.material as T.MeshStandardMaterial;
       if (mat.normalMap) {
@@ -1434,34 +1529,30 @@ export class GameWorld {
     }
     // Light: golden hour sliding into dusk as the clinic gets closer.
     // The care room is seen at dusk, like the arrival it foreshadows.
-    const sky = this.applySky(careShot ? m.length * 0.9 : e.progress);
-    if (this.careSky !== careShot) {
-      if (this.careSky !== null) this.updateEnvironment(true);
-      this.careSky = careShot;
-    }
+    const sky = this.applySky(careShot ? m.length * 0.9 : viewProgress);
     const brightness = this.settings.brightness ?? 1;
     this.renderer.toneMappingExposure = sky.exposure * brightness;
     const enhanced = this.settings.enhancedVisibility ? 1.6 : 1;
     this.moonFill.intensity = sky.hemiIntensity * (1 + (enhanced - 1) * sky.darkness);
-    const rain = rainAt(m, e.progress);
+    if (arriving && arrivalTime < ARRIVAL.firstLight) {
+      this.moonFill.color.set('#c2daff');
+      this.moonFill.groundColor.set('#b38367');
+      this.moonFill.intensity = 1.1;
+    }
+    const rain = rainAt(m, viewProgress);
     (this.scene.fog as T.FogExp2).density = 0.00072 * (1 + sky.darkness * 0.9) * (1 + rain * 0.7) * (m.id === 3 ? 1.5 : 1);
     atmosphereUniforms.uMist.value = chapterLook(m).mist * (0.45 + 0.55 * sky.darkness);
     // Clear air around the truck by day; rain and night pull the haze closer.
     atmosphereUniforms.uFogClear.value = 45 * (1 - sky.darkness * 0.6) * (1 - rain * 0.45);
     atmosphereUniforms.uFogBase.value = (careShot ? roadY(m, m.length) : p.y) - 16;
     const lightning =
-      m.id === 4 &&
+      m.id === 4 && !arriving && !careShot &&
       !this.settings.reducedFlashes &&
       !this.settings.reducedMotion
         ? Math.pow(Math.max(0, Math.sin(this.clock * 0.27)), 90) * sky.darkness
         : 0;
     atmosphereUniforms.uFlash.value = lightning;
     this.sun.intensity = sky.lightIntensity + lightning * 1.5;
-    this.envTimer += dt;
-    if (this.envTimer > 1) {
-      this.envTimer = 0;
-      this.updateEnvironment();
-    }
     const night = nightProfile(m);
     const lampScale = 0.22 + 0.78 * sky.darkness;
     this.trafficArt.lightScale = lampScale;
@@ -1471,7 +1562,7 @@ export class GameWorld {
       light.angle = high ? 0.35 : 0.46;
       light.distance = night.beam;
       // Once the truck is parked for the handover, only parking lamps stay on.
-      const parked = e.phase === 'restoring' || e.phase === 'results' ? 0.18 : 1;
+      const parked = arriving ? 0.18 : 1;
       light.intensity = (high ? 180 : 145) * lampScale * parked;
       light.target.position.set(
         (i === 0 ? -0.72 : 0.72) + e.steering * 8,
@@ -1508,176 +1599,241 @@ export class GameWorld {
       wheel.rotation.y = i < 2 ? e.steering : 0;
       this.truck.tires[i].rotation.x = e.wheelSpin;
     }
-    this.truck.tail.emissiveIntensity = e.braking > 0.1 ? 3.5 : 0.7;
+    this.truck.tail.emissiveIntensity = !arriving && e.braking > 0.1 ? 3.5 : 0.7;
     for (const wiper of this.truck.wipers)
       wiper.rotation.z =
         rain > 0.2 ? Math.sin(this.clock * 4.5) * 0.72 : 0.65;
-    this.truck.cargo.rotation.z =
-      Math.sin(this.clock * 21) * e.roadPulse * 0.012;
-    this.truck.cargo.position.y =
-      e.roadPulse * Math.sin(this.clock * 25) * 0.008;
-    const restoring = e.phase === 'restoring' || e.phase === 'results';
+    this.truck.cargo.rotation.set(0,0,Math.sin(this.clock * 21)*e.roadPulse*.012);
+    this.truck.cargo.position.copy(this.cargoRest);
+    this.truck.cargo.position.y += e.roadPulse * Math.sin(this.clock * 25) * .008;
+    this.truck.rack.rotation.x = -.81;
+    const restoring = arriving;
     const A = ARRIVAL;
-    const t = restoring ? (e.phase === 'results' ? A.end : e.restoreTime) : 0;
+    const t = arrivalTime;
     const still = !!this.settings.reducedMotion;
     const W = this.clinic.width;
     const fwd = this.scratchForward.set(Math.sin(e.heading), 0, Math.cos(e.heading));
     this.truck.tailgate.rotation.x = (-smooth(A.tailgateOpen, A.tailgateOpen + 1.4, t) * Math.PI) / 2;
-    this.truck.cargo.visible = t < A.lift;
+    this.truck.cargo.visible = t < A.setDown;
     // The kit leaves the tailgate, clears the side of the truck and reaches the power cabinet.
-    const truckLocal = this.clinic.root.worldToLocal(this.truckLocal.copy(p));
-    const tailLocal = this.clinic.root.worldToLocal(this.tailLocal.copy(p).addScaledVector(fwd, -2.05));
-    const cabinetLocal = this.cabinetLocal.set(W * 0.48, 0, 3.0);
-    this.kitCurve.points[0].copy(tailLocal).setY(0);
-    this.kitCurve.points[1].set(truckLocal.x + 2.3, 0, tailLocal.z - 0.6);
-    this.kitCurve.points[2].set((truckLocal.x + 2.3 + cabinetLocal.x) / 2 + 0.6, 0, (tailLocal.z + cabinetLocal.z) / 2 - 0.4);
-    this.kitCurve.points[3].copy(cabinetLocal);
-    const carry = smooth(A.lift, A.setDown - 0.25, t);
-    const kitLocal = this.kitCurve.getPoint(carry, this.kitLocal);
-    const kitTangent = this.kitCurve.getTangent(Math.min(0.999, Math.max(0.001, carry)), this.kitTangent);
-    const kitWorld = this.clinic.root.localToWorld(this.kitWorld.copy(kitLocal));
-    const tangentWorld = this.kitTangentWorld.copy(kitTangent).transformDirection(this.clinic.root.matrixWorld).setY(0).normalize();
-    const kitYaw = Math.atan2(tangentWorld.x, tangentWorld.z);
-    const perp = this.kitPerp.set(tangentWorld.z, 0, -tangentWorld.x);
-    this.transferKit.visible = t >= A.lift && t < A.setDown + 0.1;
-    this.transferKit.position.set(kitWorld.x, heightAt(m, kitWorld.x, kitWorld.z), kitWorld.z);
-    this.transferKit.rotation.y = kitYaw;
-    this.clinic.battery.visible = t >= A.setDown;
-    // Inverter lamp: red on reserve, amber while connecting, green once the battery carries the load.
-    const status = this.clinic.status;
-    if (t < A.connect + 0.9) status.emissive.set('#ff4d32');
-    else if (t < A.connected) status.emissive.set('#ffb23a');
-    else status.emissive.set('#58f29a');
-    this.clinic.display.emissiveIntensity = smooth(A.connected - 0.2, A.connected + 0.6, t) * 0.55;
-    status.emissiveIntensity = t < A.connected && t >= A.connect + 0.9 ? 0.8 + Math.max(0, Math.sin(t * 16)) * 1.2 : t >= A.connected ? 1.4 + Math.max(0, 1 - (t - A.connected) * 2) * 1.6 : 0.9;
-    // The roof array goes up in a time-lapse, one panel after another.
-    this.clinic.roofPanels.visible = t >= A.panels;
-    this.clinic.roofPanels.children.forEach((panel, i) => {
-      const start = A.panels + i * A.panelStep;
-      const k = still ? (t >= start ? 1 : 0) : smooth(start, start + 0.55, t);
-      const rest = panel.userData.rest as T.Vector3;
-      panel.visible = t >= start;
-      panel.position.set(rest.x, rest.y + (1 - k) * 1.7, rest.z - (1 - k) * 0.6);
-    });
-    // Inside first, then the rest of the compound.
-    const mains = smooth(A.lightsOn, A.lightsOn + 1.1, t);
-    const devices = smooth(A.devices, A.devices + 0.8, t);
-    const compound = (i: number) => smooth(A.compound + i * 0.45, A.compound + 0.9 + i * 0.45, t);
-    this.clinic.panes.forEach((pane, i) => {
-      const a = compound(i),
-        mat = pane.material as T.MeshStandardMaterial;
-      mat.color.set(a > 0 ? '#899c82' : '#102223');
-      // Before the power returns, only the doorway glows, from the reserve lamp inside.
-      mat.emissiveIntensity = i === 1 && a === 0 && t < A.lightsOn ? 0.09 : a * 0.025;
-      mat.opacity = 0.13;
-    });
-    this.clinic.interiorLights.forEach(
-      (light, i) => (light.intensity = i === 2 ? this.careLight * 6 : compound(i) * 24),
-    );
-    this.clinicWingGlow.forEach((mat, i) => {
-      mat.emissiveIntensity = smooth(A.compound + 1.2 + i * 0.35, A.compound + 2.4 + i * 0.35, t) * 0.7;
-    });
-    this.clinic.interiorMats.forEach((mat, i) => {
-      mat.color
-        .copy(this.clinic.interiorColors[i])
-        .multiplyScalar(0.13 + mains * 0.87);
-      mat.emissive
-        .copy(this.clinic.interiorColors[i])
-        .multiplyScalar(mains * 0.08);
-    });
-    this.clinic.screen.emissiveIntensity = devices * 0.8;
-    this.clinic.fan.rotation.y =
-      t > A.lightsOn ? (t - A.lightsOn) * Math.min(12, (t - A.lightsOn) * 3) : 0;
-    // Let the power-on glow settle so the team and facade remain readable.
-    const settledLight = T.MathUtils.lerp(1, 0.7, smooth(A.end - 4, A.end, t));
-    // One porch bulb stays on the reserve until the solar power arrives.
-    const porch = 0.07 + 0.93 * smooth(A.compound + 0.6, A.compound + 1.8, t);
-    this.clinic.lights[0].intensity = porch * 40 * settledLight;
-    this.clinic.lights[1].intensity = smooth(A.compound + 1.2, A.compound + 2.4, t) * 26 * settledLight;
-    this.clinic.fixture.emissiveIntensity = porch * 1.6 * settledLight;
-    this.clinic.glowMat.opacity = (porch - 0.07) * 0.045;
-    const lookAtTruck = this.lookTarget;
-    for (let i = 0; i < this.people.length; i++) {
-      const person = this.people[i],
-        receiver = i < 2;
-      const baseX = (i % 2 ? 1 : -1) * (3.2 + Math.floor(i / 2) * 1.25),
-        baseZ = m.length + 10 + (i % 3);
-      const side = i ? 1 : -1;
-      let walking = 0, mode: 'idle' | 'walk' | 'wave' | 'connect' | 'carry' = 'idle';
-      let yaw = 0;
-      const pos = person.group.position;
-      if (receiver && restoring) {
-        if (t < A.lift) {
-          // Out to the tailgate, then wait while it opens.
-          const grip = this.gripWorld.copy(this.clinic.root.localToWorld(this.gripLocal.copy(tailLocal))).addScaledVector(perp, side * 1.05);
-          const reach = smooth(0.5, A.unload, t);
-          pos.set(T.MathUtils.lerp(baseX, grip.x, reach), 0, T.MathUtils.lerp(m.length + 3, grip.z, reach));
-          yaw = reach < 0.98 ? Math.atan2(grip.x - baseX, grip.z - (m.length + 3)) : kitYaw;
-          if (t > 0.5 && t < A.unload - 0.2) { walking = 0.28; mode = 'walk'; }
-        } else if (t < A.setDown) {
-          pos.set(kitWorld.x, 0, kitWorld.z).addScaledVector(perp, side * 1.05);
-          yaw = kitYaw;
-          walking = carry > 0.02 && carry < 0.98 ? 0.28 : 0;
-          mode = 'carry';
-        } else {
-          // One connects the battery; the other steps back to watch.
-          const spot = this.gripLocal.set(i ? W * 0.48 + 1.6 : W * 0.48 - 0.02, 0, i ? 4.6 : 2.8);
-          this.clinic.root.localToWorld(spot);
-          pos.set(spot.x, 0, spot.z);
-          yaw = i ? -0.35 : 0;
-          if (!i && t < A.connected + 0.5) mode = 'connect';
-        }
+    const nearClinic = restoring || p.z > m.length - 180;
+    if (nearClinic || careShot || !this.clinicInitialized) {
+      this.garden.root.visible = nearClinic || careShot;
+      this.clinicInitialized = true;
+      const tailLocal = this.clinic.root.worldToLocal(this.tailLocal.copy(p).addScaledVector(fwd, -1.58));
+      const cabinetLocal = this.cabinetLocal.set(W * 0.48, 0, 5.74);
+      // The cuts omit the middle of a 20 metre walk. Keep each visible
+      // stride close to walking pace, independent of the parking position.
+      const lift = smooth(A.tailgateOpen+.4, A.crossCourt-.08, t);
+      const carry = smooth(A.crossCourt - .45, A.setDown, t);
+      const lower = smooth(A.setDown - .65, A.setDown, t);
+      const kitLocal = this.kitLocal;
+      if (t < A.crossCourt) {
+        kitLocal.copy(tailLocal).setY(0);
+        const slide = smooth(A.tailgateOpen+.4,A.crossCourt-.32,t);
+        kitLocal.x += fwd.x*2.14*slide;
+        kitLocal.z += fwd.z*2.14*slide;
       } else {
-        pos.set(baseX, 0, baseZ);
-        if (receiver && !restoring)
-          pos.z = T.MathUtils.lerp(baseZ, m.length + 3, smooth(m.length - 50, m.length - 8, e.progress));
-        // Towards the truck as it arrives; towards the clinic once the lights return.
-        yaw = restoring && t >= A.lightsOn
-          ? Math.atan2(-pos.x, m.length + 19 - pos.z)
-          : Math.atan2(p.x - pos.x, p.z - pos.z);
-        if (!restoring && receiver && e.progress > m.length - 50 && e.progress < m.length - 8) {
-          walking = 0.15;
-          mode = 'walk';
+        kitLocal.copy(cabinetLocal);
+        kitLocal.x -= (1-carry)*1.15;
+        kitLocal.z += (1-carry)*4.55;
+      }
+      const kitWorld = this.clinic.root.localToWorld(this.kitWorld.copy(kitLocal));
+      const tangentWorld = this.kitTangentWorld.set(0,0,1);
+      const perp = this.kitPerp.set(1,0,0);
+      const carrying = t > A.tailgateOpen+.4 && t < A.setDown;
+      if (t < A.crossCourt) {
+        tangentWorld.copy(fwd);
+        perp.set(fwd.z,0,-fwd.x);
+      }
+      if (carrying) {
+        const {cargo,rack,root} = this.truck;
+        const bob = still ? 0 : .02*Math.sin(t*12)*Math.sin(carry*Math.PI);
+        const ground = heightAt(m, kitWorld.x, kitWorld.z);
+        const y = T.MathUtils.lerp(p.y+this.cargoRest.y,ground+1.04,
+          smooth(A.lift-.03,A.crossCourt,t)) + bob - .21*lower;
+        root.worldToLocal(cargo.position.copy(kitWorld).setY(y));
+        // Match the truck until the cut, then level the load for walking.
+        if (t >= A.crossCourt) cargo.quaternion.copy(this.renderedRotation).invert();
+        rack.rotation.x = -.81*(1-lift);
+      }
+      this.clinic.battery.visible = t >= A.setDown;
+      // Inverter lamp: red on reserve, amber while connecting, green once the battery carries the load.
+      this.clinic.switchCap.position.z = 2.345 - .032 * smooth(A.connected - .25, A.connected, t);
+      const status = this.clinic.status;
+      if (t < A.connect + 0.9) status.emissive.set('#ff4d32');
+      else if (t < A.connected) status.emissive.set('#ffb23a');
+      else status.emissive.set('#58f29a');
+      this.clinic.display.emissiveIntensity = smooth(A.connected - 0.2, A.connected + 0.6, t) * 0.55;
+      status.emissiveIntensity = .9 + 1.1 * smooth(A.connect,A.connected,t);
+      this.installation.update(t, dt, still);
+      // Inside first, then the rest of the compound.
+      const mains = smooth(A.lightsOn, A.lightsOn + 1.1, t);
+      const devices = smooth(A.devices, A.devices + 0.8, t);
+      const compound = (i: number) => smooth(A.compound + i * 0.45, A.compound + 0.9 + i * 0.45, t);
+      this.clinic.panes.forEach((pane, i) => {
+        const a = compound(i),
+          mat = pane.material as T.MeshStandardMaterial;
+        mat.color.set(a > 0 ? '#899c82' : '#102223');
+        // Before the power returns, only the doorway glows, from the reserve lamp inside.
+        mat.emissiveIntensity = i === 1 && a === 0 && t < A.lightsOn ? 0.09 : a * 0.025;
+        mat.opacity = 0.13;
+      });
+      this.clinic.interiorLights.forEach(
+        (light, i) => (light.intensity = i === 2 ? this.careLight * 6 : compound(i) * 17),
+      );
+      this.clinicWingGlow.forEach((mat, i) => {
+        mat.emissiveIntensity = smooth(A.compound + 1.2 + i * 0.35, A.compound + 2.4 + i * 0.35, t) * 0.7;
+      });
+      this.clinic.interiorMats.forEach((mat, i) => {
+        mat.color
+          .copy(this.clinic.interiorColors[i])
+          .multiplyScalar(0.13 + mains * 0.87);
+        mat.emissive
+          .copy(this.clinic.interiorColors[i])
+          .multiplyScalar(mains * 0.08);
+      });
+      this.clinic.screen.emissiveIntensity = devices * 0.8;
+      this.clinic.fan.rotation.y =
+        t > A.lightsOn ? (t - A.lightsOn) * Math.min(12, (t - A.lightsOn) * 3) : 0;
+      // Let the power-on glow settle so the team and facade remain readable.
+      const settledLight = T.MathUtils.lerp(1, 0.7, smooth(A.end - 4, A.end, t));
+      // One porch bulb stays on the reserve until the solar power arrives.
+      const porch = 0.07 + 0.93 * smooth(A.compound + 0.6, A.compound + 1.8, t);
+      this.clinic.lights[0].intensity = porch * 27 * settledLight;
+      // Reuse one porch light as a portable warm work lamp at the cut.
+      // No light-count changes or material compilation during the sequence.
+      const work = this.clinic.lights[1];
+      work.position.set(3,3.5,3);
+      work.intensity = smooth(A.compound + 1.2, A.compound + 2.4, t) * 19 * settledLight;
+      if (restoring && t < A.firstLight) {
+        if (t < A.connect) {
+          work.position.copy(kitLocal).add(this.localAim.set(-1.7,3.5,2.2));
+          work.intensity = 28 * smooth(0,2,t);
+        } else if (t < A.panels) {
+          work.position.set(W*.48+.9,2.65,3.55);
+          work.intensity = 8;
+        } else {
+          work.position.set(-.9,9.9,3.7);
+          work.intensity = 41;
         }
-        // A welcome as the truck stops, and again as the lights come on.
-        if (restoring && (i === 3 || i === 4 || i === 6) && ((t > 0.4 + i * 0.2 && t < 3.4) || t > A.compound + 1 + i * 0.3)) mode = 'wave';
       }
-      person.group.rotation.set(0, yaw, 0);
-      const gait = Math.sin(this.clock * 7 + i);
-      for (let a = 0; a < 2; a++) {
-        person.limbs[a].rotation.x = mode === 'carry' ? -0.85 : Math.sin(this.clock * 7 + a * Math.PI) * walking;
-        person.limbs[a].rotation.z = mode === 'wave' && a === 0 ? 1.7 + Math.sin(this.clock * 4) * 0.2 : a ? -0.09 : 0.09;
-        person.forearms[a].rotation.x = mode === 'carry' ? -0.95 : -0.15;
+      this.garden.illuminate(smooth(A.compound+.85,A.compound+2.4,t));
+      this.garden.ground(7, kitWorld, .073, carrying);
+      this.garden.ground(8, p, .069, restoring);
+      this.clinic.fixture.emissiveIntensity = porch * 1.6 * settledLight;
+      this.clinic.glowMat.opacity = (porch - 0.07) * 0.045;
+      const lookAtTruck = this.lookTarget;
+      for (let i = 0; i < this.people.length; i++) {
+        const person = this.people[i],
+          receiver = i < 2;
+        const baseX = [-3.2,3.2,-2.2,4.85,3.78,-2.84,5.64][i],
+          baseZ = m.length + [10,10,12.9,13.6,12.9,13.25,12.65][i];
+        const side = i ? 1 : -1;
+        let walking = 0, mode: 'idle' | 'walk' | 'wave' | 'connect' | 'carry' = 'idle';
+        let yaw = 0;
+        const pos = person.group.position;
+        if (receiver && restoring) {
+          if (t < A.lift) {
+            // Out to the tailgate, then wait while it opens.
+            const grip = this.gripWorld.copy(kitWorld).addScaledVector(perp,side*1.16);
+            const reach = smooth(0.5, A.unload, t);
+            pos.set(T.MathUtils.lerp(baseX, grip.x, reach), 0, T.MathUtils.lerp(m.length + 3, grip.z, reach));
+            const facing = Math.atan2(grip.x - baseX, grip.z - (m.length + 3));
+            const turn = -side*Math.PI/2-facing;
+            yaw = facing + Math.atan2(Math.sin(turn),Math.cos(turn))*smooth(A.unload-.55,A.lift,t);
+            if (t > 0.5 && t < A.unload - 0.2) { walking = 0.28; mode = 'walk'; }
+          } else if (t < A.setDown) {
+            pos.set(kitWorld.x, 0, kitWorld.z).addScaledVector(perp, side * 1.16);
+            yaw = -side * (Math.PI/2 - (t >= A.crossCourt ? .69 : 0));
+            walking = carry > 0.02 && carry < 0.98 ? 0.28 : 0;
+            mode = t >= A.crossCourt && lower < .5 ? 'carry' : 'idle';
+          } else {
+            // One connects the battery; the other steps back to watch.
+            const spot = this.gripLocal.set(i ? W * 0.48 + 1.3 : W * 0.48 - .28, 0, i ? 5.3 : 2.79);
+            this.clinic.root.localToWorld(spot);
+            pos.set(spot.x, 0, spot.z);
+            yaw = i ? .36 : -.59;
+            if (!i && t < A.connected + 0.5) mode = 'connect';
+            if (!i && t >= A.panels) {
+              // After the cut the technician has stepped clear of the cabinet.
+              pos.set(-W*.29,0,m.length+15.28);
+              yaw = 2.68;
+            }
+          }
+        } else {
+          pos.set(baseX, 0, baseZ);
+          if (receiver && !restoring)
+            pos.z = T.MathUtils.lerp(baseZ, m.length + 3, smooth(m.length - 50, m.length - 8, e.progress));
+          // Towards the truck as it arrives; towards the clinic once the lights return.
+          yaw = restoring && t >= A.lightsOn
+            ? Math.atan2(-pos.x, m.length + 19 - pos.z)
+            : Math.atan2(p.x - pos.x, p.z - pos.z);
+          if (!restoring && receiver && e.progress > m.length - 50 && e.progress < m.length - 8) {
+            walking = 0.15;
+            mode = 'walk';
+          }
+          // A welcome as the truck stops, and again as the lights come on.
+          if (restoring && (i === 3 || i === 4 || i === 6)) {
+            const welcome = .4 + (i - 3) * .52;
+            const cheer = A.pullBack - .3 + (i - 3) * .71;
+            if ((t > welcome && t < welcome + 1.9) || (t > cheer && t < cheer + 2.6)) mode = 'wave';
+          }
+        }
+        person.group.rotation.set(0, yaw, 0);
+        const gait = Math.sin(this.clock * 7 + i);
+        for (let a = 0; a < 2; a++) {
+          person.limbs[a].rotation.x = mode === 'carry' ? -0.85 : Math.sin(this.clock * 7 + a * Math.PI) * walking;
+          person.limbs[a].rotation.z = mode === 'wave' && a === 0 ? 1.7 + Math.sin(this.clock * 4) * 0.2 : a ? -0.09 : 0.09;
+          person.forearms[a].rotation.x = mode === 'carry' ? -0.95 : -0.15;
+        }
+        person.limbs[2].rotation.x = gait * walking;
+        person.limbs[3].rotation.x = -gait * walking;
+        person.calves[0].rotation.x = Math.max(0, -gait) * walking * 1.6;
+        person.calves[1].rotation.x = Math.max(0, gait) * walking * 1.6;
+        person.head.rotation.y = Math.sin(this.clock * 0.6 + i) * 0.07;
+        const onSlab = receiver && restoring && t >= A.setDown && !i;
+        pos.y = heightAt(m, pos.x, pos.z) + (onSlab ? .36 : 0) + Math.abs(gait) * walking * 0.025;
+        this.garden.ground(i,pos,onSlab ? .37 : .071,nearClinic);
+        const actor = this.staff[i];
+        person.group.visible = !actor && p.z > m.length - 180;
+        if (actor) {
+          actor.group.position.copy(pos);
+          actor.group.rotation.copy(person.group.rotation);
+          actor.group.visible = p.z > m.length - 180;
+          actor.animate(mode, dt);
+          actor.smile(restoring ? .8 * smooth(A.lightsOn + .16 * i, A.compound + .2 * i, t) : 0);
+          if (receiver && restoring && t >= A.lift - .32 && t < A.setDown) {
+            actor.lean(.09 + .38*lower);
+            if (lower>0) actor.sit(.32*lower,.16);
+            const edge = this.gripWorld.set(side*.785,.055,-.3*(1-lift));
+            this.truck.rack.localToWorld(edge);
+            actor.look(edge,.55);
+            actor.hold(this.localEye.copy(edge).addScaledVector(tangentWorld,side*.18),
+              this.localAim.copy(edge).addScaledVector(tangentWorld,-side*.18));
+          } else if (onSlab && t < A.panels) {
+            const x = W*.48;
+            const press = smooth(A.connect+.32,A.connected-.25,t)*(1-smooth(A.connected,A.panels,t));
+            const panel = this.clinic.root.localToWorld(this.localAim.set(x,1.4,2.36));
+            actor.lean(.18+.12*press);
+            actor.look(panel,.57);
+            actor.hold(this.clinic.root.localToWorld(this.localEye.set(x-.35,1.45,2.33)),
+              this.clinic.root.localToWorld(this.localAim2.set(x-.085,1.33-.154*press,2.525-.118*press)));
+          } else if (restoring && t > A.lightsOn && t < A.end) {
+            // Everyone turns to the windows as the clinic lights up.
+            actor.look(this.clinic.root.localToWorld(lookAtTruck.set(0, 2.4, 1.4)), 0.6 * smooth(A.lightsOn, A.lightsOn + 1, t));
+          } else if (restoring && t < A.lift) actor.look(lookAtTruck.set(p.x, p.y + 1.2, p.z), 0.5);
+        }
       }
-      person.limbs[2].rotation.x = gait * walking;
-      person.limbs[3].rotation.x = -gait * walking;
-      person.calves[0].rotation.x = Math.max(0, -gait) * walking * 1.6;
-      person.calves[1].rotation.x = Math.max(0, gait) * walking * 1.6;
-      person.head.rotation.y = Math.sin(this.clock * 0.6 + i) * 0.07;
-      pos.y = heightAt(m, pos.x, pos.z) + Math.abs(gait) * walking * 0.025;
-      const actor = this.staff[i];
-      person.group.visible = !actor && p.z > m.length - 180;
-      if (actor) {
-        actor.group.position.copy(pos);
-        actor.group.rotation.copy(person.group.rotation);
-        actor.group.visible = p.z > m.length - 180;
-        actor.animate(mode, dt);
-        if (mode === 'carry') {
-          actor.group.updateMatrixWorld(true);
-          const gripY = this.transferKit.position.y + 1.18;
-          const edge = this.gripWorld.copy(kitWorld).addScaledVector(perp, side * 0.79).setY(gripY);
-          actor.hold(
-            edge.clone().addScaledVector(tangentWorld, side * 0.26),
-            edge.clone().addScaledVector(tangentWorld, -side * 0.26),
-          );
-        } else if (restoring && t > A.lightsOn && t < A.end) {
-          // Everyone turns to the windows as the clinic lights up.
-          actor.look(this.clinic.root.localToWorld(lookAtTruck.set(0, 2.4, 1.4)), 0.6 * smooth(A.lightsOn, A.lightsOn + 1, t));
-        } else if (restoring && t < A.lift) actor.look(lookAtTruck.set(p.x, p.y + 1.2, p.z), 0.5);
-      }
+    } else if (this.garden.root.visible || this.people[0].group.visible || this.staff[0]?.group.visible) {
+      this.garden.root.visible=false;
+      for (const person of this.people) person.group.visible = false;
+      for (const actor of this.staff) if (actor) actor.group.visible = false;
     }
-    const heading = e.heading;
-    const forward = this.forward.set(Math.sin(heading), 0, Math.cos(heading));
+    // Sample orientation and position at the same instant, particularly
+    // on high refresh displays between two fixed physics updates.
+    const forward = this.forward.set(0,0,1).applyQuaternion(this.renderedRotation).setY(0).normalize();
+    const heading = Math.atan2(forward.x,forward.z);
     const speed = clamp(Math.abs(e.speed) / 22.2, 0, 1);
     const goalFov =
       (this.camera.aspect < 1 ? 65 : 56) +
@@ -1696,7 +1852,7 @@ export class GameWorld {
     const viewportHeight = portrait && restoring ? Math.max(1, this.renderer.domElement.clientHeight) : 1;
     // The intro text now carries the real-world fact, so the clinic sits a little lower.
     const portraitOffset = clamp(.5 - (265 + Math.max(150, viewportHeight * .23) / 2) / viewportHeight, -.06, .17);
-    const offsetY = preview ? (portrait ? .26 : .17) : closingFrame * (portrait ? portraitOffset : .10);
+    const offsetY = preview ? (portrait ? .26 : vista ? .12 : .17) : closingFrame * (portrait ? portraitOffset : .10);
     if (Math.abs(offset - this.storyCameraOffset) > .0005 || Math.abs(offsetY - this.storyCameraOffsetY) > .0005) {
       this.storyCameraOffset = offset;
       this.storyCameraOffsetY = offsetY;
@@ -1705,16 +1861,7 @@ export class GameWorld {
     }
     if (preview) {
       const seconds = this.openingTime!;
-      const shot = careShot ? 'care' : 'road';
-      const side = new T.Vector3(forward.z, 0, -forward.x);
-      const roadShot = p.clone().addScaledVector(forward, -22).addScaledVector(side, 14).add(new T.Vector3(0, 21, 0));
-      const kitShot = p.clone().addScaledVector(forward, -5.4).addScaledVector(side, 4.5).add(new T.Vector3(0, 3.7, 0));
-      const driveShot = p.clone().addScaledVector(forward, portrait ? -9.6 : -8.1).add(new T.Vector3(0, portrait ? 4.3 : 2.8, 0));
-      const cargo = smooth(OPENING_BEATS.kit, OPENING_BEATS.kit + 2, seconds), departure = smooth(OPENING_BEATS.turn, OPENING_DURATION, seconds);
-      this.eye.copy(roadShot).lerp(kitShot, cargo).lerp(driveShot, departure);
-      this.eye.y = Math.max(this.eye.y, worldHeight(m, this.eye.x, this.eye.z) + 1.6);
-      this.aim.copy(p).addScaledVector(forward, T.MathUtils.lerp(35, -1, cargo)).add(new T.Vector3(0, 1, 0));
-      this.aim.lerp(p.clone().addScaledVector(forward, 10).add(new T.Vector3(0, .7, 0)), departure);
+      const shot = careShot ? 'care' : vista ? 'road' : 'kit';
       if (careShot) {
         // From the courtyard, through the door, into the care room.
         // A dusk crane down to the porch, through the door, then a slow landing at the bedside.
@@ -1725,6 +1872,11 @@ export class GameWorld {
           .lerp(this.localAim2.set(0.45, 1.28, -3.0), smooth(0.93, 0.995, u));
         this.clinic.root.localToWorld(this.eye.copy(local));
         this.clinic.root.localToWorld(this.aim.copy(aim));
+      } else if (vista) {
+        frameVista(m, seconds, this.eye, this.aim);
+      } else {
+        frameTruck(m.id, seconds, portrait, p, forward, this.eye, this.aim);
+        this.eye.y = Math.max(this.eye.y, worldHeight(m, this.eye.x, this.eye.z) + 1.6);
       }
       // Separate locations use a clean cut, never a flight through the landscape.
       this.rig.place(this.eye, this.aim, dt, this.camera, careShot || shot !== this.openingShot);
@@ -1732,7 +1884,6 @@ export class GameWorld {
     } else if (restoring) {
       const shot = still ? stillShot(t) : arrivalShot(t);
       this.arrivalCamera(shot, t, p, forward, portrait, still);
-      this.arrivalShotName = shot;
       this.rig.place(this.eye, this.aim, dt, this.camera, true);
     } else {
       const lead = 10 + speed * 11;
@@ -1743,7 +1894,7 @@ export class GameWorld {
       );
       this.aim.set(
         T.MathUtils.lerp(p.x + forward.x * lead, turn.x, 0.28),
-        p.y + 0.7,
+        p.y + 0.7 + clamp(turn.y - p.y + .85, -2, 3) * speed * .44,
         T.MathUtils.lerp(p.z + forward.z * lead, turn.z, 0.28),
       );
       this.rig.update(
@@ -1754,6 +1905,7 @@ export class GameWorld {
           speed01: speed,
           lookAhead: this.aim,
           portrait,
+          highCamera: this.highCamera,
           reducedMotion: !!this.settings.reducedMotion,
           roadPulse: e.roadPulse,
           impact: e.impactPulse,
@@ -1772,28 +1924,38 @@ export class GameWorld {
     }
     this.sky.position.copy(this.camera.position);
     // The sun's shadow volume follows the truck; low sun, long shadows.
-    const lightCentre = careShot ? new T.Vector3(0, roadY(m, m.length), m.length + 14) : p;
-    this.sun.position.copy(lightCentre).addScaledVector(sky.lightDir, 200);
-    this.sun.target.position.set(lightCentre.x + forward.x * 14, lightCentre.y, lightCentre.z + forward.z * 14);
-    for (let i = 0; i < this.rainData.length; i += 6) {
+    const lightCentre = careShot ? this.clinic.root.position : vista ? this.aim : p;
+    // Keep the sun direction independent of steering. Quantize translation
+    // in light space to stop stationary surfaces shimmering under the camera.
+    const target = this.sun.target.position.copy(lightCentre);
+    const texel = 124 / this.sun.shadow.mapSize.x;
+    const axis = this.localAim.set(0,1,0).cross(sky.lightDir).normalize();
+    const vertical = this.localAim2.crossVectors(sky.lightDir, axis);
+    const sx = target.dot(axis), sy = target.dot(vertical);
+    target.addScaledVector(axis, Math.round(sx / texel) * texel - sx)
+      .addScaledVector(vertical, Math.round(sy / texel) * texel - sy);
+    this.sun.position.copy(target).addScaledVector(sky.lightDir, 200);
+    if (rain > .01) for (let i = 0; i < this.rainData.length; i += 6) {
       const a = i / 6;
       const x = lightCentre.x + Math.sin(a * 78.23) * 24;
       const z = lightCentre.z + Math.cos(a * 14.23) * 25;
       const y = lightCentre.y + ((((a * 0.77 - this.clock * 15) % 20) + 20) % 20);
-      this.rainData.set([x, y, z, x - 0.13, y - 0.9, z + 0.04], i);
+      this.rainData[i] = x; this.rainData[i+1] = y; this.rainData[i+2] = z;
+      this.rainData[i+3] = x-.13; this.rainData[i+4] = y-.9; this.rainData[i+5] = z+.04;
     }
-    this.rain.geometry.attributes.position.needsUpdate = true;
-    const falling = rainAt(m, e.progress);
+    if (rain > .01) this.rain.geometry.attributes.position.needsUpdate = true;
+    const falling = rain;
     // No rain streaks inside the care room.
     const inside = this.clinic.root.worldToLocal(this.gripLocal.copy(this.camera.position));
     const indoors = Math.abs(inside.x) < this.clinic.width / 2 && inside.z < 1.55 && inside.z > -4.5 && inside.y < 4.5;
     this.rain.visible = falling > 0.01 && !indoors;
     // A cinematographer's exposure: interiors are metered for the lamps, the lit
     // compound at night is held a little under so warm windows don't blow out.
-    const exposureGoal = indoors ? (this.careLight > 0.3 ? 0.6 : 1.05) : restoring && t >= ARRIVAL.compound ? 0.86 : 1;
-    const adapt = dt > 0 ? 1 - Math.exp(-dt * 2.4) : 1;
+    const exposureGoal = vista && m.id === 3 ? 1.45 : indoors ? (this.careLight > 0.3 ? 0.6 : 1.05) : restoring && t >= ARRIVAL.compound ? 0.86 : 1;
+    const adapt = dt > 0 ? 1 - Math.exp(-dt * 3.6) : 1;
     this.exposureAdapt += (exposureGoal - this.exposureAdapt) * adapt;
-    this.bloomAdapt += ((indoors && this.careLight > 0.3 ? 0.4 : 1) - this.bloomAdapt) * adapt;
+    const bloom = indoors && this.careLight > .3 ? .34 : restoring ? .71 : 1;
+    this.bloomAdapt += (bloom - this.bloomAdapt) * adapt;
     this.renderer.toneMappingExposure *= this.exposureAdapt;
     (this.rain.material as T.LineBasicMaterial).opacity =
       m.rainStart === undefined
@@ -1891,8 +2053,12 @@ export class GameWorld {
     this.people.forEach((p) => p.skin.skeleton.dispose());
     this.staff.forEach((p) => p?.dispose());
     this.care.dispose();
+    this.installation.dispose();
     this.environmentTarget?.dispose();
     this.post.dispose();
+    this.scene.traverse(o => { if (o instanceof T.InstancedMesh) o.dispose(); });
+    this.sun.shadow.dispose();
+    this.headlights.forEach(light => light.shadow.dispose());
     this.renderer.dispose();
     disposeArt();
     this.scene.clear();

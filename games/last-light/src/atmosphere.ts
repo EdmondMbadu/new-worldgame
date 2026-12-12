@@ -48,6 +48,15 @@ export type SkyState = {
   moon: number;
 };
 
+// A colour script for the five approaches. Fade back to the shared night
+// illumination once the vehicle lamps take over.
+const evenings = [
+  ['#24599c', '#ff9951', '#ffc675', '#dc9e76'],
+  ['#164355', '#9edac7', '#d8ecd4', '#75a9a1'],
+  ['#47428d', '#fe8d78', '#ffbc7a', '#c899a3'],
+  ['#242563', '#be8ac8', '#ff9674', '#716494'],
+  ['#152642', '#ed9156', '#ffb064', '#637387'],
+].map(row => row.map(hex => new T.Color(hex)));
 const c = (s: string) => new T.Color(s);
 const scratch = { a: new T.Color(), b: new T.Color() };
 function lerpKey(e: number, pick: (k: Key) => string) {
@@ -89,19 +98,21 @@ export function skyState(m: Mission, progress: number, out?: SkyState): SkyState
   const moon = smooth(-4, -11, e) * 0.62;
   const moonDir = new T.Vector3(-0.45, 0.72, -0.55).normalize();
   const useSun = sunI >= moon;
+  const [blue, rim, gold, air] = evenings[m.id] ?? evenings[0];
+  const dusk = smooth(-9, 2, e);
   const state: SkyState = {
     elevation: e,
     sunDir,
     lightDir: (out?.lightDir ?? new T.Vector3()).copy(useSun ? sunDir : moonDir),
     lightColor: useSun ? lerpKey(e, (k) => k.sun) : c('#a9bddb'),
     lightIntensity: Math.max(sunI, moon),
-    zenith: lerpKey(e, (k) => k.zenith).lerp(c('#3d4652'), storm * 0.45),
-    horizon: lerpKey(e, (k) => k.horizon).lerp(c('#8a7c72'), storm * 0.25),
-    sunColor: lerpKey(e, (k) => k.sun),
+    zenith: lerpKey(e, (k) => k.zenith).lerp(blue, .68 * dusk),
+    horizon: lerpKey(e, (k) => k.horizon).lerp(rim, .76 * dusk),
+    sunColor: lerpKey(e, (k) => k.sun).lerp(gold, .78 * dusk),
     hemiSky: lerpKey(e, (k) => k.hemiSky),
     hemiGround: lerpKey(e, (k) => k.hemiGround),
     hemiIntensity: lerpNum(e, (k) => k.hemiI) * (1 - storm * 0.18),
-    fog: lerpKey(e, (k) => k.fog).lerp(c('#6f7475'), storm * 0.22),
+    fog: lerpKey(e, (k) => k.fog).lerp(air, .52 * dusk),
     exposure: lerpNum(e, (k) => k.exposure) * (1 + storm * 0.08),
     darkness: smooth(4, -7, e),
     moon,
@@ -242,13 +253,13 @@ export function skyMaterial() {
         float up = clamp(h, 0., 1.);
         vec3 col = mix(uHorizon, uZenith, pow(up, 0.55));
         float sunSide = pow(max(mu, 0.) , 2.0);
-        col = mix(col, uSunColor * 1.0, sunSide * exp(-up * 6.) * 0.45);
+        col = mix(col, uSunColor * 1.0, sunSide * exp(-up * 6.) * 0.32);
         // Below the horizon: haze that meets the fog.
         col = mix(col, uHorizon * 0.9, smoothstep(0.02, -0.12, h));
         // Mie halo and sun disc.
-        float halo = pow(max(mu, 0.), 110.) * 1.2 + pow(max(mu, 0.), 12.) * 0.18;
+        float halo = pow(max(mu, 0.), 155.) * .74 + pow(max(mu, 0.), 12.) * 0.12;
         col += uSunColor * halo * (1. - uDark * 0.9) * (1. - uStorm * 0.4);
-        float disc = smoothstep(0.99955, 0.99975, mu) * (1. - uDark);
+        float disc = smoothstep(0.99925, 0.99946, mu) * (1. - uDark);
         col += uSunColor * disc * 9.;
         // Clouds: a flowing deck projected on a dome.
         vec2 uv = d.xz / (max(h, 0.) + 0.09);
@@ -264,8 +275,8 @@ export function skyMaterial() {
         float thin = 1. - smoothstep(0.1, 0.9, density);
         vec3 belly = mix(uHorizon * 0.55 + uZenith * 0.25, vec3(0.16, 0.18, 0.22), uStorm * 0.75);
         vec3 lit = mix(uHorizon * 1.05, uSunColor * 1.35, pow(max(mu, 0.) * .5 + .5, 3.));
-        float silver = pow(max(mu, 0.), 6.) * thin * 2.6 * (1. - uDark);
-        vec3 cloudCol = mix(belly, lit, 0.35 + 0.45 * thin) + uSunColor * silver;
+        float silver = pow(max(mu, 0.), 6.) * thin * 1.25 * (1. - uDark);
+        vec3 cloudCol = mix(belly, lit, 0.24 + 0.38 * thin) + uSunColor * silver;
         cloudCol = mix(cloudCol, cloudCol * vec3(0.35, 0.4, 0.55), uDark);
         col = mix(col, cloudCol, density * (0.92));
         // Towering cumulus along the horizon, as over the Congo basin: billows
@@ -287,8 +298,16 @@ export function skyMaterial() {
         col = mix(col, uHorizon, exp(-abs(h) * 16.) * 0.25 * uHaze);
         // Stars appear as the light goes.
         vec2 sp = d.xz / (h + 1.2) * 180.;
-        float star = step(0.9965, hash12(floor(sp))) * smoothstep(0.05, 0.3, h);
-        col += vec3(0.8, 0.85, 1.) * star * uDark * (1. - density) * 1.2;
+        // A sky-locked, filtered point spread keeps stars round on a moving camera.
+        vec2 cell = floor(sp);
+        float seed = hash12(cell);
+        vec2 delta = fract(sp) - .31 - .38 * vec2(hash12(cell+37.),hash12(cell+71.));
+        float r2 = dot(delta,delta);
+        float size2 = .004 + .008*smoothstep(.995,1.,seed);
+        float width2 = size2 + .22*dot(fwidth(sp), fwidth(sp));
+        float star = step(.982,seed)*exp(-r2/width2)*size2/width2;
+        float clearSky = uDark * (1.-density) * (1.-cumulus) * smoothstep(.05,.31,h);
+        col += mix(vec3(.61,.76,1.),vec3(1.,.88,.73),hash12(cell+8.))*star*clearSky*1.6;
         col += vec3(0.75, 0.8, 1.) * uFlash * (0.5 + density);
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>

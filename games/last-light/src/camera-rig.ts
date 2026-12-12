@@ -21,6 +21,7 @@ export type RigInput = {
   speed01: number;
   lookAhead: T.Vector3;
   portrait: boolean;
+  highCamera?: boolean;
   reducedMotion: boolean;
   roadPulse: number;
   impact: number;
@@ -40,6 +41,7 @@ export class CameraRig {
   private trauma = 0;
   private time = 0;
   private intro = 0;
+  private lift = 0;
   private started = false;
   private introWeight = 1;
   eye = new T.Vector3();
@@ -79,8 +81,10 @@ export class CameraRig {
     const dir = new T.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     const side = new T.Vector3(dir.z, 0, -dir.x);
     const s = input.speed01;
-    const dist = input.portrait ? 9.6 : 8.1 + s * 1.2;
-    const height = input.portrait ? 4.3 : 2.8 + s * 0.25;
+    const targetLift = input.highCamera ? 1 : 0;
+    this.lift += (targetLift - this.lift) * (input.reducedMotion ? 1 : 1 - Math.exp(-dt * 6));
+    const dist = (input.portrait ? 9.6 : 8.1 + s * 1.2) + this.lift * 2.1;
+    const height = (input.portrait ? 4.3 : 2.8 + s * 0.25) + this.lift * 3.15;
     const chaseEye = p.clone().addScaledVector(dir, -dist).add(new T.Vector3(0, height, 0));
     const chaseAim = input.lookAhead.clone();
 
