@@ -1627,8 +1627,8 @@
     },
     "examples": {
       "food": {
-        "title": "Fresh food for our neighborhood",
-        "problem": "Our nearest market is two bus rides away. How could we make fresh produce available closer to home?"
+        "title": "Less waste at lunch",
+        "problem": "For every 100 lunches, students throw away 10 kg of food. Can we cut that to 5 kg and still give everyone enough to eat?"
       },
       "water": {
         "title": "Safe drinking water at school",
@@ -1744,7 +1744,7 @@
       "howToUse": {
         "title": "How to use Global Solutions Lab",
         "desc": "Find your way around the workspace, join a team and start your first solution.",
-        "cta": "Read in 3 minutes"
+        "cta": "Guide and 90-second tour"
       },
       "about": {
         "title": "About the Lab",

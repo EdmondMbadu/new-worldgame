@@ -1628,8 +1628,8 @@
     },
     "examples": {
       "food": {
-        "title": "Des produits frais dans le quartier",
-        "problem": "Il faut prendre deux bus pour aller au marché. Comment rapprocher les produits frais des habitants ?"
+        "title": "Moins de gaspillage à la cantine",
+        "problem": "Pour 100 repas, les élèves jettent 10 kg de nourriture. Comment passer à 5 kg tout en permettant à chacun de manger à sa faim ?"
       },
       "water": {
         "title": "De l’eau potable à l’école",
@@ -1745,7 +1745,7 @@
       "howToUse": {
         "title": "Comment utiliser Global Solutions Lab",
         "desc": "Découvrez votre espace de travail, rejoignez une équipe et lancez votre première solution.",
-        "cta": "À lire en 3 minutes"
+        "cta": "Guide et vidéo de 90 secondes"
       },
       "about": {
         "title": "À propos du Lab",

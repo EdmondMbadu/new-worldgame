@@ -128,6 +128,11 @@ export class SeoService {
     const normalizedRoute = this.normalizeRoute(route);
     const baseUrl = this.primaryDomain;
     const configs: { [key: string]: SeoConfig } = {
+      '/blogs/instructions': {
+        title: 'How to use Global Solutions Lab',
+        description: 'Watch a 90-second school lunch project take shape. Learn to create a challenge, work with a team, test an idea and share a solution.',
+        image: '/assets/videos/lab-tour.jpg',
+      },
       '/landing-alternative': {
         title: 'Envision Bold Solutions | Global Solutions Lab',
         description: 'Turn ideas for global and local challenges into actionable solutions. Start in five minutes, bring your community together, or make the Lab your own.',
@@ -328,8 +333,8 @@ export class SeoService {
         const config = this.getRouteConfig(event.urlAfterRedirects);
         this.updateMetaTags(config);
 
-        // Scroll to top on route change
-        window.scrollTo(0, 0);
+        // Let the router position links to a specific section.
+        if (!event.urlAfterRedirects.includes('#')) window.scrollTo(0, 0);
       });
 
     this.updateMetaTags(this.getRouteConfig(this.router.url || '/'));

@@ -1,3 +1,4 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { provideRouter, Router } from '@angular/router';
@@ -5,7 +6,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { DataService } from '../../services/data.service';
-import { LanguageService } from '../../services/language.service';
+import { NavbarModule } from '../../shared/navbar.module';
 import { SolutionService } from '../../services/solution.service';
 import { CreateSolutionComponent } from './create-solution.component';
 
@@ -23,7 +24,6 @@ describe('Custom challenge', () => {
       imports: [CreateSolutionComponent, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
-        { provide: LanguageService, useValue: { currentLanguage: 'en' } },
         { provide: SolutionService, useValue: { createdNewSolution: create } },
         { provide: DataService, useValue: { getSdgLabel: (key: string) => key + ' goal' } },
         {
@@ -37,7 +37,11 @@ describe('Custom challenge', () => {
       ],
     });
     TestBed.overrideComponent(CreateSolutionComponent, {
-      add: { providers: [{ provide: AngularFireFunctions, useValue: { httpsCallable: () => send } }] },
+      remove: { imports: [NavbarModule] },
+      add: {
+        schemas: [NO_ERRORS_SCHEMA],
+        providers: [{ provide: AngularFireFunctions, useValue: { httpsCallable: () => send } }],
+      },
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(CreateSolutionComponent);
@@ -66,6 +70,15 @@ describe('Custom challenge', () => {
     await Promise.resolve();
     fixture.detectChanges();
   }
+
+  it('keeps member navigation available as the challenge advances', async () => {
+    const nav = fixture.nativeElement.querySelector('app-navbar');
+    expect(nav.sideBarSmall).toBeTrue();
+    expect(nav.getAttribute('hoveredStartLabPath')).toBe('start');
+    expect(nav.email).toBe('owner@example.test');
+    await toPeople();
+    expect(fixture.nativeElement.querySelector('app-navbar')).toBe(nav);
+  });
 
   it('validates required fields, keeps edits and never creates on navigation', async () => {
     fill('#area', '  ');

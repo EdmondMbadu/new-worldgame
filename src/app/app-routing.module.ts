@@ -9,6 +9,11 @@ import { protectedPathsCanMatch } from './protected/protected-paths.can-match';
 
 const routes: Routes = [
   {
+    path: 'blogs/instructions',
+    title: 'How to use Global Solutions Lab',
+    loadComponent: () => import('./blogs/instructions/instructions.component').then(m => m.InstructionsComponent),
+  },
+  {
     path: 'get-started',
     loadComponent: () => import('./components/welcome/welcome.component').then(m => m.WelcomeComponent),
   },

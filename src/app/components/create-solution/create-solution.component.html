@@ -1,40 +1,14 @@
-<header>
-  <a routerLink="/home" class="brand" [attr.aria-label]="'footer.homeLabel' | translate">
-    <img src="/assets/img/gsl-logo.png" alt="" width="43" height="43" />
-    <span>Global Solutions <em>Lab</em></span>
-  </a>
-  <div class="links">
-    <label class="language">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <ellipse cx="12" cy="12" rx="4" ry="9" />
-        <path d="M3 12h18" />
-      </svg>
-      {{ language.currentLanguage | uppercase }}
-      <select
-        [value]="language.currentLanguage"
-        (change)="language.use($any($event.target).value)"
-        [attr.aria-label]="'welcomeFlow.language' | translate"
-      >
-        <option value="en">English</option>
-        <option value="fr">Français</option>
-      </select>
-    </label>
-    <a
-      class="lab-action"
-      routerLink="/problem-list-view"
-      [attr.aria-label]="'navbar.myWorkspace' | translate"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-      <span>{{ 'navbar.myWorkspace' | translate }}</span>
-    </a>
-  </div>
-</header>
+<app-navbar
+  [sideBarSmall]="true"
+  [sideBarBig]="false"
+  [showMoreOrLess]="false"
+  [email]="owner"
+  [firstName]="user.firstName || ''"
+  [lastName]="user.lastName || ''"
+  path="home"
+  hoveredStartLabPath="start"
+  current=""
+/>
 <main [class.goal-page]="page === 'goals'">
   <aside class="guide" [attr.aria-label]="'createSolution.guide' | translate">
     <div class="bucky">

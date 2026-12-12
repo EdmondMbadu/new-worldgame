@@ -19,7 +19,6 @@ import { StateOfWorldComponent } from '../blogs/state-of-world/state-of-world.co
 import { AskBuckyComponent } from '../blogs/ask-bucky/ask-bucky.component';
 import { FacilitatorsComponent } from '../blogs/facilitators/facilitators.component';
 import { SamplePrefferedStatesComponent } from '../blogs/sample-preffered-states/sample-preffered-states.component';
-import { InstructionsComponent } from '../blogs/instructions/instructions.component';
 import { PricingPlansComponent } from '../blogs/pricing-plans/pricing-plans.component';
 import { ContactUsComponent } from '../blogs/contact-us/contact-us.component';
 import { OurTeamComponent } from '../components/our-team/our-team.component';
@@ -90,7 +89,6 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     AskBuckyComponent,
     FacilitatorsComponent,
     SamplePrefferedStatesComponent,
-    InstructionsComponent,
     PricingPlansComponent,
     ContactUsComponent,
     OurTeamComponent,

@@ -3,13 +3,9 @@
   min-height: 100svh;
   background: var(--lab-paper);
   color: var(--lab-ink);
-  padding: 0 5vw 32px;
+  padding: 82px 4vw 32px calc(64px + 4vw);
   font: 400 16px/1.5 var(--lab-sans);
 }
-header,
-.brand,
-.links,
-.language,
 .bucky,
 ol,
 li,
@@ -19,45 +15,11 @@ dt,
   display: flex;
   align-items: center;
 }
-header {
-  max-width: 1390px;
-  min-height: 88px;
-  margin: auto;
-  justify-content: space-between;
-}
-.brand {
-  gap: 10px;
-  font: 400 28px/1 var(--lab-serif);
-  letter-spacing: -0.025em;
-}
 em,
-.language:hover,
 dt button,
 .back:hover {
   color: var(--lab-teal);
 }
-.links {
-  gap: 22px;
-}
-.links a {
-  background: transparent;
-  min-height: 41px;
-}
-.language {
-  position: relative;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 10px 0;
-}
-select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
-}
-.language:focus-within,
 .none:focus-within {
   outline: 2px solid var(--lab-teal);
   outline-offset: 4px;
@@ -81,7 +43,7 @@ main {
 }
 .guide {
   position: sticky;
-  top: 24px;
+  top: 102px;
   isolation: isolate;
   overflow: hidden;
   color: #143935;
@@ -412,10 +374,7 @@ dd strong {
     transform: rotate(1turn);
   }
 }
-@media (max-height: 805px) and (min-width: 821px) {
-  header {
-    min-height: 74px;
-  }
+@media (max-height: 805px) and (min-width: 881px) {
   main {
     margin-top: 16px;
   }
@@ -468,37 +427,15 @@ dd strong {
     height: 43%;
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 880px) {
   :host {
-    padding-inline: 20px;
+    padding: 100px 20px 32px 84px;
   }
-  header,
   main {
     max-width: 570px;
-  }
-  header {
-    min-height: 72px;
-  }
-  main {
     display: block;
     margin-top: 0;
   }
-  .brand {
-    gap: 6px;
-    font-size: 22px;
-  }
-  .brand img {
-    width: 32px;
-    height: 32px;
-  }
-  .links {
-    gap: 13px;
-  }
-  .links a {
-    padding: 9px;
-    min-height: 38px;
-  }
-  .links a span,
   .bucky div,
   .scene {
     display: none;
@@ -581,6 +518,11 @@ dd strong {
     bottom: 0;
     padding-block: 12px;
     background: var(--lab-paper);
+  }
+}
+@media (max-width: 639px) {
+  :host {
+    padding: 84px 20px 32px;
   }
 }
 @media (max-width: 395px) {

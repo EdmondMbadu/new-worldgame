@@ -1,956 +1,314 @@
-<div class="dark:bg-slate-900 min-h-screen ">
-
-  <div *ngIf="!isLoggedIn">
-    <app-navbar></app-navbar>
-  </div>
-  <div *ngIf="isLoggedIn">
-    <app-navbar [sideBarSmall]="true" [sideBarBig]="false" [email]="this.auth.currentUser.email"[firstName]="this.auth.currentUser.firstName" [lastName]="this.auth.currentUser.lastName" [path]="'home'" ></app-navbar>
-  </div>
-
-    
-<div class="flex flex-col lg:flex-row mt-20">
-    <!-- Main content -->
-    <div class="w-full lg:w-3/4 p-4">
-    <main class=" pt-4 pb-16 lg:pt-8 lg:pb-24 bg-white dark:bg-gray-900 antialiased">
-        <div  class="flex justify-between px-4 mx-auto max-w-screen-xl ">
-            <article class="mx-auto w-full max-w-2xl format format-sm sm:format-base lg:format-lg format-blue dark:format-invert">
-
-                
-                    <header   class="mb-4 lg:mb-6 not-format">
-                        <address class="flex items-center mb-6 not-italic">
-                            <div class="inline-flex items-center mr-3 text-sm text-gray-900 dark:text-white">
-                                <img class="mr-4 w-20 h-18 rounded-full" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/avatar%2Flhf54MEukyMpSfk18xVBpWs1FCH3-ed-avatar.png?alt=media&token=cdfaa91c-5e77-4a3c-a49c-8d7b8a2f5a7d" alt="Edmond Mbadu">
-                                <div>
-                                    <a href="#" rel="author" class="text-xl font-bold text-gray-900 dark:text-white">Edmond Mbadu</a>
-                                    <p class="text-base text-gray-500 dark:text-gray-400"> Global Solutions Lab Designer</p>
-                                    <p class="text-base text-gray-500 dark:text-gray-400"><time pubdate datetime="2024-04-05" title="April 5th, 2024">May. 18, 2025 (Edited)</time></p>
-                                </div>
-                            </div>
-                        </address>
-                        <h1 class="mb-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 lg:text-4xl dark:text-white">How To Use Global Solutions Lab </h1>
-                    
-                    </header>
-                   
-                        <p class="text-md mb-2 text-gray-900 dark:text-white">
-                            This is a cheatsheet of everything in the Global Solutions Lab web application. If there is something that you wish to do but is not included here, please follow this <a target="_blank" class="text-blue-400 underline" href="https://docs.google.com/document/d/1viQkEEJraFttVNKpgid_hIj0C_NHrSt-4v8cnAi-VWI/edit"> link</a> and add  your suggestion. 
-                       </p>
-                       <div id="create-account"  #section>
-                            <figure class="mt-6 mb-6"><img src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fhow-to-use-nwg.png?alt=media&token=812c30df-724c-4418-ba84-dad8af91c5bf" alt="">
-                            <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                            </figure>
-                           
-                        
-
-                            
-
-                            
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">1. Create an Account </h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    To Create an account click on:
-                                    <a class="text-blue-400 underline" routerLink="/welcome">Get Started</a>
-                                    at the very start of the landing page and follow the steps (enter your first name, last name, email, and password (twice), etc). 
-
-                                   At the end, an email will then be sent to you to verify your account.
-                               </p>
-
-                              
-                        </div>
-
-                        <div id="login"  #section>
-                        
-                            <figure class="mt-6 mb-6"><img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/instructions%2Fcreate-account.png?alt=media&token=9780ce1a-d858-4015-bae1-aff706e82fa1" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                        
-
-                            
-
-                            
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">2. Sign In </h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    Once you have verified your email, you can now Sign In to your account (Check your spam in case you do not see the verification email).
-                                </p>
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    To Sign In go to:
-
-
-                                    <a class="text-blue-400 underline" routerLink="/login">Sign In</a>
-                                    and enter your  email, and password. 
-
-                                    Voila, that is all you need to start developing solutions.
-                                </p>
-                             
-
-                           
-                        </div>
-
-                        <div id="home-page"  #section>
-                        
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Flogin-nwg.png?alt=media&token=5fafb490-1b08-4617-8ecd-f0f82e4f026a" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                        
-
-                            
-
-                            
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">3. Home Page</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    Once you have signed in to your account, you will see the Home Page. The home page is composed of two sections - the navigation bar on the left, and the ready-made challenges in the middle.
-                                    <br>
-                                    - The navigaiton bar on the left section has a menu bar that contains a list of everything you need to navigate the Global Solutions Lab.
-                                    <br>
-                                    - The ready-made challenges in the middle, are challenges that you can use to jump right into solving problems without setting up your own solution. 
-                                   
-                                  
-                                </p>
-                                
-                             
-
-                              
-                        </div>
-                        <div id="workspace" #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/instructions%2Fhome-page.png?alt=media&token=3c64ce48-af56-4cb8-9207-142c1e4ac195" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-
-
-                            <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">
-                              3. My Workspace
-                            </h1>
-
-                            <p class="text-md mb-4 text-gray-900 dark:text-white">
-                              The Workspace is where you’ll find <strong>all your solutions</strong> — whether they are <strong>pending</strong>, or already <strong>submitted</strong>.
-                              It serves as a personalized hub to track everything you’ve created or contributed to.
-                            </p>
-
-                            <ul class="list-disc pl-5 text-md mb-6 text-gray-900 dark:text-white space-y-1">
-                              <li><strong>Search by title</strong> — easily filter through your solutions using a quick keyword search.</li>
-                              <li><strong>Click to open</strong> — selecting any solution takes you directly to its <strong>Solution Dashboard</strong>.</li>
-                              
-                            </ul>
-
-                            <p class="text-md text-gray-900 dark:text-white">
-                              For more details about what you can do in a Solution Dashboard, scroll down to the 
-                              <a (click)="scrollTo('solution-dashboard')" class="text-blue-500 underline hover:text-blue-700">Dashboard section</a>.
-                            </p>
-                          </div>
-
-
-                        <div id="start-solution"  #section>
-                        
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fworkspace.png?alt=media&token=a24cf6b0-12be-417a-a549-547a06ccbac9" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">My Workspace</figcaption>
-                                </figure>
-
-                        
-
-                            
-
-                            
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">4. Start a Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    To start a solution, go the right of your home screen, and click on "Start a Custom Challenge". You can also start ready-made solution by just selecting one of the solution in the middle.
-                                   
-                                    This will lead you to a page with 6 fields to fill. 
-                                    <br>
-                                    1. The first field is the general problem area your solution will be in
-                                    
-                                    <br>
-                                    2. The second field is a working title for your solution.
-                                    <br>
-                                    3. The third field is a feature image for your solution.
-                                    <br>
-                                    4. The fourth field is a description of your solution. Use Chat with Bucky if you need help describing your solution in few bullet points.
-                                   For help on how to ask question to Chat with Bucky  <a class="text-blue-400 underline" routerLink="/blogs/nwg-ai"> see here.</a>
-                                   <br>
-                                   5. The fifth field is "Add Team Members". You can add emails of all the members you want to invite.
-                                   The members will then receive an email asking them to join your solution. If an invited member does not have an account, they should create one to join you. 
-                                   <br>
-                                   6. This is not a field per say, but are randomly generated evaluators that will be evaluating your solution once it is submiited you can add more as well.
-                                <br>
-                                7. The last field is for Sustainable Development Goals (SDGs) that correspond to your solution. 
-                                <br>
-                              
-                                Once all fields completed, click "Launch Solution Lab" to start developing your solution.
-                    
-                                  
-                                </p>
-                               
-                             
-
-                              
-                        </div>
-
-                        <div id="develop-solution"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fstart-a-solution.png?alt=media&token=f81a47ed-9568-485d-8ccc-9f4e1c821779" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-
-                        
-
-                            
-
-                            
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5. Develop a Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    Once you launch the solution, you are now ready to develop a solution.
-                                    There are 5 steps - 4 development steps and one final review step.
-
-                                    While developing your solution at each step, you can consult Chat With Bucky as a resource, or hover and click on the question mark next to each question to access 3 extra sources: 
-                                   ( <a target="_blank" class="text-blue-400 underline" href="https://datacommons.org/"> Data Commons</a>,
-                                   <a target="_blank"  class="text-blue-400 underline" href="https://datatopics.worldbank.org/sdgatlas/?lang=en/"> Atlas SDG</a>,
-                                   <a target="_blank"  class="text-blue-400 underline" href="https://ourworldindata.org/sdgs"> SDG Tracker</a>
-                                   )
-                                   
-                               
-                              
-                        </div>
-                        <div id="d-define-problem"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fdevelop-solution-nwg.png?alt=media&token=f30ac28f-7328-4b27-8448-e803d7df4885" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5.1 Define the Problem State</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    This is where you define the problem you are trying to solve. Each question allows you to dig deeper into the nature of the problem.
-                                   To save your progress, scroll down and you will see the save button.
-                                   <br>
-                                    To go to the next step (step 2), scroll down and click next.
-                               
-                        </div>
-                        <div id="d-envision"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fdevelop-solution-nwg.png?alt=media&token=f30ac28f-7328-4b27-8448-e803d7df4885" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5.2 Envision the Preferred State</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                    Now that you are done with, or have decided to move on from the first step, you are now on step 2: "Envision the Preferred State".
-                                    This is where you envision where you want to get once your solution has been achieved/done.
-                                    To track which step you are on, you can see where the red bar timeline points to.
-                                    You can also move back and forth of each step by clicking at the appropriate step on the timeline.
-                                   
-                              
-                              
-                        </div>
-                        <div id="d-plan"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fenvision-problem-nwg.png?alt=media&token=64ded6d1-a7f5-4166-a32f-6846097db328" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5.3 Develop Our Plan</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                   This is the third step on the list. This is where you develop a plan that will get you from the Problem State to the Preferred State.
-                                   It contains 5 questions.
-                           
-                              
-                        </div>
-                        <div id="d-implementation"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fdevelop-solution-nwg.png?alt=media&token=6425b559-18a2-4c22-adc8-c902185a79af" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5.4 Implementation</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  This step is all about implementation. The resources- financial, materials, humans, needed to implement the plan.
-                                  
-                              
-                              
-                        </div>
-                        <div id="d-review"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fimplementation-nwg.png?alt=media&token=b703282b-ecb6-4926-ae6f-1c3997ac21ae" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">5.5 Strategy Review </h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  This is the final step where all the work comes together into a coherent whole
-                                  
-                        
-                              
-                        </div>
-
-                        <div id="save-solution"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fstrategy-review-nwg.png?alt=media&token=61d46c2b-16e1-4b26-8e88-c9c7362ca238" alt="">
-                                <!-- <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">The evaluation slider</figcaption> -->
-                                </figure>
-                        
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">6. Save Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  At each step, you can save your progess by simply scrolling to the bottom of the page and clicking save. 
-                                  The saved work will be under Pending Solutions (highlighted in red below) on the Home Page. You can then exit this page knowing that your progress has been saved.
-                                 
-                                  <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fsave-solution-nwg.png?alt=media&token=cd0b24a5-b2fa-4607-9b16-a9b82fa7ad80" alt="">
-                                    <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Save Button to Save Your Progress</figcaption>
-                                    </figure>
-                               
-                                  
-                              
-                        </div>
-                        <div id="submit-solution"  #section>
-                            
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fpending-solution-nwg.png?alt=media&token=cd49d9aa-b97a-4d68-9a01-800f0a8e654b" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Pending Solution</figcaption>
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">7. Submit Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  To Submit a solution, scroll to the bottom of the page ( Strategy Review Page) and submit your solution.
-                                  
-                             
-                        </div>
-
-                        <div id="view-solution"  #section>
-                            
-                          
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fsubmit-solution-nwg.png?alt=media&token=b2150dff-ee6d-42f7-acbe-7f6201738528" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Submit Button Next to Save Solution Button</figcaption>
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">8. View Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  To view your submitted solution, visit your Profile Page.
-
-                                  <!-- On the Home Page, you can scroll down and inspect until you find your solution, or you can simply look at your solution in the search bar by typing the title of the solution.
-                                  You can also, just sort the solution by clicking at the Sort By button at the very top (middle).
-                                </p>
-                                  <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fhome-page-nwg.png?alt=media&token=d620bf60-717c-4768-b9ea-3b01e123831e" alt="">
-                                    <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Home Page</figcaption>
-                                    </figure> -->
-                                    <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                       Below is the Profile Page. To get there, click under your name at the top right, and then click on Profile.
-                                       This will lead to your profile page where you can add different credentials, change your profile picture, and also where all solutions that have been developed by you or where you were a member are located. 
-                                       To find your solution, you can also search for your solution on the search bar by title. 
-                                 
-                                      </p>
-                                      
-
-
-                        </div>
-
-                        <div id="edit-solution"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fprofile-nwg.png?alt=media&token=6e854638-a81e-4cb6-ae29-5b1e07fd5fc9" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Profile Page</figcaption>
-                                </figure>
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">9. Edit Submitted Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  To Edit a Submitted Solution, first you need to find that solution (See section 8 for that).
-                                  Once you have located your solution, click on more to see the full view of the solution. 
-                                  Once on the full view of the solution, you will see an Edit Button right below the title.
-                                  click on Edit to edit your solution.
-
-                                  You will then find that solution under My Workspace on the navigation bar.
-
-                                 
-                                </p>
-                                  
-
-
-                        </div>
-
-
-                        <div id="delete-solution"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fedit-solution-nwg.png?alt=media&token=ca0acd2b-a067-47b9-97eb-4aaef81bcdc5" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution View - Edit Solution</figcaption>
-                                </figure>
-                             
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">10. Delete Submitted Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                    There are cases where you want to delete your solution completely.
-                                    The steps are similar to editing a solution.
-                                    The only difference is that at the final stage, instead of Editing, click on Delete Solution. 
-                                  
-
-                                 
-                                </p>
-                              
-
-
-                        </div>
-                        <div id="delete-pending-solution"  #section>
-                          <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fdelete-submitted-solution.png?alt=media&token=4da8c255-b21b-4599-8890-d91f60cfd8e0" alt="">
-                            <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution View - Delete Solution</figcaption>
-                            </figure>
-                         
-                              <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">11. Delete Pending Solution</h1> 
-
-                              <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                You can also delete a pending solution. To do so, go to the My Workspace on the sidebar menu( see below), and click on the trash icon of the given solution to delete the pending solution. 
-
-                               
-                              </p>
-                            
-
-
-                      </div>
-
-                        <div id="evaluate-solution"  #section>
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fdelete-pending.png?alt=media&token=7eaff020-5ea2-4267-af46-4da436d33975" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Delete Pending Solution</figcaption>
-                                </figure>
-                             
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">12. Evaluate Submitted Solution</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                   If you are selected to evaluate a solution ( you will receive an email stating that you have been invited to evaluate a solution), you can find the solution to evaluate on the navigation menu bar under Evaluations. You need expand the navigation menu bar ( see highlighted section in red below).
-
-                                 
-                                </p>
-                                  <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fevaluate-strategy.png?alt=media&token=53911c89-c859-4a0f-8a35-52c102848be5" alt="">
-                                    <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution Evaluation</figcaption>
-                                    </figure>
-
-                                    <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                       Once you click on the particular solution to evaluate you will be led to a screen where you can evaluate the solution.
-                                       See <a target="_blank" class="text-blue-400 underline" routerLink="/evaluators">here</a>  on how to evaluate a solution properly. 
-     
-                                      <br>
-                                      Once done, the evaluation will be appended to the solution as part of a grade that will be used for further consideration such as the tournament. So your grade is a very critical part of the process
-                                     </p>
-
-
-                        </div>
-
-                        <div id="join-tournament"  #section>
-                        
-                            <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fsolution-evaluation.png?alt=media&token=a4fd4bf3-549a-4561-91a7-2541b96c1706" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution Evaluation Page</figcaption>
-                                </figure>
-                             
-                                <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">13. Join a Tournament</h1> 
-
-                                <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                 To join a tournament, you need to have at least two evaluations from a given solution and have an average of 9 from these evaluations.
-                                 Assuming that these requirements are met,
-                                 click on Join a Tournament on the sidebar menu under "Tournament" on your Home page ( see picture below) to Join a tournament.
-
-                                 
-                                </p>
-                                  <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fhome-page-nwg.png?alt=media&token=56bfb40b-394a-4df1-bcea-7ff261503e72" alt="">
-                                    <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Join Tournament</figcaption>
-                                    </figure>
-
-                                    <p class="text-md mb-2 text-gray-900 dark:text-white">
-
-                                      Once on that page, simply scroll to the bottom under "Your Solutions" and select the solution you want to send to the tournament and click "Add Solution To Tournament". You will be contacted if you win the tournament or if something is needed from you.
-                                     Solutions that have been sent already to the tournament will then show up at  the top under "Tournaments Joined"
-                                    </p>
-
-                                
-
-                        </div>
-<!-- 
-                        <div id="add-image"  #section>
-                        
-                          <figure class="mt-6 mb-6 "><img   class="h-[25rem]" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Ftournament-page-nwg.png?alt=media&token=dbe9892e-3f3d-4337-94a2-f679c34b267ed" alt="">
-                            <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Tournament Page</figcaption>
-                            </figure>
-                           
-                              <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">14. Add Image To  Text Editor</h1> 
-
-                              <p class="text-md mb-2 text-gray-900 dark:text-white">
-                                  To add an image to the text editor, you can drag and drop the desired image. However, this method is not advised since the dropped image has to be very small ( less than 100KB).
-                                  To add an image of any size ( although do not abuse), go to discord and post your image to any channels of your choosing. If you need a channel  go  <a target="_blank" href="https://discord.gg/uNc3V5UV6d" class="text-blue-400 underline">here</a>  and post your image. After posting your image to a discord channel, right click and select <span class="text-blue-400 font-bold"> Copy Link</span>.
-                                  Then go to the text editor, Insert ->Image->Source ( past the direct link here). You will then be able to resize the image at your choosing using your mouse.
-                                  You can also use other providers as you choose ( e.g. dropbox, google drive), but the one suggested (discord) is quick and requires no setup.
-                                 <span class="text-red-400">*Note that the images shared are public and should not contain sensible or private information. </span> 
-                               
-                              </p>
-                              <figure class="mt-6 mb-6 "><img   class="" src="https://cdn.discordapp.com/attachments/1251611724788924437/1251691449557188659/Screenshot_2024-06-15_at_5.14.08_PM.png?ex=666f8000&is=666e2e80&hm=f4c64f155f6322b723ad8dd782a1fec0628416b80ab467086b6f8be2aa8d9b30&" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Discord image Posted</figcaption>
-                                </figure>
-                         
-
-
-                      </div> -->
-
-                      <div id="add-image"  #section>
-                        
-                        <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fjoin-tournament.png?alt=media&token=f1588c14-b13d-4c4b-ad08-71d108b9482a" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Tournament Page</figcaption>
-                          </figure>
-                         
-                            <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">14. Add Image To  Text Editor</h1> 
-
-                            <p class="text-md mb-2 text-gray-900 dark:text-white">
-                              To add an image to the text editor, you can simply drag and drop the desired image. You can also click on the insert image ( see screenshot below) and add the image you want from your computer that way as well. 
-                               
-                            </p>
-                            
-
-                          
-
-                               
-
-
-                      </div>
-                      <div id="solution-dashboard" #section>
-                        <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Finsert-image.png?alt=media&token=06b6054e-f61f-4ab6-ba54-f813d2be2423" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">insert Image Screenshot</figcaption>
-                          </figure>
-                         
-
-                        <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">15. Solution Dashboard</h1>
-
-                        <p class="text-md mb-2 text-gray-900 dark:text-white">
-                          The Solution Dashboard is your team’s central hub for managing and enhancing your solution-building experience.
-                          From here, you can access every key component needed to collaborate, iterate, and present your work to the world. 
-                          Here's what it includes:
-                        </p>
-
-                        <ul class="list-disc pl-5 text-md mb-2 text-gray-900 dark:text-white space-y-2">
-                          <li>
-                            <strong>1. Develop Solution:</strong> The main structured workspace where you define your problem, envision your goals, build a plan, implement it, and review your strategy.
-                          </li>
-                          <li>
-                            <strong>2. Video Chat Room:</strong> A dedicated always-open video room to hop on calls with your team anytime.
-                          </li>
-                          <li>
-                            <strong>3. Team Discussion:</strong> A real-time group chat to exchange ideas, leave updates, and coordinate actions with your teammates.
-                          </li>
-                          <li>
-                            <strong>4. Solution Details:</strong> Edit your solution's title, update the README, invite friends, and assign evaluators — all in one place.
-                          </li>
-                          <li>
-                            <strong>5. Documents & Presentations:</strong> Upload supporting files and create shareable presentations to showcase your solution.
-                          </li>
-                          <li>
-                            <strong>6. Whiteboard Brainstorming:</strong> A shared collaborative canvas to ideate visually, sketch concepts, or map out complex systems together.
-                          </li>
-                        </ul>
-                    </div>
-
-                      
-                     
-                      <div id="video-call" #section>
-                        <figure class="mt-6 mb-6">
-                          <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fsolution-dashboard.png?alt=media&token=da61fa05-98b4-47a2-859b-75de888f8073" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution Dashboard</figcaption>
-                        </figure>
-                        <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">16. Team Video Call Room</h1>
-                        <p class="text-md mb-2 text-gray-900 dark:text-white">
-                          This is a dedicated video room for your entire team. It’s always open and persistent — so you can hop in for a quick check-in or hold a full meeting anytime. You don’t need to send invites; anyone from the team can join the call whenever they’re ready.
-                        </p>
-                      </div>
-
-                    <div id="team-chat" #section>
-                      <figure class="mt-6 mb-6">
-                        <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fvideo-call.png?alt=media&token=576f2337-b319-4ddd-b45e-b675e114e7feE" alt="">
-                        <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Team Video Call Room</figcaption>
-                      </figure>
-                      <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">17. Team Discussion (Chat)</h1>
-                      <p class="text-md mb-2 text-gray-900 dark:text-white">
-                        This is your team’s discussion space. You can post updates, chat in real time, or leave messages for other team members. All team members can access this space from the left-side navigation under “My Workspace”.
-                      </p>
-                    </div>
-                     <div id="solution-details"  #section>
-                        
-                        <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fteam-discussion.png?alt=media&token=3de3ef4d-61b7-4ac8-86ec-6c595637ad0b" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Tam Discussion (Chat) Room</figcaption>
-                          </figure>
-                         
-                            <h1  class="my-4 text-2xl  font-extrabold leading-tight text-gray-900 lg:mb-6  dark:text-white">18. Solution Details (Edit Solution Title, Invite Members & Evaluators)</h1> 
-
-                            <p class="text-md mb-2 text-gray-900 dark:text-white">
-                              To edit the title of your solution, first you need to go the dashboard of that particular solution.
-                              This can be found under the navigation bar on the left under "My Workspace".
-                              Once on My Workspace, select the solution you want to edit. This will lead to a page as the one below. 
-
-                              <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fsolution-dashboard.png?alt=media&token=b88cd755-7ba4-42d6-a503-b609dd55df84" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution Dashboard</figcaption>
-                                </figure>
-                               Then select Solution Details. This will lead to a page where you can edit the title of the solution and invite members to join your solution.
-                               <figure class="mt-6 mb-6 "><img   class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fedit-title.png?alt=media&token=a6708473-70d8-49f5-970c-6280400e0ad1" alt="">
-                                <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Solution Details</figcaption>
-                                </figure>
-
-                                Click on the pencil next to the title to edit the title. 
-                                To invite members simply click on the (+) sign just below "Designers" and add the emails of the members you want to invite.
-                                Similarly, you can remove members by clicking on the (-) below "Designers".
-                                Note that adding or removing member can you only be done by the creator of the solution adding or removing members one at a time.
-                               
-                            </p>
-                            
-                             
-
-                          
-
-
-
-                      </div>
-
-                    <div id="team-documents" #section>
-                     <figure class="mt-6 mb-6 "><img   class="" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fadd-member.png?alt=media&token=4ebf2998-eefd-49bb-9033-835dbc6c658d" alt="">
-                              <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Add a Team Member</figcaption>
-                              </figure>
-                      <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">19. Documents and Presentations</h1>
-                      <p class="text-md mb-2 text-gray-900 dark:text-white">
-                        This is where your team can upload and share files — including documents, PDFs, and presentations — that support your solution. You can access this feature under your solution dashboard via “Documents”.
-                      </p>
-                    </div>
-
-                    <div id="add-presentation" #section>
-                        <figure class="mt-6 mb-6">
-                          <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fdocuments-presentation.png?alt=media&token=1549e142-22e0-4e78-af2b-805e5ce893d8" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Team Documents</figcaption>
-                        </figure>
-
-                        <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">
-                          20. How to Add a Presentation or Document
-                        </h1>
-
-                        <p class="text-md mb-4 text-gray-900 dark:text-white">
-                          To upload a <strong>document</strong>, go to your Solution Dashboard → “Documents & Presentations” → click on “Add Doc”.
-                          You’ll be asked to enter:
-                        </p>
-
-                        <ul class="list-disc pl-5 text-md mb-4 text-gray-900 dark:text-white space-y-1">
-                          <li><strong>Title</strong> — a short label for the document.</li>
-                          <li><strong>Description</strong> — a brief explanation to help identify the file.</li>
-                          <li><strong>Attach File</strong> — upload a document in PDF, DOCX, or PPT format.</li>
-                        </ul>
-
-                        <p class="text-md mb-6 text-gray-900 dark:text-white">
-                          Once submitted, your document will be accessible to all team members. They will be able to view or download it directly from the dashboard.
-                        </p>
-
-                        <figure class="mt-6 mb-6">
-                          <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fadd-doc.png?alt=media&token=c20fd59e-e249-4580-a280-56c9d13427e4" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Add Doc</figcaption>
-                        </figure>
-
-                        <h2 class="my-4 text-xl font-bold leading-tight text-gray-900 dark:text-white">Add a Presentation</h2>
-
-                        <p class="text-md mb-4 text-gray-900 dark:text-white">
-                          To create a <strong>presentation</strong>, stay under the “Documents & Presentations” section, and click on “Add Presentation”.
-                          For each slide you want to add, you will be asked for:
-                        </p>
-
-                        <ul class="list-disc pl-5 text-md mb-4 text-gray-900 dark:text-white space-y-1">
-                          <li><strong>Title</strong> — the slide’s heading.</li>
-                          <li><strong>Description</strong> — short supporting text for the slide.</li>
-                          <li><strong>Image</strong> — optional visual (you can add only image, only text, or both).</li>
-                        </ul>
-
-                        <p class="text-md mb-4 text-gray-900 dark:text-white">
-                          You can add as many slides as you want by clicking “Add Slide” after each entry.
-                          Once all slides are added, click on <strong>“Save Presentation”</strong> to publish and share it.
-                        </p>
-                        
-                    </div>
-
-
-                    <div id="whiteboard" #section>
-                     <figure class="mt-6 mb-6">
-                          <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fadd-presentation.png?alt=media&token=e60fb768-053d-4b7b-9383-c137bb9d9efb" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Add Slide</figcaption>
-                        </figure>
-
-                        <p class="text-sm italic text-gray-600 dark:text-gray-400">
-                          *Note: Each slide must have at least a title or an image — you need one of these to proceed.
-                        </p>
-                      <h1 class="my-4 text-2xl font-extrabold leading-tight text-gray-900 lg:mb-6 dark:text-white">21. Whiteboard Brainstorming</h1>
-                      <p class="text-md mb-2 text-gray-900 dark:text-white">
-                        The whiteboard is a shared creative space where you and your team can brainstorm visually in real time. You can draw, add sticky notes, create diagrams, or map ideas together. Find this under your solution dashboard under “Whiteboard Brainstorming”.
-                      </p>
-                      <figure class="mt-6 mb-6">
-                          <img class="h-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/blogs%2Fadd-brainstorm.png?alt=media&token=36c5639b-92ed-4b2a-9dbf-c187b148636a" alt="">
-                          <figcaption class="text-center font-Nunito mt-4 text-gray-900 dark:text-white">Whiteboard</figcaption>
-                        </figure>
-
-                      
-                    </div>
-
-                        
-                      
-      
-      
-
-               
-        </article>
-        </div>
-    
-     
-    </main>
-    </div>
-    
-
-
-    <div class="w-full lg:w-1/4 text-slate-600 dark:text-gray-200 mt-8 lg:mt-0">
-        <div class="sticky top-28 p-4">
-          <p class="text-lg font-bold mb-3">ON THIS PAGE</p>
-          <nav>
-            <ul class="space-y-2">
-                <li>
-                    <a (click)="scrollTo('create-account')"
-                       [ngClass]="{ 'text-blue-500': currentActive === 0, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="cursor-pointer">
-                      <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                      Create Account
-                    </a>
-                </li>
-
-                <li>
-                    <a (click)="scrollTo('login')"
-                       [ngClass]="{ 'text-blue-500': currentActive === 1, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="cursor-pointer">
-                      <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                      Sign In
-                    </a>
-                </li>
-                <li>
-                    <a (click)="scrollTo('home-page')"
-                       [ngClass]="{ 'text-blue-500': currentActive === 2, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="cursor-pointer">
-                      <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                     Home Page
-                    </a>
-                </li>
-                <li>
-                <a (click)="scrollTo('workspace')"
-                  [ngClass]="{ 'text-blue-500': currentActive === 3, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                  class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                  Workspace
-                </a>
-              </li>
-
-                <li>
-                    <a (click)="scrollTo('start-solution')"
-                       [ngClass]="{ 'text-blue-500': currentActive === 4, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="cursor-pointer">
-                      <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                    Start Solution
-                    </a>
-                </li>
-                <li>
-                    <a (click)="scrollTo('develop-solution')"
-                       [ngClass]="{ 'text-blue-500': currentActive === 5 || currentActive === 5 || currentActive === 6 || currentActive===7 || currentActive===8 || currentActive===9  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="cursor-pointer">
-                      <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                    Develop Solution
-                    </a>
-                </li>
-              <li class="relative">
-                <!-- Main Section -->
-              
-                <ul class="pl-3 space-y-1">
-                  <li class=" flex flex-col">
-
-                    <a (click)="scrollTo('d-define-problem')"
-                    [ngClass]="{ 'text-blue-500': currentActive === 6  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                       class="flex items-center cursor-pointer hover:text-gray-800 hover:dark:text-gray-100 ">
-                       <svg class="w-2 h-2 text-gray-800 dark:text-white mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 8 14">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 13 5.7-5.326a.909.909 0 0 0 0-1.348L1 1"/>
-                        </svg>
-                     Define Problem
-                     
-                    </a>
-                  </li>
-                  <li>
-                    <a (click)="scrollTo('d-envision')"
-                    [ngClass]="{ 'text-blue-500': currentActive === 7  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                    class="flex items-center cursor-pointer hover:text-gray-800 hover:dark:text-gray-100 ">
-                    <svg class="w-2 h-2 text-gray-800 dark:text-white mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 8 14">
-                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 13 5.7-5.326a.909.909 0 0 0 0-1.348L1 1"/>
-                     </svg>
-                      Envision Preferred State
-                    </a>
-                  </li>
-                  <li>
-                    <a (click)="scrollTo('d-plan')"
-                    [ngClass]="{ 'text-blue-500': currentActive === 8  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                    class="flex items-center cursor-pointer hover:text-gray-800 hover:dark:text-gray-100 ">
-                    <svg class="w-2 h-2 text-gray-800 dark:text-white mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 8 14">
-                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 13 5.7-5.326a.909.909 0 0 0 0-1.348L1 1"/>
-                     </svg>
-                      Develop Plan
-                    </a>
-                  </li>
-                  <li>
-                    <a (click)="scrollTo('d-implementation')"
-                    [ngClass]="{ 'text-blue-500': currentActive === 9  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                    class="flex items-center cursor-pointer hover:text-gray-800 hover:dark:text-gray-100 ">
-                    <svg class="w-2 h-2 text-gray-800 dark:text-white mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 8 14">
-                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 13 5.7-5.326a.909.909 0 0 0 0-1.348L1 1"/>
-                     </svg>
-                      Implementation
-                    </a>
-                  </li>
-                  <li>
-                    <a (click)="scrollTo('d-review')"
-                    [ngClass]="{ 'text-blue-500': currentActive === 10  , 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                    class="flex items-center cursor-pointer hover:text-gray-800 hover:dark:text-gray-100 ">
-                    <svg class="w-2 h-2 text-gray-800 dark:text-white mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 8 14">
-                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 13 5.7-5.326a.909.909 0 0 0 0-1.348L1 1"/>
-                     </svg>
-                      Strategy Review
-                    </a>
-                  </li>
-                  <!-- Add more subsection items here -->
-                </ul>
-              </li>
-              <li>
-                <a (click)="scrollTo('save-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 11, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                  Save Solution
-                </a>
-            </li>
-              <li>
-                <a (click)="scrollTo('submit-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 12, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                  Submit Solution
-                </a>
-            </li>
-            <li>
-                <a (click)="scrollTo('view-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 13, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                  View Your Solution
-                </a>
-            </li>
-            <li>
-                <a (click)="scrollTo('edit-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 14, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                 Edit Submitted Solution
-                </a>
-            </li>
-            <li>
-                <a (click)="scrollTo('delete-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 15, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                 Delete Submitted Solution
-                </a>
-            </li>
-            <li>
-              <a (click)="scrollTo('delete-pending-solution')"
-                 [ngClass]="{ 'text-blue-500': currentActive === 16, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                 class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-               Delete Pending Solution
-              </a>
-          </li>
-            <li>
-                <a (click)="scrollTo('evaluate-solution')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 17, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                 Evaluate Submitted Solution
-                </a>
-            </li>
-            <li>
-                <a (click)="scrollTo('join-tournament')"
-                   [ngClass]="{ 'text-blue-500': currentActive === 18, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                   class="cursor-pointer">
-                  <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                 Join Tournament
-                </a>
-            </li>
-            <li>
-              <a (click)="scrollTo('add-image')"
-                 [ngClass]="{ 'text-blue-500': currentActive === 19, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                 class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Add Image To  Text Editor
-              
-              </a>
-          </li>
-          <li>
-            <a (click)="scrollTo('solution-dashboard')"
-               [ngClass]="{ 'text-blue-500': currentActive === 20, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-               class="cursor-pointer">
-              <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-             Solution Dashboard
-            
-            </a>
-        </li>
-            <li>
-              <a (click)="scrollTo('video-call')"
-                [ngClass]="{ 'text-blue-500': currentActive === 21, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Team Video Call Room
-              </a>
-            </li>
-            <li>
-              <a (click)="scrollTo('team-chat')"
-                [ngClass]="{ 'text-blue-500': currentActive === 22, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Team Discussion (Chat)
-              </a>
-            </li>
-
-             <li>
-            <a (click)="scrollTo('solution-details')"
-               [ngClass]="{ 'text-blue-500': currentActive === 23, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-               class="cursor-pointer">
-              <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-             Solution Details (Edit Title & More)
-            
-            </a>
-        </li>
-
-            <li>
-              <a (click)="scrollTo('team-documents')"
-                [ngClass]="{ 'text-blue-500': currentActive === 24, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Documents & Presentations
-              </a>
-            </li>
-
-            <li>
-              <a (click)="scrollTo('add-presentation')"
-                [ngClass]="{ 'text-blue-500': currentActive === 25, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Add a Presentation or Document
-              </a>
-            </li>
-
-            <li>
-              <a (click)="scrollTo('whiteboard')"
-                [ngClass]="{ 'text-blue-500': currentActive === 26, 'hover:text-gray-800 hover:dark:text-gray-100': currentActive !== 1 }"
-                class="cursor-pointer">
-                <span class="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-full bg-blue-500"></span>
-                Whiteboard Brainstorming
-              </a>
-            </li>
-
-       
-              <!-- ... other sections ... -->
-              
-              <!-- ... more sections ... -->
-            </ul>
-          </nav>
-        </div>
+@let user = user$ | async;
+@let fr = locale() === 'fr';
+@let lang = fr ? 1 : 0;
+<app-navbar
+  [sideBarSmall]="true"
+  [sideBarBig]="false"
+  [showMoreOrLess]="false"
+  [email]="user?.email || ''"
+  [firstName]="user?.firstName || ''"
+  [lastName]="user?.lastName || ''"
+  [path]="user?.email ? 'home' : ''"
+  hoveredManualPath="book"
+  current=""
+/>
+
+<main class="lab-workspace" [class.guest]="!user?.email">
+  <div class="lab-wrap">
+    <header class="hero">
+      <div>
+        <a class="manual" routerLink="/operating-manual">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7" /></svg>
+          {{ fr ? 'Manuel d’utilisation' : 'Operating Manual' }}
+        </a>
+        <h1>
+          {{ fr ? 'Comment utiliser' : 'How to use' }}<br />
+          Global Solutions <em>Lab</em>
+        </h1>
+        <p>
+          {{
+            fr
+              ? 'Une école peut-elle réduire de moitié le gaspillage à la cantine tout en permettant à chacun de manger à sa faim ? Suivez un exemple, de la première question au partage du plan.'
+              : 'Could a school cut lunch waste in half and still give everyone enough to eat? Follow one example from the first question to a plan you can share.'
+          }}
+        </p>
+        <a class="example" [routerLink]="user?.email ? '/create-solution' : '/get-started'">
+          {{
+            user?.email
+              ? fr
+                ? 'Créer mon défi'
+                : 'Start my own challenge'
+              : fr
+                ? 'Commencer avec Bucky'
+                : 'Get started with Bucky'
+          }}
+          →
+        </a>
       </div>
-      
-  
-</div>
-<app-footer></app-footer>
-</div>
-  
+      <div class="film">
+        <button type="button" class="poster" (click)="play()" aria-haspopup="dialog">
+          <img src="/assets/videos/lab-tour.jpg" width="800" height="450" alt="" fetchpriority="high" />
+          <span class="play"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1Z" /></svg
+          ></span>
+          <span class="watch"
+            >{{ fr ? 'Découvrir le Lab en vidéo' : 'Watch the Lab tour' }}
+            <time datetime="PT1M30S">1:30</time></span
+          >
+        </button>
+        <details class="transcript">
+          <summary>
+            {{ fr ? 'Transcription de la vidéo' : 'Video transcript' }} <span aria-hidden="true">+</span>
+          </summary>
+          <p>
+            {{
+              fr
+                ? 'Narration en anglais. Choisissez un passage pour le regarder avec les sous-titres français.'
+                : 'Select a passage to play it. English captions and French subtitles are available.'
+            }}
+          </p>
+          @for (cue of transcript; track cue.at) {
+            <button type="button" (click)="play(cue.at)" aria-haspopup="dialog">
+              <span>{{ timestamp(cue.at) }}</span
+              >{{ cue.text[lang] }}
+            </button>
+          }
+        </details>
+      </div>
+    </header>
+
+    <div class="reading">
+      <nav [attr.aria-label]="fr ? 'Sommaire' : 'On this page'">
+        <h2 class="lab-kicker">{{ fr ? 'Sommaire' : 'On this page' }}</h2>
+        @for (chapter of chapters; track chapter.id; let i = $index) {
+          <a
+            routerLink="."
+            [fragment]="chapter.id"
+            [attr.aria-current]="current() === chapter.id ? 'location' : null"
+          >
+            <span>0{{ i + 1 }}</span
+            >{{ chapter.name[lang] }}
+          </a>
+        }
+        <a
+          routerLink="."
+          fragment="questions"
+          [attr.aria-current]="current() === 'questions' ? 'location' : null"
+          ><span>06</span>{{ fr ? 'Questions fréquentes' : 'Common questions' }}</a
+        >
+      </nav>
+
+      <article #article>
+        @for (chapter of chapters; track chapter.id; let i = $index) {
+          <section [attr.data-section]="chapter.id" [attr.aria-labelledby]="chapter.id + '-title'">
+            <span class="target" [id]="chapter.id"></span>
+            <div class="section-head">
+              <p class="lab-kicker">0{{ i + 1 }} &nbsp; / &nbsp; {{ chapter.name[lang] }}</p>
+              <button
+                class="jump"
+                type="button"
+                aria-haspopup="dialog"
+                (click)="play(chapter.time)"
+                [attr.aria-label]="
+                  (fr ? 'Voir la vidéo à ' : 'Play video at ') +
+                  timestamp(chapter.time) +
+                  ' · ' +
+                  chapter.name[lang]
+                "
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z" /></svg>
+                {{ timestamp(chapter.time) }}
+              </button>
+            </div>
+            <h2 [id]="chapter.id + '-title'">{{ chapter.title[lang] }}</h2>
+            @if (chapter.intro; as intro) {
+              <p class="intro">{{ intro[lang] }}</p>
+            }
+            <div class="entries" [class.paths]="i === 0">
+              @for (item of chapter.entries; track item.id; let j = $index) {
+                <div class="entry">
+                  <span [id]="item.id" class="target"></span>
+                  @if (item.id === 'team-chat') {
+                    <span id="video-call" class="target"></span><span id="whiteboard" class="target"></span>
+                  }
+                  @if (item.id === 'team-documents') {
+                    <span id="add-presentation" class="target"></span>
+                  }
+                  @if (i === 1 || (i === 3 && j < 5)) {
+                    <span class="step">{{ j + 1 }}</span>
+                  }
+                  <div>
+                    <h3>
+                      @if (item.link) {
+                        <a [routerLink]="item.link"
+                          >{{ item.title[lang] }} <span aria-hidden="true">↗</span></a
+                        >
+                      } @else {
+                        {{ item.title[lang] }}
+                      }
+                    </h3>
+                    <p>{{ item.body[lang] }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+            @if (chapter.example; as example) {
+              <aside>
+                @if (i === 3) {
+                  <img src="/assets/img/fuller.jpg" alt="" width="46" height="46" loading="lazy" />
+                }
+                <div>
+                  <h3>
+                    {{
+                      i === 3
+                        ? fr
+                          ? 'Demander à Bucky'
+                          : 'Ask Bucky'
+                        : fr
+                          ? 'Exemple de défi'
+                          : 'Example challenge'
+                    }}
+                  </h3>
+                  <p>{{ example[lang] }}</p>
+                </div>
+              </aside>
+            }
+            <div class="links">
+              @switch (chapter.id) {
+                @case ('start-solution') {
+                  <a class="lab-action primary" routerLink="/create-solution"
+                    >{{ fr ? 'Créer un défi personnalisé' : 'Start a Custom Challenge' }} →</a
+                  >
+                  <a
+                    class="lab-action"
+                    routerLink="/home"
+                    [queryParams]="{ view: 'challenges' }"
+                    fragment="browse"
+                    >{{ fr ? 'Parcourir les défis' : 'Browse challenges' }}</a
+                  >
+                }
+                @case ('solution-dashboard') {
+                  <a class="lab-action" routerLink="/challenge-spaces"
+                    >{{ fr ? 'Espaces de défis' : 'Challenge Spaces' }} →</a
+                  >
+                }
+                @case ('develop-solution') {
+                  <a class="lab-action" routerLink="/ask-bucky"
+                    >{{ fr ? 'Poser une question à Bucky' : 'Ask Bucky' }} →</a
+                  >
+                }
+                @case ('submit-solution') {
+                  <a class="lab-action" routerLink="/evaluators"
+                    >{{ fr ? 'Guide d’évaluation' : 'Evaluation guide' }} →</a
+                  >
+                }
+              }
+            </div>
+          </section>
+        }
+        <section data-section="questions">
+          <span class="target" id="questions"></span>
+          <h2>{{ fr ? 'Questions fréquentes' : 'Common questions' }}</h2>
+          @for (question of questions; track question.id) {
+            <div class="faq">
+              <span class="target" [id]="question.id"></span>
+              @if (question.id === 'delete-solution') {
+                <span class="target" id="delete-pending-solution"></span>
+              }
+              <details
+                [open]="
+                  fragment() === question.id ||
+                  (question.id === 'delete-solution' && fragment() === 'delete-pending-solution')
+                "
+              >
+                <summary>{{ question.title[lang] }}<span aria-hidden="true">+</span></summary>
+                <p>{{ question.body[lang] }}</p>
+                @if (question.link && question.action) {
+                  <a [routerLink]="question.link">{{ question.action[lang] }} →</a>
+                }
+              </details>
+            </div>
+          }
+          <div class="links">
+            <a class="lab-action primary" [routerLink]="user?.email ? '/problem-list-view' : '/get-started'">
+              {{ user?.email ? (fr ? 'Mon espace' : 'My Workspace') : fr ? 'Commencer' : 'Get Started' }} →
+            </a>
+            <a routerLink="/operating-manual" class="lab-action">{{
+              fr ? 'Tous les guides' : 'All guides'
+            }}</a>
+          </div>
+          <p class="credit">
+            {{ fr ? 'Guide original par Edmond Mbadu' : 'Original guide by Edmond Mbadu' }}
+          </p>
+        </section>
+      </article>
+    </div>
+  </div>
+</main>
+<app-footer />
+
+<dialog
+  #dialog
+  class="lab-dialog tour"
+  aria-labelledby="tour-title"
+  (close)="video.pause()"
+  (click)="$event.target === dialog && dialog.close()"
+>
+  <div>
+    <header>
+      <h2 id="tour-title">{{ fr ? 'Moins de gaspillage à la cantine' : 'Less waste at lunch' }}</h2>
+      <button
+        type="button"
+        autofocus
+        [attr.aria-label]="fr ? 'Fermer' : 'Close tour'"
+        (click)="dialog.close()"
+      >
+        ×
+      </button>
+    </header>
+    <video
+      #video
+      [src]="movie"
+      controls
+      playsinline
+      preload="none"
+      aria-labelledby="tour-title"
+      (timeupdate)="position.set(video.currentTime)"
+      (error)="videoError.set(true)"
+    >
+      <track
+        id="tour-fr"
+        kind="subtitles"
+        srclang="fr"
+        label="Français"
+        [default]="fr"
+        src="/assets/videos/lab-tour.fr.vtt"
+      />
+      <track id="tour-en" kind="captions" srclang="en" label="English" src="/assets/videos/lab-tour.en.vtt" />
+    </video>
+    @if (videoError()) {
+      <p role="alert">
+        {{
+          fr
+            ? 'Vidéo indisponible. Vous pouvez lire la transcription sous la vidéo.'
+            : 'Video unavailable. Read the transcript below the cover image.'
+        }}
+      </p>
+    }
+    <div class="chapters">
+      @for (chapter of chapters; track chapter.id; let i = $index) {
+        <button
+          type="button"
+          (click)="play(chapter.time)"
+          [attr.aria-current]="
+            position() >= chapter.time && position() < (chapters[i + 1]?.time ?? 90) ? 'true' : null
+          "
+        >
+          <span>{{ timestamp(chapter.time) }}</span
+          >{{ chapter.name[lang] }}
+        </button>
+      }
+    </div>
+  </div>
+</dialog>

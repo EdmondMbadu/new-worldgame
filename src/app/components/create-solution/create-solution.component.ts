@@ -1,5 +1,4 @@
 import { Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
-import { UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
@@ -8,7 +7,7 @@ import { firstValueFrom, from, timeout } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { SolutionService } from '../../services/solution.service';
 import { DataService } from '../../services/data.service';
-import { LanguageService } from '../../services/language.service';
+import { NavbarModule } from '../../shared/navbar.module';
 import { WelcomeStepsComponent } from '../welcome-steps/welcome-steps.component';
 import {
   ContactList,
@@ -25,7 +24,7 @@ import {
     FormsModule,
     TranslateModule,
     RouterLink,
-    UpperCasePipe,
+    NavbarModule,
     CreateSolutionStepsComponent,
     WelcomeStepsComponent,
   ],
@@ -38,14 +37,14 @@ export class CreateSolutionComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly lifecycle = inject(DestroyRef);
-  readonly language = inject(LanguageService);
+  readonly user = this.auth.currentUser || {};
   @ViewChild(CreateSolutionStepsComponent) people?: CreateSolutionStepsComponent;
   @ViewChild('stage') stage!: ElementRef<HTMLElement>;
 
   readonly steps = ['focus', 'details', 'people', 'goals', 'review'] as const;
   readonly editableSteps = this.steps.slice(0, -1);
   readonly topics = ['food', 'water', 'energy', 'health', 'education', 'climate'] as const;
-  readonly owner = String(this.auth.currentUser?.email || '')
+  readonly owner = String(this.user.email || '')
     .trim()
     .toLowerCase();
   readonly lists: Record<Role, ContactList> = {
