@@ -1427,30 +1427,42 @@
   },
   "operatingManual": {
     "title": "Operating Manual",
-    "subtitle": "Quick reads and walkthroughs for Global Solutions Lab.",
+    "subtitle": "Guides, research tools and walkthroughs for Global Solutions Lab.",
+    "search": "Search the manual",
+    "clear": "Clear filters",
+    "empty": "No guides match your search.",
+    "startHere": "Start here",
+    "open": "Explore",
+    "topics": {
+      "all": "All guides",
+      "start": "Getting started",
+      "research": "Research",
+      "design": "Design & AI",
+      "community": "Community"
+    },
     "cards": {
       "howToUse": {
-        "title": "How To Use Global Solutions Lab",
-        "desc": "A cheatsheet for everything in the Global Solutions Lab web application.",
+        "title": "How to use Global Solutions Lab",
+        "desc": "Find your way around the workspace, join a team and start your first solution.",
         "cta": "Read in 3 minutes"
       },
       "about": {
-        "title": "About",
-        "desc": "A work- and play-space for developing solutions to real-world problems.",
+        "title": "About the Lab",
+        "desc": "Discover how people work together to solve real-world problems.",
         "cta": "Read in 3 minutes"
       },
       "solutionTour": {
-        "title": "Global Solutions Lab Solution Tour",
-        "desc": "A step-by-step guide to solving problems on the platform.",
+        "title": "Solution tour",
+        "desc": "Follow a solution from the first question to the final proposal.",
         "cta": "Read in 5 minutes"
       },
       "globalStats": {
-        "title": "Global Statistical Data & Analysis Tools",
-        "desc": "Accurate stats are indispensable for tackling world problems."
+        "title": "Global data and analysis tools",
+        "desc": "Find statistics to understand a problem and measure progress."
       },
       "solutionLibraries": {
-        "title": "Global Solutions Libraries/Databases",
-        "desc": "Explore catalogs of ideas, tech, and precedents."
+        "title": "Solution libraries",
+        "desc": "Explore ideas, technologies and examples from around the world."
       },
       "samplePreferred": {
         "title": "Sample Preferred States",
@@ -1458,12 +1470,12 @@
         "cta": "Read now"
       },
       "stateOfWorld": {
-        "title": "State of the World Reports",
-        "desc": "Browse 400+ reports that inform strategic design."
+        "title": "State of the World reports",
+        "desc": "Browse more than 400 reports to inform your research."
       },
       "stepsTour": {
         "title": "Step I–V AI Tour",
-        "desc": "AI tour of Step I–V of the Global Solutions Lab."
+        "desc": "Walk through all five design steps with an AI guide."
       },
       "evaluator": {
         "title": "Global Solutions Lab Evaluator",
@@ -1476,8 +1488,8 @@
         "cta": "Read in 3 minutes"
       },
       "customGpt": {
-        "title": "Custom GPT for Design Science Storyboards",
-        "desc": "Images made with our Story Illustrator custom GPT.",
+        "title": "Design science storyboards",
+        "desc": "See how to illustrate a story with a custom GPT.",
         "cta": "Read in 5 minutes"
       },
       "nwgAi": {
@@ -1495,12 +1507,12 @@
         "desc": "Weekly updates on solutions being developed."
       },
       "askBucky": {
-        "title": "Ask Bucky: Prompts for Implementation",
-        "desc": "Find funders, agencies, and partners for your project."
+        "title": "Ask Bucky",
+        "desc": "Use prompts to find funders, agencies and project partners."
       },
       "primer": {
-        "title": "Tools for Changing the World— A Design Science Primer",
-        "desc": "A methodology that turns ideas into action and impact."
+        "title": "Tools for Changing the World",
+        "desc": "A design science primer on turning ideas into action."
       },
       "worldGame": {
         "title": "World Game",

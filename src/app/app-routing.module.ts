@@ -26,6 +26,10 @@ const routes: Routes = [
     loadComponent: () => import('./components/user-profile/user-profile.component').then(m => m.UserProfileComponent),
   },
   {
+    path: 'operating-manual',
+    loadComponent: () => import('./components/operating-manual/operating-manual.component').then(m => m.OperatingManualComponent),
+  },
+  {
     path: 'profile',
     loadChildren: () => import('./components/profile/profile.routes').then(m => m.profileRoutes),
   },

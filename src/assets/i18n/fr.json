@@ -1429,28 +1429,40 @@
   "operatingManual": {
     "title": "Manuel d'utilisation",
     "subtitle": "Lectures rapides et guides pas à pas pour Global Solutions Lab.",
+    "search": "Rechercher dans le manuel",
+    "clear": "Effacer les filtres",
+    "empty": "Aucun guide ne correspond à votre recherche.",
+    "startHere": "Pour commencer",
+    "open": "Explorer",
+    "topics": {
+      "all": "Tous les guides",
+      "start": "Premiers pas",
+      "research": "Recherche",
+      "design": "Conception et IA",
+      "community": "Communauté"
+    },
     "cards": {
       "howToUse": {
         "title": "Comment utiliser Global Solutions Lab",
-        "desc": "Une fiche de référence pour tout dans l'application Web Global Solutions Lab.",
+        "desc": "Découvrez votre espace de travail, rejoignez une équipe et lancez votre première solution.",
         "cta": "À lire en 3 minutes"
       },
       "about": {
-        "title": "À propos",
+        "title": "À propos du Lab",
         "desc": "Un espace de travail et de jeu pour développer des solutions aux problèmes réels.",
         "cta": "À lire en 3 minutes"
       },
       "solutionTour": {
-        "title": "Visite guidée : Solution Global Solutions Lab",
+        "title": "Visite guidée d’une solution",
         "desc": "Un guide étape par étape pour résoudre des problèmes sur la plateforme.",
         "cta": "À lire en 5 minutes"
       },
       "globalStats": {
-        "title": "Données statistiques mondiales et outils d'analyse",
+        "title": "Données mondiales et outils d’analyse",
         "desc": "Des statistiques fiables indispensables pour résoudre les problèmes mondiaux."
       },
       "solutionLibraries": {
-        "title": "Bibliothèques/Bases de données de solutions mondiales",
+        "title": "Bibliothèques de solutions",
         "desc": "Explorez des catalogues d'idées, de technologies et de précédents."
       },
       "samplePreferred": {
@@ -1496,7 +1508,7 @@
         "desc": "Mises à jour hebdomadaires sur les solutions en cours de développement."
       },
       "askBucky": {
-        "title": "Ask Bucky : suggestions pour l'implémentation",
+        "title": "Demander à Bucky",
         "desc": "Trouvez des financeurs, agences et partenaires pour votre projet."
       },
       "primer": {

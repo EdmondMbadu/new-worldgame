@@ -52,7 +52,6 @@ import { TournamentUniversityComponent } from '../blogs/tournament-university/to
 import { AskAnythingComponent } from '../blogs/ask-anything/ask-anything.component';
 import { AskFeedbackComponent } from '../blogs/ask-feedback/ask-feedback.component';
 import { EmailFeedbackComponent } from '../blogs/email-feedback/email-feedback.component';
-import { OperatingManualComponent } from '../components/operating-manual/operating-manual.component';
 import { OverviewComponent } from '../components/overview/overview.component';
 import { OtherAisComponent } from '../components/other-ais/other-ais.component';
 import { TournamentInstructionsComponent } from '../blogs/tournament-instructions/tournament-instructions.component';
@@ -126,7 +125,6 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     AskAnythingComponent,
     AskFeedbackComponent,
     EmailFeedbackComponent,
-    OperatingManualComponent,
     OverviewComponent,
     OtherAisComponent,
     TournamentInstructionsComponent,

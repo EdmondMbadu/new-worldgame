@@ -48,7 +48,6 @@ import { TournamentUniversityComponent } from '../blogs/tournament-university/to
 import { AskAnythingComponent } from '../blogs/ask-anything/ask-anything.component';
 import { AskFeedbackComponent } from '../blogs/ask-feedback/ask-feedback.component';
 import { EmailFeedbackComponent } from '../blogs/email-feedback/email-feedback.component';
-import { OperatingManualComponent } from '../components/operating-manual/operating-manual.component';
 import { OverviewComponent } from '../components/overview/overview.component';
 import { OtherAisComponent } from '../components/other-ais/other-ais.component';
 import { TournamentInstructionsComponent } from '../blogs/tournament-instructions/tournament-instructions.component';
@@ -147,7 +146,6 @@ const routes: Routes = [
   { path: 'ask-anything', component: AskAnythingComponent },
   { path: 'ask-feedback', component: AskFeedbackComponent },
   { path: 'email-feedback', component: EmailFeedbackComponent },
-  { path: 'operating-manual', component: OperatingManualComponent },
   { path: 'about', component: OverviewComponent },
   { path: 'overview', component: OverviewComponent },
   { path: 'other-ais', component: OtherAisComponent },
