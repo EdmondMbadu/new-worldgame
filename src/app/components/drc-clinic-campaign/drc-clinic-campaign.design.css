@@ -1,0 +1,164 @@
+@font-face{font-family:CampaignDisplay;src:url('/assets/fonts/solution-reader/instrument-serif-400.woff2') format('woff2');font-display:swap}
+@font-face{font-family:CampaignDisplay;src:url('/assets/fonts/solution-reader/instrument-serif-400-italic.woff2') format('woff2');font-style:italic;font-display:swap}
+@font-face{font-family:CampaignSans;src:url('/assets/fonts/solution-reader/dm-sans-400.woff2') format('woff2');font-display:swap}
+@font-face{font-family:CampaignSans;src:url('/assets/fonts/solution-reader/dm-sans-500.woff2') format('woff2');font-weight:500 700;font-display:swap}
+
+:host { display:block }
+* { box-sizing:border-box }
+.campaign-shell {
+  --paper:#faf9f5;
+  --panel:#fff;
+  --soft:#eff3ee;
+  --ink:#162522;
+  --body:#455651;
+  --muted:#596a64;
+  --line:#d8dfd9;
+  --accent:#08675b;
+  --on-accent:#fff;
+  --selection:#e3f2ec;
+  --ready:#29618b;
+  --online:#326b28;
+  --error:#ae3625;
+  --shadow:0 12px 35px #233e3410;
+  --display:CampaignDisplay,Georgia,serif;
+  --sans:CampaignSans,Arial,sans-serif;
+  --gutter:max(5vw,(100vw - 1240px) / 2,20px);
+  --bar:76px;
+  --campaign-major-title-size:clamp(2.75rem,4.5vw,4.5rem);
+  color-scheme:light;
+  overflow:clip;
+  padding-top:var(--bar);
+  background:var(--paper);
+  color:var(--ink);
+  font:400 16px/1.55 var(--sans);
+}
+.campaign-shell.night {
+  color-scheme:dark;
+  --paper:#0c1517;
+  --panel:#142022;
+  --soft:#101c1e;
+  --ink:#f7f4eb;
+  --body:#c6d1cf;
+  --muted:#a7b9b7;
+  --accent:#ffcb71;
+  --on-accent:#211b0d;
+  --line:#304040;
+  --selection:#332e21;
+  --ready:#9dc9ec;
+  --online:#9ddfb3;
+  --error:#ffada2;
+  --shadow:0 12px 35px #0002;
+}
+a,button { -webkit-tap-highlight-color:transparent }
+button { cursor:pointer }
+:focus-visible { outline:3px solid var(--accent);outline-offset:3px }
+.mission-header {
+  display:flex;
+  position:fixed;
+  inset-inline:0;
+  top:0;
+  z-index:20;
+  justify-content:space-between;
+  align-items:center;
+  height:var(--bar);
+  padding:0 var(--gutter);
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.brand {display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;line-height:1.2}
+.brand img {width:42px;height:42px}
+.brand strong {font-weight:700;letter-spacing:-.035em;font-size:17px}
+.brand small {display:block;font-size:12px;color:var(--muted);margin-top:3px}
+nav,.header-actions,.language-toggle,.theme-toggle{display:flex;align-items:center}
+.mission-header nav {height:100%;gap:clamp(16px,1.6vw,26px)}
+nav a {display:flex;align-items:center;position:relative;height:100%;color:var(--body);font-weight:500;font-size:14px;white-space:nowrap}
+nav a[aria-current],nav a:hover,.language-toggle button.active,.theme-toggle:hover {color:var(--accent)}
+nav a[aria-current]::after {content:'';position:absolute;bottom:0;height:3px;border-radius:3px 3px 0 0;background:currentColor;inset-inline:0}
+.header-actions {gap:14px}
+.language-toggle {font-size:13px;color:var(--line)}
+.language-toggle button {padding:9px 5px;color:var(--muted)}
+.language-toggle button.active {font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.theme-toggle,.photo-controls button {
+  display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:50%;
+  width:40px;height:40px;color:var(--ink);background:var(--panel);
+}
+.theme-toggle svg,.team-section svg {
+  width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+.mission-button,.ghost-button,.donation-submit {
+  display:inline-flex;align-items:center;justify-content:center;gap:16px;
+  min-height:48px;padding:12px 21px;border-radius:30px;
+  background:var(--accent);color:var(--on-accent);font:600 15px/1.25 var(--sans);
+  text-decoration:none;letter-spacing:0;text-transform:none;
+  transition:transform .2s ease,filter .2s ease;
+}
+.mission-button:hover,.ghost-button:hover,.donation-submit:hover {transform:translateY(-2px);filter:brightness(1.09)}
+.mission-button--small {min-height:42px;gap:10px;padding:10px 18px}
+.mission-button span,.ghost-button span {font:normal 20px/1 Arial,sans-serif}
+.ghost-button {color:var(--accent);border:1px solid var(--line);background:var(--panel)}
+section[id] {scroll-margin-top:var(--bar)}
+.chapter,.donation-section {padding:clamp(54px,6vw,94px) var(--gutter)}
+.chapter h2,.closing-section h2,.donation-story h2,.ledger-total>strong,.donation-console__amount,.clinic-feature__content h3,.clinic-explorer__summary strong {
+  font-family:var(--display);font-weight:400;font-stretch:normal;line-height:1.02;letter-spacing:-.028em;text-wrap:balance;
+}
+h2 em {color:var(--accent)}
+.eyebrow,.chapter-label {font:700 12px/1.45 var(--sans);letter-spacing:.13em;text-transform:uppercase}
+.chapter-label {align-items:center;color:var(--muted)}
+.chapter-label span,.eyebrow,.text-link,.campaign-footer>a {color:var(--accent)}
+.chapter-label span {display:inline-flex;gap:12px;align-items:center}
+.chapter-label span::after {content:'';width:30px;height:1px;background:currentColor}
+.text-link,.campaign-footer>a {
+  display:inline-flex;align-items:center;gap:8px;font:600 15px/1.4 var(--sans);
+  letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line)
+}
+.text-link:hover,.campaign-footer>a:hover {text-decoration-color:currentColor}
+.proof-heading .text-link {margin-top:20px}
+.proof-heading>p:not(.eyebrow),.geography-copy>p:not(.eyebrow) {margin-top:18px}
+.proof-viewer,.proof-assets,.ledger-grid,.system-film,.drc-map-card,.clinic-feature,.donation-console {
+  border-radius:18px;overflow:hidden;box-shadow:var(--shadow)
+}
+.proof-viewer__caption,.system-film figcaption,.closing-section,.video-opening:not(.video-opening--light),.header-power-switch {
+  --accent:#ffce78;--on-accent:#171d1a;--body:#edf1ef;--ink:#fcfbf6;color:var(--ink)
+}
+.donation-console {border-color:var(--line)}
+.donation-section .donation-submit {display:grid;border-radius:12px}
+.donation-submit strong {border-color:currentColor}
+.donation-section .donation-presets button,.donation-custom__field,.clinic-switcher button {border-radius:10px}
+.donation-presets button.selected,.donation-presets button:hover,.clinic-switcher__clinic.selected,.clinic-switcher__chooser button.selected {background:var(--selection);border-color:var(--accent);box-shadow:none}
+.ledger-lines div,.ledger-total>span,.geography-facts div,.field-timeline,.system-flow article small,.system-film figcaption,.proof-viewer__caption,.drc-map-card figcaption,.map-legend span {
+  font:500 15px/1.45 var(--sans);letter-spacing:0;text-transform:none
+}
+.ledger-lines strong {font-variant-numeric:tabular-nums}
+.ledger-lines__total span {font-weight:700}
+.field-timeline,.system-film {margin-top:34px}
+@media(max-width:1150px) {
+  .campaign-shell {--bar:106px}
+  .mission-header {display:grid;grid-template-columns:1fr auto;grid-template-rows:64px 42px}
+  .mission-header nav {grid-column:1/-1;grid-row:2;justify-content:space-between;gap:20px;overflow:auto;scrollbar-width:none}
+  .mission-header nav a {font-size:13px}
+  .mission-header nav a:focus-visible {outline-offset:-3px}
+}
+@media(max-width:760px) {
+  .campaign-shell {--gutter:20px;--campaign-major-title-size:clamp(2.65rem,10vw,3.45rem)}
+  .mission-header {padding:0 14px}
+  .header-actions {gap:7px}
+  .brand small,.mission-button--small span {display:none}
+  .brand strong {font-size:14px;display:block;max-width:104px}
+  .brand img {width:34px;height:34px}
+  .brand {gap:6px}
+  .mission-button--small {min-height:39px;font-size:14px;padding:9px 14px}
+  .language-toggle button {padding-inline:4px}
+  .mission-header nav {gap:clamp(7px,2.1vw,14px)}
+  .mission-header nav a {font-size:clamp(11px,3.33vw,13px)}
+  .ledger-lines div {gap:10px}
+  .donation-section .donation-submit {gap:8px;padding:12px;font-size:14px}
+  .system-flow article {grid-template-columns:30px 1fr;gap:4px;align-items:center}
+  .system-flow article small {grid-column:2}
+  .system-flow i {display:none}
+  .system-film img {max-height:410px}
+}
+@media(max-width:414px) {
+  .mission-header .brand span {display:none}
+  .mission-header {grid-template-columns:auto 1fr}
+  .header-actions {justify-content:flex-end}
+}

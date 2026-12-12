@@ -3,8 +3,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
   margin-top: 42px;
-  border: 1px solid var(--mission-line);
-  background: var(--mission-line);
+  border: 1px solid var(--line);
+  background: var(--line);
 }
 
 .proof-assets > a {
@@ -14,27 +14,27 @@
   gap: 20px;
   min-width: 0;
   padding: 28px;
-  background: #080d12;
-  color: var(--mission-white);
+  background: var(--soft);
+  color: var(--ink);
   text-decoration: none;
   transition: background 180ms ease;
 }
 
-.proof-assets > a:hover { background: rgba(246, 183, 60, 0.07); }
+.proof-assets > a:hover { background: var(--selection); }
 
 .proof-assets > a > span,
 .proof-assets small,
 .proof-assets > a > i {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family:var(--sans);
   font-size: 0.8rem;
   font-style: normal;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.proof-assets > a > span { color: #66727a; }
-.proof-assets small { color: var(--mission-amber); }
-.proof-assets > a > i { color: var(--mission-amber); }
+.proof-assets > a > span { color: var(--muted); }
+.proof-assets small { color: var(--accent); }
+.proof-assets > a > i { color: var(--accent); }
 
 .proof-assets div {
   display: grid;
@@ -48,7 +48,7 @@
 
 .proof-assets p {
   margin: 0;
-  color: #8f9aa1;
+  color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -68,24 +68,20 @@
 }
 
 .map-legend {
-  position: absolute;
-  z-index: 2;
-  right: 20px;
-  bottom: 82px;
   display: flex;
-  gap: 18px;
-  padding: 9px 11px;
-  border: 1px solid var(--mission-line);
-  background: rgba(5, 9, 13, 0.82);
-  backdrop-filter: blur(10px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  padding: 12px;
+  background: var(--panel);
 }
 
 .map-legend span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #8f9ba2;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--muted);
+  font-family:var(--sans);
   font-size: 0.8rem;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -100,7 +96,7 @@
 
 .map-legend .map-legend__active {
   border-color: #ffd87e;
-  background: var(--mission-amber);
+  background: #f4bd5f;
   box-shadow: 0 0 8px rgba(246, 183, 60, 0.65);
 }
 
@@ -110,7 +106,7 @@
   padding: 6px 9px;
   border: 1px solid rgba(255, 255, 255, 0.32);
   color: #d6dde1;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family:var(--sans);
   font-size: 0.875rem;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -123,13 +119,5 @@
     grid-template-columns: 28px 1fr auto;
     gap: 12px;
     padding: 22px 16px;
-  }
-
-  .map-legend {
-    right: 12px;
-    bottom: 116px;
-    left: 12px;
-    justify-content: space-between;
-    gap: 8px;
   }
 }

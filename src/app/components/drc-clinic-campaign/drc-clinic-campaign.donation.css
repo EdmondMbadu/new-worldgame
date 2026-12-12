@@ -3,11 +3,11 @@
   isolation: isolate;
   overflow: hidden;
   padding: clamp(90px, 10vw, 150px) clamp(20px, 4vw, 72px);
-  border-top: 1px solid var(--mission-line);
-  border-bottom: 1px solid var(--mission-line);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   background:
     radial-gradient(circle at 78% 45%, rgba(63, 143, 183, 0.09), transparent 32%),
-    #05090d;
+    var(--paper);
 }
 
 .donation-section::before {
@@ -38,7 +38,7 @@
 .donation-story h2 {
   max-width: 790px;
   margin: 18px 0 0;
-  font-family: "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  font-family:var(--display);
   font-size: var(--campaign-major-title-size);
   font-stretch: condensed;
   font-weight: 500;
@@ -49,7 +49,7 @@
 .donation-story__intro {
   max-width: 650px;
   margin: 26px 0 0;
-  color: #c5cdd2;
+  color: var(--body);
   font-size: clamp(1rem, 1.2vw, 1.22rem);
   line-height: 1.6;
 }
@@ -57,7 +57,7 @@
 .donation-impact {
   max-width: 680px;
   margin-top: 36px;
-  border-top: 1px solid var(--mission-line);
+  border-top: 1px solid var(--line);
 }
 
 .donation-impact > div {
@@ -65,24 +65,24 @@
   grid-template-columns: 72px 105px 24px minmax(0, 1fr);
   align-items: center;
   min-height: 76px;
-  border-bottom: 1px solid var(--mission-line);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  border-bottom: 1px solid var(--line);
+  font-family:var(--sans);
   text-transform: uppercase;
 }
 
 .donation-impact strong {
-  color: var(--mission-amber);
+  color: var(--accent);
   font-size: 1.35rem;
   letter-spacing: 0.06em;
 }
 
 .donation-impact > div > span:not(.donation-impact__icon) {
-  color: var(--mission-amber);
+  color: var(--accent);
   font-weight: 700;
 }
 
 .donation-impact small {
-  color: #c4ccd0;
+  color: var(--body);
   font-size: 0.72rem;
   letter-spacing: 0.09em;
   line-height: 1.4;
@@ -93,7 +93,7 @@
   display: block;
   width: 38px;
   height: 32px;
-  color: #79858c;
+  color: var(--muted);
 }
 
 .donation-impact__icon::before,
@@ -180,32 +180,32 @@
 }
 
 .donation-energy-line__ground {
-  stroke: rgba(225, 235, 240, 0.18);
+  stroke: var(--line);
   stroke-width: 1;
 }
 
 .donation-energy-line__power {
-  stroke: var(--mission-amber);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 
 .donation-energy-line__nodes circle {
-  fill: var(--mission-black);
-  stroke: var(--mission-amber);
+  fill: var(--paper);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 
 .donation-energy-line__clinic,
 .donation-energy-line__panel {
-  stroke: rgba(225, 235, 240, 0.48);
+  stroke: var(--line);
   stroke-width: 1.2;
 }
 
 .donation-console {
   min-width: 0;
   padding: clamp(26px, 3vw, 46px);
-  border: 1px solid rgba(225, 235, 240, 0.34);
-  background: rgba(6, 12, 17, 0.88);
+  border: 1px solid var(--line);
+  background: var(--panel);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
 }
 
@@ -214,8 +214,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  color: #dfe4e6;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--ink);
+  font-family:var(--sans);
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -225,7 +225,7 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: #6fa7c6;
+  color: var(--ready);
 }
 
 .donation-console__header i,
@@ -260,12 +260,12 @@
   min-width: 0;
   min-height: 64px;
   padding: 10px;
-  border: 1px solid rgba(225, 235, 240, 0.28);
+  border: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  color: var(--mission-white);
+  color: var(--ink);
   cursor: pointer;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family:var(--sans);
   font-size: clamp(1rem, 1.4vw, 1.3rem);
   letter-spacing: 0.04em;
   transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
@@ -273,16 +273,16 @@
 
 .donation-presets button:hover,
 .donation-presets button.active {
-  border-color: var(--mission-amber);
+  border-color: var(--accent);
   background: rgba(246, 183, 60, 0.05);
-  color: var(--mission-amber);
+  color: var(--accent);
 }
 
 .donation-console__amount {
   display: block;
   margin-top: 30px;
-  color: var(--mission-white);
-  font-family: "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
+  color: var(--ink);
+  font-family:var(--display);
   font-size: clamp(4rem, 6vw, 6.7rem);
   letter-spacing: -0.035em;
   line-height: 0.9;
@@ -295,8 +295,8 @@
 .donation-slider-wrap > span,
 .donation-custom > label {
   display: block;
-  color: #aab4ba;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--body);
+  font-family:var(--sans);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -312,8 +312,8 @@
   border-radius: 0;
   background: linear-gradient(
     90deg,
-    var(--mission-amber) 0 var(--donation-progress),
-    #45505a var(--donation-progress) 100%
+    var(--accent) 0 var(--donation-progress),
+    var(--line) var(--donation-progress) 100%
   );
   cursor: pointer;
 }
@@ -322,26 +322,26 @@
   width: 24px;
   height: 24px;
   appearance: none;
-  border: 4px solid var(--mission-amber);
+  border: 4px solid var(--accent);
   border-radius: 0;
-  background: var(--mission-black);
-  box-shadow: 0 0 0 1px #05090d;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--paper);
 }
 
 .donation-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
-  border: 4px solid var(--mission-amber);
+  border: 4px solid var(--accent);
   border-radius: 0;
-  background: var(--mission-black);
+  background: var(--paper);
 }
 
 .donation-slider__labels {
   display: flex;
   justify-content: space-between;
   margin-top: 14px;
-  color: #9ca6ac;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--muted);
+  font-family:var(--sans);
   font-size: 0.72rem;
   letter-spacing: 0.06em;
 }
@@ -358,12 +358,12 @@
   min-height: 64px;
   margin-top: 12px;
   padding: 0 20px;
-  border: 1px solid rgba(225, 235, 240, 0.34);
+  border: 1px solid var(--line);
   transition: border-color 180ms ease;
 }
 
 .donation-custom__field:focus-within {
-  border-color: var(--mission-amber);
+  border-color: var(--accent);
 }
 
 .donation-custom__field--invalid {
@@ -372,8 +372,8 @@
 
 .donation-custom__field > span,
 .donation-custom__field input {
-  color: var(--mission-white);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--ink);
+  font-family:var(--sans);
   font-size: 1.35rem;
 }
 
@@ -392,8 +392,8 @@
 }
 
 .donation-custom__field strong {
-  color: #aab4ba;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--body);
+  font-family:var(--sans);
   font-size: 0.85rem;
   letter-spacing: 0.1em;
 }
@@ -401,7 +401,7 @@
 .donation-custom__error {
   display: block;
   margin-top: 8px;
-  color: #e49a89;
+  color: var(--error);
   font-size: 0.78rem;
 }
 
@@ -413,10 +413,10 @@
   min-height: 66px;
   margin-top: 24px;
   padding: 0 22px;
-  border: 1px solid var(--mission-amber);
-  background: var(--mission-amber);
-  color: #171208;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family:var(--sans);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -426,7 +426,7 @@
 }
 
 .donation-submit:hover {
-  background: #ffc95f;
+  background: var(--accent);
   transform: translateY(-2px);
 }
 
@@ -452,7 +452,7 @@
   justify-items: center;
   gap: 8px;
   margin-top: 18px;
-  color: var(--mission-muted);
+  color: var(--muted);
   font-size: 0.78rem;
   text-align: center;
 }
@@ -532,11 +532,6 @@
 
   .donation-impact small {
     font-size: 0.62rem;
-  }
-
-  .donation-energy-line {
-    min-width: 510px;
-    transform: translateX(-50px);
   }
 
   .donation-submit {

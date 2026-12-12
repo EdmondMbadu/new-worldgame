@@ -5,10 +5,12 @@ import {
   ElementRef,
   Inject,
   OnInit,
+  OnDestroy,
   PLATFORM_ID,
   ViewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, ViewportScroller } from '@angular/common';
+import { DataService } from '../../services/data.service';
 import { Meta, Title } from '@angular/platform-browser';
 import { geoMercator, geoPath } from 'd3-geo';
 
@@ -52,10 +54,45 @@ interface ClinicProfile {
     './drc-clinic-campaign.donation.css',
     './drc-clinic-campaign.clinics.css',
     './drc-clinic-campaign.team.css',
+    './drc-clinic-campaign.design.css',
   ],
   standalone: false,
 })
-export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
+export class DrcClinicCampaignComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly sections = [
+    { id: 'video', en: 'Film', fr: 'Film' },
+    { id: 'field-proof', en: 'Progress', fr: 'Travaux' },
+    { id: 'team', en: 'Team', fr: 'Équipe' },
+    { id: 'geography', en: 'Map', fr: 'Carte' },
+    { id: 'clinics', en: 'Clinics', fr: 'Centres' },
+    { id: 'system', en: 'Solar', fr: 'Solaire' },
+    { id: 'ledger', en: 'Budget', fr: 'Budget' },
+  ];
+  readonly teamMembers = [
+    'Nicholson Thamba Vuadi', 'Yves Thamba', 'Augustin Phambu', 'Blessing Nguama',
+    'Peter Kamango', 'Clayton Nzau', 'Isaac Tembo', 'Mysterdie Nzinga', 'Francis Thamba',
+  ];
+  readonly teamPhotos = [
+    { src: 'assets/campaigns/drc-clinics/team/team-portrait.jpg',
+      alt: 'Members of the DRC Health Clinic Electrification Team together',
+      fr: 'Des membres de l’équipe d’électrification des centres de santé en RDC réunis',
+      caption: 'The project team', captionFr: 'L’équipe du projet' },
+    { src: 'assets/campaigns/drc-clinics/team/team-at-work.jpg',
+      alt: 'Team members working together around a table with laptops',
+      fr: 'Les membres de l’équipe travaillent ensemble autour d’une table',
+      caption: 'Planning the work', captionFr: 'Préparation des travaux' },
+  ];
+  teamPhotoIndex = 0;
+  get teamPhoto() { return this.teamPhotos[this.teamPhotoIndex]; }
+  changeTeamPhoto(step: number) {
+    this.teamPhotoIndex = (this.teamPhotoIndex + step + this.teamPhotos.length) % this.teamPhotos.length;
+  }
+
+  activeSection = 'video';
+  private sectionObserver?: IntersectionObserver;
+  @ViewChild('missionHeader') private header!: ElementRef<HTMLElement>;
+  @ViewChild('clinicTrack') private clinicTrack!: ElementRef<HTMLElement>;
+
   @ViewChild('drcMap') private drcMap?: ElementRef<SVGSVGElement>;
   @ViewChild('campaignVideo') private campaignVideo?: ElementRef<HTMLVideoElement>;
 
@@ -345,7 +382,7 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
   selectedPhotoIndex = 0;
   showAllClinics = false;
   currentLanguage: Language = 'en';
-  isVideoPlaying = false;
+  filmOpen = false;
   isClinicPowerOn = true;
   powerOffImageLoaded = false;
   powerOnImageLoaded = false;
@@ -377,6 +414,8 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
   };
 
   constructor(
+    readonly themes: DataService,
+    private readonly viewport: ViewportScroller,
     private readonly title: Title,
     private readonly meta: Meta,
     @Inject(PLATFORM_ID) private readonly platformId: object
@@ -402,19 +441,28 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
   setLanguage(language: Language): void {
     if (this.currentLanguage === language) return;
     this.currentLanguage = language;
-    if (this.fromLastLight) saveGameLanguage(language);
-    this.isVideoPlaying = false;
+    if (this.fromLastLight) this.syncGameLanguage();
+    this.filmOpen = false;
     this.updateDocumentMetadata();
     if (isPlatformBrowser(this.platformId)) {
       document.documentElement.lang = language;
+      const label = this.drcMap?.nativeElement.querySelector('.drc-map__label');
+      if (label) label.textContent = this.tr('DR Congo', 'RD Congo');
       setTimeout(() => this.campaignVideo?.nativeElement.load());
     }
+  }
+
+  syncGameLanguage(): void {
+    // The game prioritizes its saved language over the URL hint.
+    saveGameLanguage(this.currentLanguage);
   }
 
   playVideo(): void {
     const video = this.campaignVideo?.nativeElement;
     if (!video) return;
-    void video.play();
+    this.filmOpen = true;
+    // Keep the native controls available for manual playback if autoplay is blocked.
+    void video.play().catch(() => video.focus());
   }
 
   markPowerImageLoaded(state: 'off' | 'on'): void {
@@ -546,15 +594,49 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
   ngAfterViewInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       void this.renderDrcMap();
-      if (['#team', '#donate'].includes(location.hash)) {
-        requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+      // Angular's initial fragment navigation ignores the CSS scroll margin.
+      this.viewport.setOffset(() => [0, this.header.nativeElement.offsetHeight]);
+      const ids = [...this.sections.map(item => item.id), 'donate'];
+      const sections = ids.map(id => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+      if ('IntersectionObserver' in window) {
+        this.sectionObserver = new IntersectionObserver(() => {
+          const current = sections.filter(el => el.getBoundingClientRect().top <= window.innerHeight * .32);
+          this.activeSection = current[current.length - 1]?.id || 'video';
+        }, { rootMargin: '0px 0px -70% 0px' });
+        sections.forEach(el => this.sectionObserver!.observe(el));
+      }
+      const fragment = location.hash.slice(1);
+      const target = sections.find(el => el.id === fragment);
+      if (target) {
+        // Correct small shifts from the display font without pulling a reader back after scrolling.
+        void document.fonts.ready.then(() => {
+          if (!target.isConnected || location.hash.slice(1) !== fragment) return;
+          const shift = target.getBoundingClientRect().top - this.header.nativeElement.offsetHeight;
+          if (Math.abs(shift) > 1 && Math.abs(shift) < 180) {
+            target.scrollIntoView({ behavior: 'instant' });
+          }
+        });
       }
     }
+  }
+
+  ngOnDestroy(): void {
+    this.sectionObserver?.disconnect();
+    if (isPlatformBrowser(this.platformId)) this.viewport.setOffset([0, 0]);
   }
 
   selectClinic(clinic: ClinicProfile): void {
     this.selectedClinic = clinic;
     this.selectedPhotoIndex = 0;
+    requestAnimationFrame(() => {
+      const track = this.clinicTrack.nativeElement;
+      const selected = track.querySelector<HTMLElement>('.selected');
+      if (!selected || !track.isConnected) return;
+      const offset = selected.getBoundingClientRect().left - track.getBoundingClientRect().left;
+      if (offset < 0 || offset + selected.offsetWidth > track.clientWidth) {
+        track.scrollBy({ left: offset + (selected.offsetWidth - track.clientWidth) / 2 });
+      }
+    });
   }
 
   showPreviousClinic(): void {
@@ -593,8 +675,9 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
 
   scrollToSection(sectionId: string, event: Event): void {
     event.preventDefault();
+    history.replaceState(history.state, '', this.sectionHref(sectionId));
     document.getElementById(sectionId)?.scrollIntoView({
-      behavior: 'smooth',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       block: 'start',
     });
   }
@@ -741,7 +824,7 @@ export class DrcClinicCampaignComponent implements OnInit, AfterViewInit {
         label.setAttribute('x', String(x + 20));
         label.setAttribute('y', String(y + 4));
         label.setAttribute('class', 'drc-map__label');
-        label.textContent = 'DRC // WORK UNDERWAY';
+        label.textContent = this.tr('DR Congo', 'RD Congo');
         svg.appendChild(label);
       }
     } catch {

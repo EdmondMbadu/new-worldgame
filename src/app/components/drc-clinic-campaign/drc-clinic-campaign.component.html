@@ -1,5 +1,6 @@
-<main class="campaign-shell">
-  <header class="mission-header" [attr.aria-label]="tr('Project navigation', 'Navigation du projet')">
+@let dark = (themes.currentTheme | async) === 'dark';
+<main class="campaign-shell" [class.night]="dark" [attr.lang]="currentLanguage">
+  <header #missionHeader class="mission-header" [attr.aria-label]="tr('Project navigation', 'Navigation du projet')">
     <a class="brand" routerLink="/" [attr.aria-label]="tr('Global Solutions Lab home', 'Accueil Global Solutions Lab')">
       <img src="assets/img/gsl-logo.png" alt="" width="46" height="46" />
       <span>
@@ -9,32 +10,20 @@
     </a>
 
     <nav [attr.aria-label]="tr('Project sections', 'Sections du projet')">
-      <a [href]="sectionHref('video')" (click)="scrollToSection('video', $event)">{{ tr('Watch', 'Voir') }}</a>
-      <a [href]="sectionHref('field-proof')" (click)="scrollToSection('field-proof', $event)">{{ tr('Work completed', 'Travaux réalisés') }}</a>
-      <a [href]="sectionHref('team')" (click)="scrollToSection('team', $event)">{{ tr('Meet the team', 'L’équipe') }}</a>
-      <a [href]="sectionHref('geography')" (click)="scrollToSection('geography', $event)">{{ tr('DRC map', 'Carte RDC') }}</a>
-      <a [href]="sectionHref('clinics')" (click)="scrollToSection('clinics', $event)">{{ tr('10 clinics ready', '10 centres prêts') }}</a>
-      <a [href]="sectionHref('ledger')" (click)="scrollToSection('ledger', $event)">{{ tr('Budget', 'Budget') }}</a>
+      @for (item of sections; track item.id) {
+        <a [href]="sectionHref(item.id)" (click)="scrollToSection(item.id, $event)"
+          [attr.aria-current]="activeSection === item.id ? 'location' : null">{{ tr(item.en, item.fr) }}</a>
+      }
     </nav>
 
     <div class="header-actions">
-      <button
-        type="button"
-        class="header-power-switch"
-        role="switch"
-        [class.header-power-switch--on]="isClinicPowerOn"
-        [attr.aria-checked]="isClinicPowerOn"
-        [attr.aria-label]="tr(isClinicPowerOn ? 'Turn clinic power off' : 'Turn clinic power on', isClinicPowerOn ? 'Couper l’électricité du centre' : 'Mettre le centre sous tension')"
-        [disabled]="!isPowerSceneReady || powerImageError"
-        (click)="toggleClinicPower()"
-      >
-        <span class="header-power-switch__label">
-          <small>{{ tr('Clinic power', 'Électricité') }}</small>
-          <strong>{{ isClinicPowerOn ? 'ON' : 'OFF' }}</strong>
-        </span>
-        <span class="header-power-switch__track" aria-hidden="true">
-          <span class="header-power-switch__knob"><i></i></span>
-        </span>
+      <button type="button" class="theme-toggle" (click)="themes.setTheme(dark ? 'light' : 'dark')"
+        [attr.aria-label]="dark ? tr('Switch to light mode', 'Activer le mode clair') : tr('Switch to dark mode', 'Activer le mode sombre')"
+        [title]="dark ? tr('Light mode', 'Mode clair') : tr('Dark mode', 'Mode sombre')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (dark) { <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/> }
+          @else { <path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7Z"/> }
+        </svg>
       </button>
       <div class="language-toggle" role="group" [attr.aria-label]="tr('Choose language', 'Choisir la langue')">
         <button type="button" [class.active]="currentLanguage === 'en'" [attr.aria-pressed]="currentLanguage === 'en'" (click)="setLanguage('en')">EN</button>
@@ -52,12 +41,13 @@
   </header>
 
   <aside *ngIf="fromLastLight" class="last-light-donation-return"><a [href]="'/games/last-light/?lang=' + currentLanguage">← {{ tr('Back to Let There Be Light', 'Retour à Let There Be Light') }}</a><span>{{ tr('Your game stays in its original tab.', 'Votre jeu reste dans son onglet d’origine.') }}</span></aside>
-<section
+  <section
     id="video"
     class="video-opening"
-    [class.video-opening--playing]="isVideoPlaying"
+    [class.video-opening--light]="!dark && !filmOpen"
+    [class.video-opening--playing]="filmOpen"
     [class.video-opening--powered]="isClinicPowerOn"
-    aria-labelledby="video-title"
+    [attr.aria-label]="tr('Clinic project film', 'Film du projet')"
   >
     <video
       #campaignVideo
@@ -66,10 +56,13 @@
       controls
       playsinline
       preload="metadata"
-      (play)="isVideoPlaying = true"
-      (pause)="isVideoPlaying = false"
-      (ended)="isVideoPlaying = false"
+      (ended)="filmOpen = false"
     ></video>
+    @if (filmOpen) {
+      <button type="button" class="close-film" (click)="campaignVideo.pause(); filmOpen = false">
+        {{ tr('Close film', 'Fermer le film') }} <span aria-hidden="true">×</span>
+      </button>
+    }
     <div class="video-opening__power-scene" aria-hidden="true">
       <img
         class="video-opening__power-image video-opening__power-image--off"
@@ -96,13 +89,32 @@
     <div class="video-opening__shade" aria-hidden="true"></div>
     <div class="video-opening__grid" aria-hidden="true"></div>
 
-    <div *ngIf="!isVideoPlaying" class="video-opening__content">
-      <p class="eyebrow">{{ tr('Watch the project // Short film', 'Voir le projet // Court métrage') }}</p>
-      <h1 id="video-title">{{ tr('Reliable power improves patient care.', 'Une électricité fiable améliore les soins.') }}</h1>
+    <div *ngIf="!filmOpen" class="video-opening__content">
+      <button
+        type="button"
+        class="header-power-switch"
+        role="switch"
+        [class.header-power-switch--on]="isClinicPowerOn"
+        [attr.aria-checked]="isClinicPowerOn"
+        [attr.aria-label]="tr(isClinicPowerOn ? 'Turn clinic power off' : 'Turn clinic power on', isClinicPowerOn ? 'Couper l’électricité du centre' : 'Mettre le centre sous tension')"
+        [disabled]="!isPowerSceneReady || powerImageError"
+        (click)="toggleClinicPower()"
+      >
+        <span class="header-power-switch__label">
+          <small>{{ tr('Clinic power', 'Électricité') }}</small>
+          <strong>{{ isClinicPowerOn ? tr('On','Allumée') : tr('Off','Éteinte') }}</strong>
+        </span>
+        <span class="header-power-switch__track" aria-hidden="true">
+          <span class="header-power-switch__knob"><i></i></span>
+        </span>
+      </button>
+
+      <p class="eyebrow">{{ tr('Solar energy for clinics · DR Congo', 'Énergie solaire et santé · RD Congo') }}</p>
+      <h1 id="video-title">{{ tr('Power for clinics.', 'De l’énergie pour les centres.') }}<br><em>{{ tr('Care after dark.', 'Des soins même la nuit.') }}</em></h1>
       <p>
         {{ tr(
-          'See why clinics need reliable electricity—and how the DRC Health Clinic Electrification Team plans to bring power to the next 15 clinics.',
-          'Découvrez pourquoi les centres de santé ont besoin d’une électricité fiable et comment l’équipe d’électrification des centres de santé en RDC prévoit d’alimenter les 15 prochains centres.'
+          'Ndingi Clinic now has solar power. Meet the local team behind the campaign to power 15 clinics.',
+          'Le centre de Ndingi fonctionne désormais à l’énergie solaire. Découvrez l’équipe locale qui veut électrifier 15 centres.'
         ) }}
       </p>
       <div class="video-opening__actions">
@@ -127,8 +139,8 @@
     <div class="chapter-label"><span>/01</span> {{ tr('What we accomplished', 'Ce que nous avons réalisé') }}</div>
     <div class="proof-layout">
       <div class="proof-heading">
-        <p class="eyebrow">{{ tr('Ndingi Clinic: before and completed work', 'Clinique de Ndingi : avant et travaux réalisés') }}</p>
-        <h2>{{ tr('Ndingi', 'Ndingi') }}<br />{{ tr('has reliable power.', 'dispose d’une énergie fiable.') }}</h2>
+        <p class="eyebrow">{{ tr('Ndingi Clinic, DR Congo', 'Centre de Ndingi, RD Congo') }}</p>
+        <h2>{{ tr('Ndingi has', 'Ndingi dispose d’une') }} <em>{{ tr('reliable power.', 'électricité fiable.') }}</em></h2>
         <p>
           {{ tr(
             'These images show Ndingi Clinic before the work and after reliable solar power was installed.',
@@ -193,24 +205,77 @@
 
   <section id="team" class="chapter team-section" aria-labelledby="team-title">
     <div class="team-heading">
-      <div><p class="eyebrow">{{ tr('THE PEOPLE BEHIND THE POWER', 'LES PERSONNES DERRIÈRE LE PROJET') }}</p>
-      <h2 id="team-title">{{ tr('Real people. Lasting light.', 'Des personnes engagées. Une lumière durable.') }}</h2></div>
-      <p>{{ tr('Meet the DRC Health Clinic Electrification Team, working to bring solar power to health clinics in the Democratic Republic of the Congo.', 'Découvrez l’équipe d’électrification des centres de santé en RDC, mobilisée pour apporter l’énergie solaire aux établissements de santé de la République démocratique du Congo.') }}</p>
+      <p class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        {{ tr('DR Congo', 'RD Congo') }} <span></span> {{ tr('Project team', 'Équipe du projet') }}</p>
+      <h2 id="team-title">{{ tr('The people behind', 'Les visages de') }} <em>{{ tr('the power.', 'l’énergie solaire.') }}</em></h2>
+      <p>{{ tr('The DRC Health Clinic Electrification Team brought solar power to Ndingi Clinic. They’ve now visited ten more clinics to plan the next installations.', 'L’équipe d’électrification des centres de santé en RDC a équipé le centre de Ndingi en énergie solaire. Elle a visité dix autres centres pour préparer les prochaines installations.') }}</p>
     </div>
-    <div class="team-gallery">
-      <figure class="team-portrait"><img src="assets/campaigns/drc-clinics/team/team-portrait.jpg" width="1280" height="960" loading="lazy" decoding="async" [alt]="tr('Members of the DRC Health Clinic Electrification Team together', 'Des membres de l’équipe d’électrification des centres de santé en RDC réunis')"><figcaption>{{ tr('The people behind the project', 'Les personnes derrière le projet') }}</figcaption></figure>
-      <figure class="team-working"><img src="assets/campaigns/drc-clinics/team/team-at-work.jpg" width="1280" height="960" loading="lazy" decoding="async" [alt]="tr('Team members working together around a table with laptops', 'Des membres de l’équipe travaillent ensemble autour d’une table avec des ordinateurs')"><figcaption>{{ tr('Working together, from planning to delivery', 'Ensemble, de la préparation à la réalisation') }}</figcaption></figure>
+    <figure class="team-gallery" [attr.aria-label]="tr('Team photos', 'Photos de l’équipe')">
+      <button class="team-image" type="button" (click)="gallery.showModal()" aria-haspopup="dialog"
+        [attr.aria-label]="tr('Enlarge team photo', 'Agrandir la photo de l’équipe')">
+        <img [src]="teamPhoto.src" width="1280" height="960" loading="lazy" decoding="async" [alt]="tr(teamPhoto.alt,teamPhoto.fr)">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg></span>
+      </button>
+      <figcaption>
+        <div class="team-thumbnails">
+          @for (photo of teamPhotos; track photo.src; let i = $index) {
+            <button type="button" [attr.aria-label]="tr(photo.alt,photo.fr)" [attr.aria-pressed]="teamPhotoIndex === i" (click)="teamPhotoIndex = i">
+              <img [src]="photo.src" alt="" loading="lazy" width="56" height="42">
+            </button>
+          }
+        </div>
+        <span aria-live="polite">{{ tr(teamPhoto.caption,teamPhoto.captionFr) }}</span>
+        <div class="photo-controls">
+          <button type="button" (click)="changeTeamPhoto(-1)" [attr.aria-label]="tr('Previous team photo', 'Photo précédente')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <button type="button" (click)="changeTeamPhoto(1)" [attr.aria-label]="tr('Next team photo', 'Photo suivante')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </figcaption>
+    </figure>
+    <div class="team-info">
+      <h3>{{ tr('Team members', 'Membres de l’équipe') }} <span>{{ teamMembers.length }}</span></h3>
+      <ul>@for (name of teamMembers; track name) { <li>{{name}}</li> }</ul>
+      <div class="team-actions">
+        <a [href]="sectionHref('donate')" (click)="scrollToSection('donate', $event)" class="mission-button">{{ tr('Support the team', 'Soutenir l’équipe') }} <span aria-hidden="true">→</span></a>
+        <a [href]="solutionUrl" class="text-link">{{ tr('Read the project', 'Lire le projet') }} <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
-    <div class="team-credits"><p class="eyebrow">{{ tr('PROJECT TEAM', 'ÉQUIPE DU PROJET') }}</p><p>Nicholson Thamba Vuadi <span>·</span> Yves Thamba <span>·</span> Augustin Phambu <span>·</span> Blessing Nguama <span>·</span> Peter Kamango <span>·</span> Clayton Nzau <span>·</span> Isaac Tembo <span>·</span> Mysterdie Nzinga <span>·</span> Francis Thamba</p></div>
-    <div class="team-actions"><p>{{ tr('Let There Be Light draws inspiration from this real work. Your game score records a fictional delivery; contributions support the real campaign.', 'Let There Be Light s’inspire de ce travail réel. Votre score représente une livraison fictive ; les contributions soutiennent la véritable campagne.') }}</p><div><a [href]="solutionUrl" class="team-link">{{ tr('Read the full project', 'Découvrir le projet complet') }} ↗</a><a [href]="sectionHref('donate')" (click)="scrollToSection('donate', $event)" class="team-link team-link-primary">{{ tr('Contribute to the real project', 'Contribuer au projet réel') }} →</a></div></div>
+    <dialog #gallery (keydown.arrowleft)="changeTeamPhoto(-1)" (keydown.arrowright)="changeTeamPhoto(1)" [attr.aria-label]="tr('Team photos', 'Photos de l’équipe')">
+      @if (gallery.open) {
+        <img [src]="teamPhoto.src" [alt]="tr(teamPhoto.alt, teamPhoto.fr)" width="1280" height="960">
+      }
+      <div class="photo-controls">
+        <button type="button" (click)="changeTeamPhoto(-1)" [attr.aria-label]="tr('Previous photo','Photo précédente')">←</button>
+        <span aria-live="polite">{{ tr(teamPhoto.caption, teamPhoto.captionFr) }}</span>
+        <button type="button" (click)="changeTeamPhoto(1)" [attr.aria-label]="tr('Next photo','Photo suivante')">→</button>
+        <button type="button" autofocus (click)="gallery.close()" [attr.aria-label]="tr('Close','Fermer')">×</button>
+      </div>
+    </dialog>
+    @if (fromLastLight) {
+      <p class="team-game-note">{{ tr('Let There Be Light was inspired by this team. Your game score represents a fictional delivery. Donations support the clinic project.', 'Let There Be Light s’inspire de cette équipe. Votre score représente une livraison fictive. Les dons soutiennent le projet des centres de santé.') }}</p>
+    } @else {
+      <a class="team-game" [href]="'/games/last-light/?lang=' + currentLanguage" (click)="syncGameLanguage()"
+        target="_blank" rel="noopener noreferrer" aria-labelledby="game-title game-action" aria-describedby="game-description">
+        <img src="/assets/games/let-there-be-light.webp" width="1200" height="675" loading="lazy" decoding="async" alt="">
+        <div>
+          <p class="eyebrow">{{ tr('A game inspired by this team', 'Un jeu inspiré par cette équipe') }}</p>
+          <h3 id="game-title" lang="en">Let There Be Light</h3>
+          <p id="game-description">{{ tr('Drive through the mountains and deliver solar panels to five clinics before their backup power runs out.', 'Traversez les montagnes et livrez des panneaux solaires à cinq centres de santé avant que leurs batteries de secours ne s’épuisent.') }}</p>
+        </div>
+        <span class="mission-button" id="game-action">
+          {{ tr('Play the game', 'Jouer') }}
+          <span class="sr-only">{{ tr('(opens in a new tab)', '(nouvel onglet)') }}</span>
+          <span aria-hidden="true">↗</span>
+        </span>
+      </a>
+    }
   </section>
 
   <section id="geography" class="chapter geography-section">
     <div class="chapter-label"><span>/02</span> {{ tr('Where we work', 'Où nous travaillons') }}</div>
     <div class="geography-layout">
       <div class="geography-copy">
-        <p class="eyebrow">{{ tr('Starting in the DRC // More African countries can follow', 'Départ en RDC // D’autres pays africains pourront suivre') }}</p>
-        <h2>{{ tr('Working in the DRC.', 'Nous travaillons en RDC.') }}<br />{{ tr('Ready to help more clinics.', 'Prêts à aider davantage de centres.') }}</h2>
+        <p class="eyebrow">{{ tr('Central Africa', 'Afrique centrale') }}</p>
+        <h2>{{ tr('Our work in', 'Notre travail en') }} <em>{{ tr('DR Congo.', 'RD Congo.') }}</em></h2>
         <p>
           {{ tr(
             'The team is currently working in the Democratic Republic of the Congo. We will work in other African countries only after local partners and clinic needs are confirmed.',
@@ -225,9 +290,6 @@
       </div>
 
       <figure class="drc-map-card">
-        <div class="drc-map-card__hud" aria-hidden="true">
-          <span>{{ tr('AFRICA // FUTURE CLINICS', 'AFRIQUE // FUTURS CENTRES') }}</span><span>{{ tr('DRC // WORK UNDERWAY', 'RDC // TRAVAUX EN COURS') }}</span>
-        </div>
         <svg
           #drcMap
           class="drc-map"
@@ -277,7 +339,7 @@
     <div class="clinic-switcher" [class.is-open]="showAllClinics">
       <div class="clinic-switcher__rail" role="group" [attr.aria-label]="tr('Choose a clinic', 'Choisir un centre')">
         <button type="button" class="clinic-switcher__arrow" (click)="showPreviousClinic()" [attr.aria-label]="tr('Previous clinic', 'Centre précédent')">‹</button>
-        <div class="clinic-switcher__track">
+        <div #clinicTrack class="clinic-switcher__track">
           <button
             *ngFor="let clinic of clinics"
             type="button"
@@ -416,11 +478,11 @@
     </div>
     <div class="system-film">
       <figure>
-        <img src="assets/campaigns/drc-clinics/ndingi-solar-installation.png" [alt]="tr('Solar panels prepared at Ndingi Clinic', 'Panneaux solaires préparés à la Clinique de Ndingi')" />
+        <img loading="lazy" decoding="async" src="assets/campaigns/drc-clinics/ndingi-solar-installation.png" [alt]="tr('Solar panels prepared at Ndingi Clinic', 'Panneaux solaires préparés à la Clinique de Ndingi')" />
         <figcaption>{{ tr('Solar panels ready for installation', 'Panneaux solaires prêts à être installés') }}</figcaption>
       </figure>
       <figure>
-        <img src="assets/campaigns/drc-clinics/ndingi-care-after-dark.png" [alt]="tr('Ndingi Clinic interior illuminated at night', 'Intérieur de la Clinique de Ndingi éclairé la nuit')" />
+        <img loading="lazy" decoding="async" src="assets/campaigns/drc-clinics/ndingi-care-after-dark.png" [alt]="tr('Ndingi Clinic interior illuminated at night', 'Intérieur de la Clinique de Ndingi éclairé la nuit')" />
         <figcaption>{{ tr('Ndingi Clinic has electricity at night', 'La Clinique de Ndingi dispose d’électricité la nuit') }}</figcaption>
       </figure>
     </div>
@@ -432,11 +494,11 @@
       <div class="ledger-total">
         <p class="eyebrow">{{ tr('Approximate fundraising goal per clinic', 'Objectif de collecte estimé par centre') }}</p>
         <strong>$15.5K</strong>
-        <span>{{ tr('10 clinics × $15.5K ≈ $155K for the next 10 clinics', '10 centres × 15,5 k$ ≈ 155 k$ pour les 10 prochains centres') }}</span>
+        <span>{{ tr('About $155,000 for the next 10 clinics', 'Environ 155 000 $ pour les 10 prochains centres') }}</span>
         <p>
           {{ tr(
-            'Approximately $15.5K can power one clinic. The fundraising target for the next 10 clinics is approximately $155K. As the project moves forward, we will publish confirmed payments and expenses.',
-            'Environ 15,5 k$ permettent d’électrifier un centre. L’objectif de collecte pour les 10 prochains centres est d’environ 155 k$. Au fur et à mesure de l’avancement du projet, nous publierons les paiements et les dépenses confirmés.'
+            'We’ll publish confirmed payments and expenses as the work progresses.',
+            'Nous publierons les paiements et les dépenses confirmés au fil des travaux.'
           ) }}
         </p>
       </div>
