@@ -5,17 +5,17 @@ import { request as httpRequest } from 'node:http';
 import { createHash } from 'node:crypto';
 import sanitizeHtml = require('sanitize-html');
 
-export const BRIEF_PIPELINE_VERSION = 4;
+export const BRIEF_PIPELINE_VERSION = 5;
 export const DAY_MS = 24 * 60 * 60 * 1000;
-// Brief research is the dominant Gemini cost. Reuse a verified research set for
-// one month; edits to the solution still produce a different content hash.
-export const VALIDATION_TTL_MS = 30 * DAY_MS;
+// A new edition must refresh its evidence. A cached page is never proof of an open call.
+export const VALIDATION_TTL_MS = 2 * DAY_MS;
+export const NEWS_WINDOW_DAYS = 14;
 export type SourceKind = 'news' | 'funding';
 export type SourceStatus = 'verified' | 'dead' | 'unverified' | 'rejected';
 export interface BriefSource {
   kind: SourceKind; title: string; url: string; publisher: string;
   relevance: string; evidence: string; date: string; deadline: string;
-  eligibility: string; nextAction: string; score: number;
+  eligibility: string; eligibilityEvidence?: string; nextAction: string; score: number;
   status: SourceStatus; reason: string; checkedAt: number;
 }
 export interface SourcePage { url: string; status: number; text: string; title: string; }
@@ -142,11 +142,20 @@ export function evidenceInPage(quote: string, text: string, minimumLength = 30):
 }
 export function eligibleSource(source: BriefSource, now = Date.now()): boolean {
   if (source.status !== 'verified' || !source.checkedAt || now - source.checkedAt >= VALIDATION_TTL_MS || source.checkedAt > now + 60000) return false;
+  if (!normalizeSourceUrl(source.url) || !source.title?.trim()) return false;
+  const dateOnly = (value: string) => {
+    const time = Date.parse(value);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+  };
+  const today = Math.floor(now / DAY_MS) * DAY_MS;
   if (source.kind === 'news') {
-    const date = Date.parse(source.date);
-    if (!Number.isFinite(date) || date > now + DAY_MS || now - date > 90 * DAY_MS) return false;
-  }
-  if (source.deadline && /^\d{4}-\d{2}-\d{2}$/.test(source.deadline) && Date.parse(source.deadline) + DAY_MS <= now) return false;
+    const date = dateOnly(source.date);
+    if (!Number.isFinite(date) || date > today || today - date > NEWS_WINDOW_DAYS * DAY_MS) return false;
+  } else if (source.kind === 'funding') {
+    // Skip calls with ambiguous cycles or less than a full day left.
+    if (source.deadline !== 'Rolling' && !(dateOnly(source.deadline) >= now + DAY_MS)) return false;
+  } else return false;
+  if (source.deadline && source.deadline !== 'Rolling' && !(dateOnly(source.deadline) > now)) return false;
   return source.score >= 75;
 }
 export function selectBriefSources(sources: BriefSource[], kind: SourceKind, now = Date.now()): BriefSource[] {
@@ -162,10 +171,10 @@ export function renderBriefSources(sources: BriefSource[], kind: SourceKind, now
   const items = selectBriefSources(sources, kind, now);
   if (!items.length) return `<tr><td style="padding:16px 0;color:#6b7280;">No verified ${kind === 'news' ? 'news' : 'funding'} links available today.</td></tr>`;
   return items.map(s => `<tr><td style="padding:16px 0;border-bottom:1px solid #f1f5f9;">
-    <p style="margin:0 0 6px;font-size:16px;font-weight:600;color:#111827;">${escapeBriefHtml(s.title)}</p>
+    <p style="margin:0 0 6px;font:normal 22px/1.25 Georgia,serif;color:#182421;">${escapeBriefHtml(s.title)}</p>
     <p style="margin:0;font-size:12px;color:#6b7280;">${escapeBriefHtml(s.publisher)}${s.date ? ` · ${escapeBriefHtml(s.date)}` : ''}</p>
-    <p style="margin:8px 0;font-size:14px;line-height:1.6;color:#4b5563;">${escapeBriefHtml(s.relevance)}</p>
-    ${kind === 'funding' ? `<p style="font-size:13px;color:#4b5563;">${escapeBriefHtml(s.eligibility || 'Confirm eligibility with the funder.')}<br>Cycle / deadline: ${escapeBriefHtml(s.deadline || 'Check current cycle')}</p>` : ''}
-    <a href="${escapeBriefHtml(normalizeSourceUrl(s.url))}" style="font-size:14px;color:#2563eb;">${escapeBriefHtml(s.nextAction || (kind === 'news' ? 'Read article' : 'View eligibility'))} →</a>
+    <p style="margin:8px 0;font-size:16px;line-height:1.55;color:#35413f;">${escapeBriefHtml(s.relevance)}</p>
+    ${kind === 'funding' ? `<p style="font-size:13px;color:#4b5563;">${escapeBriefHtml(s.eligibility || 'Confirm eligibility with the funder.')}<br>Application deadline · ${escapeBriefHtml(s.deadline || 'Check current cycle')}</p>` : ''}
+    <a href="${escapeBriefHtml(normalizeSourceUrl(s.url))}" style="font-size:14px;color:#0b625a;">${escapeBriefHtml(s.nextAction || (kind === 'news' ? 'Read article' : 'View eligibility'))} →</a>
     </td></tr>`).join('');
 }

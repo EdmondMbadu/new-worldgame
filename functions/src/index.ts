@@ -19,9 +19,11 @@ import { buildDemoEmails } from './demo-emails';
 import { prepareBriefContent, BriefContent } from './brief-research';
 import { resolveBriefVideo, renderBriefVideo, BriefVideo } from './brief-video';
 import { loadNewsVideoWithThumbnail } from './news-video-thumbnail';
-import { hasWeeklyBriefFallback, loadWeeklyBriefFallback } from './brief-bulk-fallback';
+import { chooseFeature, featureUrl, publicFeature } from './brief-discovery';
+import { projectLocation } from './brief-geography';
 import { BriefSource, fetchSourcePage, pageProblem, selectBriefSources } from './brief-sources';
 import {
+  BRIEF_HISTORY_WINDOW_MS,
   BRIEF_PACK_RESERVATION_USD,
   BRIEF_WEEKLY_AI_BUDGET_USD,
   BriefHistoryItem,
@@ -31,7 +33,7 @@ import {
   buildBriefEditionPlan,
   mergeBriefHistory,
   personalizeBriefContent,
-  withWeeklyBriefFallback,
+  buildBriefSolutionProfile,
 } from './brief-personalization';
 // At the top, with your other imports
 import Stripe from 'stripe';
@@ -1432,20 +1434,22 @@ export const runWeeklyEmailAutomation = functions
     const usersQuery = db.collection('users');
     const solutionsQuery = db.collection('solutions');
     const usersSnap = await (briefOnly
-      ? usersQuery.select('email', 'firstName', 'lastName', 'displayName', 'location', 'weeklyBriefSolutionId')
+      ? usersQuery.select('email', 'firstName', 'lastName', 'displayName', 'location', 'weeklyBriefSolutionId', 'weeklyDiscoveryEnabled', 'weeklyDiscoveryGoal', 'sdgsSelected', 'solutionEnvironment')
       : usersQuery).get();
     const users = usersSnap.docs
-      .map((doc) => doc.data() || {})
+      .map((doc) => ({ ...doc.data(), uid: doc.id } as admin.firestore.DocumentData))
       .filter((user) => normalizeEmailForAutomation(user?.email).length > 0);
     const solutionsSnap = await (briefOnly
       ? solutionsQuery.select(
           'solutionId', 'title', 'description', 'strategyReview', 'content', 'solutionArea', 'sdgs',
           'participants', 'ownerEmail', 'authorEmail', 'updatedAt', 'submissionDate', 'createdAt',
-          'targetLocation', 'launchLocation', 'location', 'city', 'locationCity', 'region',
+          'broadcastStatus', 'recruitmentProfile', 'statusForPublication', 'isPrivate', 'communityVisibility', 'moderation',
+          'moderationLegacyExempt', 'stepsUpdatedAt', 'draftUpdatedAt', 'lastSubstantiveEditAt', 'publishedContentUpdatedAt',
+          'teamMemberEmails', 'targetLocation', 'launchLocation', 'location', 'city', 'locationCity', 'region',
           'state', 'locationRegion', 'country', 'locationCountry', 'meetLink', 'meetingLink', 'meetURL', 'image'
         )
       : solutionsQuery).get();
-    const solutions = solutionsSnap.docs.map((doc) => doc.data() || {});
+    const solutions = solutionsSnap.docs.map((doc) => ({ ...doc.data(), solutionId: doc.id }));
     let unsubscribed = new Set<string>();
     if (
       dueRuns.some(
@@ -1590,7 +1594,8 @@ export const runWeeklyEmailAutomation = functions
         }
 
         if (run.key === 'aiInsightsBrief') {
-          const { recipients, stats } = buildAIInsightsAutomationRecipients({
+          const { recipients, stats } = await buildAIInsightsAutomationRecipients({
+            editionKey: briefEditionKeyForRun(run.due.runKey),
             users,
             solutions,
             unsubscribedEmails: unsubscribed,
@@ -1611,7 +1616,7 @@ export const runWeeklyEmailAutomation = functions
             createdBy: 'weekly-ai-insights-automation',
           }, {
             runKey: run.due.runKey,
-            summary: `Queued ${stats.finalRecipients} intelligence brief recipient(s). User-selected ${stats.userSelected}. Fallback ${stats.fallback}. Skipped unsubscribed ${stats.unsubscribed}, excluded ${stats.excluded}.`,
+            summary: `Queued ${stats.finalRecipients} intelligence brief recipient(s). User-selected ${stats.userSelected}. Fallback ${stats.fallback}. Discovery ${stats.discovery} of ${stats.withoutProject} without a project. Skipped unsubscribed ${stats.unsubscribed}, excluded ${stats.excluded}.`,
           });
         }
       } catch (error: any) {
@@ -1780,6 +1785,8 @@ type AIInsightsPayload = {
   sdgs?: string[];
   location?: string;
   briefSelectionSource?: 'user_selected' | 'fallback';
+  recruitment?: { skills?: string; scopeOfWork?: string; timeCommitment?: string };
+  discovery?: { uid: string; recruiting: boolean; shared: number[] };
   briefEditionKey?: string;
   briefPackId?: string;
   briefProfile?: BriefSolutionProfile;
@@ -2812,12 +2819,20 @@ Do not include markdown. Do not include commentary outside JSON.`;
 };
 
 // Shared structured research, versioned caching and send-time freshness gate.
-const generateSolutionAIContent = (
+const generateSolutionAIContent = async (
   solutionId: string, solutionTitle: string, solutionDescription?: string,
-  solutionArea?: string, sdgs?: string[], force = false
-): Promise<BriefContent> => prepareBriefContent(GEMINI_KEY, solutionId, JSON.stringify({
-  title: solutionTitle, description: solutionDescription || '', area: solutionArea || '', sdgs: sdgs || [],
-}), force);
+  solutionArea?: string, sdgs?: string[], force = false, location = '', email = ''
+) => {
+  const context = JSON.stringify({ title: solutionTitle, area: solutionArea || '', sdgs: sdgs || [],
+    location, description: solutionDescription || '' });
+  const result = await prepareBriefContent(GEMINI_KEY, solutionId, context, force);
+  const history = email ? await loadBriefHistory(email) : [];
+  const profile = buildBriefSolutionProfile({userEmail: email, solutionId, solutionTitle,
+    solutionDescription, solutionArea, sdgs, location});
+  const selection = personalizeBriefContent(result.sources || [], profile, solutionTitle,
+    solutionId, email || solutionId, history);
+  return { ...result, ...selection, quality: result.quality, history };
+};
 
 const hydrateBriefExtras = async (data: AIInsightsPayload): Promise<AIInsightsPayload> => {
   const video = await resolveBriefVideo(data.videoSummaryUrl || '', loadNewsVideoWithThumbnail);
@@ -2838,27 +2853,16 @@ const buildAIInsightsEmailFromCache = (
   const { userEmail, userFirstName, solutionId, solutionTitle } = data;
   const { fundersHtml, newsHtml, validFundersCount, validNewsCount } = cachedContent;
 
-  const dashboardLink = `https://newworld-game.org/dashboard/${solutionId}?openInvite=true`;
-  const meetLink = data.meetLink || `https://newworld-game.org/dashboard/${solutionId}`;
-  const feedbackUrl = `https://newworld-game.org/email-feedback?source=weekly-brief&solution=${encodeURIComponent(
-    solutionId
-  )}`;
-  const manageBriefUrl = `${APP_BASE_URL.replace(
-    /\/$/,
-    ''
-  )}/problem-list-view?weeklyBrief=1`;
+  const site = 'https://globalsolutionlab.com';
+  const dashboardLink = `${site}/dashboard/${encodeURIComponent(solutionId)}?openInvite=true`;
+  const meetLink = data.meetLink || '';
+  const feedbackUrl = `${site}/email-feedback?source=weekly-brief&amp;solution=${encodeURIComponent(solutionId)}`;
+  const manageBriefUrl = site + '/problem-list-view?weeklyBrief=1';
   const solutionImage = data.solutionImage || '';
-
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const currentDate = new Date().toLocaleDateString('en-GB', {
+    timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric',
   });
-
-  const unsubscribeUrl = `https://newworld-game.org/unsubscribe?e=${encodeURIComponent(
-    (userEmail || '').toLowerCase()
-  )}`;
+  const unsubscribeUrl = `${site}/unsubscribe?e=${encodeURIComponent(userEmail.toLowerCase())}`;
 
   const safeHttpUrl = (value: unknown): string => {
     const raw = String(value || '').trim();
@@ -3116,235 +3120,103 @@ const buildAIInsightsEmailFromCache = (
       `
     : '';
 
-  const emailHtml = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Insights for ${solutionTitle}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color:#ffffff;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:640px;table-layout:fixed;">
-
-          <!-- Masthead -->
-          <tr>
-            <td style="padding:32px 24px 24px;border-bottom:1px solid #e5e7eb;">
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td>
-                    <p style="margin:0;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:1.5px;">Global Solutions Lab</p>
-                    <h1 style="margin:8px 0 0;font-size:28px;font-weight:400;color:#111827;font-family:Georgia,'Times New Roman',serif;letter-spacing:-0.5px;">Weekly Global Solutions Lab Intelligence Brief</h1>
-                    <p style="margin:8px 0 0;font-size:13px;color:#9ca3af;">${currentDate}</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          ${videoSummarySection ? `<tr><td style="padding:0 24px;">${videoSummarySection}</td></tr>` : ''}
-          <!-- Hero Section with Solution -->
-          <tr>
-            <td style="padding:32px 24px;">
-              ${solutionImage ? `
-              <img src="${solutionImage}" alt="${solutionTitle}" width="100%" style="display:block;max-width:592px;height:auto;border-radius:4px;margin-bottom:24px;" />
-              ` : ''}
-              <p style="margin:0 0 8px;font-size:12px;color:#dc2626;text-transform:uppercase;letter-spacing:1px;font-weight:600;">Your Solution</p>
-              <h2 style="margin:0 0 16px;font-size:32px;font-weight:400;color:#111827;line-height:1.2;font-family:Georgia,'Times New Roman',serif;">${solutionTitle}</h2>
-              <p style="margin:0;font-size:16px;color:#4b5563;line-height:1.6;">
-                Dear ${userFirstName || 'there'},
-              </p>
-              <p style="margin:16px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                Welcome to this week's Global Solutions Lab Intelligence Brief - and thank you for being part of Global Solutions Lab.
-              </p>
-              <p style="margin:16px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                Your work on real-world challenges matters. To support you, you now have a personal AI assistant that continuously scans for relevant research, emerging insights, and funding opportunities connected to your solution.
-              </p>
-              <p style="margin:16px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                Each week, this brief will highlight the most useful updates to help you move forward.
-              </p>
-              <p style="margin:16px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                We encourage you to keep building - and if possible, invite friends or collaborators to join you in strengthening your solution.
-              </p>
-              <p style="margin:16px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                <a href="https://newworld-game.org/email-feedback" style="color:#2563eb;text-decoration:underline;">We'd also appreciate your feedback</a> as we improve this experience.
-              </p>
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0;background-color:#eff6ff;border:1px solid #bfdbfe;border-radius:16px;">
-                <tr>
-                  <td style="padding:18px 18px 16px;">
-                    <p style="margin:0 0 6px;font-size:12px;color:#1d4ed8;text-transform:uppercase;letter-spacing:1px;font-weight:700;">
-                      Weekly brief preference
-                    </p>
-                    <p style="margin:0 0 8px;font-size:18px;line-height:1.35;font-weight:600;color:#111827;font-family:Georgia,'Times New Roman',serif;">
-                      Choose which solution receives your weekly brief
-                    </p>
-                    <p style="margin:0 0 14px;font-size:14px;line-height:1.65;color:#4b5563;">
-                      You can change this anytime. If you do not choose one, Global Solutions Lab will use the weekly fallback selection.
-                    </p>
-                    <a href="${manageBriefUrl}" style="display:inline-block;background-color:#2563eb;color:#ffffff;text-decoration:none;padding:12px 18px;font-size:14px;font-weight:700;border-radius:10px;">
-                      Choose My Weekly Brief Solution
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              <p style="margin:24px 0 0;font-size:16px;color:#4b5563;line-height:1.7;">
-                With appreciation,
-              </p>
-              <table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:16px;">
-                <tr>
-                  <td style="vertical-align:top;padding-right:12px;">
-                    <img src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/avatar%2FNG73q08IBlW39QiC3CzwTGe6zVo2-medard-jpeg.jpeg?alt=media&token=111999e5-6382-4868-b6df-0db2d06ba419" alt="Medard Gabel" width="56" height="56" style="border-radius:50%;display:block;" />
-                  </td>
-                  <td style="vertical-align:middle;">
-                    <p style="margin:0;font-size:16px;font-weight:600;color:#111827;">Medard Gabel</p>
-                    <p style="margin:4px 0 0;font-size:14px;color:#6b7280;">EarthGame Inc Director, Global Solutions Lab Designer</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Divider -->
-          <tr>
-            <td style="padding:0 24px;">
-              <hr style="border:none;border-top:2px solid #111827;margin:0;width:48px;" />
-            </td>
-          </tr>
-
-          <!-- Funding Opportunities Section -->
-          ${validFundersCount ? `
-          <tr>
-            <td style="padding:32px 24px;">
-              <h3 style="margin:0 0 8px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:1.5px;font-weight:600;">Funding Opportunities</h3>
-              <p style="margin:0 0 24px;font-size:22px;font-weight:400;color:#111827;font-family:Georgia,'Times New Roman',serif;">Organizations aligned with your mission</p>
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                ${fundersHtml}
-              </table>
-            </td>
-          </tr>
-
-          <!-- Divider -->
-          <tr>
-            <td style="padding:0 24px;">
-              <hr style="border:none;border-top:1px solid #e5e7eb;margin:0;" />
-            </td>
-          </tr>
-          ` : ''}
-
-          <!-- News Section -->
-          ${validNewsCount ? `
-          <tr>
-            <td style="padding:32px 24px;">
-              <h3 style="margin:0 0 8px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:1.5px;font-weight:600;">In the News</h3>
-              <p style="margin:0 0 24px;font-size:22px;font-weight:400;color:#111827;font-family:Georgia,'Times New Roman',serif;">Headlines relevant to your work</p>
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                ${newsHtml}
-              </table>
-            </td>
-          </tr>
-
-          <!-- Divider -->
-          <tr>
-            <td style="padding:0 24px;">
-              <hr style="border:none;border-top:1px solid #e5e7eb;margin:0;" />
-            </td>
-          </tr>
-          ` : ''}
-
-          ${teamSection}
-
-          ${joinOpportunitiesSection}
-
-          <!-- Call to Action Section -->
-          <tr>
-            <td style="padding:32px 24px;">
-              <h3 style="margin:0 0 8px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:1.5px;font-weight:600;">Take Action</h3>
-              <p style="margin:0 0 24px;font-size:22px;font-weight:400;color:#111827;font-family:Georgia,'Times New Roman',serif;">Move your solution forward</p>
-              <p style="margin:0 0 24px;font-size:16px;color:#4b5563;line-height:1.6;">
-                Great solutions are built by great teams. Schedule time with your collaborators or expand your network.
-              </p>
-              <table cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td style="padding-right:12px;">
-                    <a href="${meetLink}" style="display:inline-block;background-color:#111827;color:#ffffff;text-decoration:none;padding:14px 28px;font-size:14px;font-weight:500;letter-spacing:0.3px;">
-                      Join Video Call
-                    </a>
-                  </td>
-                  <td>
-                    <a href="${dashboardLink}" style="display:inline-block;background-color:#ffffff;color:#111827;text-decoration:none;padding:13px 27px;font-size:14px;font-weight:500;letter-spacing:0.3px;border:1px solid #111827;">
-                      Invite Team Members
-                    </a>
-                  </td>
-                </tr>
-                <tr>
-                  <td colspan="2" style="padding-top:12px;">
-                    <a href="${feedbackUrl}" style="display:inline-block;background-color:#f8fafc;color:#0f172a;text-decoration:none;padding:12px 18px;font-size:13px;font-weight:600;letter-spacing:0.2px;border:1px solid #cbd5e1;">
-                      Give Feedback on This Brief
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Additional Links -->
-          ${additionalLinksSection}
-
-          <!-- Footer -->
-          <tr>
-            <td style="padding:32px 24px;background-color:#f9fafb;border-top:1px solid #e5e7eb;">
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td>
-                    <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#111827;">Global Solutions Lab</p>
-                    <p style="margin:0 0 16px;font-size:13px;color:#6b7280;line-height:1.5;">
-                      Empowering changemakers to solve the world's most pressing challenges.
-                    </p>
-                    <p style="margin:0;font-size:12px;color:#9ca3af;">
-                      <a href="https://newworld-game.org" style="color:#6b7280;text-decoration:none;">Global Solutions Lab</a>
-                      <span style="color:#d1d5db;"> • </span>
-                      <a href="${feedbackUrl}" style="color:#6b7280;text-decoration:none;">Share Feedback</a>
-                      <span style="color:#d1d5db;"> • </span>
-                      <a href="${manageBriefUrl}" style="color:#6b7280;text-decoration:none;">Change Brief Solution</a>
-                      <span style="color:#d1d5db;"> • </span>
-                      <a href="${unsubscribeUrl}" style="color:#6b7280;text-decoration:none;">Unsubscribe</a>
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Legal Footer -->
-          <tr>
-            <td style="padding:24px;text-align:center;">
-              <p style="margin:0;font-size:11px;color:#9ca3af;line-height:1.6;">
-                This email was sent to ${userEmail}<br>
-                © ${new Date().getFullYear()} Global Solutions Lab. All rights reserved.
-              </p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  const discovery = data.discovery;
+  const project = escapeHtml(solutionTitle);
+  const hero = safeUrl(solutionImage);
+  const reader = `${site}/solution-view/${encodeURIComponent(solutionId)}`;
+  const join = `${site}/join/${encodeURIComponent(solutionId)}`;
+  const edition = discovery ? 'Weekly Discovery' : 'Weekly Intelligence Brief';
+  const projectLink = discovery ? reader : dashboardLink.split('?')[0];
+  const cta = discovery ? discovery.recruiting ? 'Meet the team' : 'Explore the solution' : 'Invite a teammate';
+  const action = discovery ? discovery.recruiting ? join : reader : dashboardLink;
+  const label = (text: string) =>
+    `<p style="margin:0 0 10px;font:700 12px/18px Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:#0b625a">${text}</p>`;
+  const paragraph = (text: string) =>
+    `<p style="margin:0 0 14px;color:#35413f;font:16px/24px Arial,sans-serif">${text}</p>`;
+  const textLink = (url: string, text: string) =>
+    `<a style="color:#0b625a;text-decoration:underline;font-weight:600" href="${url}">${text}</a>`;
+  const section = (name: string, rows: string) =>
+    `<tr><td style="padding:26px 6% 10px;border-top:1px solid #deded5">${label(name)}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table></td></tr>`;
+  const story = String(data.solutionDescription || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const intro = story.length > 240 ? story.slice(0, 240).replace(/\s+\S*$/, '') + '…' : story;
+  const match = discovery?.shared.length ? ' · SDG ' + discovery.shared.join(', ') : '';
+  const nextStep = discovery
+    ? discovery.recruiting ? 'What could you contribute?' : 'How would you approach this challenge?'
+    : 'Who could help with your next step?';
+  const invitation = discovery
+    ? discovery.recruiting ? 'This team is looking for collaborators. Read their invitation and tell them one thing you could help with.'
+      : 'Read the proposal, then try adapting one idea to your community.'
+    : 'Choose one question about your solution. Invite someone with firsthand experience to review it with you this week.';
+  const ask = !discovery || discovery.recruiting ? data.recruitment : undefined;
+  const detail = (name: string, value?: string) => {
+    const clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return clean ? paragraph('<strong>' + name + '</strong> · ' +
+      escapeHtml(clean.length > 170 ? clean.slice(0, 167) + '…' : clean)) : '';
+  };
+  const needs = detail('Work to help with', ask?.scopeOfWork) + detail('Skills', ask?.skills) +
+    detail('Time commitment', ask?.timeCommitment);
+  const emailHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  <body style="margin:0;background:#efeee9;color:#192422;font-family:Arial,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden">${project} · ${nextStep}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#efeee9"><tr><td align="center" style="padding:14px 0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fcfbf7" style="max-width:620px;table-layout:fixed;overflow-wrap:anywhere">
+    <tr><td style="padding:24px 6% 8px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:2px solid #20312d"><tr>
+        <td width="44" style="padding-bottom:14px"><img width="36" src="${site}/assets/img/gsl-logo.png" alt=""></td>
+        <td style="font:700 18px/21px Arial,sans-serif;letter-spacing:-.5px;padding-bottom:14px">Global Solutions Lab</td>
+        <td align="right" style="font:12px/16px Arial,sans-serif;padding-bottom:14px">${currentDate}</td>
+      </tr></table>
+      <div style="margin-top:16px">${label(edition)}</div>
+      <h2 style="font:normal 27px/32px Georgia,serif;margin:15px 0">A message from Medard</h2>
+      ${paragraph('Dear ' + escapeHtml(userFirstName || 'there') + ',')}
+      ${paragraph('Welcome to this week’s Global Solutions Lab ' + (discovery ? 'Weekly Discovery' : 'Intelligence Brief') + '. Thank you for being part of Global Solutions Lab.')}
+      ${paragraph(discovery
+        ? 'You can begin by lending a hand to someone else’s solution. As you read about this week’s project, consider what you might bring to the team or try in your own community.'
+        : 'Your work on real-world challenges matters. Each week, we look for research and funding opportunities connected to your solution. I encourage you to keep building and invite a friend or collaborator to help take the next step.')}
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td width="68"><img src="${site}/assets/img/medard.jpeg" alt="Medard" width="52" height="60" style="border-radius:50%"></td>
+        <td style="font:14px/21px Arial,sans-serif">With appreciation,<br><strong style="font:700 19px/25px Georgia,serif">Medard Gabel</strong><br>Global Solutions Lab Designer</td>
+      </tr></table>
+    </td></tr>
+    ${videoSummarySection}
+    <tr><td style="padding:22px 6% 24px">
+      <div style="border-top:1px solid #deded5;padding-top:22px">${label(discovery ? 'Featured solution' + match : 'Your solution')}</div>
+      <h1 style="font:normal 34px/1.1 Georgia,serif;letter-spacing:-1px;margin:0 0 16px">${project}</h1>
+      ${hero ? `<a href="${projectLink}"><img src="${hero}" alt="${project}" width="544" style="width:100%;height:auto;border-radius:7px;display:block;margin-bottom:16px"></a>` : ''}
+      ${intro ? paragraph(escapeHtml(intro)) : ''}
+      <div style="background:#e8efe4;border-radius:10px;padding:22px">
+        <h2 style="margin:0 0 10px;font:normal 25px/29px Georgia,serif">${nextStep}</h2>
+        ${needs || paragraph(invitation)}
+        <a href="${action}" style="background:#0b625a;color:white;text-decoration:none;padding:14px 20px;display:inline-block;font:700 16px/20px Arial,sans-serif;border-radius:7px">${cta} &nbsp;→</a>
+        <div style="margin-top:15px;font:15px/22px Arial,sans-serif">
+          ${discovery ? textLink(site + '/create-solution', 'Start your own solution') : textLink(projectLink, 'Open your solution')}
+        </div>
+      </div>
+    </td></tr>
+    ${validFundersCount ? section('Funding opportunities', fundersHtml) : ''}
+    ${validNewsCount ? section('Featured articles', newsHtml) : ''}
+    ${discovery ? '' : teamSection + joinOpportunitiesSection}
+    ${!discovery && data.meetLink && safeHttpUrl(meetLink) ? `<tr><td style="padding:16px 6%">${textLink(safeHttpUrl(meetLink), 'Join video call')}</td></tr>` : ''}
+    ${additionalLinksSection}
+    <tr><td style="padding:24px 6%;border-top:1px solid #deded5;text-align:center;font:13px/22px Arial,sans-serif;color:#58635f">
+      ${textLink(manageBriefUrl, discovery ? 'Discovery preferences' : 'Change solution')} &nbsp;·&nbsp;
+      ${textLink(feedbackUrl, 'Feedback')} &nbsp;·&nbsp; ${textLink(unsubscribeUrl, 'Unsubscribe')}
+      <br>Global Solutions Lab &nbsp;·&nbsp; ${escapeHtml(userEmail)}
+    </td></tr>
+  </table></td></tr></table></body></html>`;
 
   return {
     html: emailHtml,
-    subject: `Weekly Global Solutions Lab Intelligence Brief: ${solutionTitle}`,
+    subject: discovery ? `Weekly Discovery · ${solutionTitle}` : `Weekly Global Solutions Lab Intelligence Brief: ${solutionTitle}`,
     verifiedFunders: validFundersCount,
     verifiedNews: validNewsCount,
   };
 };
 
 // Wrapper function that uses caching - maintains same interface for backward compatibility
-const buildAIInsightsEmail = async (data: AIInsightsPayload) => {
+const buildAIInsightsEmail = async (data: AIInsightsPayload & { testToSelf?: boolean }) => {
   const enriched = await hydrateBriefExtras(data);
   if (data.videoSummaryUrl?.trim() && enriched.briefVideo?.status !== 'ready') {
     throw new functions.https.HttpsError('invalid-argument', enriched.briefVideo?.reason || 'Enter a valid video link.');
@@ -3355,7 +3227,7 @@ const buildAIInsightsEmail = async (data: AIInsightsPayload) => {
     data.solutionTitle,
     data.solutionDescription,
     data.solutionArea,
-    data.sdgs
+    data.sdgs, false, data.location, data.testToSelf ? '' : data.userEmail
   );
   if (!cachedContent.validFundersCount && !cachedContent.validNewsCount) {
     throw new functions.https.HttpsError(
@@ -3365,7 +3237,7 @@ const buildAIInsightsEmail = async (data: AIInsightsPayload) => {
   }
 
   // Build the email HTML using cached content
-  return { ...buildAIInsightsEmailFromCache(enriched, cachedContent), quality: cachedContent.quality };
+  return { ...buildAIInsightsEmailFromCache(enriched, cachedContent), quality: cachedContent.quality, history: cachedContent.history, selected: cachedContent.selectedUrls };
 };
 
 const AI_INSIGHTS_TEAM_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -3502,7 +3374,7 @@ const loadAIInsightsJoinOpportunityPool = async (): Promise<
     .collection('broadcasts')
     .where('active', '==', true)
     .orderBy('createdAt', 'desc')
-    .limit(12)
+    .limit(40)
     .get();
 
   const candidates = new Map<
@@ -3548,6 +3420,7 @@ const loadAIInsightsJoinOpportunityPool = async (): Promise<
   const opportunities: AIInsightsJoinOpportunity[] = [];
   selected.forEach((item) => {
     const solution = solutionsById.get(item.solutionId) || {};
+    if (!publicFeature(solution, true) || solution.broadcastStatus !== 'active') return;
     const title = String(solution.title || item.title || '').trim();
     const broadCastInviteMessage = String(
       solution.broadCastInviteMessage || item.message || ''
@@ -3555,7 +3428,7 @@ const loadAIInsightsJoinOpportunityPool = async (): Promise<
     const description = String(solution.description || '').trim();
     const summary = broadCastInviteMessage || description;
     const joinUrl = String(
-      item.joinLink || `${APP_BASE_URL.replace(/\/$/, '')}/join/${item.solutionId}`
+      `https://globalsolutionlab.com/join/${encodeURIComponent(item.solutionId)}`
     ).trim();
     const imageUrl = String(solution.image || '').trim();
     const authorName = String(solution.authorName || '').trim();
@@ -3585,17 +3458,24 @@ const loadAIInsightsJoinOpportunityPool = async (): Promise<
 const selectAIInsightsJoinOpportunities = (
   pool: AIInsightsJoinOpportunity[],
   currentSolutionId: string,
-  maxItems = 4
+  profile: BriefSolutionProfile
 ): AIInsightsJoinOpportunity[] =>
-  pool
-    .filter((item) => item.solutionId !== currentSolutionId)
-    .slice(0, maxItems);
+  pool.filter(item => item.solutionId !== currentSolutionId)
+    .map(item => {
+      const words = buildBriefSolutionProfile({
+        userEmail: '', solutionId: item.solutionId, solutionTitle: item.title,
+        solutionDescription: item.summary, solutionArea: item.focusArea,
+      }).keywords;
+      return {item, score: words.filter(word => profile.keywords.includes(word)).length};
+    })
+    .filter(match => match.score >= 2)
+    .sort((a,b) => b.score - a.score).slice(0, 2).map(match => match.item);
 
 const hydrateAIInsightsJoinOpportunities = async (
   data: AIInsightsPayload
 ): Promise<AIInsightsJoinOpportunity[]> => {
   const pool = await loadAIInsightsJoinOpportunityPool();
-  return selectAIInsightsJoinOpportunities(pool, data.solutionId);
+  return selectAIInsightsJoinOpportunities(pool, data.solutionId, buildBriefSolutionProfile(data));
 };
 
 const writeAIInsightsLog = async (entry: {
@@ -3669,14 +3549,18 @@ export const previewAIInsightsBrief = functions.runWith({ timeoutSeconds: 540, m
         excludedUrls: data.restoreUrl ? admin.firestore.FieldValue.arrayRemove(url) : admin.firestore.FieldValue.arrayUnion(url), updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       }, { merge: true });
     }
-    const content = await generateSolutionAIContent(solutionId, solution.title || 'Untitled Solution', solution.description || '', solution.solutionArea || '', solution.sdgs || [], data.force === true || !!data.restoreUrl);
+    const content = await generateSolutionAIContent(solutionId, solution.title || 'Untitled Solution', briefSolutionResearchDescription(solution), solution.solutionArea || '', solution.sdgs || [], data.force === true || !!data.restoreUrl, projectLocation(solution));
     const enriched = await hydrateBriefExtras({ solutionId, solutionTitle: solution.title || 'Untitled Solution',
       userEmail: String(context.auth?.token.email || ''), userFirstName: user?.firstName || 'there',
-      solutionImage: solution.image || '', videoSummaryUrl: String(data.videoSummaryUrl || ''), additionalLinks: data.additionalLinks || [],
+      recruitment: solution.recruitmentProfile, solutionDescription: briefSolutionResearchDescription(solution), solutionImage: solution.image || '', videoSummaryUrl: String(data.videoSummaryUrl || ''), additionalLinks: data.additionalLinks || [],
     });
     const rendered = buildAIInsightsEmailFromCache(enriched, content);
     const snapshot = content.quality ? (await admin.firestore().collection('ai_insights_content_cache').doc(content.quality.cacheId).get()).data() : undefined;
-    return { html: rendered.html, quality: content.quality || null, sources: snapshot?.sources || [],
+    const included = new Set(content.selectedUrls.map(item => item.url));
+    return { html: rendered.html, quality: content.quality || null,
+      sources: (snapshot?.sources || []).map((source: BriefSource) => ({
+        ...source, selected: source.status === 'verified' && included.has(source.url),
+      })),
       video: enriched.briefVideo || null, omittedAdditionalLinks: (data.additionalLinks || []).length - (enriched.additionalLinks || []).length };
   }
 );
@@ -3730,7 +3614,7 @@ export const sendAIInsightsEmail = functions.runWith({ timeoutSeconds: 540, memo
         teamMembers,
         joinOpportunities,
       };
-      const { html, subject: briefSubject, quality } = await buildAIInsightsEmail(enrichedData);
+      const { html, subject: briefSubject, quality, history, selected } = await buildAIInsightsEmail({ ...enrichedData, testToSelf });
       const subject = testToSelf ? `[Test] ${briefSubject}` : briefSubject;
 
       const msg = {
@@ -3740,7 +3624,13 @@ export const sendAIInsightsEmail = functions.runWith({ timeoutSeconds: 540, memo
         html,
       };
 
+      if (!testToSelf && (await admin.firestore().doc(`mailing_unsubscribes/${userEmail.toLowerCase()}`).get()).exists) {
+        throw new functions.https.HttpsError('failed-precondition', 'This recipient has unsubscribed.');
+      }
       await sgMail.send(msg);
+      if (!testToSelf && selected.length) {
+        await saveBriefHistory(userEmail, history, selected).catch(error => console.warn('Brief history unavailable', error.message));
+      }
       console.log('AI Insights email sent successfully to:', userEmail);
 
       const createdBy = context.auth?.token?.email || 'unknown';
@@ -3799,7 +3689,7 @@ function normalizeAIInsightsBulkCriteria(
 
 function normalizeAIInsightsFallbackCriteria(value: unknown): AIInsightsFallbackCriteria {
   const raw = String(value || '').trim();
-  return raw === 'most_recent' || raw === 'second_recent' || raw === 'random'
+  return raw === 'most_recent' || raw === 'second_recent' || raw === 'random' || raw === 'skip'
     ? raw
     : 'most_recent';
 }
@@ -3835,6 +3725,7 @@ function buildSolutionsByParticipantForAIInsightsAutomation(
   for (const solution of solutions) {
     const emails = new Set<string>([
       ...normalizeParticipantEmailsForAutomation(solution?.participants),
+      ...normalizeRecipientEmailsForAutomation(solution?.teamMemberEmails),
     ]);
     const ownerEmail = normalizeEmailForAutomation(
       solution?.ownerEmail || solution?.authorEmail
@@ -3929,24 +3820,13 @@ function pickAIInsightsAutomationSolutionForEmail(
   };
 }
 
-function buildAIInsightsAutomationRecipients(data: {
+async function buildAIInsightsAutomationRecipients(data: {
+  editionKey: string;
   users: any[];
   solutions: any[];
   unsubscribedEmails: Set<string>;
   schedule: AutomationScheduleConfig;
-}): {
-  recipients: AIInsightsPayload[];
-  stats: {
-    totalParticipants: number;
-    noSolutions: number;
-    unsubscribed: number;
-    excluded: number;
-    userSelected: number;
-    fallback: number;
-    invalidPreference: number;
-    finalRecipients: number;
-  };
-} {
+}) {
   const usersByEmail = new Map<string, any>();
   data.users.forEach((user) => {
     const email = normalizeEmailForAutomation(user?.email);
@@ -3971,6 +3851,8 @@ function buildAIInsightsAutomationRecipients(data: {
   const recipients: AIInsightsPayload[] = [];
   const stats = {
     totalParticipants: solutionsByParticipant.size,
+    withoutProject: 0,
+    discovery: 0,
     noSolutions: 0,
     unsubscribed: 0,
     excluded: 0,
@@ -3981,7 +3863,7 @@ function buildAIInsightsAutomationRecipients(data: {
   };
 
   for (const [email, participantSolutions] of solutionsByParticipant.entries()) {
-    if (!data.schedule.includeUnsubscribed && data.unsubscribedEmails.has(email)) {
+    if (data.unsubscribedEmails.has(email)) {
       stats.unsubscribed += 1;
       continue;
     }
@@ -4027,19 +3909,9 @@ function buildAIInsightsAutomationRecipients(data: {
       solutionDescription: briefSolutionResearchDescription(picked.solution),
       solutionArea: String(picked.solution.solutionArea || ''),
       sdgs: Array.isArray(picked.solution.sdgs) ? picked.solution.sdgs : [],
-      location: String(
-        user?.location ||
-          picked.solution.targetLocation ||
-          picked.solution.launchLocation ||
-          picked.solution.location ||
-          [
-            picked.solution.city || picked.solution.locationCity,
-            picked.solution.region || picked.solution.state || picked.solution.locationRegion,
-            picked.solution.country || picked.solution.locationCountry,
-          ].filter(Boolean).join(', ') ||
-          ''
-      ).trim(),
+      location: projectLocation(picked.solution),
       briefSelectionSource: picked.pickSource,
+      ...(picked.solution.recruitmentProfile ? {recruitment: picked.solution.recruitmentProfile} : {}),
       meetLink: String(
         picked.solution.meetLink ||
           picked.solution.meetingLink ||
@@ -4057,6 +3929,36 @@ function buildAIInsightsAutomationRecipients(data: {
             .filter((item: AIInsightsBriefLink) => item.label && item.url)
             .slice(0, 6)
         : [],
+    });
+  }
+
+  // Discovery is a separate opt-in. Never reinterpret a skipped preference,
+  // unavailable project or unsubscribe as permission to enroll an account.
+  const attached = new Set(solutionsByParticipant.keys());
+  const interested = [...usersByEmail.entries()].filter(([email, user]) => {
+    if (!isValidEmailForAutomation(email) || attached.has(email)) return false;
+    stats.withoutProject++;
+    if (!user.uid || user.weeklyDiscoveryEnabled !== true) return false;
+    if (data.unsubscribedEmails.has(email)) { stats.unsubscribed++; return false; }
+    if (excludedEmails.has(email)) { stats.excluded++; return false; }
+    return true;
+  });
+  if (interested.length) {
+    const pool = data.solutions.filter(s => publicFeature(s));
+    await runWithConcurrency(interested, 12, async ([email, user]) => {
+      const history = await loadBriefHistory(email);
+      const pick = chooseFeature(pool, user, data.editionKey, history);
+      if (!pick) return;
+      const s = pick.solution;
+      recipients.push({
+        userEmail: email, userFirstName: firstNameOfAutomationUser(user) || 'there',
+        solutionId: s.solutionId, solutionTitle: s.title, solutionImage: String(s.image || ''),
+        solutionDescription: briefSolutionResearchDescription({description: s.description}),
+        solutionArea: String(s.solutionArea || ''), sdgs: Array.isArray(s.sdgs) ? s.sdgs : [],
+        location: projectLocation(s),
+        discovery: { uid: user.uid, recruiting: pick.recruiting, shared: pick.shared },
+      });
+      stats.discovery++;
     });
   }
 
@@ -4183,11 +4085,15 @@ async function prepareSharedBriefPack(
   let researchUsage: BriefContent['usage'];
   let succeeded = false;
   try {
-    content = await prepareBriefContent(
-      GEMINI_KEY,
-      `cohort_${pack.id}`,
-      pack.context
-    );
+    // Let discovery seek new programs before per-reader history removes duplicates.
+    const previous = (await admin.firestore().collection('ai_insights_content_cache')
+      .doc(briefInternalDocId('pack_latest', pack.id)).get()).data();
+    const priorTitles = (previous?.sources || []).filter((s: BriefSource) => s.status === 'verified')
+      .slice(0, 10).map((s: BriefSource) => s.title.slice(0, 75));
+    const context = previous?.editionKey !== pack.editionKey && priorTitles.length
+      ? 'Find different sources than these previous titles: ' + JSON.stringify(priorTitles) + '\n' + pack.context
+      : pack.context;
+    content = await prepareBriefContent(GEMINI_KEY, `cohort_${pack.id}`, context);
     researchUsage = content.usage;
     succeeded = !!(content.validFundersCount || content.validNewsCount);
     if (succeeded && content.sources?.length) {
@@ -4242,11 +4148,10 @@ async function enqueueAIInsightsBulkJob(data: {
   createdBy: string;
 }, automation?: { runKey: string; summary: string }) {
   const db = admin.firestore();
-  const rawRecipients = Array.isArray(data.recipients) ? data.recipients : [];
-  const backupSources = await loadWeeklyBriefFallback();
-  if (!hasWeeklyBriefFallback(backupSources)) {
-    throw new Error('Unable to verify backup coverage for both funding and news. Try again once the sources are reachable.');
-  }
+  const rawRecipients = [...new Map(data.recipients.map(item => {
+    const userEmail = item.userEmail.trim().toLowerCase();
+    return [userEmail, { ...item, userEmail }] as const;
+  })).values()];
   const editionKey = briefEditionKeyForRun(automation?.runKey);
   const editionPlan = buildBriefEditionPlan(rawRecipients, editionKey);
   const recipients = editionPlan.recipients;
@@ -4273,6 +4178,7 @@ async function enqueueAIInsightsBulkJob(data: {
       email: r.userEmail,
       solutionId: r.solutionId,
       solutionTitle: r.solutionTitle,
+      discovery: !!r.discovery,
       briefPackId: r.briefPackId,
       profileConfidence: r.briefProfile.confidence,
     })),
@@ -4295,7 +4201,6 @@ async function enqueueAIInsightsBulkJob(data: {
     source,
     status: 'preparing',
     packs: editionPlan.packs,
-    backupSources,
     packCount: Object.keys(editionPlan.packs).length,
     recipientCount: recipients.length,
     maxEstimatedCostUsd: BRIEF_WEEKLY_AI_BUDGET_USD,
@@ -4502,9 +4407,6 @@ export const processAIInsightsBulkJob = functions
 
     const contentCache = new Map<string, BriefContent>();
     const editionData = editionRef ? (await editionRef.get()).data() || {} : {};
-    const backupSources: BriefSource[] = Array.isArray(editionData.backupSources)
-      ? editionData.backupSources
-      : await loadWeeklyBriefFallback();
     const editionPacks = (editionData.packs || {}) as Record<string, BriefPackDefinition>;
     const uniquePacks = new Map<string, BriefPackDefinition>();
     batchRecipients.forEach((recipient: AIInsightsPayload) => {
@@ -4545,6 +4447,18 @@ export const processAIInsightsBulkJob = functions
       });
     }
 
+    // Reuse already prepared research for related topics without adding AI calls.
+    // Keep the same strict project and geography checks for every extra candidate.
+    const related = new Map<string, BriefSource[]>();
+    if (editionRef) {
+      const topics = new Set(batchRecipients.flatMap((r: AIInsightsPayload) =>
+        [r.briefProfile?.primaryTopic, r.briefProfile?.secondaryTopic].filter(Boolean)));
+      const others = Object.values(editionPacks).filter(p => topics.has(p.topic) && !contentCache.has(p.id));
+      await Promise.all(others.map(async p => {
+        const saved = await editionRef.collection('prepared_packs').doc(p.id).get();
+        if (saved.exists) related.set(p.id, saved.data()?.sources || []);
+      }));
+    }
     console.log(`Batch ${batchIndex + 1}: Content generation complete. Now sending ${batchRecipients.length} emails...`);
 
     // Preload team members once per solution so bulk sends match single-send rendering.
@@ -4552,7 +4466,7 @@ export const processAIInsightsBulkJob = functions
     const uniqueBatchSolutions = new Map<string, AIInsightsPayload>();
     batchRecipients.forEach((recipient) => {
       const payload = recipient as AIInsightsPayload;
-      if (payload.solutionId && !uniqueBatchSolutions.has(payload.solutionId)) {
+      if (!payload.discovery && payload.solutionId && !uniqueBatchSolutions.has(payload.solutionId)) {
         uniqueBatchSolutions.set(payload.solutionId, payload);
       }
     });
@@ -4585,6 +4499,7 @@ export const processAIInsightsBulkJob = functions
     // Reuse the shared video and resource checks across every batch in the edition.
     const extrasCache = new Map<string, Promise<AIInsightsPayload>>();
     const batchQuality: Record<string, unknown> = {};
+    const matchesByRecipient: Record<string, unknown> = {};
     // ===== PHASE 2: Send emails using cached content =====
     await runWithConcurrency(batchRecipients, concurrency, async (recipient) => {
       const { userEmail, solutionId, solutionTitle } = recipient as AIInsightsPayload;
@@ -4597,40 +4512,21 @@ export const processAIInsightsBulkJob = functions
         const packId = String(recipient.briefPackId || '');
         const cachedContent = contentCache.get(packId || solutionId) || briefContentFromStoredSources({});
 
-        let renderedContent: {
-          fundersHtml: string;
-          newsHtml: string;
-          validFundersCount: number;
-          validNewsCount: number;
-        } = cachedContent;
-        let history: BriefHistoryItem[] = [];
-        let selectedHistory: BriefHistoryItem[] = [];
-        let personalizedQuality: Record<string, unknown> = {};
-        if (packId && recipient.briefProfile && cachedContent.sources) {
-          try {
-            history = await loadBriefHistory(userEmail);
-          } catch (error: any) {
-            console.warn(`Could not load brief history for ${userEmail}:`, error?.message);
-          }
-          const personalized = personalizeBriefContent(
-            cachedContent.sources,
-            recipient.briefProfile,
-            solutionTitle,
-            packId,
-            `${userEmail}:${recipient.briefEditionKey || ''}`,
-            history
-          );
-          renderedContent = personalized;
-          selectedHistory = personalized.selectedUrls;
-          personalizedQuality = personalized.quality;
-        }
-
-        const neededFundingBackup = !renderedContent.validFundersCount;
-        const neededNewsBackup = !renderedContent.validNewsCount;
-        renderedContent = withWeeklyBriefFallback(renderedContent, backupSources, `${userEmail}:${recipient.briefEditionKey || ''}`);
-        if (!renderedContent.validFundersCount || !renderedContent.validNewsCount) {
-          throw new Error('This bulk brief could not verify both funding and news.');
-        }
+        const [history, settings] = await Promise.all([
+          loadBriefHistory(userEmail),
+          db.doc(`solutions/${solutionId}/weeklyBrief/settings`).get(),
+        ]);
+        const profile = recipient.briefProfile || buildBriefSolutionProfile(recipient);
+        const renderedContent = personalizeBriefContent(
+          [...(cachedContent.sources || []), ...Object.values(editionPacks)
+            .filter(p => p.id !== packId && (p.topic === profile.primaryTopic || p.topic === profile.secondaryTopic))
+            .flatMap(p => related.get(p.id) || contentCache.get(p.id)?.sources || [])],
+          profile, solutionTitle, packId,
+          `${userEmail}:${recipient.briefEditionKey || ''}`, history, Date.now(),
+          settings.data()?.excludedUrls || []
+        );
+        const selectedHistory = renderedContent.selectedUrls;
+        const personalizedQuality = renderedContent.quality;
 
         const extrasKey = JSON.stringify([recipient.videoSummaryUrl || '', recipient.additionalLinks || []]);
         if (!extrasCache.has(extrasKey)) {
@@ -4650,13 +4546,30 @@ export const processAIInsightsBulkJob = functions
           ...(recipient as AIInsightsPayload),
           briefVideo: extras.briefVideo,
           additionalLinks: extras.additionalLinks,
-          teamMembers: teamMembersCache.get(solutionId) || [],
-          joinOpportunities: selectAIInsightsJoinOpportunities(
-            joinOpportunityPool,
-            solutionId
-          ),
+          teamMembers: recipient.discovery ? [] : teamMembersCache.get(solutionId) || [],
+          joinOpportunities: recipient.discovery ? [] : selectAIInsightsJoinOpportunities(joinOpportunityPool, solutionId, profile),
         };
 
+        if (recipient.discovery) {
+          const [project, subscriber, account] = await Promise.all([
+            db.doc(`solutions/${solutionId}`).get(), db.doc(`users/${recipient.discovery.uid}`).get(),
+            admin.auth().getUser(recipient.discovery.uid)
+          ]);
+          const live = project.data();
+          if (!publicFeature(live, true) || live?.title !== solutionTitle ||
+              account.disabled || !account.emailVerified || normalizeEmailForAutomation(account.email) !== userEmail ||
+              subscriber.data()?.weeklyDiscoveryEnabled !== true ||
+              history.some(item => item.kind === 'feature' && item.url === featureUrl(solutionId) &&
+                item.sentAt >= Date.now() - BRIEF_HISTORY_WINDOW_MS)) throw new Error('Discovery no longer eligible');
+          enrichedRecipient.discovery = { ...recipient.discovery, recruiting: live?.broadcastStatus === 'active' };
+          enrichedRecipient.recruitment = live?.broadcastStatus === 'active' ? live.recruitmentProfile : undefined;
+          enrichedRecipient.solutionImage = String(live?.image || '');
+          enrichedRecipient.solutionDescription = briefSolutionResearchDescription({description: live?.description});
+          selectedHistory.push({ kind: 'feature', url: featureUrl(solutionId), sentAt: Date.now() });
+        }
+        if ((await db.doc(`mailing_unsubscribes/${userEmail.toLowerCase()}`).get()).exists) {
+          throw new Error('Unsubscribed before delivery');
+        }
         const { html, subject: emailSubject } = buildAIInsightsEmailFromCache(
           enrichedRecipient,
           renderedContent
@@ -4677,8 +4590,11 @@ export const processAIInsightsBulkJob = functions
           ...personalizedQuality,
           verifiedFunders: renderedContent.validFundersCount,
           verifiedNews: renderedContent.validNewsCount,
-          usedFundingBackup: neededFundingBackup,
-          usedNewsBackup: neededNewsBackup,
+          edition: recipient.discovery ? 'discovery' : 'solution',
+        };
+        matchesByRecipient[briefRecipientHistoryId(userEmail)] = {
+          solutionId, edition: recipient.discovery ? 'discovery' : 'solution',
+          links: selectedHistory.map(item => ({ kind: item.kind, url: item.url })),
         };
         successCount += 1;
         successfulEmails.push(userEmail.toLowerCase());
@@ -4705,6 +4621,7 @@ export const processAIInsightsBulkJob = functions
     writes.update(snap.ref, {
       status: 'batch_completed',
       quality: batchQuality,
+      matchesByRecipient,
       batchSuccessCount: successCount,
       batchFailureCount: failures.length,
       completedAt: admin.firestore.FieldValue.serverTimestamp(),

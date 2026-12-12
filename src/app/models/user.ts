@@ -36,6 +36,8 @@ export class User {
   schoolId?: string;
   verified?: boolean;
   profilePicPath?: string;
+  weeklyDiscoveryEnabled?: boolean;
+  weeklyDiscoveryGoal?: number;
   weeklyBriefSolutionId?: string;
   weeklyBriefSolutionTitle?: string;
   weeklyBriefSolutionUpdatedAt?: string;

@@ -7,10 +7,10 @@ const {
   buildBriefSolutionProfile,
   buildBriefEditionPlan,
   personalizeBriefContent,
-  withWeeklyBriefFallback,
   mergeBriefHistory,
 } = require('../lib/brief-personalization');
-const { loadWeeklyBriefFallback, hasWeeklyBriefFallback } = require('../lib/brief-bulk-fallback');
+const { chooseFeature, featureUrl } = require('../lib/brief-discovery');
+const { geographyFits, projectLocation } = require('../lib/brief-geography');
 
 const now = Date.now();
 const date = new Date(now - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -31,7 +31,7 @@ function source(i, kind = 'news', overrides = {}) {
   const funding = kind === 'funding';
   return {
     kind,
-    title: funding ? `African agriculture innovation grant ${i}` : `Solar cold-chain research ${i}`,
+    title: funding ? `Solar agriculture innovation grant ${i}` : `Solar cold-chain research ${i}`,
     url: `https://source${i}.example.org/item`,
     publisher: `Publisher ${i}`,
     relevance: funding ? 'Supports agriculture innovation and smallholder farmers in Ghana and Sub-Saharan Africa.' : 'Research on solar cold storage and food loss for farmers.',
@@ -54,39 +54,6 @@ test('profiles use descriptions and SDGs when legacy solution areas are missing'
   assert.equal(profile.regionId, 'sub_saharan_africa');
   assert.ok(profile.keywords.includes('solar'));
   assert.ok(profile.confidence >= 0.75);
-});
-
-test('bulk backup fills only missing sections with eligible public sources', () => {
-  const result = withWeeklyBriefFallback({
-    fundersHtml: '',
-    newsHtml: 'Personalized news',
-    validFundersCount: 0,
-    validNewsCount: 1,
-  }, [source(1, 'funding'), source(2, 'news')], 'edition', now);
-  assert.equal(result.validFundersCount, 1);
-  assert.match(result.fundersHtml, /source1\.example/);
-  assert.equal(result.newsHtml, 'Personalized news');
-  assert.equal(result.validNewsCount, 1);
-});
-
-test('bulk backup excludes inaccessible pages and skips the year-end closure', async () => {
-  const editionTime = Date.parse('2026-12-12T21:00:00Z');
-  const fallback = await loadWeeklyBriefFallback(editionTime, async url => {
-    if (url.includes('pollination')) assert.fail('The scheduled closure must prevent fetching this grant');
-    if (url.includes('awesomefoundation')) return {
-      url, status: 200, title: 'Awesome Foundation FAQs',
-      text: 'Anyone is eligible for a grant — individuals, groups, and organizations alike. Most chapters show a strong preference for projects that contribute to their own communities. Check the chapter that serves your project.',
-    };
-    if (url.includes('greater-possibilities-mali')) return {
-      url, status: 200, title: 'Small Investments',
-      text: 'Published on October 29, 2026. In Mali, solar power now helps health workers keep essential services running, including emergency care and vaccine storage. The article discusses implications for new community projects.',
-    };
-    return { url, status: 503, title: 'Unavailable', text: '' };
-  });
-  assert.equal(fallback.length, 2);
-  assert.ok(fallback.every(item => item.status === 'verified'));
-  assert.ok(fallback.every(item => !item.url.includes('pollination')));
-  assert.ok(hasWeeklyBriefFallback(fallback, editionTime));
 });
 
 test('profiling handles legacy language without substring geography mistakes', () => {
@@ -141,7 +108,8 @@ test('personalization chooses verified topical sources, suppresses recent links 
   assert.ok(!result.selectedUrls.some(item => item.url === sources[0].url));
   assert.ok(!result.selectedUrls.some(item => item.url === sources[7].url));
   assert.ok(!result.selectedUrls.some(item => item.url === sources.at(-1).url));
-  assert.ok(result.newsHtml.includes('Solar Cold Storage for Ghanaian Farmers'));
+  assert.ok(result.quality.matchedKeywords.includes('solar'));
+  assert.ok(!result.newsHtml.includes('Solar Cold Storage for Ghanaian Farmers'));
   assert.ok(result.fundersHtml.includes('confirm final applicant eligibility'));
   assert.equal(result.quality.newSourceRatio, 1);
 });
@@ -161,4 +129,52 @@ test('history keeps only recent normalized links and the latest send time', () =
     now
   );
   assert.deepEqual(merged, [{ url: 'https://example.org/a', kind: 'news', sentAt: now }]);
+});
+
+test('project geography wins and Canadian-only calls cannot pass on a US, global or Mexican profile', () => {
+  assert.equal(projectLocation({targetLocation:'DR Congo', location:'Philadelphia'}), 'DR Congo');
+  for (const region of ['Philadelphia, United States', 'Mexico', '']) {
+    assert.equal(geographyFits(region,'north_america','Canadian applicants only',true),false);
+  }
+  assert.equal(geographyFits('Kenya','sub_saharan_africa','Kenyan cooperatives',true),true);
+  assert.equal(geographyFits('','global','Applicants from any country',true),true);
+  assert.equal(geographyFits('DR Congo','sub_saharan_africa','Mexican nonprofits only',true),false);
+  assert.equal(geographyFits('Ghana','sub_saharan_africa','Open to organizations',true),false);
+});
+
+test('never pad a sparse issue with seen, syndicated, off-topic, excluded, or stale content', () => {
+  const profile = buildBriefSolutionProfile(recipient());
+  const items = [source(1),source(2),source(3,'news',{title:source(2).title}),
+    source(4,'news',{title:'Lunar travel', evidence:'An unrelated story.',relevance:'Solar storage for farmers'}),
+    source(5,'news',{date:new Date(now - 15 * 86400000).toISOString().slice(0,10)}),
+    source(6,'funding',{deadline:''}),source(7,'funding',{url:source(1).url}),source(8)];
+  const pick = history => personalizeBriefContent(items, profile, 'Solar', 'pack', 'seed', history, now, [source(8).url]);
+  const first = pick([]);
+  assert.equal(first.selectedUrls.length,2);
+  assert.equal(new Set(first.selectedUrls.map(x => x.url)).size,2);
+  assert.deepEqual(pick(first.selectedUrls).selectedUrls,[]);
+});
+
+test('discovery prioritizes relevant public teams, rotates, and skips private or unapproved work', () => {
+  const base = {title:'Clean energy',moderationLegacyExempt:true,statusForPublication:'approved',sdgs:['SDG 7']};
+  const pool = [{...base,solutionId:'read'}, {...base,solutionId:'join',broadcastStatus:'active'},
+    {...base,solutionId:'private',isPrivate:true}, {...base,solutionId:'pending',statusForPublication:'pending'},
+    {...base,solutionId:'different',sdgs:['SDG 12'],broadcastStatus:'active'}];
+  const choose = history => chooseFeature(pool, {email:'test@example.com',sdgsSelected:['7']},'week',history,now);
+  assert.equal(choose([]).solution.solutionId,'join');
+  const seen = id => ({kind:'feature',url:featureUrl(id),sentAt:now});
+  assert.equal(choose([seen('join')]).solution.solutionId,'read');
+  assert.equal(choose([seen('join'),seen('read'),seen('different')]),undefined);
+});
+
+test('the same research pool gives two different projects distinct, evidenced funding and articles', () => {
+  const water = recipient({solutionTitle:'Clean Drinking Water', solutionDescription:'Drinking water purification', sdgs:['6']});
+  const pool = [source(1),source(2,'funding'),
+    source(3, 'news',{title:'Drinking water study',evidence:'New drinking water purification techniques',relevance:'Compare filtration methods.'}),
+    source(4, 'funding',{title:'Drinking water funding',evidence:'Funding for drinking water purification in Ghana',relevance:'Review filtration costs.'})];
+  const select = input => personalizeBriefContent(pool,buildBriefSolutionProfile(input),input.solutionTitle,'pool','week',[],now);
+  const first = select(recipient());
+  const second = select(water);
+  assert.deepEqual(first.selectedUrls.map(i => i.url).sort(),[pool[0].url,pool[1].url]);
+  assert.deepEqual(second.selectedUrls.map(i => i.url).sort(),[pool[2].url,pool[3].url]);
 });

@@ -1761,6 +1761,12 @@
     "setBrief": "Use for weekly brief",
     "noResults": "No matching solutions",
     "chooseBrief": "Choose a solution",
+    "discovery": "Weekly Discovery",
+    "discoveryAuto": "Automatic · use my interests",
+    "discoveryInfo": "While you have no solution, get a weekly email featuring a public project, ways to help and relevant funding and articles when available. We use your selected goals to find a match. A verified email is required. Existing unsubscribes still apply.",
+    "discoveryOn": "Get Weekly Discovery",
+    "discoveryOff": "Stop Weekly Discovery",
+    "discoveryError": "Could not save your choice. Try again.",
     "briefInfo": "What’s in the weekly brief?",
     "automatic": "Choose automatically",
     "tabs": {

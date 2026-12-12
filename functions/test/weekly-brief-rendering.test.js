@@ -108,3 +108,22 @@ test('the test-send callable sends one email to the authenticated admin', async 
   assert.equal(messages[0].html, request.videoSummaryUrl);
   assert.equal(logs[0].recipients[0].email, 'admin@example.org');
 });
+
+test('discovery starts with Medard and never exposes member actions or a private team roster',()=>{
+  const render = recruiting => loadRenderer().render({...payload,discovery:{recruiting,shared:[6]},meetLink:'https://example.org/private-room'},content).html;
+  const html = render(true);
+  assert.ok(html.indexOf('A message from Medard') < html.indexOf('Featured solution'));
+  assert.match(html,/join\/water-project/);
+  assert.match(html,/Verified article/);
+  assert.match(html,/Verified funder/);
+  assert.doesNotMatch(html,/alex@example.org|private-room|openInvite|Food project/);
+  assert.doesNotMatch(render(false),/join\/water-project|Meet the team/);
+});
+
+test('recruitment details come from the team and appear only when open in Discovery', () => {
+  const recruitment = {skills:'Solar design & finance',timeCommitment:'Two hours a month'};
+  const render = recruiting => loadRenderer().render({...payload,recruitment,discovery:{recruiting,shared:[]}},content).html;
+  assert.match(render(true),/Solar design &amp; finance/);
+  assert.match(render(true),/Two hours a month/);
+  assert.doesNotMatch(render(false),/Two hours a month/);
+});

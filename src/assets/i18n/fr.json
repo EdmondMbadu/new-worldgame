@@ -1762,6 +1762,12 @@
     "setBrief": "Choisir pour le brief",
     "noResults": "Aucune solution trouvée",
     "chooseBrief": "Choisir une solution",
+    "discovery": "Découverte hebdomadaire",
+    "discoveryAuto": "Automatique · selon mes intérêts",
+    "discoveryInfo": "Si vous n’avez pas de solution, recevez chaque semaine par courriel un projet public, des pistes de participation et, si disponibles, des financements et articles pertinents. Nous tenons compte de vos objectifs. Une adresse vérifiée est requise. Les désabonnements restent en vigueur.",
+    "discoveryOn": "Recevoir la découverte hebdomadaire",
+    "discoveryOff": "Arrêter la découverte hebdomadaire",
+    "discoveryError": "Enregistrement impossible. Réessayez.",
     "briefInfo": "Que contient le brief ?",
     "automatic": "Choix automatique",
     "tabs": {

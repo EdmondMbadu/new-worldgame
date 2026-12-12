@@ -15,7 +15,7 @@
         <button type="button" class="lab-action" (click)="openWeeklyBriefModal()" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
           {{ 'problemListView.brief' | translate }}
-          <i *ngIf="weeklyBriefSolutionId" class="lab-dot"></i>
+          <i *ngIf="weeklyBriefSolutionId || weeklyDiscoveryEnabled" class="lab-dot"></i>
         </button>
         <a class="lab-action primary" routerLink="/start-a-solution">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
@@ -65,6 +65,7 @@
           <button type="button" class="lab-action" (click)="searchTerm = ''; setSolutionFilter('all')">{{ 'home.community.empty.showAll' | translate }}</button>
         } @else {
           <p>{{ 'problemListView.empty.desc' | translate }}</p>
+          <button type="button" class="lab-action primary" (click)="openWeeklyBriefModal()">{{ 'problemListView.discovery' | translate }}</button>
           <a routerLink="/challenge-spaces" class="lab-action">{{ 'challengeSpaces.title' | translate }} →</a>
         }
       </div>
@@ -131,9 +132,24 @@
 <dialog #briefDialog class="lab-dialog" aria-labelledby="brief-title" (close)="closeWeeklyBriefModal()">
   <button type="button" class="close" (click)="briefDialog.close()" [attr.aria-label]="'challengeSpaces.actions.cancel' | translate">×</button>
   <p class="lab-kicker">{{ 'problemListView.brief' | translate }}</p>
-  <h2 id="brief-title">{{ 'problemListView.chooseBrief' | translate }}</h2>
+  <h2 id="brief-title">{{ (!loadingSolutions && !solutions.length ? 'problemListView.discovery' : 'problemListView.chooseBrief') | translate }}</h2>
   <a class="info" routerLink="/blogs/features">{{ 'problemListView.briefInfo' | translate }} ↗</a>
   @if (weeklyBriefModalOpen) {
+    @if (!loadingSolutions && !solutionsLoadFailed && !solutions.length) {
+      <p>{{ 'problemListView.discoveryInfo' | translate }}</p>
+      <label for="discovery-goal">{{ 'landingHome.sdgs.choose' | translate }}</label>
+      <select id="discovery-goal" class="brief-search" [ngModel]="discoveryGoal" [disabled]="!!weeklyBriefSavingId"
+        (ngModelChange)="weeklyDiscoveryEnabled ? saveDiscovery(true, $event) : discoveryGoal = $event">
+        <option [ngValue]="0">{{ 'problemListView.discoveryAuto' | translate }}</option>
+        @for (goal of discoveryGoals; track goal) {
+          <option [ngValue]="goal">{{ goal }} · {{ ('landingHome.sdgs.items.' + goal + '.name') | translate }}</option>
+        }
+      </select>
+      <button type="button" class="lab-action primary" [disabled]="!!weeklyBriefSavingId" (click)="saveDiscovery(!weeklyDiscoveryEnabled, discoveryGoal)">
+        {{ (weeklyDiscoveryEnabled ? 'problemListView.discoveryOff' : 'problemListView.discoveryOn') | translate }}
+      </button>
+      @if (discoveryError) { <p class="danger" role="alert">{{ 'problemListView.discoveryError' | translate }}</p> }
+    } @else {
     <input type="search" class="brief-search" [placeholder]="'problemListView.searchPlaceholder' | translate" [attr.aria-label]="'problemListView.searchPlaceholder' | translate" [(ngModel)]="weeklyBriefSolutionSearch">
     <div class="brief-options">
       <button type="button" [attr.aria-pressed]="!weeklyBriefSolutionId" [disabled]="!!weeklyBriefSavingId" (click)="selectWeeklyBriefFallback()">
@@ -145,6 +161,7 @@
         </button>
       } @empty { <p>{{ 'problemListView.noResults' | translate }}</p> }
     </div>
+    }
     <p role="status">{{ weeklyBriefMessage }}</p>
     <p class="danger" *ngIf="weeklyBriefError" role="alert">{{ weeklyBriefError }}</p>
   }

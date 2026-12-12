@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { buildBriefEditionPlan } = require('../lib/brief-personalization');
-const { withWeeklyBriefFallback } = require('../lib/brief-personalization');
+const { personalizeBriefContent, briefRecipientHistoryId } = require('../lib/brief-personalization');
 
 const filename = path.join(__dirname, '../src/index.ts');
 const source = ts.createSourceFile(filename, fs.readFileSync(filename, 'utf8'), ts.ScriptTarget.Latest, true);
@@ -84,8 +84,6 @@ function loadQueue() {
     getAutomationTimezone: () => 'America/Los_Angeles',
     getDueAutomationRun: (schedule) => ({ due: schedule?.enabled && schedule.lastAttemptKey !== runKey, runKey }),
     buildBriefEditionPlan,
-    loadWeeklyBriefFallback: async () => [{ kind: 'funding' }, { kind: 'news' }],
-    hasWeeklyBriefFallback: (sources) => sources.length === 2,
     console: { log() {}, error() {} },
     runWithConcurrency: (items, _, callback) => Promise.all(items.map(callback)),
     prepareSharedBriefPack: async () => { throw new Error('Test provider outage'); },
@@ -94,7 +92,7 @@ function loadQueue() {
     loadAIInsightsJoinOpportunityPool: async () => [],
     selectAIInsightsJoinOpportunities: () => [],
     hydrateBriefExtras: async payload => payload,
-    withWeeklyBriefFallback,
+    loadBriefHistory: async () => [], personalizeBriefContent, briefRecipientHistoryId,
     buildAIInsightsEmailFromCache: (_, content) => ({ html: `${content.fundersHtml}${content.newsHtml}`, subject: 'Brief' }),
     sgMail: { send: async message => messages.push(message) },
   };
@@ -142,7 +140,7 @@ test('a 287-recipient edition queues small batches and claims the scheduled slot
   await queue.worker({ data: () => firstJob, ref: { key: 'unused', get: async () => ({ data: () => ({ status: 'processing' }) }) } });
 });
 
-test('the bulk worker delivers both backup sections during a research provider outage', async () => {
+test('research outage still delivers the project without unrelated backup sections', async () => {
   const queue = loadQueue();
   const job = await queue.enqueue({
     recipients: [{ userEmail: 'maker@example.org', userFirstName: 'Maker', solutionId: 'water', solutionTitle: 'Clean Water' }],
@@ -157,6 +155,47 @@ test('the bulk worker delivers both backup sections during a research provider o
   const ref = queue.ref(`ai_insights_bulk_jobs/${job.jobId}`);
   await queue.worker({ data: () => queue.docs.get(ref.key), ref });
   assert.equal(queue.messages.length, 1);
-  assert.match(queue.messages[0].html, /Public grant/);
-  assert.match(queue.messages[0].html, /Public article/);
+  assert.doesNotMatch(queue.messages[0].html, /Public grant/);
+  assert.doesNotMatch(queue.messages[0].html, /Public article/);
+});
+
+test('the actual scheduler separates members, skipped preferences and opted-in readers without duplicating recipients', async () => {
+  const names = ['buildAIInsightsAutomationRecipients', 'normalizeEmailForAutomation',
+    'buildUserDirectoryForAutomation', 'buildSolutionsByParticipantForAIInsightsAutomation',
+    'normalizeAIInsightsBulkCriteria', 'normalizeAIInsightsFallbackCriteria', 'parseAutomationExcludedEmailSet',
+    'pickAIInsightsAutomationSolutionForEmail', 'firstNameOfAutomationUser', 'briefSolutionResearchDescription',
+    'normalizeParticipantEmailsForAutomation', 'isValidEmailForAutomation', 'normalizeRecipientEmailsForAutomation',
+    'runWithConcurrency', 'pickAIInsightsAutomationSolution', 'solutionDateMsForAIInsightsAutomation', 'parseDateToMsForAutomation'];
+  const statements = names.map(name => source.statements.find(s =>
+    (ts.isFunctionDeclaration(s) && s.name?.text === name) ||
+    (ts.isVariableStatement(s) && s.declarationList.declarations.some(d => d.name.getText(source) === name))
+  ).getText(source));
+  const code = ts.transpileModule(statements.join('\n') + '\nglobalThis.plan = buildAIInsightsAutomationRecipients;', {
+    compilerOptions: {target: ts.ScriptTarget.ES2022},
+  }).outputText;
+  const sandbox = { ...require('../lib/brief-discovery'), ...require('../lib/brief-geography'),
+    loadBriefHistory: async () => [] };
+  vm.runInNewContext(code, sandbox);
+  const project = {title:'Solar clinics', solutionId:'solar', ownerEmail:'member@example.org',
+    statusForPublication:'approved', moderationLegacyExempt:true, sdgs:['SDG 7'], targetLocation:'DR Congo',
+    broadcastStatus:'active', meetLink:'https://example.org/room', participants:['wait@example.org']};
+  const users = ['member','wait','reader','reader','excluded','unsubscribed','no-interest','no-consent'].map(uid => ({
+    uid, email:uid+'@example.org', location:'Canada', weeklyDiscoveryEnabled: uid !== 'no-consent',
+    weeklyDiscoveryGoal: uid === 'no-interest' ? 6 : 7, weeklyBriefSolutionId: uid === 'member' ? 'solar' : '',
+  }));
+  const result = await sandbox.plan({
+    editionKey:'2026-12-12', users, solutions:[project],
+    schedule:{fallbackCriteria:'skip', includeUnsubscribed:true, excludeEmails:['excluded@example.org']},
+    unsubscribedEmails:new Set(['unsubscribed@example.org']),
+  });
+  assert.equal(result.recipients.length,2);
+  const [member,reader] = result.recipients;
+  assert.equal(member.userEmail,'member@example.org');
+  assert.equal(member.discovery,undefined);
+  assert.equal(member.location,'DR Congo');
+  assert.equal(reader.userEmail,'reader@example.org');
+  assert.equal(reader.discovery.recruiting,true);
+  assert.equal(reader.meetLink,undefined);
+  assert.equal(result.stats.discovery,1);
+  assert.equal(result.stats.noSolutions,1);
 });

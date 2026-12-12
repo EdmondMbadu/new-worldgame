@@ -47,7 +47,8 @@ test('editorial gate requires real evidence, matching page and authority', () =>
   const eligibility='Registered nonprofit organizations may apply to this water treatment program.';
   const input = source({kind:'funding',date:''}); const page = {url:input.url,status:200,title:input.title,text:`${input.evidence} ${eligibility}`};
   const review = { accept:true,pageMatches:true,authoritative:true,evidence:input.evidence,eligibility,eligibilityEvidence:eligibility,score:90,title:input.title };
-  assert.equal(reviewedSource(input,page,review,now).status,'verified');
+  assert.equal(reviewedSource(input,page,review,now).status,'rejected');
+  assert.equal(reviewedSource(input,page,{...review,deadline:'Rolling',deadlineEvidence:eligibility},now).status,'rejected');
   const closedPage = sources.htmlPage(input.url, 200, `<h2>Support for communities</h2><p>Applications are closed.</p><p>${page.text}</p>`);
   const closed = reviewedSource(input,closedPage,review,now);
   assert.equal(closed.status,'rejected');
@@ -65,11 +66,11 @@ test('selection removes tracking duplicates and limits repeated publishers', () 
   const items = [source(), source({url:source().url+'?utm_source=x'}), ...[1,2,3,4,5].map(i=>source({url:`https://research.example/study${i}`,title:`Study ${i}`}))];
   assert.equal(sources.selectBriefSources(items,'news',now).length,2);
 });
-test('versioned cache key changes with context and monthly time period', () => {
+test('versioned cache key changes with context and two-day validation period', () => {
   assert.notEqual(sources.briefContextKey('water',0),sources.briefContextKey('energy',0));
-  assert.equal(sources.briefContextKey('water',0),sources.briefContextKey('water',29*day));
-  assert.notEqual(sources.briefContextKey('water',0),sources.briefContextKey('water',30*day));
-  assert.match(sources.briefContextKey('water',0),/^v4_/);
+  assert.equal(sources.briefContextKey('water',0),sources.briefContextKey('water',day));
+  assert.notEqual(sources.briefContextKey('water',0),sources.briefContextKey('water',2*day));
+  assert.match(sources.briefContextKey('water',0),/^v5_/);
 });
 test('email source renderer escapes hostile text and does not fill empty results', () => {
   const html = sources.renderBriefSources([source({title:'<img src=x onerror=alert(1)>',relevance:'A & B'})],'news');

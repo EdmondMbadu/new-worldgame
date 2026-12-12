@@ -1,10 +1,11 @@
+import { countryCodes, geographyFits } from './brief-geography';
 import { createHash } from 'node:crypto';
 import {
   BriefSource,
   eligibleSource,
   normalizeSourceUrl,
   renderBriefSources,
-  selectBriefSources,
+  DAY_MS,
 } from './brief-sources';
 
 export const BRIEF_MAX_RESEARCH_PACKS = 18;
@@ -39,7 +40,7 @@ const TOPICS: TopicDefinition[] = [
   { id: 'climate_energy', label: 'Climate and clean energy', sdgs: [7, 13], terms: ['climate', 'carbon', 'emission', 'emissions', 'renewable', 'solar', 'wind', 'energy', 'decarbonization', 'decarbonize', 'decarbonizing', 'atmosphere', 'resilience', 'adaptation', 'heat', 'electricity', 'glacier', 'glaciers', 'polar', 'sea level', 'extreme weather'] },
   { id: 'food_agriculture', label: 'Food systems and agriculture', sdgs: [2], terms: ['food', 'farm', 'farmer', 'farmers', 'agriculture', 'agricultural', 'crop', 'nutrition', 'hunger', 'soil', 'irrigation', 'livestock', 'supply chain', 'food waste', 'protein', 'alternative protein', 'plant based'] },
   { id: 'water_oceans', label: 'Water, sanitation and oceans', sdgs: [6, 14], terms: ['water', 'sanitation', 'wastewater', 'ocean', 'marine', 'fish', 'coastal', 'river', 'drinking water', 'sewage', 'aquatic'] },
-  { id: 'health_wellbeing', label: 'Health and wellbeing', sdgs: [3], terms: ['health', 'healthy', 'healthcare', 'medical', 'patient', 'disease', 'infection', 'infections', 'mental health', 'wellbeing', 'hospital', 'caregiver', 'public health', 'maternal', 'mother', 'mothers', 'babies', 'childbirth', 'handwashing', 'disability', 'aging', 'older adults', 'elderly', 'senior care'] },
+  { id: 'health_wellbeing', label: 'Health and wellbeing', sdgs: [3], terms: ['health', 'healthy', 'healthcare', 'clinic', 'clinics', 'medical', 'patient', 'disease', 'infection', 'infections', 'mental health', 'wellbeing', 'hospital', 'caregiver', 'public health', 'maternal', 'mother', 'mothers', 'babies', 'childbirth', 'handwashing', 'disability', 'aging', 'older adults', 'elderly', 'senior care'] },
   { id: 'education_skills', label: 'Education and skills', sdgs: [4], terms: ['education', 'school', 'student', 'teacher', 'learning', 'curriculum', 'literacy', 'training', 'university', 'college', 'youth', 'youth skills'] },
   { id: 'poverty_housing_finance', label: 'Poverty, housing and financial inclusion', sdgs: [1, 10], terms: ['poverty', 'housing', 'homeless', 'homebuyer', 'mortgage', 'financial inclusion', 'income inequality', 'low income', 'affordable housing', 'social protection', 'wealth', 'wealth gap', 'economic inclusion', 'inclusive economy', 'inclusive economies'] },
   { id: 'cities_infrastructure', label: 'Sustainable cities and infrastructure', sdgs: [9, 11], terms: ['city', 'urban', 'transport', 'mobility', 'infrastructure', 'building', 'construction', 'transit', 'public space', 'smart city', 'waste management'] },
@@ -59,7 +60,7 @@ const STOP_WORDS = new Set([
   'some', 'such', 'their', 'there', 'these', 'they', 'this', 'through', 'using', 'very',
   'want', 'where', 'which', 'while', 'with', 'would', 'your', 'help', 'people', 'world',
   'global', 'create', 'make', 'need', 'needs', 'work', 'working', 'community', 'communities',
-  'nbsp', 'that', 'what', 'aren', 'will', 'than', 'then', 'when', 'were', 'been',
+  'program', 'support', 'development', 'initiative', 'local', 'research', 'access', 'funding', 'projects', 'improve', 'sustainable', 'better', 'building', 'opportunity', 'international', 'nbsp', 'that', 'what', 'aren', 'will', 'than', 'then', 'when', 'were', 'been',
 ]);
 
 type RegionDefinition = { id: string; label: string; terms: string[] };
@@ -67,7 +68,7 @@ const REGIONS: RegionDefinition[] = [
   { id: 'north_america', label: 'North America', terms: ['united states', ' usa ', ' u.s.', 'canada', 'mexico', 'philadelphia', 'california', 'new york', 'florida', 'texas', 'chicago', 'boston', 'washington dc'] },
   { id: 'latin_america_caribbean', label: 'Latin America and the Caribbean', terms: ['latin america', 'caribbean', 'brazil', 'colombia', 'argentina', 'chile', 'peru', 'ecuador', 'guatemala', 'haiti', 'jamaica'] },
   { id: 'europe_central_asia', label: 'Europe and Central Asia', terms: ['europe', 'european union', 'united kingdom', 'france', 'germany', 'italy', 'spain', 'netherlands', 'ukraine', 'kazakhstan'] },
-  { id: 'sub_saharan_africa', label: 'Sub-Saharan Africa', terms: ['sub-saharan', 'africa', 'ghana', 'nigeria', 'kenya', 'uganda', 'rwanda', 'ethiopia', 'senegal', 'south africa', 'congo', 'tanzania'] },
+  { id: 'sub_saharan_africa', label: 'Sub-Saharan Africa', terms: ['sub-saharan', 'africa', 'ghana', 'nigeria', 'kenya', 'uganda', 'rwanda', 'ethiopia', 'senegal', 'south africa', 'congo', 'drc', 'tanzania'] },
   { id: 'middle_east_north_africa', label: 'Middle East and North Africa', terms: ['middle east', 'north africa', 'egypt', 'morocco', 'tunisia', 'jordan', 'lebanon', 'israel', 'palestine', 'turkiye', 'turkey'] },
   { id: 'south_asia', label: 'South Asia', terms: ['south asia', 'india', 'pakistan', 'bangladesh', 'nepal', 'sri lanka', 'afghanistan', 'bhutan'] },
   { id: 'east_asia_pacific', label: 'East Asia and the Pacific', terms: ['east asia', 'southeast asia', 'pacific', 'china', 'japan', 'korea', 'indonesia', 'philippines', 'vietnam', 'thailand', 'australia', 'new zealand'] },
@@ -118,7 +119,7 @@ export type BriefEditionPlan<T extends BriefRecipientInput> = {
   recipients: AssignedBriefRecipient<T>[];
 };
 
-export type BriefHistoryItem = { url: string; sentAt: number; kind: 'news' | 'funding' };
+export type BriefHistoryItem = { url: string; sentAt: number; kind: 'news' | 'funding' | 'feature'; title?: string };
 
 export type PersonalizedBriefContent = {
   fundersHtml: string;
@@ -140,7 +141,7 @@ const containsTerm = (normalizedText: string, term: string): boolean => {
   return !!needle && normalizedText.includes(` ${needle} `);
 };
 
-function sdgNumbers(values: unknown): number[] {
+export function sdgNumbers(values: unknown): number[] {
   if (!Array.isArray(values)) return [];
   return values.flatMap(value => {
     const match = String(value || '').match(/(?:sdg\s*)?(\d{1,2})/i);
@@ -181,7 +182,7 @@ export function buildBriefSolutionProfile(input: BriefRecipientInput): BriefSolu
   const primary = scores[0]?.score ? scores[0] : { topic: TOPIC_BY_ID.get('technology_partnerships')!, score: 0 };
   const secondary = scores[1]?.score >= Math.max(4, primary.score * 0.45) ? scores[1] : undefined;
   const location = String(input.location || '').trim().slice(0, 160);
-  const geographicText = normalize(`${location} ${description.slice(0, 1400)}`);
+  const geographicText = normalize(location || `${title} ${description.slice(0, 1400)}`);
   const region = REGIONS.map(candidate => ({
     candidate,
     score: candidate.terms.reduce((total, term) => total + (containsTerm(geographicText, term) ? 1 : 0), 0),
@@ -200,7 +201,7 @@ export function buildBriefSolutionProfile(input: BriefRecipientInput): BriefSolu
     topicLabel: primary.topic.label,
     regionId,
     regionLabel,
-    location,
+    location: location || (countryCodes(geographicText).length === 1 ? geographicText.trim().slice(0, 300) : ''),
     keywords: keywordList(title, area, description),
     confidence: Number(confidence.toFixed(2)),
     signals,
@@ -211,9 +212,10 @@ function representativeContext<T extends BriefRecipientInput>(recipients: Array<
   const keywordCounts = new Map<string, number>();
   recipients.forEach(({ profile }) => profile.keywords.forEach(keyword => keywordCounts.set(keyword, (keywordCounts.get(keyword) || 0) + 1)));
   const common = [...keywordCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 18).map(([word]) => word);
-  const examples = recipients.slice().sort((a, b) => b.profile.confidence - a.profile.confidence).slice(0, 5).map(({ recipient }) => {
-    const summary = String(recipient.solutionDescription || '').replace(/\s+/g, ' ').trim().slice(0, 260);
-    return `- ${String(recipient.solutionTitle || 'Untitled').slice(0, 120)}${summary ? `: ${summary}` : ''}`;
+  const projects = [...new Map(recipients.map(item => [item.recipient.solutionId, item])).values()];
+  const examples = projects.sort((a,b) => b.profile.confidence - a.profile.confidence).slice(0, 9).map(({ recipient }) => {
+    const summary = String(recipient.solutionDescription || '').replace(/\s+/g, ' ').trim().slice(0, 150);
+    return `- ${recipient.location?.slice(0,70) || "Global"} | ${String(recipient.solutionTitle || 'Untitled').slice(0, 120)}${summary ? `: ${summary}` : ''}`;
   });
   return `Common solution terms: ${common.join(', ') || 'cross-sector social impact'}.\nRepresentative solution needs:\n${examples.join('\n')}`;
 }
@@ -267,7 +269,7 @@ export function buildBriefEditionPlan<T extends BriefRecipientInput>(
         researchCohort: topic.label,
         geography: regionLabel,
         focusTerms: topic.terms,
-        instructions: 'Build a diverse evidence pool, not generic advice. Funding must be from an official program page and must either explicitly serve this geography or be genuinely global. Prefer specific research, programs, and organizations that address the representative needs.',
+        instructions: 'Cover different representative project needs and countries. Find official funding calls open worldwide or explicitly covering those exact countries, never assume an entire region qualifies. Prefer specific research, programs, and organizations that address the representative needs.',
         representativeNeeds: representativeContext(items),
       }),
     };
@@ -288,113 +290,6 @@ function hashNumber(value: string): number {
   return parseInt(createHash('sha256').update(value).digest('hex').slice(0, 8), 16);
 }
 
-function sourceMatchesRegion(source: BriefSource, profile: BriefSolutionProfile): boolean {
-  if (profile.regionId === 'global' || source.kind !== 'funding') return true;
-  const text = normalize([source.title, source.relevance, source.eligibility, source.evidence].join(' '));
-  const region = REGIONS.find(item => item.id === profile.regionId);
-  const locationTerms = normalize(profile.location).trim().split(' ').filter(token => token.length >= 4);
-  const explicit = [...(region?.terms || []), ...locationTerms, 'global', 'worldwide', 'international', 'all countries', 'any country'];
-  return explicit.some(term => containsTerm(text, term));
-}
-
-function personalizedSelection(
-  sources: BriefSource[],
-  kind: 'news' | 'funding',
-  profile: BriefSolutionProfile,
-  solutionTitle: string,
-  recent: Set<string>,
-  seed: string,
-  now: number
-): BriefSource[] {
-  const topic = TOPIC_BY_ID.get(profile.primaryTopic)!;
-  const scored = sources.filter(source => source.kind === kind && eligibleSource(source, now) && sourceMatchesRegion(source, profile)).map(source => {
-    const text = normalize([source.title, source.publisher, source.relevance, source.evidence, source.eligibility].join(' '));
-    const matchedKeywords = profile.keywords.filter(keyword => containsTerm(text, keyword)).slice(0, 4);
-    const matchedTopic = topic.terms.filter(term => containsTerm(text, term)).slice(0, 3);
-    const topicalScore = matchedKeywords.length * 7 + matchedTopic.length * 3;
-    const url = normalizeSourceUrl(source.url);
-    const seenPenalty = recent.has(url) ? 45 : 0;
-    const jitter = hashNumber(`${seed}:${url}`) % 9;
-    return { source, url, matchedKeywords, matchedTopic, score: source.score + topicalScore + jitter - seenPenalty, seen: recent.has(url) };
-  }).filter(item => item.matchedKeywords.length > 0 || item.matchedTopic.length > 0);
-  scored.sort((a, b) => b.score - a.score || a.url.localeCompare(b.url));
-  const chosen: typeof scored = [];
-  const hosts = new Set<string>();
-  const add = (item: typeof scored[number]) => {
-    let host = '';
-    try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch { return; }
-    if (!item.url || hosts.has(host) || chosen.some(existing => existing.url === item.url)) return;
-    hosts.add(host); chosen.push(item);
-  };
-  scored.filter(item => !item.seen).forEach(item => { if (chosen.length < 4) add(item); });
-  scored.filter(item => item.seen).forEach(item => { if (chosen.length < 3) add(item); });
-  return chosen.map((item, index) => {
-    const matches = [...new Set([...item.matchedKeywords, ...item.matchedTopic])].slice(0, 3);
-    const focus = matches.length ? matches.join(', ') : topic.label.toLowerCase();
-    const geography = profile.regionId !== 'global' ? ` in or accessible to ${profile.regionLabel}` : '';
-    const prefix = kind === 'funding' ? 'Potential fit—confirm final applicant eligibility.' : 'Why this is relevant.';
-    return {
-      ...item.source,
-      score: Math.max(75, 100 - index),
-      relevance: `${prefix} It addresses ${focus}${geography}, which overlaps with “${solutionTitle}”. ${item.source.relevance}`.slice(0, 700),
-    };
-  });
-}
-
-export function personalizeBriefContent(
-  sources: BriefSource[],
-  profile: BriefSolutionProfile,
-  solutionTitle: string,
-  packId: string,
-  recipientSeed: string,
-  history: BriefHistoryItem[] = [],
-  now = Date.now()
-): PersonalizedBriefContent {
-  const recent = new Set(history.filter(item => item.sentAt >= now - BRIEF_HISTORY_WINDOW_MS).map(item => normalizeSourceUrl(item.url)));
-  const funding = personalizedSelection(sources, 'funding', profile, solutionTitle, recent, `${recipientSeed}:funding`, now);
-  const news = personalizedSelection(sources, 'news', profile, solutionTitle, recent, `${recipientSeed}:news`, now);
-  const selectedUrls: BriefHistoryItem[] = [...funding, ...news].map(source => ({ url: normalizeSourceUrl(source.url), sentAt: now, kind: source.kind }));
-  const newCount = selectedUrls.filter(item => !recent.has(item.url)).length;
-  const selectedText = normalize([...funding, ...news].map(source => `${source.title} ${source.relevance}`).join(' '));
-  const matchedKeywords = profile.keywords.filter(keyword => containsTerm(selectedText, keyword)).slice(0, 8);
-  return {
-    fundersHtml: renderBriefSources(funding, 'funding', now),
-    newsHtml: renderBriefSources(news, 'news', now),
-    validFundersCount: funding.length,
-    validNewsCount: news.length,
-    selectedUrls,
-    quality: {
-      packId,
-      profileConfidence: profile.confidence,
-      newSourceRatio: selectedUrls.length ? Number((newCount / selectedUrls.length).toFixed(2)) : 1,
-      matchedKeywords,
-    },
-  };
-}
-
-export function withWeeklyBriefFallback<T extends {
-  fundersHtml: string;
-  newsHtml: string;
-  validFundersCount: number;
-  validNewsCount: number;
-}>(content: T, sources: BriefSource[], seed: string, now = Date.now()): T {
-  const funding = selectBriefSources(sources, 'funding', now);
-  const news = selectBriefSources(sources, 'news', now);
-  const backupFunding = funding.length ? [funding[hashNumber(`${seed}:funding`) % funding.length]] : [];
-  const backupNews = news.length ? [news[hashNumber(`${seed}:news`) % news.length]] : [];
-  return {
-    ...content,
-    ...(!content.validFundersCount && backupFunding.length ? {
-      fundersHtml: renderBriefSources(backupFunding, 'funding', now),
-      validFundersCount: backupFunding.length,
-    } : {}),
-    ...(!content.validNewsCount && backupNews.length ? {
-      newsHtml: renderBriefSources(backupNews, 'news', now),
-      validNewsCount: backupNews.length,
-    } : {}),
-  };
-}
-
 export function briefRecipientHistoryId(email: string): string {
   return createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 40);
 }
@@ -408,4 +303,75 @@ export function mergeBriefHistory(existing: BriefHistoryItem[], additions: Brief
     if (!prior || item.sentAt > prior.sentAt) byUrl.set(url, { ...item, url });
   });
   return [...byUrl.values()].sort((a, b) => b.sentAt - a.sentAt).slice(0, 80);
+}
+
+function storyKey(title = ''): string {
+  return normalize(title.split(/\s[|–—]\s/)[0]).trim();
+}
+
+function urlKey(input: string): string {
+  const normalized = normalizeSourceUrl(input);
+  if (!normalized) return '';
+  const url = new URL(normalized);
+  url.searchParams.sort();
+  return url.toString().replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+}
+
+export function personalizeBriefContent(
+  sources: BriefSource[], profile: BriefSolutionProfile, solutionTitle: string, packId: string,
+  recipientSeed: string, history: BriefHistoryItem[] = [], now = Date.now(), excluded: string[] = []
+): PersonalizedBriefContent {
+  const recent = history.filter(item => item.sentAt >= now - BRIEF_HISTORY_WINDOW_MS);
+  const urls = new Set([...recent.map(item => urlKey(item.url)), ...excluded.map(urlKey)]);
+  const titles = new Set(recent.map(item => storyKey(item.title)).filter(Boolean));
+  const topic = TOPIC_BY_ID.get(profile.primaryTopic)!;
+  const project = normalize(solutionTitle);
+  const anchors = profile.keywords.filter(term => !countryCodes(term).length);
+  const candidates = sources.flatMap(source => {
+    if (!eligibleSource(source, now)) return [];
+    const funding = source.kind === 'funding';
+    // A generated explanation is never evidence of geography or subject matter.
+    const evidence = [source.title, source.evidence, source.eligibilityEvidence].join(' ');
+    const text = normalize(evidence);
+    const scope = funding ? (source.eligibilityEvidence || source.eligibility) : evidence;
+    if (!scope || !geographyFits(profile.location, profile.regionId, scope, funding)) return [];
+    const matches = anchors.filter(term => containsTerm(text, term) ||
+      (term.length >= 5 && containsTerm(text, term.endsWith('s') ? term.slice(0, -1) : term + 's')));
+    const direct = matches.filter(term => containsTerm(project, term));
+    const terms = topic.terms.filter(term => containsTerm(text, term));
+    if (!matches.length || (!direct.length && matches.length < 2)) return [];
+    if (matches.length === 1 && anchors.length > 1) {
+      if (!terms.length || ['health', 'energy', 'education', 'food', 'water', 'climate', 'technology',
+        'power', 'care', 'clean', 'data', 'access', 'innovation'].includes(matches[0])) return [];
+    }
+    const weight = direct.length * 12 + matches.length * 5 + Math.min(3, terms.length) * 3 +
+      source.score / 4 + (!funding && now - Date.parse(source.date) < 7 * DAY_MS ? 7 : 0);
+    return [{ source, weight, matches, tie: hashNumber(recipientSeed + source.url) }];
+  }).sort((a,b) => b.weight - a.weight || a.tie - b.tie);
+
+  const selected: BriefSource[] = [];
+  const hosts = new Set<string>();
+  const keywords = new Set<string>();
+  for (const {source, matches} of candidates) {
+    const key = urlKey(source.url);
+    const title = storyKey(source.title);
+    const host = new URL(source.url).hostname.replace(/^www\./, '');
+    if (!title || urls.has(key) || titles.has(title) || hosts.has(source.kind + ':' + host)) continue;
+    if (selected.filter(s => s.kind === source.kind).length >= 3) continue;
+    urls.add(key);
+    titles.add(title);
+    hosts.add(source.kind + ':' + host);
+    matches.forEach(term => keywords.add(term));
+    const reminder = source.kind === 'funding' ? ' Please confirm final applicant eligibility.' : '';
+    selected.push({ ...source, relevance: source.relevance + reminder });
+  }
+  const selectedUrls = selected.map(({url, title, kind}) => ({url: normalizeSourceUrl(url), title, kind, sentAt: now}));
+  const validFundersCount = selected.filter(s => s.kind === 'funding').length;
+  return {
+    fundersHtml: renderBriefSources(selected, 'funding', now),
+    newsHtml: renderBriefSources(selected, 'news', now),
+    validFundersCount, validNewsCount: selected.length - validFundersCount, selectedUrls,
+    quality: { packId, profileConfidence: profile.confidence, newSourceRatio: selected.length ? 1 : 0,
+      matchedKeywords: [...keywords].slice(0, 8) },
+  };
 }

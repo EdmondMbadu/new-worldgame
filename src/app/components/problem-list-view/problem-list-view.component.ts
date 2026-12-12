@@ -92,6 +92,10 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   searchTerm = '';
   solutionFilter: SolutionFilter = 'all';
   readonly viewMode = signal<'list' | 'grid'>('grid');
+  readonly discoveryGoals = Array.from({ length: 17 }, (_, i) => i + 1);
+  weeklyDiscoveryEnabled = false;
+  discoveryGoal = 0;
+  discoveryError = false;
   weeklyBriefSolutionId = '';
   weeklyBriefSavingId = '';
   weeklyBriefMessage = '';
@@ -156,6 +160,8 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     }));
     this.pageSubscriptions.add(this.auth.getObservableUser().subscribe((user) => {
       if (!user) return;
+      this.weeklyDiscoveryEnabled = user.weeklyDiscoveryEnabled === true;
+      this.discoveryGoal = user.weeklyDiscoveryGoal || 0;
       this.weeklyBriefSolutionId = user.weeklyBriefSolutionId || '';
     }));
   }
@@ -335,6 +341,22 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   closeWeeklyBriefModal() {
     this.weeklyBriefModalOpen = false;
     this.weeklyBriefSolutionSearch = '';
+  }
+
+  async saveDiscovery(enabled: boolean, goal: number) {
+    const user = this.auth.currentUser;
+    if (!user?.uid || this.weeklyBriefSavingId) return;
+    this.weeklyBriefSavingId = 'discovery';
+    this.discoveryError = false;
+    try {
+      await this.afs.doc(`users/${user.uid}`).update({ weeklyDiscoveryEnabled: enabled, weeklyDiscoveryGoal: goal });
+      this.discoveryGoal = user.weeklyDiscoveryGoal = goal;
+      this.weeklyDiscoveryEnabled = user.weeklyDiscoveryEnabled = enabled;
+    } catch {
+      this.discoveryError = true;
+    } finally {
+      this.weeklyBriefSavingId = '';
+    }
   }
 
   async saveWeeklyBriefSolution(solution: Solution, event?: Event) {

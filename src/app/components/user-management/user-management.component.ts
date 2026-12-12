@@ -261,7 +261,6 @@ export class UserManagementComponent implements OnInit {
   aiInsightsBulkSending = false;
   aiInsightsBulkSent = false;
   aiInsightsBulkError = '';
-  aiInsightsBulkIncludeUnsubscribed = false;
   aiInsightsBulkExcludeEmails = ''; // Paste emails to exclude (one per line or comma-separated)
   aiInsightsVideoSummaryUrl = '';
   aiInsightsSavedVideoSummaryUrl = '';
@@ -1250,9 +1249,6 @@ export class UserManagementComponent implements OnInit {
     this.aiInsightsBulkCriteria = schedule.criteria || 'user_selected';
     this.aiInsightsBulkFallbackCriteria =
       schedule.fallbackCriteria || 'most_recent';
-    this.aiInsightsBulkIncludeUnsubscribed = Boolean(
-      schedule.includeUnsubscribed
-    );
     this.aiInsightsBulkExcludeEmails = (schedule.excludeEmails || []).join('\n');
     this.aiInsightsVideoSummaryUrl = schedule.videoSummaryUrl || '';
     this.aiInsightsSavedVideoSummaryUrl = schedule.videoSummaryUrl || '';
@@ -3483,6 +3479,7 @@ ${solutionSources}`;
           solutionDescription: solution.description || '',
           solutionArea: solution.solutionArea || '',
           sdgs: solution.sdgs || [],
+          location: this.briefLocation(solution),
           meetLink: solution.meetLink || '',
           solutionImage: solution.image || '',
           videoSummaryUrl,
@@ -3648,7 +3645,7 @@ ${solutionSources}`;
         noSolutions += 1;
         continue;
       }
-      if (this.isUnsubscribed(email) && !this.aiInsightsBulkIncludeUnsubscribed) {
+      if (this.isUnsubscribed(email)) {
         unsubscribedSkipped += 1;
         continue;
       }
@@ -3737,6 +3734,7 @@ ${solutionSources}`;
           solutionDescription: sol.description || '',
           solutionArea: sol.solutionArea || '',
           sdgs: sol.sdgs || [],
+          location: this.briefLocation(sol),
           meetLink: sol.meetLink || '',
           solutionImage: sol.image || '',
           videoSummaryUrl,
@@ -3830,7 +3828,9 @@ ${solutionSources}`;
   getUnsentRecipients(log: any): any[] {
     if (!log?.recipients?.length) return [];
 
-    const recipients = log.recipients || [];
+    // Discovery must be matched again by the scheduler. A manual project
+    // retry would give a non-member the team version of the email.
+    const recipients = log.recipients.filter((r: any) => !r.discovery);
     const successCount = log.successCount || 0;
 
     // If no emails succeeded, all need to be resent
@@ -3893,6 +3893,12 @@ ${solutionSources}`;
     }
   }
 
+  private briefLocation(solution: any): string {
+    return String(solution?.targetLocation || solution?.launchLocation ||
+      [solution?.city || solution?.locationCity, solution?.region || solution?.state || solution?.locationRegion,
+        solution?.country || solution?.locationCountry].filter(Boolean).join(', ') || solution?.location || '');
+  }
+
   async retryFailedEmails(log: any) {
     const unsent = this.getUnsentRecipients(log);
     if (!unsent.length) {
@@ -3920,6 +3926,7 @@ ${solutionSources}`;
           solutionDescription: solution?.description || '',
           solutionArea: solution?.solutionArea || '',
           sdgs: solution?.sdgs || [],
+          location: this.briefLocation(solution),
           meetLink: solution?.meetLink || '',
           solutionImage: solution?.image || '',
         };
