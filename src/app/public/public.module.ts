@@ -32,8 +32,6 @@ import { ArchivePicturesComponent } from '../blogs/archive-pictures/archive-pict
 import { EvaluatorsComponent } from '../blogs/evaluators/evaluators.component';
 import { CustomGptDesignScienceStoryboardComponent } from '../blogs/custom-gpt-design-science-storyboard/custom-gpt-design-science-storyboard.component';
 import { NwgSolutionTourComponent } from '../blogs/nwg-solution-tour/nwg-solution-tour.component';
-import { WelcomeComponent } from '../components/welcome/welcome.component';
-import { WelcomeStepsComponent } from '../components/welcome-steps/welcome-steps.component';
 import { GlobalLabComponent } from '../blogs/global-lab/global-lab.component';
 import { GlobalLabsComponent } from '../blogs/global-labs/global-labs.component';
 import { GlobalRegisterComponent } from '../blogs/global-register/global-register.component';
@@ -105,8 +103,6 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     EvaluatorsComponent,
     CustomGptDesignScienceStoryboardComponent,
     NwgSolutionTourComponent,
-    WelcomeComponent,
-    WelcomeStepsComponent,
     GlobalLabComponent,
     GlobalLabsComponent,
     GlobalRegisterComponent,

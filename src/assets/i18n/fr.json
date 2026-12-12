@@ -1361,17 +1361,89 @@
     }
   },
   "welcomeFlow": {
-    "steps": {
-      "intro": "Salut, je suis Bucky, ton collègue IA de Global Solutions Lab. Pour commencer, créons un environnement de solution rien que pour toi.",
-      "focusQuestion": "Quel est ton objectif en utilisant Global Solutions Lab ?",
-      "imagePlaceholder": "",
-      "sdgPrompt": "Sélectionne tous les Objectifs de développement durable (ODD) qui t'intéressent.",
-      "namePrompt": "Indique ton prénom et ton nom.",
-      "emailPrompt": "Entre ton courriel.",
-      "passwordPrompt": "Crée un mot de passe pour démarrer.",
-      "termsPrompt": "Accepte les conditions générales.",
-      "verifyPrompt": "Presque terminé ! Consulte ton courriel pour le lien de vérification."
+    "guideTitles": {
+      "interests": {
+        "lead": "Près de",
+        "accent": "chez vous."
+      },
+      "account": {
+        "lead": "Votre",
+        "accent": "espace."
+      },
+      "terms": {
+        "lead": "Ensemble,",
+        "accent": "on avance."
+      },
+      "verify": {
+        "lead": "On y est",
+        "accent": "presque."
+      }
     },
+    "hello": "Bonjour, je suis",
+    "language": "Choisir la langue",
+    "member": "Déjà membre ?",
+    "guest": "Explorer sans compte",
+    "step": "Étape {{number}} sur {{total}}",
+    "back": "Étape précédente",
+    "headings": {
+      "focus": {
+        "lead": "Que souhaitez-vous",
+        "accent": "faire ?",
+        "hint": "Choisissez la réponse qui vous correspond le mieux."
+      },
+      "interests": {
+        "lead": "Qu’est-ce qui vous",
+        "accent": "tient à cœur ?",
+        "hint": "Choisissez un ou plusieurs objectifs de développement durable de l’ONU."
+      },
+      "account": {
+        "lead": "Créons votre",
+        "accent": "profil.",
+        "hint": "Choisissez une adresse e-mail que vous pouvez consulter maintenant."
+      },
+      "terms": {
+        "lead": "Avant de",
+        "accent": "commencer.",
+        "hint": "Lisez et acceptez les trois engagements ci-dessous."
+      },
+      "verify": {
+        "lead": "Consultez vos",
+        "accent": "e-mails."
+      }
+    },
+    "guide": {
+      "focus": "Je suis votre guide IA au Global Solutions Lab. Trouvons ensemble par où commencer.",
+      "solutions": "Pensez à un problème du quotidien. Je vous aiderai à en faire un plan à tester.",
+      "explore": "Suivez votre curiosité. Découvrons ce que les communautés du monde entier essaient déjà.",
+      "collaboration": "Rejoignez une équipe, échangez des idées et apportez un regard neuf.",
+      "implementation": "Je peux vous aider à identifier les partenaires et les ressources nécessaires.",
+      "other": "La curiosité est un bon point de départ. Voyons ce qui vous intéresse.",
+      "interests": "Pensez aux changements que vous aimeriez voir autour de vous. Choisissez autant d’objectifs que vous le souhaitez.",
+      "account": "Dans votre espace, vous pourrez retrouver vos idées, rencontrer des partenaires et créer des solutions.",
+      "terms": "Au Lab, vous pouvez concevoir des solutions et aider les autres à améliorer les leurs.",
+      "verify": "Dernière étape. Ouvrez le lien reçu par e-mail, puis revenez ici pour accéder au Lab."
+    },
+    "choices": {
+      "solutions": "Concevoir une solution",
+      "explore": "Explorer les défis locaux et mondiaux",
+      "collaboration": "Créer une solution en équipe",
+      "implementation": "Trouver des partenaires ou des financements",
+      "other": "Je viens par curiosité"
+    },
+    "count": "Sélection : {{count}}",
+    "all": "Tout sélectionner",
+    "clear": "Tout effacer",
+    "required": "Remplissez ce champ.",
+    "invalidEmail": "Saisissez une adresse e-mail valide.",
+    "passwordHint": "Utilisez au moins 6 caractères.",
+    "match": "Les mots de passe doivent correspondre.",
+    "weak": "Choisissez un mot de passe plus robuste.",
+    "show": "Afficher les mots de passe",
+    "hide": "Masquer les mots de passe",
+    "create": "Créer mon compte",
+    "existing": "Il existe déjà un compte pour cette adresse.",
+    "reset": "Réinitialiser le mot de passe",
+    "resending": "Envoi…",
     "buttons": {
       "continue": "Continuer",
       "done": "Terminer"
@@ -1384,10 +1456,6 @@
         "implementation": "Trouver des partenaires et des financements pour mettre en œuvre les solutions",
         "other": "Autre chose"
       }
-    },
-    "sdg": {
-      "title": "Objectifs de développement durable (ODD)",
-      "selectAll": "Sélectionner tous les ODD"
     },
     "forms": {
       "firstName": "Prénom",
@@ -1417,19 +1485,6 @@
       "recovered": "Votre compte existant a été récupéré",
       "failure": "Échec de l'inscription. Réessaie !"
     },
-    "alerts": {
-      "fillAllFields": "Remplis tous les champs"
-    },
-    "aria": {
-      "close": "Fermer",
-      "check": "Icône de validation",
-      "error": "Icône d'erreur"
-    },
-    "ai": {
-      "name": "Bucky",
-      "stepImageAlt": "Illustration de l'étape",
-      "avatarAlt": "Portrait de Bucky"
-    },
     "verification": {
       "title": "Vérifiez votre courriel",
       "accountFoundTitle": "Nous avons trouvé votre compte existant",
@@ -1445,7 +1500,8 @@
       "emailResent": "Le courriel de vérification a été renvoyé. Veuillez vérifier votre boîte de réception.",
       "resendError": "Échec de l'envoi du courriel de vérification. Veuillez réessayer.",
       "resendLink": "Renvoyer le courriel de vérification",
-      "goToLogin": "Aller à la connexion"
+      "goToLogin": "Aller à la connexion",
+      "recent": "Cherchez le dernier lien de vérification dans vos e-mails. Vous pouvez en demander un nouveau ci-dessous."
     }
   },
   "overviewPage": {

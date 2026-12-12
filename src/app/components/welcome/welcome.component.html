@@ -1,35 +1,240 @@
-<div class="dark:bg-slate-900 min-h-screen  ">
-        <div *ngIf="currentIndexDisplay>=0" class=" container px-6 flex  mx-auto  justify-center">
-        
-          
+<header>
+  <a class="brand" routerLink="/" [attr.aria-label]="'footer.homeLabel' | translate">
+    <img src="/assets/img/gsl-logo.png" width="43" height="43" alt="" />
+    <span>Global Solutions <em>Lab</em></span>
+  </a>
+  <div class="links">
+    <label class="language">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18" />
+      </svg>
+      {{ language.currentLanguage | uppercase }}
+      <select
+        [value]="language.currentLanguage"
+        (change)="language.use($any($event.target).value)"
+        [attr.aria-label]="'welcomeFlow.language' | translate"
+      >
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+      </select>
+    </label>
+    <span>{{ 'welcomeFlow.member' | translate }}</span>
+    <a class="lab-action" routerLink="/login">{{ 'navbar.login' | translate }}</a>
+  </div>
+</header>
+<main [class.interests]="stepKey === 'interests'">
+  <aside class="guide">
+    <div class="portrait">
+      <svg viewBox="0 0 320 200" aria-hidden="true">
+        <ellipse cx="160" cy="100" rx="143" ry="55" transform="rotate(-21 160 100)" stroke-dasharray="3 5" />
+        <circle cx="160" cy="100" r="91" />
+        <circle cx="160" cy="100" r="84" stroke-dasharray="1 5" />
+        <g fill="#146962" stroke="none">
+          <path d="M54 41q1 13 14 14-13 1-14 14-1-13-14-14 13-1 14-14Z" />
+          <circle cx="30" cy="160" r="4" />
+          <circle cx="261" cy="125" r="3" />
+          <path fill="#e89f42" d="M258 26q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11Z" />
+          <circle fill="#e89f42" cx="86" cy="153" r="5" />
+        </g>
+      </svg>
+      <img src="/assets/img/fuller.jpg" width="156" height="156" fetchpriority="high" alt="" />
+    </div>
+    <div class="guide-copy">
+      <p class="greeting">
+        @if (step === 0) {
+          {{ 'welcomeFlow.hello' | translate }} <em>Bucky.</em>
+        } @else {
+          {{ 'welcomeFlow.guideTitles.' + stepKey + '.lead' | translate }}
+          <em>{{ 'welcomeFlow.guideTitles.' + stepKey + '.accent' | translate }}</em>
+        }
+      </p>
+      <p aria-live="polite">
+        {{ 'welcomeFlow.guide.' + (step === 0 && focus ? focus : stepKey) | translate }}
+      </p>
+    </div>
+    <div class="landscape" aria-hidden="true"></div>
+  </aside>
 
+  <section class="stage" #stage>
+    <div class="progress">
+      @if (step > 0 && stepKey !== 'verify') {
+        <button
+          type="button"
+          [disabled]="!!busy"
+          (click)="back()"
+          [attr.aria-label]="'welcomeFlow.back' | translate"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7" /></svg>
+        </button>
+      }
+      <div class="track" aria-hidden="true">
+        @for (key of steps; track key) {
+          <i [class.filled]="$index <= step"></i>
+        }
+      </div>
+      <span>{{ 'welcomeFlow.step' | translate: { number: step + 1, total: steps.length } }}</span>
+    </div>
 
-                <svg   (click)="goBackTimeLine(currentIndexDisplay)" class=" cursor-pointer mt-8  w-[32px] h-[32px] text-gray-800 dark:text-white  mx-2 " aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7"/>
-            </svg>
-            
-                <div class="w-full max-w-2xl  bg-gray-200 rounded-full h-2.5 dark:bg-gray-700 mt-10 ">
-                    <div class="bg-teal-600 h-2.5 rounded-full" style="width: {{initial}}%"></div>
-                </div>
-        
-        </div>
-        <div class="mt-10"></div>
-            <div class="container flex mx-auto  justify-center max-w-4xl" *ngFor="let key of stepKeys; let i= index">
-
-                <app-welcome-steps
-                [textKey]="key"
-                *ngIf="display[i]"
-                [buttonKey]="buttonKeys[i]"
-                (buttonInfoEvent)="updatePlayground($event)"
-                [stepNumber]="currentIndexDisplay"
-                [focusSelectedArray]="selected"
-                [sdgSelected]="sdgSelected"
-                
-                >
-                   
-
-                </app-welcome-steps>
-              
+    @let page = stepKey;
+    <form class="page" (ngSubmit)="next()" novalidate>
+      <h1 tabindex="-1" id="step-title">
+        {{ 'welcomeFlow.headings.' + page + '.lead' | translate }}
+        <em>{{ 'welcomeFlow.headings.' + page + '.accent' | translate }}</em>
+      </h1>
+      @if (page !== 'verify') {
+        <p class="hint">{{ 'welcomeFlow.headings.' + page + '.hint' | translate }}</p>
+      }
+      @switch (page) {
+        @case ('focus') {
+          <app-welcome-steps [(focus)]="focus" />
+        }
+        @case ('interests') {
+          <app-welcome-steps [interests]="true" [(goals)]="goals" />
+        }
+        @case ('account') {
+          <div class="account" [formGroup]="account" (input)="error = ''">
+            <div class="names">
+              @for (part of ['firstName', 'lastName']; track part) {
+                <label
+                  >{{ 'welcomeFlow.forms.' + part | translate }}
+                  <input
+                    type="text"
+                    [formControlName]="part"
+                    required
+                    [autocomplete]="part === 'firstName' ? 'given-name' : 'family-name'"
+                  />
+                  @if (account.get(part)?.touched && account.get(part)?.invalid) {
+                    <small>{{ 'welcomeFlow.required' | translate }}</small>
+                  }
+                </label>
+              }
             </div>
-
-</div>
+            <label
+              >{{ 'welcomeFlow.forms.email' | translate }}
+              <input type="email" formControlName="email" autocomplete="email" required />
+              @if (account.controls.email.touched && account.controls.email.invalid) {
+                <small>{{ 'welcomeFlow.invalidEmail' | translate }}</small>
+              }
+            </label>
+            <div class="password">
+              <label for="password">{{ 'welcomeFlow.forms.password' | translate }}</label>
+              <button
+                type="button"
+                (click)="showPassword = !showPassword"
+                [attr.aria-pressed]="showPassword"
+                aria-controls="password confirmation"
+              >
+                {{ (showPassword ? 'welcomeFlow.hide' : 'welcomeFlow.show') | translate }}
+              </button>
+              <input
+                [type]="showPassword ? 'text' : 'password'"
+                id="password"
+                autocomplete="new-password"
+                formControlName="password"
+                required
+                minlength="6"
+                aria-describedby="passwordHint"
+              />
+              <p
+                id="passwordHint"
+                [class.invalid]="account.controls.password.touched && account.controls.password.invalid"
+              >
+                {{ 'welcomeFlow.passwordHint' | translate }}
+              </p>
+            </div>
+            <label
+              >{{ 'welcomeFlow.forms.confirmPassword' | translate }}
+              <input
+                id="confirmation"
+                name="confirmPassword"
+                [type]="showPassword ? 'text' : 'password'"
+                autocomplete="new-password"
+                formControlName="confirmPassword"
+                required
+              />
+              @if (
+                account.controls.confirmPassword.touched &&
+                (account.hasError('mismatch') || account.controls.confirmPassword.invalid)
+              ) {
+                <small>{{ 'welcomeFlow.match' | translate }}</small>
+              }
+            </label>
+          </div>
+        }
+        @case ('terms') {
+          <p class="terms">{{ 'welcomeFlow.terms.body' | translate }}</p>
+          <div [formGroup]="agreements" class="agreements">
+            <label>
+              <input type="checkbox" formControlName="terms" />
+              <span
+                >{{ 'welcomeFlow.terms.checkboxTerms.prefix' | translate }}
+                <a routerLink="/privacy" target="_blank" rel="noopener">{{
+                  'welcomeFlow.terms.checkboxTerms.link' | translate
+                }}</a
+                >.</span
+              >
+            </label>
+            <label>
+              <input type="checkbox" formControlName="evaluator" />
+              <span
+                >{{ 'welcomeFlow.terms.checkboxEvaluator.prefix' | translate }}
+                <a routerLink="/overview" target="_blank" rel="noopener">{{
+                  'welcomeFlow.terms.checkboxEvaluator.solverLink' | translate
+                }}</a>
+                {{ 'welcomeFlow.terms.checkboxEvaluator.middle' | translate }}
+                <a routerLink="/evaluators" target="_blank" rel="noopener">{{
+                  'welcomeFlow.terms.checkboxEvaluator.evaluatorLink' | translate
+                }}</a
+                >{{ 'welcomeFlow.terms.checkboxEvaluator.suffix' | translate }}</span
+              >
+            </label>
+            <label
+              ><input type="checkbox" formControlName="fun" /><span>{{
+                'welcomeFlow.terms.checkboxFun' | translate
+              }}</span></label
+            >
+          </div>
+        }
+        @case ('verify') {
+          <p class="recipient">{{ account.controls.email.value }}</p>
+          <p class="terms">{{ 'welcomeFlow.verification.' + verification | translate }}</p>
+          <button class="text-button" type="button" [disabled]="!!busy" (click)="resend()">
+            {{
+              (busy === 'resend' ? 'welcomeFlow.resending' : 'welcomeFlow.verification.resendLink')
+                | translate
+            }}
+          </button>
+        }
+      }
+      @if (notice) {
+        <p class="notice" role="status">{{ notice | translate }}</p>
+      }
+      @if (error) {
+        <p role="alert">
+          {{ error | translate }}
+          @if (error === 'welcomeFlow.existing') {
+            <a routerLink="/login">{{ 'navbar.login' | translate }}</a> ·
+            <a routerLink="/forgot-password">{{ 'welcomeFlow.reset' | translate }}</a>
+          }
+        </p>
+      }
+      <div class="actions">
+        <button class="next" type="submit" [disabled]="blocked" [attr.aria-busy]="!!busy">
+          {{ actionKey | translate }}
+          @if (busy) {
+            <span class="spinner" aria-hidden="true"></span>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7" /></svg>
+          }
+        </button>
+        @if (page === 'focus') {
+          <a class="guest" routerLink="/home"
+            >{{ 'welcomeFlow.guest' | translate }} <span aria-hidden="true">↗</span></a
+          >
+        }
+      </div>
+    </form>
+  </section>
+</main>

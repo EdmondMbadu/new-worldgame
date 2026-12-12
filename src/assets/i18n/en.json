@@ -1360,17 +1360,89 @@
     }
   },
   "welcomeFlow": {
-    "steps": {
-      "intro": "Hi, I am Bucky, your Global Solutions Lab AI colleague. To start the Global Solutions Lab, let's build a solution environment just for you.",
-      "focusQuestion": "What is your focus for using Global Solutions Lab?",
-      "imagePlaceholder": "",
-      "sdgPrompt": "Select all Sustainable Development Goals (SDGs) that interest you.",
-      "namePrompt": "Enter your first and last name.",
-      "emailPrompt": "Enter your email.",
-      "passwordPrompt": "Create a password to get started.",
-      "termsPrompt": "Please accept the Terms and Conditions.",
-      "verifyPrompt": "Almost done! Please check your email for the verification link."
+    "guideTitles": {
+      "interests": {
+        "lead": "Think",
+        "accent": "locally."
+      },
+      "account": {
+        "lead": "A space of",
+        "accent": "your own."
+      },
+      "terms": {
+        "lead": "Better",
+        "accent": "together."
+      },
+      "verify": {
+        "lead": "Almost",
+        "accent": "there."
+      }
     },
+    "hello": "Hi, I’m",
+    "language": "Choose your language",
+    "member": "Already a member?",
+    "guest": "Explore as a guest",
+    "step": "Step {{number}} of {{total}}",
+    "back": "Previous step",
+    "headings": {
+      "focus": {
+        "lead": "What brings you",
+        "accent": "here?",
+        "hint": "Choose the one that feels most like you."
+      },
+      "interests": {
+        "lead": "What matters to",
+        "accent": "you?",
+        "hint": "Pick one or more of the UN Sustainable Development Goals."
+      },
+      "account": {
+        "lead": "Let’s get you",
+        "accent": "set up.",
+        "hint": "Use an email address you can check now."
+      },
+      "terms": {
+        "lead": "Before we",
+        "accent": "begin.",
+        "hint": "Read and confirm the three agreements below."
+      },
+      "verify": {
+        "lead": "Check your",
+        "accent": "inbox."
+      }
+    },
+    "guide": {
+      "focus": "I’m your AI guide at Global Solutions Lab. Let’s find a place for you to start.",
+      "solutions": "Start with a problem you see every day. I’ll help you turn it into a plan you can test.",
+      "explore": "Follow your curiosity. We can look at what communities around the world are trying.",
+      "collaboration": "You can join a team, trade ideas and bring a different perspective to a challenge.",
+      "implementation": "I can help you map out who could support your idea and what you’ll need to get it moving.",
+      "other": "It’s fine to come in curious. Let’s start with a few things you care about.",
+      "interests": "Think about the change you’d love to see where you live. You can choose as many goals as you like.",
+      "account": "Your workspace is where you’ll keep your ideas, meet teammates and build solutions.",
+      "terms": "Here in the Lab, you can design solutions and help others improve theirs.",
+      "verify": "One last step. Open the link in your email, then come back here to enter the Lab."
+    },
+    "choices": {
+      "solutions": "Build a solution to a problem",
+      "explore": "Explore local and global challenges",
+      "collaboration": "Work with others on a solution",
+      "implementation": "Find partners or funding",
+      "other": "I’m just curious"
+    },
+    "count": "{{count}} selected",
+    "all": "Select all",
+    "clear": "Clear all",
+    "required": "Enter a name.",
+    "invalidEmail": "Enter a valid email address.",
+    "passwordHint": "Use at least 6 characters.",
+    "match": "The passwords need to match.",
+    "weak": "Choose a stronger password.",
+    "show": "Show passwords",
+    "hide": "Hide passwords",
+    "create": "Create my account",
+    "existing": "An account already exists for this email.",
+    "reset": "Reset password",
+    "resending": "Sending…",
     "buttons": {
       "continue": "Continue",
       "done": "Done"
@@ -1383,10 +1455,6 @@
         "implementation": "Locating partners and funding for implementing solutions",
         "other": "Something else"
       }
-    },
-    "sdg": {
-      "title": "Sustainable Development Goals (SDGs)",
-      "selectAll": "Select all SDGs"
     },
     "forms": {
       "firstName": "First name",
@@ -1416,19 +1484,6 @@
       "recovered": "Your existing account was recovered",
       "failure": "Registration failed. Try again!"
     },
-    "alerts": {
-      "fillAllFields": "Fill all the fields"
-    },
-    "aria": {
-      "close": "Close",
-      "check": "Check icon",
-      "error": "Error icon"
-    },
-    "ai": {
-      "name": "Bucky",
-      "stepImageAlt": "Step illustration",
-      "avatarAlt": "Bucky portrait"
-    },
     "verification": {
       "title": "Verify Your Email",
       "accountFoundTitle": "We found your existing account",
@@ -1444,7 +1499,8 @@
       "emailResent": "Verification email has been resent. Please check your inbox.",
       "resendError": "Failed to resend verification email. Please try again.",
       "resendLink": "Resend verification email",
-      "goToLogin": "Go to login"
+      "goToLogin": "Go to login",
+      "recent": "Check your inbox for the most recent verification link. You can request a new one below."
     }
   },
   "overviewPage": {

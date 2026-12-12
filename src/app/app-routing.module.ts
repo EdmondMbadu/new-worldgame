@@ -9,6 +9,14 @@ import { protectedPathsCanMatch } from './protected/protected-paths.can-match';
 
 const routes: Routes = [
   {
+    path: 'get-started',
+    loadComponent: () => import('./components/welcome/welcome.component').then(m => m.WelcomeComponent),
+  },
+  {
+    path: 'welcome',
+    loadComponent: () => import('./components/welcome/welcome.component').then(m => m.WelcomeComponent),
+  },
+  {
     path: 'login',
     loadComponent: () => import('./components/login/login.component').then((m) => m.LoginComponent),
   },
