@@ -194,6 +194,21 @@ describe('Policy brief report integration', () => {
     expect(component.aiFeedbackFormatted).toContain('Add costs.');
   });
 
+  it('sends visual direction separately and preserves it after an unsuccessful request', async () => {
+    component.visualDirection = '  Use blue watercolor.\nEmphasize the clinic.  ';
+    await component.generateInfographic();
+    expect(set.calls.mostRecent().args[0]).toEqual({
+      solutionId: 'solution', solutionTitle: 'Clinic power', prompt: component.currentDraftText,
+      visualDirection: 'Use blue watercolor.\nEmphasize the clinic.',
+    });
+    updates.next({ status: { state: 'ERRORED', message: 'Please retry.' } });
+    expect(component.visualDirection).toContain('blue watercolor');
+    component.visualDirection = '   ';
+    await component.generateInfographic();
+    expect(set.calls.mostRecent().args[0].visualDirection).toBeUndefined();
+    expect(set.calls.count()).toBe(2);
+  });
+
   it('supports a PowerPoint-only deck and keeps earlier artwork after an empty reply', async () => {
     await component.generateAiPresentation();
     updates.next({ status: { state: 'COMPLETED' }, response: { slideCount: 6, downloadUrl: 'https://example.org/demo.pptx' } });

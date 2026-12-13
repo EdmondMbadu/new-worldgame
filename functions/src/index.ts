@@ -12840,7 +12840,9 @@ export const onInfographicRequest = functions
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     try {
-      const image = await generateInfographicImage(new GoogleGenAI({ apiKey: GEMINI_KEY }), title, prompt);
+      const image = await generateInfographicImage(
+        new GoogleGenAI({ apiKey: GEMINI_KEY }), title, prompt, data.visualDirection
+      );
       const generated = Date.now();
       const path = `infographics/${context.params.uid}/${snap.id}.${image.extension}`;
       const token = randomUUID();

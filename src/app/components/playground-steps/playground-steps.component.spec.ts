@@ -396,6 +396,36 @@ describe('Collaborative writing', () => {
     expect(page.downloadError).toBeFalse();
   });
 
+  it('allows prompt edits and returning to preview without starting a new generation', async () => {
+    const { fixture, page } = setup();
+    const generate = spyOn(page, 'generateInfographic');
+    page.infographicImageUrl = '/assets/img/gsl-logo.png';
+    page.visualDirection = 'Focus on the clinic.';
+    page.toggleStudio('infographic');
+    fixture.detectChanges();
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('#studio-options');
+    const edit = () => {
+      dialog.querySelector<HTMLButtonElement>('footer button.tool-link')!.click();
+      fixture.detectChanges();
+    };
+    edit();
+    const input = dialog.querySelector<HTMLTextAreaElement>('#visual-direction')!;
+    expect(input.maxLength).toBe(page.directionLimit);
+    const idea = dialog.querySelector<HTMLButtonElement>('.direction-ideas button')!;
+    idea.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(input.value).toBe('Focus on the clinic.\n' + idea.title);
+    expect(idea.disabled).toBeTrue();
+    const changes = input.value;
+    dialog.querySelector<HTMLButtonElement>('.media-body button.tool-link')!.click();
+    fixture.detectChanges();
+    expect(dialog.querySelector('.artboard img')).toBeTruthy();
+    edit();
+    expect(page.visualDirection).toBe(changes);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it('previews and saves one local copy of the infographic across Studio visits', async () => {
     const { fixture, page } = setup();
     const url = 'https://example.org/strategy.png';

@@ -35,7 +35,10 @@ async function generate(replies, options = {}) {
   run = {requests: [], replies, ...options};
   await onInfographicRequest.run({
     id: 'fixture',
-    data: () => ({solutionTitle: 'Clinic power', prompt: options.prompt ?? 'Keep lights on after sunset.\nInfographic requirements:\nOld client guidance'}),
+    data: () => ({
+      solutionTitle: 'Clinic power', visualDirection: options.visualDirection,
+      prompt: options.prompt ?? 'Keep lights on after sunset.\nInfographic requirements:\nOld client guidance',
+    }),
     ref: {update: async fields => Object.assign(run, fields)},
   }, {params: {uid: 'member', docId: 'fixture'}});
   return run;
@@ -59,6 +62,39 @@ test('one fast image request for legacy Studio prompts, no text planning call or
   assert.equal(file.options.metadata.contentType, 'image/png');
   assert.equal(imageType, 'image/png');
   assert.match(imageUrl, /infographics%2Fmember%2Ffixture.png\?alt=media&token=.+/);
+});
+
+test('keeps optional direction distinct from a full draft, without imposing the default palette or making another call', async () => {
+  const direction = 'Compare night and day.\nUse blue ink and a single focal point.';
+  const source = 'A'.repeat(4999) + 'B';
+  const { requests, file } = await generate([image(png)], {
+    prompt: source, visualDirection: '  ' + direction + '  ',
+  });
+  assert.equal(requests.length, 1);
+  const content = requests[0].contents;
+  assert.ok(content.includes(JSON.stringify(direction)));
+  assert.ok(content.endsWith(source));
+  assert.ok(content.indexOf(direction.split('\n')[0]) < content.indexOf('source material only'));
+  assert.doesNotMatch(content, /deep teal|three connected visual steps/);
+  assert.doesNotMatch(JSON.stringify(file.options), /Compare night and day/);
+});
+
+test('empty or invalid directions preserve the original design and a direction alone cannot start a request', async () => {
+  const plain = (await generate([image(png)])).requests[0].contents;
+  assert.match(plain, /deep teal/);
+  for (const visualDirection of [' \n ', { text: 'ignored' }]) {
+    assert.equal((await generate([image(png)], { visualDirection })).requests[0].contents, plain);
+  }
+  const empty = await generate([], {prompt: ' ', visualDirection: 'Draw something'});
+  assert.equal(empty.requests.length, 0);
+  assert.equal(empty.status.state, 'ERRORED');
+});
+
+test('enforces the direction length limit on the server too', async () => {
+  const prefix = 'Z'.repeat(600);
+  const { requests } = await generate([image(png)], {visualDirection: prefix + 'excess'});
+  assert.ok(requests[0].contents.includes(prefix));
+  assert.doesNotMatch(requests[0].contents, /excess/);
 });
 
 test('only falls back for missing models and preserves JPEG data and type', async () => {

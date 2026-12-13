@@ -1,0 +1,39 @@
+.media-art.art-portrait { padding-block: 13px; }
+.media-art.art-portrait :is(svg, img) {
+  width: 100%;
+  height: clamp(84px, 14dvh, 132px);
+  object-fit: contain;
+}
+.visual-prompt label { margin-top: 22px; }
+.visual-prompt textarea:focus {
+  outline: 2px solid var(--lab-teal);
+  outline-offset: 1px;
+}
+.direction-ideas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.direction-ideas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  color: var(--lab-teal);
+  background: var(--lab-tint);
+  font: 500 13px/1.35 var(--lab-sans);
+}
+.direction-ideas button span { font-size: 16px; line-height: 1; }
+.direction-ideas button:enabled:hover { color: var(--lab-paper); background: var(--lab-teal); }
+.direction-ideas button:disabled { color: var(--lab-muted); background: var(--lab-paper); cursor: default; }
+.direction-ideas small { margin-left: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .direction-ideas button { min-height: 36px; }
+  .media-body:has(.visual-prompt) .tool-buttons { gap: 5px 16px; }
+}
+@media (max-height: 600px) {
+  .media-art.art-portrait { display: none; }
+}

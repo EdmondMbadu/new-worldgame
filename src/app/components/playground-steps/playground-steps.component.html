@@ -116,7 +116,7 @@
         @let visual = tool === 'infographic';
         @let busy = isStudioBusy(tool) && !(feedback && showHumanInvite);
         @let reader = report && !editingReport && !!reportText && !busy;
-        @let gallery = visual && !!infographicImageUrl && !busy;
+        @let gallery = visual && !!infographicImageUrl && !editingInfographic && !busy;
         @let project = currentSolution.title || (fr ? 'Solution sans titre' : 'Untitled solution');
         <div class="tool-sheet" [class.compose]="report && !reader && !busy" [class.reader]="reader"
           [class.visual]="gallery" [class.response]="feedback" [class.waiting]="busy">
@@ -424,7 +424,10 @@
             <footer class="tool-foot">
               @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
               <div class="tool-buttons">
-                <button type="button" class="tool-link" (click)="createStudioResult()" [disabled]="!!savingFor || !currentDraftText">{{ fr ? 'Recréer' : 'Create another' }}</button>
+                <button type="button" class="tool-link" (click)="editingInfographic = true; infographicZoom = false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z"/></svg>
+                  {{ fr ? 'Modifier la consigne' : 'Edit prompt' }}
+                </button>
                 <a [href]="infographicImageUrl" target="_blank" rel="noopener noreferrer" class="tool-link">{{ fr ? 'Ouvrir' : 'Open original' }} ↗</a>
                 @if (infographicFile; as file) {
                   <a class="lab-action primary" [href]="file.href" [download]="file.filename">
@@ -454,6 +457,8 @@
                       <ellipse cx="161" cy="74" rx="47" ry="10" stroke="#f8c58d" transform="rotate(11 161 74)"/>
                     </g>
                   </svg>
+                } @else if (editingInfographic && infographicFile) {
+                  <img [src]="infographicFile.href" [alt]="project">
                 } @else {
                   <svg viewBox="0 0 240 140">
                     <rect x="77" y="10" width="90" height="120" rx="4" fill="#0c645c" transform="rotate(8 122 70)"/>
@@ -487,11 +492,33 @@
                         [googleId]="presentationGoogleId" [fr]="fr" />
                     }
                   </div>
+                } @else if (deck) {
+                  <p>{{ fr ? 'Créez un diaporama modifiable à partir de votre solution et de ses documents. Il sera enregistré dans Documents.' :
+                    'Turn your solution and supporting documents into an editable deck. A copy will be saved to Documents.' }}</p>
                 } @else {
-                  <p>{{ deck ? (fr ? 'Créez un diaporama modifiable à partir de votre solution et de ses documents. Il sera enregistré dans Documents.' :
-                    'Turn your solution and supporting documents into an editable deck. A copy will be saved to Documents.') :
-                    (fr ? 'Créez une image à partir de votre stratégie. Vous pourrez l’agrandir et la télécharger.' :
-                    'Turn your strategy into a single image. Preview it at full size before downloading.') }}</p>
+                  <p>{{ fr ? 'Le visuel sera créé à partir de votre brouillon. Vous pouvez préciser le public, le sujet ou le style.' :
+                    'Studio uses your draft. You can suggest a focus, an audience, or a visual style.' }}</p>
+                  <div class="visual-prompt">
+                    <label for="visual-direction">
+                      {{ fr ? 'Consigne visuelle' : 'Visual prompt' }}
+                      <span>{{ fr ? 'Facultatif' : 'Optional' }}</span>
+                    </label>
+                    <textarea id="visual-direction" #directionField rows="3"
+                      [(ngModel)]="visualDirection" [maxlength]="directionLimit"
+                      [placeholder]="fr ? 'Par exemple, montrez le point de vue des familles dans un style dessiné à la main, avec des teintes chaudes.' :
+                        'For example, show the project from a family’s perspective. Use warm colors and a hand-drawn style.'"></textarea>
+                    <div class="direction-ideas">
+                      @for (idea of directionIdeas[fr ? 'fr' : 'en']; track idea.label) {
+                        <button type="button" [title]="idea.text" (click)="addDirectionIdea(idea.text, directionField)"
+                          [disabled]="visualDirection.includes(idea.text) || visualDirection.trim().length + 1 + idea.text.length > directionLimit">
+                          <span aria-hidden="true">+</span> {{ idea.label }}
+                        </button>
+                      }
+                      @if (visualDirection.length) {
+                        <small>{{ visualDirection.length }} / {{ directionLimit }}</small>
+                      }
+                    </div>
+                  </div>
                 }
                 @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
                 @if (visual && !currentDraftText) { <p>{{ fr ? 'Complétez votre brouillon pour commencer.' : 'Add some text to your draft to get started.' }}</p> }
@@ -499,10 +526,15 @@
                   <button type="button" [class]="ready ? 'tool-link' : 'lab-action primary'" (click)="createStudioResult()"
                     [disabled]="!!savingFor || (deck ? !(currentSolution.solutionId || id) : !currentDraftText)">
                     {{ ready ? (fr ? 'Recréer' : 'Create another') : deck ? (fr ? 'Créer le diaporama' : 'Create slide deck') :
+                      editingInfographic ? (fr ? 'Créer une nouvelle version' : 'Create new version') :
                       (fr ? 'Créer l’infographie' : 'Create infographic') }}
                   </button>
                   @if (deck) {
                     <a class="tool-link" [routerLink]="['/document-files', currentSolution.solutionId || id]">{{ fr ? 'Mes documents' : 'View documents' }} ↗</a>
+                  } @else if (editingInfographic) {
+                    <button type="button" class="tool-link" (click)="editingInfographic = false; studioSaveError = ''">
+                      {{ fr ? 'Retour à l’aperçu' : 'Back to preview' }}
+                    </button>
                   }
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, ViewChild, ViewChildren, QueryList } from '@angular/core';
 import { Router, NavigationEnd, Route } from '@angular/router';
 import { formatStudioReport } from './studio-report';
+import { INFOGRAPHIC_DIRECTION_LIMIT, infographicDirection } from '../../../../functions/src/shared/infographic';
 import { prepareStudioContent, studioLogo, type StudioContent } from './studio-content';
 import { PolicyBrief, PolicyBriefContext, PolicyBriefScope, POLICY_BRIEF_REPORT, parsePolicyBrief, policyBriefToText } from '../../../../functions/src/shared/policy-brief';
 import { buildPolicyBriefSource } from 'src/app/utils/policy-brief-source';
@@ -105,7 +106,7 @@ interface StepProgressSummary {
     templateUrl: './playground-steps.component.html',
     styleUrls: [
       './playground-steps.component.css', './solution-journey.css', './workspace-team.css',
-      './studio.css', './studio-tools.css', './studio-reports.css',
+      './studio.css', './studio-tools.css', './studio-reports.css', './studio-infographic.css',
     ],
     standalone: false
 })
@@ -468,6 +469,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     if (tool === 'presentation' && !this.presentationLoading) this.restoreSavedDeck();
     this.studioActivePanel = tool;
     this.infographicZoom = false;
+    this.editingInfographic = false;
     this.studioSaveError = '';
     const dialog = this.studioOptions?.nativeElement;
     if (dialog && !dialog.open) dialog.showModal();
@@ -592,6 +594,21 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   // Infographic generation state
+  editingInfographic = false;
+  visualDirection = '';
+  readonly directionLimit = INFOGRAPHIC_DIRECTION_LIMIT;
+  readonly directionIdeas = {
+    en: [
+      { label: 'Before & after', text: 'Compare life before and after the solution, side by side.' },
+      { label: 'Who benefits', text: 'Focus on the people who benefit and show how their daily lives change.' },
+      { label: 'How it works', text: 'Show how the solution works in a simple sequence from left to right.' },
+    ],
+    fr: [
+      { label: 'Avant et après', text: 'Comparez côte à côte la vie avant et après la mise en œuvre de la solution.' },
+      { label: 'Bénéficiaires', text: 'Montrez qui bénéficie de la solution et comment elle change leur quotidien.' },
+      { label: 'Fonctionnement', text: 'Illustrez le fonctionnement de la solution par étapes, de gauche à droite.' },
+    ],
+  };
   infographicLoading = false;
   infographicStatus = '';
   infographicError = '';
@@ -2771,6 +2788,13 @@ STYLE REQUIREMENTS:
     }
   }
 
+  addDirectionIdea(text: string, field: HTMLTextAreaElement) {
+    const next = [this.visualDirection.trim(), text].filter(Boolean).join('\n');
+    if (next.length > this.directionLimit || this.visualDirection.includes(text)) return;
+    this.visualDirection = next;
+    field.focus();
+  }
+
   async generateInfographic() {
     if (this.infographicLoading) return;
     if (!this.auth.currentUser?.uid) {
@@ -2787,8 +2811,8 @@ STYLE REQUIREMENTS:
     this.infographicLoading = true;
     this.infographicStatus = this.fr ? 'Création de l’infographie…' : 'Creating your visual summary…';
 
-    // Build the infographic prompt based on solution data
-    const prompt = this.buildInfographicPrompt();
+    const prompt = this.buildInfographicSource();
+    const direction = infographicDirection(this.visualDirection);
 
     const docId = this.afs.createId();
     const collectionPath = `users/${this.auth.currentUser.uid}/infographics/${docId}`;
@@ -2814,6 +2838,7 @@ STYLE REQUIREMENTS:
     try {
       await docRef.set({
         prompt,
+        ...(direction ? { visualDirection: direction } : {}),
         solutionId: this.id,
         solutionTitle: this.currentSolution.title || 'Strategy'
       });
@@ -2887,7 +2912,7 @@ STYLE REQUIREMENTS:
     }
   }
 
-  private buildInfographicPrompt(): string {
+  private buildInfographicSource(): string {
     const overview = this.toPlainTextWithBreaks(this.currentSolution.description || '').slice(0, 600);
     return [overview, this.currentDraftText.slice(0, 4300)].filter(Boolean).join('\n\n');
   }
@@ -2926,6 +2951,7 @@ STYLE REQUIREMENTS:
         this.infographicLoading = false;
         this.infographicStatus = '';
         this.infographicZoom = false;
+        this.editingInfographic = false;
         this.infographicUnavailable = false;
         this.infographicImageUrl = url;
       }
