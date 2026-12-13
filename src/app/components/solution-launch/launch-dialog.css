@@ -29,6 +29,9 @@ input,select,textarea {display:block;margin-top:5px;width:100%;padding:11px 13px
 input,select {height:45px}
 textarea {resize:vertical;line-height:1.58}
 .editor {height:clamp(170px,33dvh,400px);padding:16px;background:var(--lab-panel);font-size:16px}
+.editor-tools {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+.editor-tools label {margin:0}
+.editor-tools button {border:0;background:var(--lab-tint);min-height:36px;padding:7px 12px;font-size:13px}
 footer,.actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
 footer {justify-content:flex-end}
 @media(max-width:520px) {

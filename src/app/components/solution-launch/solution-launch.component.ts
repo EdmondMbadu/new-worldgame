@@ -1,3 +1,5 @@
+import { NavbarModule } from '../../shared/navbar.module';
+import { LaunchStudio } from './launch-studio';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, HostListener, inject, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,15 +18,15 @@ import { LaunchDialog } from './launch-dialog';
 import { LaunchNotebook } from './launch-notebook';
 import { guides } from './launch-guides';
 import { LaunchSearchService, Results, SearchMode, SearchScope } from './launch-search.service';
-import { csv, dateKey, deadlinePassed, download, freshEntry, fullName, isDue, Lane, lanes, Lead, leadKey, memberLead,
+import { csv, dateKey, deadlinePassed, download, freshEntry, isDue, Lane, lanes, Lead, leadKey, memberLead,
   plain, publicLink, sections, stages, summary, uniqueLeads } from './launch';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, LaunchIcon, LaunchSky, LaunchDialog],
+  imports: [CommonModule, FormsModule, RouterLink, LaunchIcon, LaunchSky, LaunchDialog, NavbarModule, LaunchStudio],
   selector: 'app-solution-launch',
   templateUrl: './solution-launch.component.html',
-  styleUrls: ['./launch-header.css', './solution-launch.component.css'],
+  styleUrls: ['./launch-header.css', './launch-progress.css', './solution-launch.component.css'],
 })
 export class SolutionLaunchComponent {
   private route = inject(ActivatedRoute);
@@ -41,7 +43,6 @@ export class SolutionLaunchComponent {
   readonly book = new LaunchNotebook();
   readonly leadKey = leadKey;
   readonly deadlinePassed = deadlinePassed;
-  readonly fullName = fullName;
   lane = this.route.snapshot.data['lane'] as Lane;
   get section() { return sections[this.lane]; }
   id = '';
@@ -71,6 +72,8 @@ export class SolutionLaunchComponent {
   query = '';
   status = '';
   searching = false;
+  searchMode: SearchMode = 'find';
+  loadingFollowing = false;
   private request?: Subscription;
   people: Lead[] = [];
   memberText = '';
@@ -94,7 +97,7 @@ export class SolutionLaunchComponent {
       this.people = [];
       this.looking = term.length >= 2;
       if (!this.looking) return of(term ? [] : this.following);
-      return timer(180).pipe(switchMap(() => this.auth.searchUsers(term, 12)), map(users =>
+      return timer(180).pipe(switchMap(() => this.auth.searchUsers(term, 12).pipe(timeout({first:12000}))), map(users =>
         users.filter(u => u.uid !== this.user?.uid && u.email !== this.user?.email).map(memberLead)),
         catchError(() => {
           this.memberError = 'Couldn’t reach the member directory. Try searching again.';
@@ -114,6 +117,7 @@ export class SolutionLaunchComponent {
         this.solution = undefined;
         this.link = '';
         this.id = id;
+        this.loadingFollowing = false;
         this.following = [];
         this.lookup('');
         this.book.open(user?.uid || '', id);
@@ -143,9 +147,11 @@ export class SolutionLaunchComponent {
   private loadFollowing(user: User) {
     const ids = [...new Set(user.followingArray || [])].filter(uid => uid && uid !== user.uid && !uid.includes('/')).slice(0, 6);
     if (!ids.length) return;
-    forkJoin(ids.map(uid => this.auth.getAUser(uid).pipe(take(1), map(u => u && memberLead({...u, uid})),
+    this.loadingFollowing = true;
+    forkJoin(ids.map(uid => this.auth.getAUser(uid).pipe(timeout({first:12000}), take(1), map(u => u && memberLead({...u, uid})),
       catchError(() => of(undefined))))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(items => {
       if (this.user?.uid !== user.uid) return;
+      this.loadingFollowing = false;
       this.following = items.filter((item): item is Lead => !!item);
       if (!this.memberText.trim()) this.people = this.following;
     });
@@ -174,13 +180,14 @@ export class SolutionLaunchComponent {
   find(mode: SearchMode) {
     if (this.searching || !this.canWork) return;
     this.query = '';
+    this.searchMode = mode;
     this.searching = true;
     this.results.message = '';
     this.request = this.search.search(this.scope, mode, this.results).subscribe({
       next: results => { this.results = results; this.searching = false; },
       error: () => {
         this.searching = false;
-        this.results.message = 'Search couldn’t finish. Your previous results are still here. Try again in a moment.';
+        this.results.message = 'Search couldn’t finish. Try again in a moment.';
       },
     });
   }

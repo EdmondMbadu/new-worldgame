@@ -29,6 +29,8 @@ export class LaunchDialog {
   @Output() place = new EventEmitter<SlpLocationContext>();
   @Output() hideLead = new EventEmitter<Lead>();
   @Output() notify = new EventEmitter<string>();
+  @Output() materials = new EventEmitter<void>();
+  @ViewChild('editor') editor?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('modal') modal!: ElementRef<HTMLDialogElement>;
   readonly stages = stages;
   readonly sections = sections;
@@ -40,6 +42,8 @@ export class LaunchDialog {
   letter: Letter = {subject: '', body: ''};
   warning = '';
   feedback = '';
+  inserted = false;
+  editorTouched = false;
   discard = false;
   private original = '';
   private previous?: Panel;
@@ -50,8 +54,47 @@ export class LaunchDialog {
   }
   get message() { return [this.letter.subject, this.letter.body].join('\n\n'); }
   get mailto() {
+    return this.envelope + '&body=' + encodeURIComponent(this.letter.body);
+  }
+  get envelope() {
     return 'mailto:' + encodeURIComponent(emailAddress(this.letter.to)).replace('%40','@') +
-      '?subject=' + encodeURIComponent(this.letter.subject) + '&body=' + encodeURIComponent(this.letter.body);
+      '?subject=' + encodeURIComponent(this.letter.subject);
+  }
+  insert(text: string) {
+    if (this.panel !== 'write' || !text.trim()) return;
+    const current = this.letter.body;
+    const editor = this.editor?.nativeElement;
+    const cursor = this.editorTouched && editor?.value === current ? editor.selectionEnd : current.length;
+    const closing = current.lastIndexOf('\n\nThank you,');
+    const position = this.item && closing > 0 && cursor === current.length ? closing : cursor;
+    const before = current.slice(0, position).trimEnd();
+    const after = current.slice(position).trimStart();
+    const inserted = [before, text.trim()].filter(Boolean).join('\n\n');
+    const body = [inserted, after].filter(Boolean).join('\n\n');
+    if (body.length > 120000) {
+      this.warning = 'This report is too long to insert. Download it as a PDF from Studio instead.';
+      return;
+    }
+    this.letter.body = body;
+    this.inserted = true;
+    this.warning = this.feedback = '';
+    if (editor) {
+      editor.value = body;
+      editor.focus();
+      editor.setSelectionRange(inserted.length - text.trim().length, inserted.length, 'backward');
+    }
+  }
+  async emailLongDraft() {
+    const {body} = this.letter;
+    const envelope = this.envelope;
+    try {
+      await navigator.clipboard.writeText(body);
+      if (this.panel !== 'write' || body !== this.letter.body) return;
+      this.feedback = 'Copied';
+      window.location.href = envelope;
+    } catch {
+      this.warning = 'Copy the message manually, then paste it into your email app.';
+    }
   }
   get hasPrompts() { return /\[(?:Describe the problem|Your name|Walk readers|Describe what|Name the people)/.test(this.message); }
   get deadlinePassed() { return deadlinePassed(this.item?.lead.deadline); }
@@ -72,6 +115,8 @@ export class LaunchDialog {
     this.modal?.nativeElement.close();
     this.panel = this.previous = undefined;
     this.item = undefined;
+    this.inserted = false;
+    this.editorTouched = false;
     this.letter = {subject:'',body:''};
     this.discard = false;
   }

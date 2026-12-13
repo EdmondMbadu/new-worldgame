@@ -77,7 +77,13 @@
             <label>To (optional)<input type="email" maxlength="240" [(ngModel)]="letter.to" placeholder="Recipient’s email"></label>
           }
           <label>{{ item ? 'Subject' : 'Headline' }}<input maxlength="250" [(ngModel)]="letter.subject" (input)="feedback=''"></label>
-          <label>{{ item ? 'Message' : 'Article' }}<textarea class="editor" maxlength="35000" [(ngModel)]="letter.body" (input)="feedback=''"></textarea></label>
+          <div class="editor-tools">
+            <label for="launch-message">{{ item ? 'Message' : 'Article' }}</label>
+            <button (click)="materials.emit()"><svg launchIcon="plus"></svg>Insert from Studio</button>
+          </div>
+          <textarea id="launch-message" #editor class="editor" maxlength="120000" [(ngModel)]="letter.body"
+            (click)="editorTouched=true" (keyup)="editorTouched=true" (input)="feedback=''; inserted=false; editorTouched=true"></textarea>
+          @if (inserted) { <p class="fine" role="status">Studio text inserted. Check the highlighted passage before sharing.</p> }
           <div class="actions">
             @if (link && !letter.body.includes(link)) { <button (click)="letter.body = letter.body + '\n\n' + link; feedback=''">+ Add solution link</button> }
             <button (click)="copy()"><svg launchIcon="copy"></svg>{{ feedback || 'Copy' }}</button>
@@ -86,12 +92,15 @@
           <p class="fine" aria-live="polite">
             @if (hasPrompts) { Replace the bracketed prompts before sharing. }
             @if (!link) { No public link is included. Review any private details before sharing. }
-            @if (item && mailto.length >= 1900) { Copy the text into your email app for this longer message. }
+            @if (item && mailto.length >= 1900) { We’ll copy this longer message. Paste it into the email when it opens. }
             @else if (item) { Opening your email app creates a draft for review. }
             {{ item ? 'Saving keeps this draft with the lead' : 'Your article is saved' }} in this browser only.
           </p>
           <footer>
-            @if (item && mailto.length < 1900 && !hasPrompts && (!letter.to || emailAddress(letter.to))) { <a [href]="mailto"><svg launchIcon="mail"></svg>Open email app</a> }
+            @if (item && !hasPrompts && (!letter.to || emailAddress(letter.to))) {
+              @if (mailto.length < 1900) { <a [href]="mailto"><svg launchIcon="mail"></svg>Open email app</a> }
+              @else { <button (click)="emailLongDraft()"><svg launchIcon="mail"></svg>Copy &amp; open email</button> }
+            }
             <button class="primary" (click)="save()">Save draft</button>
           </footer>
         }

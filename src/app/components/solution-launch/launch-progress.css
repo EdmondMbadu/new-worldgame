@@ -1,0 +1,24 @@
+.member-page {padding-top:80px}
+@media(min-width:640px) {.member-page {margin-left:64px}}
+.member-page header {background:none;border:0}
+.member-page .topbar {height:40px;justify-content:space-between}
+.member-page .banner {margin-top:10px}
+.member-page summary {font-size:14px;color:var(--lab-teal);padding:6px 0}
+.spinner {display:inline-block;flex:none;width:17px;height:17px;border-radius:50%;border:2px solid;
+  border-right-color:transparent;animation:turn .85s linear infinite}
+.waiting,.starting,.progress {display:flex;align-items:center;gap:12px;font-size:14px;color:var(--lab-teal)}
+.starting {min-height:40vh;justify-content:center}
+.progress {position:relative;overflow:hidden;padding:16px 18px 18px;background:var(--lab-tint);border-radius:14px;margin-top:18px}
+.progress .spinner,.starting .spinner {width:23px;height:23px}
+.progress p {font-size:13px;color:var(--lab-copy);margin-top:2px}
+.progress::after {content:'';position:absolute;bottom:0;left:0;width:40%;height:3px;border-radius:2px;
+  background:var(--lab-teal);animation:slide 1.6s ease-in-out infinite}
+@keyframes turn {to {transform:rotate(360deg)}}
+@keyframes slide {from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media(prefers-reduced-motion:reduce){.spinner,.progress::after {animation:none}}
+.kit>button.studio-open {grid-column:1/-1;background:var(--lab-tint);border-radius:13px;
+  border:0;padding:13px 12px;margin-bottom:18px;gap:10px;color:var(--lab-teal)}
+.studio-mark {flex:none;color:var(--lab-teal);display:grid;place-items:center}
+.studio-open small {display:block;font-size:12px;font-weight:400;color:var(--lab-copy)}
+.kit>button.studio-open:hover {box-shadow:inset 0 0 0 1px var(--lab-teal)}
+@media(max-width:480px) {.heading .find-actions button {padding:8px 12px;gap:5px;font-size:13px}.find-actions {flex-wrap:wrap}}

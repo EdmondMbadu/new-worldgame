@@ -48,6 +48,8 @@ describe('Policy brief report integration', () => {
     await component.generateReport();
     const payload = set.calls.mostRecent().args[0];
     expect(payload.reportTypeId).toBe('policy-brief');
+    expect(payload.solutionId).toBe('solution');
+    expect(payload.launchOrder).toMatch(/^solution:/);
     expect(payload.policyBriefRequest.context).toEqual(component.policyBriefContext);
     expect(payload.policyBriefRequest.source).toContain(component.currentDraftText);
     expect(payload.policyBriefRequest.authors).toBe('Clinic team');

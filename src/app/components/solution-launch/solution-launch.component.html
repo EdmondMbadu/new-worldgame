@@ -1,14 +1,18 @@
+@if (user?.email) {
+  <app-navbar [sideBarSmall]="true" [sideBarBig]="false" [email]="user?.email || ''"
+    [firstName]="user?.firstName || ''" [lastName]="user?.lastName || ''" path="home" current=""/>
+}
+<div [class.member-page]="user?.email">
 <header>
   <div class="wrap topbar">
-    <a class="brand" routerLink="/home" aria-label="Global Solutions Lab home"><img src="/assets/img/gsl-logo.png" alt="" width="36" height="36">Global Solutions Lab</a>
+    @if (!user?.email) { <a class="brand" routerLink="/home" aria-label="Global Solutions Lab home"><img src="/assets/img/gsl-logo.png" alt="" width="36" height="36">Global Solutions Lab</a> }
     @if (id && solution) {
       <a class="dashboard" [routerLink]="['/dashboard', id]"><svg launchIcon="back"></svg>Dashboard</a>
     }
     @if (user?.uid) {
       <details #menu (keydown.escape)="menu.open=false" (focusout)="!menu.contains($any($event.relatedTarget)) ? menu.open=false : null">
-        <summary aria-label="Workspace menu"><span class="avatar">{{ initials(fullName(user)) }}</span><svg launchIcon="menu"></svg></summary>
+        <summary>Workspace <svg launchIcon="menu"></svg></summary>
         <div (click)="menu.open=false">
-          <a routerLink="/profile">{{ fullName(user) || 'My profile' }}</a>
           <a routerLink="/problem-list-view">My solutions</a>
           @if (id && solution) {
             <a [routerLink]="['/playground-steps',id]">Solution editor</a>
@@ -18,9 +22,6 @@
             <a [routerLink]="['/document-files',id]">Documents</a>
             <a [routerLink]="['/join',id]">View invitation</a>
           }
-          <a routerLink="/blogs/instructions">Getting started</a>
-          <a routerLink="/operating-manual">Operating manual</a>
-          <button (click)="auth.logout()">Sign out</button>
         </div>
       </details>
     } @else if (!loading) { <a class="pill" routerLink="/login" [queryParams]="{redirectTo:router.url}">Sign in</a> }
@@ -28,7 +29,7 @@
 </header>
 <main class="wrap">
   @if (loading) {
-    <p class="state" role="status">Opening Solution Launch…</p>
+    <div class="starting" role="status"><span class="spinner"></span>Opening Solution Launch…</div>
   } @else if (id && !solution) {
     <section class="state">
       <h1>We couldn’t open this solution</h1>
@@ -75,14 +76,24 @@
             @if (saved) {
               <button class="pill primary" (click)="dialog.add()"><svg launchIcon="plus"></svg>Add lead</button>
             } @else {
-              <button class="pill primary" (click)="dialog.selectPlace()" [disabled]="searching"><svg launchIcon="search"></svg>
+              <button class="pill primary" (click)="dialog.selectPlace()" [disabled]="searching">@if (searching) { <span class="spinner"></span> } @else { <svg launchIcon="search"></svg> }
                 {{ searching ? 'Searching…' : section.search }}
               </button>
             }
+              <button class="pill tools-toggle" (click)="studio.open()">Studio</button>
               <button class="pill tools-toggle" [attr.aria-expanded]="showTools" aria-controls="kit" (click)="showTools=!showTools">{{ showTools ? 'Close' : 'Tools' }}</button>
             </div>
           }
         </div>
+        @if (searching && !saved) {
+          <div class="progress" role="status">
+            <span class="spinner"></span>
+            <div><b>{{ searchMode === 'refresh' ? 'Refreshing' : searchMode === 'more' ? 'Finding more' : 'Searching for' }}
+              {{ lane === 'publish' ? 'publications' : lane === 'fund' ? 'funding opportunities' : lane === 'partner' ? 'partners' : 'experts' }}</b>
+              <p>{{ place }} · You can keep browsing while we search.</p>
+            </div>
+          </div>
+        }
         @if (!canWork) {
           <div class="context">
             <a [routerLink]="user?.uid ? '/problem-list-view' : '/login'" [queryParams]="{redirectTo:router.url}">{{ user?.uid ? 'Choose a solution' : 'Sign in' }} <svg launchIcon="arrow"></svg></a>
@@ -92,7 +103,7 @@
         @if (!saved && lane === 'reach' && user?.uid) {
           <div class="directory">
             <label class="filter"><svg launchIcon="search"></svg><input type="search" aria-label="Search Lab members" placeholder="Search Lab members by name or email" [ngModel]="memberText" (ngModelChange)="lookup($event)"></label>
-            @if (looking) { <p role="status">Looking up members…</p> }
+            @if (looking || (loadingFollowing && !memberText)) { <p role="status" class="waiting"><span class="spinner"></span>{{ looking ? 'Looking up members…' : 'Loading people you follow…' }}</p> }
             @else if (memberError) { <p role="alert">{{ memberError }}</p> }
             @else if (people.length) {
               <h3>{{ memberText.trim() ? 'Lab members' : 'People you follow' }}</h3>
@@ -121,12 +132,12 @@
           </div>
         }
         @if (!saved) {
-          @if (searching) { <p class="context pending" role="status">Looking for {{ lane === 'reach' ? 'experts' : 'matches' }} · {{ place }}. You can keep browsing.</p> }
+
           @if (results.message) { <p class="context" role="status">{{ results.message }}</p> }
           @if (results.leads.length) {
             <div class="source">
               <span>Web research · {{ results.generatedAt | date:'MMM d, y' }}</span>
-              <button [disabled]="searching" (click)="find('refresh')"><svg launchIcon="refresh"></svg>Refresh</button>
+              <button [disabled]="searching" (click)="find('refresh')">@if (searching && searchMode === 'refresh') { <span class="spinner"></span>Refreshing… } @else { <svg launchIcon="refresh"></svg>Refresh }</button>
             </div>
             <p class="hint">AI-assisted suggestions. Verify the details at each source.</p>
           } @else if (lane === 'reach' && canWork && !searching) {
@@ -143,7 +154,7 @@
           }
           <ng-container *ngTemplateOutlet="row; context:{$implicit:lead}"/>
           @if (!saved && lead.source === 'search' && rows[i+1]?.source !== 'search' && !query) {
-            <button class="pill more" [disabled]="searching" (click)="find('more')"><svg launchIcon="plus"></svg>Find more</button>
+            <button class="pill more" [disabled]="searching" (click)="find('more')">@if (searching && searchMode === 'more') { <span class="spinner"></span>Finding more… } @else { <svg launchIcon="plus"></svg>Find more }</button>
           }
         } @empty {
           @if (saved && !entries.length && canWork) {
@@ -160,6 +171,10 @@
       <aside id="kit" [class.shown]="showTools">
         @if (canWork) {
           <section class="kit">
+            <button class="studio-open" (click)="studio.open()">
+              <span class="studio-mark">@if (studio.loading || studio.writing || studio.pending.length) { <span class="spinner"></span> } @else { <svg launchIcon="doc"></svg> }</span>
+              <span>Studio library<small>{{ studio.subtitle }}</small></span><svg launchIcon="next"></svg>
+            </button>
             <h3>{{ saved ? 'Outreach' : lane === 'publish' ? 'Publishing tools' : lane === 'fund' ? 'Funding tools' : 'Team tools' }}</h3>
             @if (saved) {
               <button [disabled]="!entries.length" (click)="exportList()"><svg launchIcon="download"></svg>Export leads as CSV<svg launchIcon="next"></svg></button>
@@ -204,9 +219,12 @@
       </aside>
     </div>
   }
-  <launch-dialog [book]="book" [lane]="lane" [id]="id" [title]="title" [description]="description" [user]="user" [link]="link"
+  <launch-studio #studio [id]="id" [uid]="user?.uid || ''" [solution]="solution" [lane]="lane" [article]="book.data.article"
+    (insert)="dialog.insert($event)"/>
+  <launch-dialog (materials)="studio.open(true)" [book]="book" [lane]="lane" [id]="id" [title]="title" [description]="description" [user]="user" [link]="link"
     [location]="location" (place)="setLocation($event)" (notify)="toast($event)" (hideLead)="hide($event)"/>
 </main>
+</div>
 @if (notice) { <div class="toast" role="status">{{ notice }}</div> }
 <ng-template #row let-lead>
   @let item = entry(lead);

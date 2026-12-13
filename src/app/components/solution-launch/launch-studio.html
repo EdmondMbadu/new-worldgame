@@ -1,0 +1,112 @@
+<dialog #library aria-labelledby="studio-title" (cancel)="$event.preventDefault(); close()" (click)="$event.target === library ? close() : null">
+  <div class="sheet">
+    <header>
+      @if (view !== 'shelf') { <button class="icon" (click)="back()" aria-label="Back to Studio list"><svg launchIcon="back"></svg></button> }
+      <div class="heading">
+        <small>{{ view === 'reader' ? selected?.label : 'Studio' }}</small>
+        <h2 id="studio-title">@switch (view) {
+          @case ('shelf') { {{ inserting ? 'Add to your draft' : 'Your Studio library' }} }
+          @case ('reader') { {{ selected?.heading || 'Earlier report' }} }
+          @case ('history') { Earlier reports }
+          @case ('create') { Create a report }
+        }</h2>
+      </div>
+      <button class="icon" (click)="close()" aria-label="Close Studio"><svg launchIcon="close"></svg></button>
+    </header>
+    <section>
+      @switch (view) {
+        @case ('shelf') {
+          <div class="caption">
+            <p>{{ solution?.title }}</p>
+            <button class="primary" (click)="create()" [disabled]="writing || loading"><svg launchIcon="plus"></svg> Create</button>
+          </div>
+          @if (loading) { <p class="busy" role="status">Loading your reports…</p> }
+          @if (readError) { <p role="alert">Couldn’t retrieve your reports. <button class="link" (click)="reload()">Try again</button></p> }
+          @if (writing && !pending.length) { <p class="busy" role="status">Starting your report…</p> }
+          @for (row of pending; track row.id) {
+            <p class="busy" role="status">Preparing {{ row.label }}. You can keep working.</p>
+          }
+          @if (recent[0]?.state === 'failed') {
+            <p role="alert">{{ recent[0].label }} didn’t finish. Check again or create a new version.</p>
+          }
+          @if (article?.body?.trim()) {
+            <button class="row" (click)="readArticle()">
+              <svg launchIcon="publish"></svg><span><b>{{ article?.subject || 'Article draft' }}</b><em>Launch draft · This browser</em></span><svg launchIcon="next"></svg>
+            </button>
+          }
+          @for (row of ready; track row.id) { <ng-container *ngTemplateOutlet="report;context:{$implicit:row}"/> }
+          @if (!count && !loading && !readError && !pending.length && !writing) {
+            <div class="empty">
+              <svg launchIcon="doc"></svg>
+              <h3>Bring your work into Launch</h3>
+              <p>Find an earlier Studio report or create an article, funding report or executive summary here.</p>
+            </div>
+          }
+          <button class="row history" (click)="history()"><svg launchIcon="search"></svg><span>Find earlier reports</span><svg launchIcon="next"></svg></button>
+          @if (sourceDocuments.length) {
+            <h3>Team documents</h3>
+            @for (file of sourceDocuments; track $index) {
+              <a class="row" [href]="webUrl(file.downloadURL)" target="_blank" rel="noopener noreferrer">
+                <svg launchIcon="doc"></svg><span>{{ file.name || file.originalFilename || 'Open document' }}</span><svg launchIcon="out"></svg>
+              </a>
+            }
+          }
+        }
+        @case ('history') {
+          <p>Older Studio reports may have no solution name. Check the preview before linking a report to <b>{{ solution?.title }}</b>.</p>
+          @for (row of older; track row.id) { <ng-container *ngTemplateOutlet="report;context:{$implicit:row}"/> }
+          @if (loadingHistory) { <p class="busy" role="status">Looking through your Studio history…</p> }
+          @else if (!older.length && !error) { <p>No matching reports in this batch.</p> }
+          @if (hasMore && !loadingHistory) { <button (click)="history(true)">Look further back</button> }
+          @else if (error && !loadingHistory) { <button (click)="history()">Try again</button> }
+        }
+        @case ('create') {
+          <p>Studio will use the saved work for <b>{{ solution?.title }}</b>. Check the result before sharing it.</p>
+          <label>Format<select [(ngModel)]="type">
+            @for (format of formats; track format.id) { <option [value]="format.id">{{ format.title }}</option> }
+          </select></label>
+          <p>{{ currentFormat.purpose }}</p>
+          <label>Instructions (optional)<textarea [(ngModel)]="directions" rows="3" maxlength="1000" placeholder="Who is it for? What should the report emphasize?"></textarea></label>
+          @if (!usableSource) { <p>Add a description or some content to your solution before generating a report.</p> }
+          @if (alreadyWriting) { <p class="busy" role="status">Studio is already preparing this format.</p> }
+          <footer><button class="primary" [disabled]="!usableSource || writing || alreadyWriting || loading" (click)="generate()">Generate with Studio <svg launchIcon="arrow"></svg></button></footer>
+        }
+        @case ('reader') {
+          @if (selected; as item) {
+            @if (item.unassigned) {
+              <div class="caption">
+                <p>Unlinked report · {{ item.time | date:'MMM d, y' }}</p>
+                <button [disabled]="linking" (click)="link()">{{ linking ? 'Linking…' : 'Link to ' + solution?.title }}</button>
+              </div>
+            }
+            <div class="actions">
+              @if (inserting) { <button class="primary" (click)="use(item)">Insert text <svg launchIcon="plus"></svg></button> }
+              @else if (longEmail) { <button class="primary" (click)="copy(item,true)"><svg launchIcon="mail"></svg>Copy &amp; open email</button> }
+              @else { <a class="primary email" [href]="emailLink"><svg launchIcon="mail"></svg>Open email app</a> }
+              <button (click)="copy(item)"><svg launchIcon="copy"></svg>Copy text</button>
+              <button (click)="pdf(item)" [disabled]="preparing"><svg launchIcon="download"></svg>{{ preparing ? 'Preparing PDF…' : 'Download PDF' }}</button>
+              @if (canShareFile) { <button (click)="shareFile()"><svg launchIcon="share"></svg>Share PDF</button> }
+            </div>
+            @if (!inserting && !message) {
+              <p>{{ longEmail ? 'Paste the copied text into the email that opens.' : 'Review the email before sending.' }} To send a PDF, download it and attach it in your email app.</p>
+            }
+            @if (message) { <p role="status">{{ message }}</p> }
+            @if (error) { <p role="alert">{{ error }}</p> }
+            <article>
+              @if (item.byline || item.time) { <p class="byline">{{ item.byline }} {{ item.byline && item.time ? ' · ' : '' }} {{ item.time ? (item.time | date:'longDate') : '' }}</p> }
+              <div class="prose-report" [innerHTML]="preview"></div>
+            </article>
+          }
+        }
+      }
+      @if (error && view !== 'reader') { <p role="alert">{{ error }}</p> }
+    </section>
+  </div>
+</dialog>
+<ng-template #report let-row>
+  <button class="row" (click)="read(row)">
+    <svg launchIcon="doc"></svg>
+    <span><b>{{ row.label }}</b><em>{{ row.unassigned ? 'Unlinked · ' : '' }}{{ row.time | date:'MMM d, y' }} · {{ row.text.slice(0, 130) }}</em></span>
+    <svg launchIcon="next"></svg>
+  </button>
+</ng-template>
