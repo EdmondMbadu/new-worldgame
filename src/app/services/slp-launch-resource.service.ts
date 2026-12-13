@@ -1,7 +1,16 @@
 import { Injectable } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { firstValueFrom } from 'rxjs';
-import { SlpLane, SlpLocationContext } from './slp-context.service';
+
+export type SlpLane = 'publish' | 'fund' | 'partner' | 'reach';
+
+export interface SlpLocationContext {
+  mode?: 'location' | 'global' | 'unset';
+  city?: string;
+  region?: string;
+  country?: string;
+  source?: 'solution' | 'profile' | 'manual' | 'guest' | 'none';
+}
 
 export type SlpResourceLane = Extract<SlpLane, 'publish' | 'fund' | 'partner'>;
 
@@ -19,7 +28,6 @@ export interface SlpLaunchResource {
   eligibility?: string;
   deadline?: string;
   contactHint?: string;
-  fitScore: number;
 }
 
 export interface SlpLaunchResourceResponse {
@@ -48,7 +56,7 @@ export class SlpLaunchResourceService {
     append?: boolean;
     excludedIds?: string[];
   }): Promise<SlpLaunchResourceResponse> {
-    const callable = this.fns.httpsCallable('findSolutionLaunchResources');
+    const callable = this.fns.httpsCallable('findSolutionLaunchResources', { timeout: 185000 });
     const response = await firstValueFrom(
       callable({
         solutionId: params.solutionId,
@@ -158,7 +166,6 @@ export class SlpLaunchResourceService {
     const whyRelevant = String(item?.whyRelevant || '').trim();
     const specificFit = String(item?.specificFit || '').trim();
     const nextAction = String(item?.nextAction || '').trim();
-    const fitScore = Math.max(55, Math.min(98, Math.round(Number(item?.fitScore) || 82)));
 
     if (!id || !name || !type || !url || !whyRelevant || !specificFit || !nextAction) {
       return null;
@@ -178,7 +185,6 @@ export class SlpLaunchResourceService {
       eligibility: String(item?.eligibility || '').trim() || undefined,
       deadline: String(item?.deadline || '').trim() || undefined,
       contactHint: String(item?.contactHint || '').trim() || undefined,
-      fitScore,
     };
   }
 
@@ -200,7 +206,7 @@ export class SlpLaunchResourceService {
               String(value || '')
                 .trim()
                 .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/[^\p{L}\p{N}]+/gu, '-')
                 .replace(/^-+|-+$/g, '')
             )
             .filter(Boolean)

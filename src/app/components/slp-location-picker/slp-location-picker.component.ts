@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import {
   Component,
   EventEmitter,
@@ -21,7 +22,8 @@ import { SlpPlace, SlpPlaceService } from 'src/app/services/slp-place.service';
     selector: 'app-slp-location-picker',
     templateUrl: './slp-location-picker.component.html',
     styleUrls: ['./slp-location-picker.component.css'],
-    standalone: false
+    standalone: true,
+    imports: [FormsModule]
 })
 export class SlpLocationPickerComponent
   implements OnChanges, OnDestroy, OnInit
@@ -29,12 +31,7 @@ export class SlpLocationPickerComponent
   @Input() city = '';
   @Input() region = '';
   @Input() country = '';
-  @Input() saving = false;
-  @Input() showGlobal = true;
   @Input() submitLabel = 'Apply location';
-  @Input() placeholder = 'Start typing a city';
-  @Input() helperText =
-    'Choose a suggested place to fill city, state/region, and country automatically.';
   @Output() saveLocation = new EventEmitter<{
     city: string;
     region: string;
@@ -47,7 +44,6 @@ export class SlpLocationPickerComponent
   selectedPlace: SlpPlace | null = null;
   pickerError = '';
   remoteSearching = false;
-  hasRemoteSuggestions = false;
   private readonly queryChanges = new Subject<string>();
   private remoteSearchSub?: Subscription;
 
@@ -78,7 +74,6 @@ export class SlpLocationPickerComponent
         }
 
         const localPlaces = this.places.search(this.query);
-        this.hasRemoteSuggestions = remotePlaces.length > 0;
         this.suggestions = this.mergeSuggestions(localPlaces, remotePlaces);
       });
   }
@@ -98,8 +93,7 @@ export class SlpLocationPickerComponent
           }
         : null;
       this.query = this.selectedPlace?.label || '';
-      this.suggestions = this.places.search(this.query);
-      this.hasRemoteSuggestions = false;
+      this.suggestions = [];
       this.pickerError = '';
     }
   }
@@ -113,7 +107,6 @@ export class SlpLocationPickerComponent
     this.query = value;
     this.selectedPlace = null;
     this.pickerError = '';
-    this.hasRemoteSuggestions = false;
     this.suggestions = this.places.search(value);
     this.queryChanges.next(value);
   }
@@ -122,12 +115,11 @@ export class SlpLocationPickerComponent
     this.selectedPlace = place;
     this.query = place.label;
     this.suggestions = [];
-    this.hasRemoteSuggestions = false;
     this.pickerError = '';
   }
 
   submit(): void {
-    const place = this.selectedPlace || this.places.parse(this.query);
+    const place = this.selectedPlace || (this.query.includes(',') ? this.places.parse(this.query) : null);
     if (!place?.city || !place.country) {
       this.pickerError =
         'Choose a city suggestion, or type a city with state/country.';

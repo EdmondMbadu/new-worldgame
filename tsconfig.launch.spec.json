@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "compilerOptions": { "resolveJsonModule": true },
+  "include": ["src/app/components/solution-launch/*.spec.ts", "src/app/components/dashboard/dashboard.component.spec.ts", "src/**/*.d.ts"]
+}

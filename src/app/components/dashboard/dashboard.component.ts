@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, firstValueFrom, timeout } from 'rxjs';
+import { Subscription, firstValueFrom, timeout, take } from 'rxjs';
 import { Solution, SolutionRecruitmentProfile } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
 import { AuthService } from 'src/app/services/auth.service';
@@ -146,6 +146,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.routeQuerySub = this.activatedRoute.queryParams.subscribe((params) => {
       if (params['openInvite'] === 'true') {
         this.openTeamDialog();
+        // Solution Launch can suggest a member. The normal invitation still needs review and confirmation.
+        const member = this.router.getCurrentNavigation?.()?.extras.state?.['launchMemberId'];
+        if (typeof member === 'string' && member && !member.includes('/')) {
+          this.inviteUsersSub?.unsubscribe();
+          this.inviteUsersSub = this.auth.getAUser(member).pipe(take(1)).subscribe({
+            next: user => {
+              if (user?.email && !this.newTeamMember && this.teamDialog.nativeElement.open) this.selectUser(user);
+            },
+            error: () => this.hideUserSuggestions(),
+          });
+        }
       }
     });
   }

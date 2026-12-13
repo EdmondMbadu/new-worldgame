@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { NEVER, of, Subject } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -29,7 +29,7 @@ describe('Solution dashboard', () => {
         { provide: ActivatedRoute, useValue: {
           snapshot: { paramMap: convertToParamMap({id:'example'}) }, queryParams: of({})
         }},
-        { provide: AuthService, useValue: {currentUser:{uid:'owner'}, getALlUsers: jasmine.createSpy('unfiltered'), searchUsers: jasmine.createSpy()} },
+        { provide: AuthService, useValue: {currentUser:{uid:'owner'}, getALlUsers: jasmine.createSpy('unfiltered'), searchUsers: jasmine.createSpy(), getAUser:jasmine.createSpy()} },
         { provide: AngularFireFunctions, useValue: {} },
         { provide: DataService, useValue: {} },
         { provide: SolutionService, useValue: {getSolution: read} },
@@ -67,6 +67,18 @@ describe('Solution dashboard', () => {
     expect(links).toEqual(['solution-launch', 'playground-steps', 'meeting', 'full-discussion',
       'solution-details', 'document-files', 'whiteboard', 'evaluation-summary'].map(path => '/' + path + '/example'));
     expect(root.querySelectorAll('.tools a svg use').length).toBe(6);
+  });
+
+  it('prefills a member from Launch without adding or inviting them', () => {
+    TestBed.inject(ActivatedRoute).queryParams = of({openInvite:'true'});
+    spyOn(TestBed.inject(Router), 'getCurrentNavigation').and.returnValue({extras:{state:{launchMemberId:'member'}}} as any);
+    const lookup = TestBed.inject(AuthService).getAUser as jasmine.Spy;
+    lookup.and.returnValue(of({uid:'member',email:'peer@example.org'}));
+    fixture.detectChanges();
+    expect(lookup).toHaveBeenCalledOnceWith('member');
+    expect(fixture.componentInstance.newTeamMember).toBe('peer@example.org');
+    expect(fixture.componentInstance.pendingParticipants).toEqual([]);
+    expect(fixture.componentInstance.invitedParticipants).toEqual([]);
   });
 
   it('opens the email dialog without publishing an invitation', () => {

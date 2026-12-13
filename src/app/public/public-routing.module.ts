@@ -56,16 +56,15 @@ import { IntellectualPropertyComponent } from '../blogs/intellectual-property/in
 import { SolutionAThonComponent } from '../blogs/solution-a-thon/solution-a-thon.component';
 import { SolutionAThonHubsComponent } from '../blogs/solution-a-thon-hubs/solution-a-thon-hubs.component';
 import { SolutionAThonSponsorsComponent } from '../blogs/solution-a-thon-sponsors/solution-a-thon-sponsors.component';
-import { SlpPublishComponent } from '../components/slp-publish/slp-publish.component';
-import { SlpFundComponent } from '../components/slp-fund/slp-fund.component';
-import { SlpPartnerComponent } from '../components/slp-partner/slp-partner.component';
-import { SlpReachComponent } from '../components/slp-reach/slp-reach.component';
 import { DymaxionComponent } from '../components/dymaxion/dymaxion.component';
 import { DrcClinicCampaignComponent } from '../components/drc-clinic-campaign/drc-clinic-campaign.component';
 import { TournamentDetailsComponent } from '../components/tournament-details/tournament-details.component';
 import { BoundlessSfComponent } from '../blogs/boundless-sf/boundless-sf.component';
 import { AiPositionComponent } from '../blogs/ai-position/ai-position.component';
 import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.component';
+
+const launch = () => import('../components/solution-launch/solution-launch.component')
+  .then(m => m.SolutionLaunchComponent);
 
 const routes: Routes = [
   { path: '', component: LandingPageComponent, canActivate: [NoAuthGuard] },
@@ -155,19 +154,19 @@ const routes: Routes = [
   { path: 'for-professors', component: ForProfessorsComponent },
   { path: 'professors', component: ForProfessorsComponent },
   { path: 'for-faculty', component: ForProfessorsComponent },
-  { path: 'solution-launch/:solutionId/fund', component: SlpFundComponent },
-  { path: 'solution-launch/:solutionId/partner', component: SlpPartnerComponent },
-  { path: 'solution-launch/:solutionId/reach', component: SlpReachComponent },
-  { path: 'solution-launch/:solutionId', component: SlpPublishComponent },
-  { path: 'solution-launch', component: SlpPublishComponent },
-  { path: 'slp/:solutionId/fund', component: SlpFundComponent },
-  { path: 'slp/:solutionId/partner', component: SlpPartnerComponent },
-  { path: 'slp/:solutionId/reach', component: SlpReachComponent },
-  { path: 'slp/:solutionId', component: SlpPublishComponent },
-  { path: 'slp', component: SlpPublishComponent },
-  { path: 'fund', component: SlpFundComponent },
-  { path: 'partner', component: SlpPartnerComponent },
-  { path: 'reach', component: SlpReachComponent },
+  { path: 'solution-launch/:solutionId/fund', loadComponent: launch, data: { lane: 'fund' } },
+  { path: 'solution-launch/:solutionId/partner', loadComponent: launch, data: { lane: 'partner' } },
+  { path: 'solution-launch/:solutionId/reach', loadComponent: launch, data: { lane: 'reach' } },
+  { path: 'solution-launch/:solutionId', loadComponent: launch, data: { lane: 'publish' } },
+  { path: 'solution-launch', loadComponent: launch, data: { lane: 'publish' } },
+  { path: 'slp/:solutionId/fund', loadComponent: launch, data: { lane: 'fund' } },
+  { path: 'slp/:solutionId/partner', loadComponent: launch, data: { lane: 'partner' } },
+  { path: 'slp/:solutionId/reach', loadComponent: launch, data: { lane: 'reach' } },
+  { path: 'slp/:solutionId', loadComponent: launch, data: { lane: 'publish' } },
+  { path: 'slp', loadComponent: launch, data: { lane: 'publish' } },
+  { path: 'fund', loadComponent: launch, data: { lane: 'fund' } },
+  { path: 'partner', loadComponent: launch, data: { lane: 'partner' } },
+  { path: 'reach', loadComponent: launch, data: { lane: 'reach' } },
   { path: 'dymaxion', component: DymaxionComponent },
   {
     path: 'campaigns/power-drc-clinics',

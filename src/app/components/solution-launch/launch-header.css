@@ -1,0 +1,35 @@
+header {background:var(--lab-panel);border-bottom:var(--edge)}
+.topbar,.brand,.dashboard,summary,.pill,nav,nav a,.heading,.eyebrow,.eyebrow a,.bar,.filter,.location,.source,.source button,.kit>a,.kit>button,.follow,.lead,.privacy {
+  display:flex;align-items:center;gap:10px
+}
+.topbar {height:70px;gap:24px;font-weight:500}
+.brand {font-size:18px;letter-spacing:-.6px;margin-right:auto}
+.brand img {width:38px;height:38px;object-fit:contain}
+.dashboard,.location,.source button {font-size:14px;color:var(--lab-teal);font-weight:500;gap:6px}
+summary {cursor:pointer;list-style:none}
+summary::-webkit-details-marker {display:none}
+.avatar,.mark,.save,.number {display:grid;place-items:center;flex:none}
+.avatar {border-radius:50%;width:35px;height:35px;font-size:13px;background:var(--lab-tint);color:var(--lab-teal)}
+details {position:relative}
+details div {position:absolute;right:0;top:44px;background:var(--lab-panel);border:var(--edge);width:216px;
+  box-shadow:var(--lab-shadow);padding:8px;border-radius:16px;z-index:3;max-height:75vh;overflow:auto}
+details a,details button {display:block;border-radius:8px;width:100%;text-align:left;padding:8px 12px;font-size:14px}
+details a:hover,details button:hover,.save:hover {background:var(--lab-tint);color:var(--lab-teal)}
+.banner {position:relative;isolation:isolate;overflow:hidden;border-radius:22px;
+  margin-top:28px;background:linear-gradient(110deg,var(--lab-tint) 39%,color-mix(in srgb,var(--lab-tint),#76c9b5 26%))}
+launch-sky {display:block;position:absolute;z-index:-1;color:var(--lab-teal);inset:0 0 0 auto;width:44%;
+  mask-image:linear-gradient(to right,transparent,#000 18%)}
+.story {padding:31px 0 33px 40px;width:59%}
+.eyebrow,.source>span:first-child {font:600 11.5px/1.3 var(--lab-sans);text-transform:uppercase;color:var(--lab-teal);letter-spacing:1.8px}
+.eyebrow a {padding:4px 9px;gap:5px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--lab-panel) 62%,transparent);border-radius:20px}
+.eyebrow svg {width:14px;height:14px}
+h1,h2 {font-family:var(--lab-serif);line-height:1.04;font-weight:400}
+h1 {font-size:clamp(46px,5vw,66px);margin:9px 0;letter-spacing:-.025em;overflow-wrap:anywhere}
+.story p,.snippet {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.story p {font-size:16px;color:var(--lab-copy);line-height:1.56;max-width:62ch}
+nav {border-bottom:var(--edge);gap:clamp(20px,3.4vw,50px);margin-top:10px}
+nav a {font-weight:500;font-size:16px;color:var(--lab-muted);padding:18px 2px 16px;position:relative;min-height:62px}
+nav a:last-child {margin-left:auto}
+.number {background:var(--lab-soft);border-radius:15px;min-width:22px;font-size:13px;padding:1px 6px}
+nav a:hover,nav [aria-current],.lead:hover strong,.save[aria-pressed=true],.context a {color:var(--lab-teal)}
+nav [aria-current]::after {content:'';position:absolute;inset:auto 0 -1px;height:3px;border-radius:6px;background:currentColor}

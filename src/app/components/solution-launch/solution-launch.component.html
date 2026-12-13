@@ -1,0 +1,235 @@
+<header>
+  <div class="wrap topbar">
+    <a class="brand" routerLink="/home" aria-label="Global Solutions Lab home"><img src="/assets/img/gsl-logo.png" alt="" width="36" height="36">Global Solutions Lab</a>
+    @if (id && solution) {
+      <a class="dashboard" [routerLink]="['/dashboard', id]"><svg launchIcon="back"></svg>Dashboard</a>
+    }
+    @if (user?.uid) {
+      <details #menu (keydown.escape)="menu.open=false" (focusout)="!menu.contains($any($event.relatedTarget)) ? menu.open=false : null">
+        <summary aria-label="Workspace menu"><span class="avatar">{{ initials(fullName(user)) }}</span><svg launchIcon="menu"></svg></summary>
+        <div (click)="menu.open=false">
+          <a routerLink="/profile">{{ fullName(user) || 'My profile' }}</a>
+          <a routerLink="/problem-list-view">My solutions</a>
+          @if (id && solution) {
+            <a [routerLink]="['/playground-steps',id]">Solution editor</a>
+            <a [routerLink]="['/full-discussion',id]">Team discussion</a>
+            <a [routerLink]="['/meeting',id]">Meeting room</a>
+            <a [routerLink]="['/solution-details',id]">Manage team</a>
+            <a [routerLink]="['/document-files',id]">Documents</a>
+            <a [routerLink]="['/join',id]">View invitation</a>
+          }
+          <a routerLink="/blogs/instructions">Getting started</a>
+          <a routerLink="/operating-manual">Operating manual</a>
+          <button (click)="auth.logout()">Sign out</button>
+        </div>
+      </details>
+    } @else if (!loading) { <a class="pill" routerLink="/login" [queryParams]="{redirectTo:router.url}">Sign in</a> }
+  </div>
+</header>
+<main class="wrap">
+  @if (loading) {
+    <p class="state" role="status">Opening Solution Launch…</p>
+  } @else if (id && !solution) {
+    <section class="state">
+      <h1>We couldn’t open this solution</h1>
+      <p>Check your connection and make sure you’re signed in with an account that has access.</p>
+      <a class="pill primary" [routerLink]="user?.uid ? '/problem-list-view' : '/login'" [queryParams]="{redirectTo:router.url}">{{ user?.uid ? 'My solutions' : 'Sign in' }}</a>
+    </section>
+  } @else {
+    <section class="banner">
+      <launch-sky/>
+      <div class="story">
+        <div class="eyebrow">{{ id ? 'Solution Launch' : 'Global Solutions Lab' }}
+          @if (id) {
+            <a [routerLink]="['/dashboard',id]" title="Manage visibility on the dashboard">
+              <svg [launchIcon]="link ? 'web' : 'lock'"></svg>{{ link ? 'Public' : solution?.communityVisibility === 'private' || solution?.isPrivate ? 'Private' : 'Unlisted' }}
+            </a>
+          }
+        </div>
+        <h1>{{ title }}</h1>
+        <p>{{ focus || description || 'Find a publisher, explore funding and connect with people who can help.' }}</p>
+      </div>
+    </section>
+    <nav aria-label="Launch tools">
+      @for (l of lanes; track l) {
+        <a [routerLink]="path(l)" [attr.aria-current]="!saved && l === lane ? 'page' : null">
+          <svg [launchIcon]="l"></svg>{{ sections[l].label }}
+        </a>
+      }
+      <a [routerLink]="path(lane)" [queryParams]="{view:'saved'}" [attr.aria-current]="saved ? 'page' : null">
+        <svg launchIcon="saved"></svg>Saved<span class="number">{{ entries.length }}</span>
+      </a>
+    </nav>
+    @if (book.error) { <p role="alert" class="alert">{{ book.error }}</p> }
+    <div class="layout">
+      <section class="browse" aria-labelledby="leads-title">
+        <div class="heading">
+          <div>
+            <h2 id="leads-title">{{ saved ? 'Saved leads' : section.title }}</h2>
+            @if (saved) {
+              <p>Notes, drafts and follow-ups in this browser.</p>
+            } @else { <p>{{ section.intro }}</p> }
+          </div>
+          @if (canWork) {
+            <div class="find-actions">
+            @if (saved) {
+              <button class="pill primary" (click)="dialog.add()"><svg launchIcon="plus"></svg>Add lead</button>
+            } @else {
+              <button class="pill primary" (click)="dialog.selectPlace()" [disabled]="searching"><svg launchIcon="search"></svg>
+                {{ searching ? 'Searching…' : section.search }}
+              </button>
+            }
+              <button class="pill tools-toggle" [attr.aria-expanded]="showTools" aria-controls="kit" (click)="showTools=!showTools">{{ showTools ? 'Close' : 'Tools' }}</button>
+            </div>
+          }
+        </div>
+        @if (!canWork) {
+          <div class="context">
+            <a [routerLink]="user?.uid ? '/problem-list-view' : '/login'" [queryParams]="{redirectTo:router.url}">{{ user?.uid ? 'Choose a solution' : 'Sign in' }} <svg launchIcon="arrow"></svg></a>
+            <p>Get tailored recommendations, draft messages and track outreach.</p>
+          </div>
+        }
+        @if (!saved && lane === 'reach' && user?.uid) {
+          <div class="directory">
+            <label class="filter"><svg launchIcon="search"></svg><input type="search" aria-label="Search Lab members" placeholder="Search Lab members by name or email" [ngModel]="memberText" (ngModelChange)="lookup($event)"></label>
+            @if (looking) { <p role="status">Looking up members…</p> }
+            @else if (memberError) { <p role="alert">{{ memberError }}</p> }
+            @else if (people.length) {
+              <h3>{{ memberText.trim() ? 'Lab members' : 'People you follow' }}</h3>
+              @for (member of people; track member.id) { <ng-container *ngTemplateOutlet="row; context:{$implicit:member}"/> }
+            } @else if (memberText.trim()) {
+              <p role="status">{{ memberText.trim().length < 2 ? 'Type at least two characters.' : 'No members found. Try a different name or email.' }}</p>
+            }
+          </div>
+          <h3>Experts beyond the Lab</h3>
+        }
+        @if (saved && entries.length || !saved && (lane !== 'reach' || results.leads.length)) {
+          <div class="bar">
+            <label class="filter">
+              <svg launchIcon="search"></svg>
+              <input type="search" [(ngModel)]="query" [placeholder]="saved ? 'Search leads and notes' : 'Filter this list'" aria-label="Filter this list">
+            </label>
+            @if (saved) {
+              <select aria-label="Filter by status" [(ngModel)]="status">
+                <option value="">All statuses</option>
+                <option value="due">Due now ({{ due.length }})</option>
+                @for (s of stages; track s) { <option [value]="s">{{ s }}</option> }
+              </select>
+            } @else if (canWork) {
+              <button class="location" (click)="dialog.selectPlace()" [disabled]="searching" aria-label="Choose a search location"><svg launchIcon="pin"></svg>{{ place }}</button>
+            }
+          </div>
+        }
+        @if (!saved) {
+          @if (searching) { <p class="context pending" role="status">Looking for {{ lane === 'reach' ? 'experts' : 'matches' }} · {{ place }}. You can keep browsing.</p> }
+          @if (results.message) { <p class="context" role="status">{{ results.message }}</p> }
+          @if (results.leads.length) {
+            <div class="source">
+              <span>Web research · {{ results.generatedAt | date:'MMM d, y' }}</span>
+              <button [disabled]="searching" (click)="find('refresh')"><svg launchIcon="refresh"></svg>Refresh</button>
+            </div>
+            <p class="hint">AI-assisted suggestions. Verify the details at each source.</p>
+          } @else if (lane === 'reach' && canWork && !searching) {
+            <div class="context">
+              <p>Use <b>Find experts</b> to look for people working on similar problems and see their public contact sources.</p>
+              <button class="location" (click)="dialog.selectPlace()"><svg launchIcon="pin"></svg>{{ place }}</button>
+            </div>
+          }
+        }
+        @let rows = list;
+        @for (lead of rows; track leadKey(lead); let i = $index) {
+          @if (!saved && lead.source === 'guide' && (!i || rows[i-1].source !== 'guide')) {
+            <div class="source"><span>Suggested starting points</span><span>{{ lane === 'publish' ? 'Pitch guides' : lane === 'fund' ? 'Check current cycles' : 'Networks & directories' }}</span></div>
+          }
+          <ng-container *ngTemplateOutlet="row; context:{$implicit:lead}"/>
+          @if (!saved && lead.source === 'search' && rows[i+1]?.source !== 'search' && !query) {
+            <button class="pill more" [disabled]="searching" (click)="find('more')"><svg launchIcon="plus"></svg>Find more</button>
+          }
+        } @empty {
+          @if (saved && !entries.length && canWork) {
+            <div class="state">
+              <svg launchIcon="saved"></svg><h3>Your outreach list starts here</h3>
+              <p>Bookmark a suggestion or add someone you already know.</p>
+              <a class="pill" [routerLink]="base">Browse publications</a>
+            </div>
+          } @else if (query || status) {
+            <div class="state"><p>No leads match these filters.</p><button class="pill" (click)="query=''; status=''">Clear filters</button></div>
+          }
+        }
+      </section>
+      <aside id="kit" [class.shown]="showTools">
+        @if (canWork) {
+          <section class="kit">
+            <h3>{{ saved ? 'Outreach' : lane === 'publish' ? 'Publishing tools' : lane === 'fund' ? 'Funding tools' : 'Team tools' }}</h3>
+            @if (saved) {
+              <button [disabled]="!entries.length" (click)="exportList()"><svg launchIcon="download"></svg>Export leads as CSV<svg launchIcon="next"></svg></button>
+            }
+            @if (saved || lane === 'publish') {
+              <button (click)="dialog.compose()"><svg launchIcon="publish"></svg>{{ book.data.article ? 'Continue article' : 'Draft an article' }}<svg launchIcon="next"></svg></button>
+            }
+            @if (!saved && lane !== 'publish') {
+              <button (click)="dialog.add()"><svg launchIcon="plus"></svg>Add a lead<svg launchIcon="next"></svg></button>
+            }
+            @if (lane === 'publish' || lane === 'fund') {
+              <a [routerLink]="['/solution-launch',id,'site']"><svg launchIcon="web"></svg>Campaign website<svg launchIcon="next"></svg></a>
+              <a [routerLink]="['/document-files',id]"><svg launchIcon="doc"></svg>Team documents<svg launchIcon="next"></svg></a>
+            }
+            @if (lane !== 'publish') {
+              <a [routerLink]="['/full-discussion',id]"><svg launchIcon="mail"></svg>Team discussion<svg launchIcon="next"></svg></a>
+            }
+            <a [routerLink]="['/dashboard',id]" [queryParams]="{openInvite:'true'}"><svg launchIcon="reach"></svg>Invite teammates<svg launchIcon="next"></svg></a>
+            @if (link) {
+              <button (click)="share()"><svg launchIcon="share"></svg>Share solution<svg launchIcon="next"></svg></button>
+            } @else {
+              <div class="privacy">
+                <svg launchIcon="lock"></svg>
+                <p>No public link yet. You can still research and write drafts. <a [routerLink]="['/dashboard',id]">Manage visibility</a></p>
+              </div>
+            }
+          </section>
+          @if (due.length && !saved) {
+            <a class="follow" [routerLink]="path(lane)" [queryParams]="{view:'saved'}"><svg launchIcon="calendar"></svg>{{ due.length }} follow-up{{ due.length === 1 ? '' : 's' }} due <svg launchIcon="arrow"></svg></a>
+          }
+          @if (!saved) {
+            <div class="tip">
+              <h4>{{ lane === 'publish' ? 'Before you pitch' : lane === 'fund' ? 'Before you apply' : 'Before you reach out' }}</h4>
+              <p>@switch (lane) {
+                @case ('publish') { Lead with a story your readers can use. Check the publication’s guidelines before drafting the full article. }
+                @case ('fund') { Check the region, applicant type and deadline first. Then name the amount you need and what it will pay for. }
+                @default { Ask for one specific contribution. A short conversation is often a good place to start. }
+              }</p>
+            </div>
+          }
+        }
+      </aside>
+    </div>
+  }
+  <launch-dialog [book]="book" [lane]="lane" [id]="id" [title]="title" [description]="description" [user]="user" [link]="link"
+    [location]="location" (place)="setLocation($event)" (notify)="toast($event)" (hideLead)="hide($event)"/>
+</main>
+@if (notice) { <div class="toast" role="status">{{ notice }}</div> }
+<ng-template #row let-lead>
+  @let item = entry(lead);
+  <article>
+    <button class="lead" (click)="dialog.inspect(lead)" [attr.aria-label]="'View ' + lead.name">
+      <span class="mark" [attr.data-tone]="lead.name.charCodeAt(0) % 5">{{ initials(lead.name) }}</span>
+      <span class="details">
+        <strong>{{ lead.name }}</strong>
+        <span class="meta">{{ lead.kind }}{{ lead.location ? ' · ' + lead.location : '' }}</span>
+        @if (lead.lane === 'fund' && lead.deadline) {
+          <span class="deadline" [class.past]="deadlinePassed(lead.deadline, today)">
+            <svg launchIcon="calendar"></svg>{{ lead.deadline }}{{ deadlinePassed(lead.deadline, today) ? ' · Date has passed' : '' }}
+          </span>
+        }
+        @if (saved && item) {
+          <span>{{ item.stage }}{{ item.followUp && item.stage !== 'Closed' ? ' · Follow up ' + (item.followUp | date:'MMM d, y') : '' }}{{ item.draft ? ' · Draft' : '' }}</span>
+          @if (item.notes) { <span class="snippet">{{ item.notes }}</span> }
+        } @else if (lead.why) { <span class="snippet">{{ lead.why }}</span> }
+      </span>
+      <svg launchIcon="next"></svg>
+    </button>
+    @if (canWork) {
+      <button class="save" (click)="toggle(lead)" [attr.aria-label]="(item ? 'Remove ' : 'Save ') + lead.name" [attr.aria-pressed]="!!item" [title]="item ? 'Remove from Saved' : 'Save lead'"><svg launchIcon="saved"></svg></button>
+    }
+  </article>
+</ng-template>

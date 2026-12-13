@@ -1,0 +1,117 @@
+<dialog #modal aria-labelledby="dialog-heading" (cancel)="$event.preventDefault(); close()" (click)="$event.target === modal ? close() : null">
+  <div class="inside">
+    <button class="x" (click)="close()" aria-label="Close dialog"><svg launchIcon="close"></svg></button>
+    @if (discard) {
+      <h2 id="dialog-heading">Discard your changes?</h2>
+      <p>Any edits since you last saved will be lost.</p>
+      <footer><button (click)="discard=false">Keep editing</button><button class="danger" (click)="reset()">Discard changes</button></footer>
+    } @else {
+      @switch (panel) {
+        @case ('place') {
+          <small>{{ sections[lane].label }} · Research</small>
+          <h2 id="dialog-heading">Where should we look?</h2>
+          <p>Search worldwide or choose a city to prioritize nearby leads. This uses your solution’s details and location for AI-assisted web research. Nothing is published or sent to a contact.</p>
+          <app-slp-location-picker [city]="location.city || ''" [region]="location.region || ''" [country]="location.country || ''"
+            submitLabel="Search here" (saveLocation)="apply({mode:'location',city:$event.city,region:$event.region,country:$event.country})"
+            (useGlobal)="apply({mode:'global'})"/>
+        }
+        @case ('new') {
+          @if (item; as entry) {
+            <small>Saved · {{ title }}</small>
+            <h2 id="dialog-heading">Add a lead</h2>
+            <form (ngSubmit)="save()">
+              <label>Name or organization<input name="name" required maxlength="140" [(ngModel)]="entry.lead.name"></label>
+              <label>Category<select name="category" [(ngModel)]="entry.lead.lane">
+                @for (l of lanes; track l) { <option [value]="l">{{ sections[l].singular }}</option> }
+              </select></label>
+              <label>Website (optional)<input name="site" inputmode="url" maxlength="1400" placeholder="example.org" [(ngModel)]="entry.lead.url"></label>
+              <label>Email (optional)<input name="email" type="email" maxlength="240" [(ngModel)]="entry.lead.email"></label>
+              <ng-container *ngTemplateOutlet="tracking; context: {$implicit:entry}"/>
+              <footer><button type="submit" class="primary">Save lead</button></footer>
+            </form>
+          }
+        }
+        @case ('lead') {
+          @if (item; as entry) {
+            @let lead = entry.lead;
+            <small>{{ lead.kind }} {{ lead.location ? ' · ' + lead.location : '' }}</small>
+            <h2 id="dialog-heading">{{ lead.name }}</h2>
+            @if (lead.why) { <p>{{ lead.why }}</p> }
+            @if (lead.fit && lead.fit !== lead.why) { <p>{{ lead.fit }}</p> }
+            @if (lead.next) { <div class="brief"><b>Suggested next step</b>{{ lead.next }}</div> }
+            <dl>
+              @if (lead.eligibility) { <dt>Eligibility</dt><dd>{{ lead.eligibility }}</dd> }
+              @if (lead.deadline) { <dt>Deadline</dt><dd [class.warn]="deadlinePassed">{{ lead.deadline }} {{ deadlinePassed ? '· Date has passed' : '' }}</dd> }
+              @if (lead.contact) { <dt>Contact</dt><dd>{{ lead.contact }}</dd> }
+              @if (emailAddress(lead.email)) { <dt>Email</dt><dd>{{ lead.email }}</dd> }
+            </dl>
+            @if (lead.source === 'search') {
+              <p class="fine">AI-assisted research. Confirm contact details, deadlines and eligibility at the source.</p>
+            }
+            <div class="actions">
+              @if (webUrl(lead.url); as url) {
+                <a class="primary" [href]="url" target="_blank" rel="noopener noreferrer">{{ lead.linkLabel || 'Visit source' }} <svg launchIcon="out"></svg></a>
+              }
+              @if (lead.uid) { <a [routerLink]="['/user-profile',lead.uid]" target="_blank" class="primary">View profile <svg launchIcon="out"></svg></a> }
+              @if (enabled && lead.uid) {
+                <a [routerLink]="['/dashboard', id]" [queryParams]="{openInvite:'true'}" [state]="{launchMemberId:lead.uid}">Invite to team <svg launchIcon="arrow"></svg></a>
+              }
+              @if (enabled) { <button (click)="compose()"><svg launchIcon="publish"></svg>{{ entry.draft ? 'Edit draft' : sections[lead.lane].action }}</button> }
+            </div>
+            @if (enabled) {
+              <hr>
+              <h3>{{ existing ? 'Track progress' : 'Save for later' }}</h3>
+              <ng-container *ngTemplateOutlet="tracking; context: {$implicit:entry}"/>
+              <footer>
+                @if (existing) { <button class="quiet warn" (click)="confirmRemove(entry)">Remove</button> }
+                @else if (lead.source === 'search' && lead.lane === 'reach') { <button class="quiet" (click)="hideLead.emit(lead)">Hide person</button> }
+                <button class="primary" (click)="save()"><svg launchIcon="saved"></svg>{{ existing ? 'Save changes' : 'Save lead' }}</button>
+              </footer>
+            }
+          }
+        }
+        @case ('write') {
+          <small>{{ item ? item.lead.name : title }}</small>
+          <h2 id="dialog-heading">{{ item ? sections[item.lead.lane].action : 'Draft an article' }}</h2>
+          @if (item) {
+            <label>To (optional)<input type="email" maxlength="240" [(ngModel)]="letter.to" placeholder="Recipient’s email"></label>
+          }
+          <label>{{ item ? 'Subject' : 'Headline' }}<input maxlength="250" [(ngModel)]="letter.subject" (input)="feedback=''"></label>
+          <label>{{ item ? 'Message' : 'Article' }}<textarea class="editor" maxlength="35000" [(ngModel)]="letter.body" (input)="feedback=''"></textarea></label>
+          <div class="actions">
+            @if (link && !letter.body.includes(link)) { <button (click)="letter.body = letter.body + '\n\n' + link; feedback=''">+ Add solution link</button> }
+            <button (click)="copy()"><svg launchIcon="copy"></svg>{{ feedback || 'Copy' }}</button>
+            <button (click)="downloadText()"><svg launchIcon="download"></svg>Text file</button>
+          </div>
+          <p class="fine" aria-live="polite">
+            @if (hasPrompts) { Replace the bracketed prompts before sharing. }
+            @if (!link) { No public link is included. Review any private details before sharing. }
+            @if (item && mailto.length >= 1900) { Copy the text into your email app for this longer message. }
+            @else if (item) { Opening your email app creates a draft for review. }
+            {{ item ? 'Saving keeps this draft with the lead' : 'Your article is saved' }} in this browser only.
+          </p>
+          <footer>
+            @if (item && mailto.length < 1900 && !hasPrompts && (!letter.to || emailAddress(letter.to))) { <a [href]="mailto"><svg launchIcon="mail"></svg>Open email app</a> }
+            <button class="primary" (click)="save()">Save draft</button>
+          </footer>
+        }
+        @case ('remove') {
+          <h2 id="dialog-heading">Remove {{ item?.lead?.name }}?</h2>
+          <p>This also removes your notes, draft and follow-up for this lead from this browser.</p>
+          <footer><button (click)="cancelRemove()">Keep lead</button><button class="danger" (click)="remove()">Remove</button></footer>
+        }
+      }
+      @if (warning || book.error) { <p role="alert" class="warn">{{ warning || book.error }}</p> }
+    }
+  </div>
+</dialog>
+<ng-template #tracking let-entry>
+  <div class="fields">
+    <label>Status<select name="stage" [(ngModel)]="entry.stage">
+      @for (stage of stages; track stage) { <option [value]="stage">{{ stage }}</option> }
+    </select></label>
+    <label>Follow up on<input name="followUp" type="date" [(ngModel)]="entry.followUp"></label>
+  </div>
+  <label>Notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Who can make an introduction? What happens next?" [(ngModel)]="entry.notes"></textarea></label>
+  <p class="fine">Saved in this browser only. Follow-up dates appear in Saved.</p>
+</ng-template>

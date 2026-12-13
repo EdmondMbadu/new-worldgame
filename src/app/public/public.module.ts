@@ -61,13 +61,6 @@ import { IntellectualPropertyComponent } from '../blogs/intellectual-property/in
 import { SolutionAThonComponent } from '../blogs/solution-a-thon/solution-a-thon.component';
 import { SolutionAThonHubsComponent } from '../blogs/solution-a-thon-hubs/solution-a-thon-hubs.component';
 import { SolutionAThonSponsorsComponent } from '../blogs/solution-a-thon-sponsors/solution-a-thon-sponsors.component';
-import { SlpShellComponent } from '../components/slp-shell/slp-shell.component';
-import { SlpPublishComponent } from '../components/slp-publish/slp-publish.component';
-import { SlpFundComponent } from '../components/slp-fund/slp-fund.component';
-import { SlpPartnerComponent } from '../components/slp-partner/slp-partner.component';
-import { SlpReachComponent } from '../components/slp-reach/slp-reach.component';
-import { SlpTargetingModalComponent } from '../components/slp-targeting-modal/slp-targeting-modal.component';
-import { SlpLocationPickerComponent } from '../components/slp-location-picker/slp-location-picker.component';
 import { DymaxionComponent } from '../components/dymaxion/dymaxion.component';
 import { DrcClinicCampaignComponent } from '../components/drc-clinic-campaign/drc-clinic-campaign.component';
 import { TournamentDetailsComponent } from '../components/tournament-details/tournament-details.component';
@@ -131,13 +124,6 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     SolutionAThonComponent,
     SolutionAThonHubsComponent,
     SolutionAThonSponsorsComponent,
-    SlpShellComponent,
-    SlpPublishComponent,
-    SlpFundComponent,
-    SlpPartnerComponent,
-    SlpReachComponent,
-    SlpTargetingModalComponent,
-    SlpLocationPickerComponent,
     DymaxionComponent,
     DrcClinicCampaignComponent,
     TournamentDetailsComponent,

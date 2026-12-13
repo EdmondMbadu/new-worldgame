@@ -50,7 +50,7 @@ export class SlpReachService {
     excludedIds?: string[];
     forceRefresh?: boolean;
   }): Promise<SlpReachLookupResponse> {
-    const callable = this.fns.httpsCallable('findSolutionReachPeople');
+    const callable = this.fns.httpsCallable('findSolutionReachPeople', { timeout: 185000 });
     const response = await firstValueFrom(callable(params));
     return this.normalizeResponse(response);
   }
@@ -254,7 +254,7 @@ export class SlpReachService {
         String(value || '')
           .trim()
           .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/[^\p{L}\p{N}]+/gu, '-')
           .replace(/^-+|-+$/g, '')
       )
       .filter(Boolean)
