@@ -10,6 +10,7 @@ import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { StrategyUpdatesComponent } from '../playground-step/strategy-updates.component';
+import type { StudioContent } from './studio-content';
 import { createStrategyReviewSyncMetadata, reconcileStrategyReview } from '../../utils/strategy-review-sync';
 import { PlaygroundStepComponent } from '../playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from './playground-steps.component';
@@ -311,6 +312,89 @@ describe('Collaborative writing', () => {
     await step.flush();
   });
 
+  async function setupDownload() {
+    const { fixture, page, solution } = setup();
+    await fixture.whenStable();
+    const status = { 'S1-A': '<p>Original evidence</p>', 'S4-A': '<p>Test budget</p>' };
+    solution.next({ ...solution.value, status, strategyReview: '<p>Team proposal</p>',
+      strategyReviewSyncMetadata: createStrategyReviewSyncMetadata(status, 'kept-review') });
+    await page.goBackAndForthTimeLine(4);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const dialog = root.querySelector<HTMLDialogElement>('#studio-download')!;
+    root.querySelector<HTMLButtonElement>('#studio-export')!.click();
+    fixture.detectChanges();
+    return {fixture, page, dialog, writer:page.playgroundStepComponents.first};
+  }
+
+  it('offers four direct downloads, including a draft with a visible warning when older than the answers', async () => {
+    const { fixture, page, dialog, writer } = await setupDownload();
+    expect(dialog.open).toBeTrue();
+    page.currentSolution.strategyReviewSyncStatus = 'attention';
+    fixture.detectChanges();
+    expect(dialog.querySelector('.download-note')?.textContent).toContain('newer edits');
+    const download = spyOn(page, 'downloadWork').and.resolveTo();
+    for (const scope of page.exportScopes) {
+      for (const format of page.exportFormats) {
+        dialog.querySelector<HTMLButtonElement>('[data-export="' + scope + '-' + format + '"]')!.click();
+        expect(download).toHaveBeenCalledWith(scope, format);
+      }
+    }
+    expect(download).toHaveBeenCalledTimes(4);
+    const review = spyOn(writer, 'focusStrategySyncPanel');
+    dialog.querySelector<HTMLButtonElement>('.download-note button')!.click();
+    expect(dialog.open).toBeFalse();
+    expect(review).toHaveBeenCalled();
+  });
+
+  it('uses the latest saved review, keeps the two scopes separate and guards against duplicate clicks', async () => {
+    const { page, writer } = await setupDownload();
+    const trigger = spyOn<any>(page, 'triggerDownload');
+    const word = spyOn<any>(page, 'buildStudioWordBlocks').and.callThrough();
+    writer.onEdit(0, '<p>My last edit</p>');
+    const first = page.downloadWork('draft','docx');
+    await page.downloadWork('complete','pdf');
+    await first;
+    expect(trigger).toHaveBeenCalledTimes(1);
+    expect((word.calls.mostRecent().args[0] as StudioContent).root.textContent).toBe('My last edit');
+    expect(trigger.calls.mostRecent().args[1]).toBe('solar-power-for-rural-clinics.docx');
+    await page.downloadWork('complete','docx');
+    const combined = (word.calls.mostRecent().args[0] as StudioContent).root.textContent;
+    expect(combined).toContain('Original evidence');
+    expect(combined).toContain('Test budget');
+    expect(combined).toContain('My last edit');
+    expect(combined).not.toContain('Ask Bucky');
+    expect(trigger.calls.mostRecent().args[1]).toBe('solar-power-for-rural-clinics-complete-work.docx');
+  });
+
+  it('keeps all answers downloadable with an empty Step 5 and never relabels them as the draft', async () => {
+    const { fixture, page, dialog, writer } = await setupDownload();
+    writer.strategyReview = '<p>&nbsp;</p>';
+    fixture.detectChanges();
+    expect(dialog.querySelector<HTMLButtonElement>('[data-export="draft-pdf"]')!.disabled).toBeTrue();
+    expect(dialog.querySelector<HTMLButtonElement>('[data-export="complete-pdf"]')!.disabled).toBeFalse();
+    expect(page.canExportDraft).toBeFalse();
+    writer.strategyReview = '<figure><img src="/assets/img/gsl-logo.png"></figure>';
+    expect(page.canExportDraft).toBeTrue();
+  });
+
+  it('blocks an unsafe export, explains the failure and allows a retry', async () => {
+    const { page, writer } = await setupDownload();
+    const save = spyOn(writer, 'canLeave').and.resolveTo(false);
+    const trigger = spyOn<any>(page, 'triggerDownload');
+    await page.downloadWork('draft','pdf');
+    expect(trigger).not.toHaveBeenCalled();
+    expect(page.downloadError).toBeTrue();
+    expect(page.downloadId).toBe('');
+    save.and.resolveTo(true);
+    await page.downloadWork('draft','pdf');
+    expect(trigger).toHaveBeenCalledTimes(1);
+    expect((trigger.calls.mostRecent().args[0] as Blob).type).toBe('application/pdf');
+    expect(page.downloadError).toBeFalse();
+  });
+
   it('opens one Studio tool at a time and keeps feedback, launch and review actions available', async () => {
     const { fixture, page, solution } = setup();
     await Promise.resolve();
@@ -327,7 +411,7 @@ describe('Collaborative writing', () => {
       '/solution-launch/demo/site',
     );
     expect(root.querySelector('.studio-launch')?.getAttribute('href')).toContain('/solution-launch/demo');
-    for (const tool of page.studioTools) {
+    for (const tool of page.studioTools.filter(tool => tool.id !== 'export')) {
       root.querySelector<HTMLButtonElement>('#studio-' + tool.id)!.click();
       fixture.detectChanges();
       expect(page.studioActivePanel).toBe(tool.id);

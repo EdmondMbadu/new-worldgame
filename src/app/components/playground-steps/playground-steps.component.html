@@ -105,6 +105,67 @@
       </div>
     </nav>
 
+    <dialog #downloadDialog id="studio-download" class="lab-dialog studio-download"
+      aria-labelledby="download-title" (click)="$event.target === downloadDialog && downloadDialog.close()">
+      <div>
+        <header>
+          <h2 id="download-title">{{ fr ? 'Télécharger' : 'Download' }}</h2>
+          <button type="button" (click)="downloadDialog.close()" [attr.aria-label]="fr ? 'Fermer' : 'Close'">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          </button>
+        </header>
+        <p class="download-title">{{ currentSolution.title }}</p>
+        @for (scope of downloadDialog.open ? exportScopes : []; track scope) {
+          @let complete = scope === 'complete';
+          @let name = complete ? (fr ? 'Travail complet' : 'Complete work') : (fr ? 'Étape 5 uniquement' : 'Step 5 only');
+          @let available = complete ? canExportWork : canExportDraft;
+          <section [attr.aria-label]="name">
+            <div class="download-row">
+              <div>
+                <h3>{{ name }}</h3>
+                @if (!available) {
+                  <p>{{ complete ? (fr ? 'Ajoutez une réponse pour commencer.' : 'Add an answer to get started.') :
+                    (fr ? 'Le brouillon est vide.' : 'Your Step 5 draft is empty.') }}</p>
+                } @else if (complete) {
+                  <p>{{ fr ? 'Les réponses des étapes 1 à 4 et votre brouillon.' : 'Answers from Steps 1–4 and your Step 5 draft.' }}</p>
+                } @else {
+                  <p>{{ fr ? 'Votre synthèse stratégique actuelle.' : 'Your current Strategy Review.' }}</p>
+                }
+              </div>
+              <div class="file-buttons">
+                @for (format of exportFormats; track format) {
+                  @let label = format === 'pdf' ? 'PDF' : 'Word';
+                  @let action = scope + '-' + format;
+                  <button type="button" [attr.data-export]="action" [disabled]="!!downloadId || !available"
+                    [attr.aria-label]="(fr ? 'Télécharger ' : 'Download ') + name + ' · ' + label"
+                    [attr.aria-busy]="downloadId === action" (click)="downloadWork(scope, format)">
+                    @if (downloadId === action) {
+                      <svg class="preparing" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                    }
+                    {{ label }}
+                  </button>
+                }
+              </div>
+            </div>
+            @if (!complete && available && isStrategyReviewBehindSteps) {
+              <p class="download-note">
+                {{ fr ? 'Ce brouillon ne contient pas les dernières modifications des étapes 1 à 4.' :
+                  'This draft leaves out newer edits from Steps 1–4.' }}
+                <button type="button" [disabled]="!!downloadId" (click)="reviewStrategyChangesBeforeExport()">
+                  {{ fr ? 'Voir les changements' : 'Review updates' }}
+                </button>
+              </p>
+            }
+          </section>
+        }
+        <footer role="status" [class.has-error]="downloadError">
+          {{ downloadStatus || (fr ? 'PDF pour partager. Word pour modifier.' : 'PDF for sharing. Word for editing.') }}
+        </footer>
+      </div>
+    </dialog>
+
     <dialog #poster class="lab-dialog step-poster" aria-labelledby="poster-title"
       (close)="posterIndex = null" (click)="$event.target === poster && poster.close()">
       @if (posterIndex !== null) {
@@ -346,9 +407,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     <div>
                       <strong>{{ fr ? 'Les étapes 1 à 4 ont changé' : 'Steps 1–4 have newer edits' }}</strong>
-                      <p>{{ fr
-                        ? 'Le studio utilise la synthèse actuelle. Vérifiez les changements ou exportez le travail complet.'
-                        : 'Studio uses your Step 5 draft. Review updates before exporting, or export the complete work.' }}</p>
+
                       <button type="button" (click)="reviewStrategyChangesBeforeExport()">
                         {{ fr ? 'Voir les changements' : 'Review updates' }}
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12M6 18 18 6"/></svg>
@@ -356,16 +415,16 @@
                     </div>
                   } @else {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 12h6M9 16h4"/></svg>
-                    {{ fr ? 'À partir de votre synthèse stratégique' : 'Based on your Strategy Review' }}
+                    {{ fr ? 'Synthèse stratégique' : 'Strategy Review' }}
                   }
                 </div>
 
                 <div class="studio-tools">
                   @for (tool of studioTools; track tool.id) {
                     <button type="button" class="studio-tool" [attr.data-tool]="tool.id"
-                      [id]="'studio-' + tool.id" [disabled]="tool.id === 'export' && !currentDraftText"
-                      [attr.aria-controls]="studioActivePanel === tool.id ? 'studio-options' : null"
-                      [attr.aria-expanded]="studioActivePanel === tool.id" (click)="toggleStudio(tool.id)">
+                      [id]="'studio-' + tool.id" [attr.aria-haspopup]="tool.id === 'export' ? 'dialog' : null"
+                      [attr.aria-controls]="tool.id === 'export' ? 'studio-download' : studioActivePanel === tool.id ? 'studio-options' : null"
+                      [attr.aria-expanded]="tool.id === 'export' ? null : studioActivePanel === tool.id" (click)="toggleStudio(tool.id)">
                       <span class="studio-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="tool.icon"/></svg>
                       </span>
@@ -397,136 +456,6 @@
 
                 <div *ngIf="studioActivePanel" class="studio-options" id="studio-options" #studioOptions
                   role="region" tabindex="-1" [attr.aria-labelledby]="'studio-' + studioActivePanel">
-                  <!-- Export Panel -->
-                  <div *ngIf="studioActivePanel === 'export'" class="p-5 space-y-4 animate-fadeIn">
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                        {{ 'playgroundSteps.finalReview.downloadDraft' | translate }}
-                      </p>
-                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ fr ? 'Téléchargez uniquement la synthèse stratégique.' : 'Download just the current Strategy Review.' }}</p>
-                    <div class="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        (click)="requestDraftExport('pdf')"
-                        [disabled]="!currentDraftText || downloadingDraftPdf"
-                        class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                        <ng-container *ngIf="!downloadingDraftPdf; else draftPdfLoading">
-                          <svg class="h-4 w-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-3 9v4h-1v-4H8l2-2 2 2h-1zm6 0v4h-1v-4h-1l2-2 2 2h-1z"/>
-                          </svg>
-                          PDF
-                        </ng-container>
-                        <ng-template #draftPdfLoading>
-                          <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                        </ng-template>
-                      </button>
-                      <button
-                        type="button"
-                        (click)="requestDraftExport('docx')"
-                        [disabled]="!currentDraftText || downloadingDraftDocx"
-                        class="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-slate-700 dark:hover:bg-slate-600">
-                        <ng-container *ngIf="!downloadingDraftDocx; else draftDocxLoading">
-                          <svg class="h-4 w-4 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 13l1.5 6 1.5-6h1l1.5 6 1.5-6h1l-2 8h-1l-1.5-6-1.5 6h-1l-2-8h1z"/>
-                          </svg>
-                          Word
-                        </ng-container>
-                        <ng-template #draftDocxLoading>
-                          <svg class="h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                        </ng-template>
-                      </button>
-                    </div>
-
-                    <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3 dark:border-teal-900 dark:bg-teal-950/20">
-                      <div class="flex items-start gap-2">
-                        <span class="shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true">
-                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14"/>
-                          </svg>
-                        </span>
-                        <div>
-                          <p class="text-xs font-bold text-teal-950 dark:text-teal-100">Complete body of work</p>
-                          <p class="mt-0.5 text-[11px] leading-5 text-teal-800 dark:text-teal-200">
-                            Includes every saved answer from Steps 1–4 and the current Strategy Review.
-                          </p>
-                        </div>
-                      </div>
-                      <div class="mt-3 grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          (click)="requestCompleteWorkExport('pdf')"
-                          [disabled]="exportingCompleteWork"
-                          class="rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100 disabled:opacity-50 dark:border-teal-700 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-teal-950">
-                          Complete PDF
-                        </button>
-                        <button
-                          type="button"
-                          (click)="requestCompleteWorkExport('docx')"
-                          [disabled]="exportingCompleteWork"
-                          class="rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-teal-600 disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400">
-                          Complete Word
-                        </button>
-                      </div>
-                    </div>
-
-                    <section
-                      *ngIf="pendingDraftExportFormat"
-                      class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100"
-                      role="alert">
-                      <div class="flex items-start gap-3">
-                        <span class="material-symbols-outlined mt-0.5 text-xl" aria-hidden="true">difference</span>
-                        <div>
-                          <p class="text-sm font-bold">Your Strategy Review needs attention</p>
-                          <p class="mt-1 text-xs leading-5">
-                            Steps 1–4 contain newer information that has not been reviewed in the current draft.
-                            Nothing has been lost.
-                          </p>
-                        </div>
-                      </div>
-                      <div class="mt-4 flex flex-col gap-2">
-                        <button
-                          type="button"
-                          (click)="exportCompleteWork()"
-                          [disabled]="exportingCompleteWork"
-                          class="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-600 disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400">
-                          {{ exportingCompleteWork
-                            ? 'Preparing complete export…'
-                            : 'Export complete work (recommended)' }}
-                        </button>
-                        <button
-                          type="button"
-                          (click)="reviewStrategyChangesBeforeExport()"
-                          class="inline-flex items-center justify-center rounded-lg border border-amber-400 bg-white px-4 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 dark:border-amber-600 dark:bg-slate-900 dark:text-amber-100 dark:hover:bg-amber-950">
-                          Review updates
-                        </button>
-                        <button
-                          type="button"
-                          (click)="exportCurrentDraftAnyway()"
-                          class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold text-amber-800 underline decoration-amber-400 underline-offset-4 hover:text-amber-950 dark:text-amber-200 dark:hover:text-white">
-                          Export the current draft anyway
-                        </button>
-                        <button
-                          type="button"
-                          (click)="cancelPendingDraftExport()"
-                          class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">
-                          Cancel
-                        </button>
-                      </div>
-                    </section>
-                  </div>
-
                   <!-- AI Feedback Panel -->
                   <div *ngIf="studioActivePanel === 'feedback'" class="p-5 space-y-4 animate-fadeIn">
                     <div class="flex items-center justify-between">

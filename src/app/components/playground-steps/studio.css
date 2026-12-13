@@ -76,10 +76,8 @@
 .studio-source strong {
   font: 550 15px/1.3 var(--lab-sans);
 }
-.studio-source p {
-  margin-block: 4px 7px;
-}
 .studio-source button {
+  margin-top: 5px;
   gap: 4px;
   font-weight: 550;
   text-decoration: underline;
@@ -288,4 +286,83 @@
   .studio-tools {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* Both files are direct downloads. Keep the scope visible beside each format. */
+.studio-download {
+  margin: auto;
+  padding: 0;
+  width: min(574px, calc(100% - 28px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--lab-line);
+  background: var(--lab-panel);
+  color: var(--lab-ink);
+  border-radius: 21px;
+  box-shadow: 0 24px 85px #10272030;
+  font: 400 14px/1.5 var(--lab-sans);
+}
+.studio-download::backdrop { background: #10252075; }
+.studio-download > div { padding: 26px 30px 21px; }
+.studio-download header, .download-row, .file-buttons, .file-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.studio-download h2 { font: 400 40px/1.1 var(--lab-serif); letter-spacing: -.025em; }
+.studio-download p, .studio-download footer { color: var(--lab-muted); }
+.studio-download .download-title { margin: 5px 0 23px; overflow-wrap: anywhere; font-size: 15px; }
+.studio-download header button {
+  display: grid;
+  place-items: center;
+  background: var(--lab-paper);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+.studio-download svg {
+  height: 18px;
+  width: 18px;
+  stroke-width: 1.7;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.studio-download section { padding-block: 21px; border-top: 1px solid var(--lab-line); }
+.studio-download h3 { font-size: 17px; font-weight: 550; letter-spacing: -.02em; margin-bottom: 3px; }
+.file-buttons { gap: 8px; flex: none; }
+.file-buttons button {
+  border: 1px solid var(--lab-line);
+  border-radius: 10px;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 13px;
+  color: var(--lab-teal);
+  font-weight: 550;
+  transition: background .14s, border-color .14s;
+}
+.file-buttons button:hover:enabled, .file-buttons button[aria-busy=true], .studio-download header button:hover {
+  background: var(--lab-tint);
+  border-color: var(--lab-teal);
+}
+.studio-download button:focus-visible { outline: 2px solid var(--lab-teal); outline-offset: 3px; }
+.studio-download button:disabled { opacity: .5; }
+.file-buttons button[aria-busy=true] { opacity: 1; cursor: progress; }
+.studio-download .preparing { animation: file-spin .85s linear infinite; }
+@keyframes file-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .studio-download .preparing { animation: none; } }
+.studio-download .download-note { margin-top: 14px; color: var(--lab-copy); }
+.download-note button { color: var(--lab-teal); font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.studio-download footer { border-top: 1px solid var(--lab-line); padding-top: 16px; font-size: 13px; }
+.studio-download footer.has-error { color: var(--lab-danger); }
+@media (max-width: 555px) {
+  .studio-download > div { padding: 20px; }
+  .studio-download h2 { font-size: 34px; }
+  .download-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .file-buttons button { flex: 1; }
+  .studio-download section { padding-block: 16px; }
 }

@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, ViewChild, ViewChildren, QueryList } from '@angular/core';
 import { Router, NavigationEnd, Route } from '@angular/router';
 import type jsPDF from 'jspdf';
+import { prepareStudioContent, type StudioContent } from './studio-content';
 import { PolicyBrief, PolicyBriefContext, PolicyBriefScope, POLICY_BRIEF_REPORT, parsePolicyBrief, policyBriefToText } from '../../../../functions/src/shared/policy-brief';
 import { buildPolicyBriefSource } from 'src/app/utils/policy-brief-source';
 import { AuthService } from 'src/app/services/auth.service';
@@ -35,7 +36,7 @@ import {
 } from 'src/app/services/presence.service';
 import { solutionOwnerIdentity } from 'src/app/utils/solution-ownership';
 import { PlaygroundStepComponent } from '../playground-step/playground-step.component';
-import type { AlignmentType, Document, ExternalHyperlink, Footer, ImageRun, Paragraph, Table, TextRun } from 'docx';
+import type { AlignmentType, Document, ExternalHyperlink, Footer, Paragraph, Table, TextRun } from 'docx';
 
 type DocxModule = typeof import('docx');
 
@@ -355,7 +356,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   aiFeedbackText = '';
   aiFeedbackFormatted = '';
   aiFeedbackParsed: AiFeedbackDisplay = { scores: [], improvements: [] };
-  currentDraftHtml = '';
   currentDraftText = '';
   stepProgress: StepProgressSummary[] = [];
   private aiFeedbackDocSub?: Subscription;
@@ -385,14 +385,16 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   private reportPdfBuildKey = '';
 
   // Download loading states
-  downloadingDraftPdf = false;
-  downloadingDraftDocx = false;
+  @ViewChild('downloadDialog') private downloadDialog?: ElementRef<HTMLDialogElement>;
+  readonly exportScopes = ['complete', 'draft'] as const;
+  readonly exportFormats = ['pdf', 'docx'] as const;
+  downloadId = '';
+  downloadStatus = '';
+  downloadError = false;
   downloadingReportPdf = false;
   downloadingReportDocx = false;
   downloadingFeedbackPdf = false;
   reportDownloadStatus = '';
-  pendingDraftExportFormat: 'pdf' | 'docx' | null = null;
-  exportingCompleteWork = false;
   reportGroupState: Record<string, boolean> = {
     funder: true,
     summary: false,
@@ -477,6 +479,14 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   toggleStudio(tool: StudioPanel) {
+    if (tool === 'export') {
+      if (!this.downloadId) {
+        this.downloadStatus = '';
+        this.downloadError = false;
+      }
+      this.downloadDialog?.nativeElement.showModal();
+      return;
+    }
     if (this.studioActivePanel === tool) {
       this.closeStudioTool();
       return;
@@ -3235,124 +3245,94 @@ Infographic requirements:
     );
   }
 
-  requestDraftExport(format: 'pdf' | 'docx'): void {
-    if (this.isStrategyReviewBehindSteps) {
-      this.pendingDraftExportFormat = format;
-      return;
-    }
-    if (format === 'pdf') {
-      void this.downloadCurrentDraftPdf();
-    } else {
-      void this.downloadCurrentDraftDocx();
-    }
-  }
-
-  cancelPendingDraftExport(): void {
-    this.pendingDraftExportFormat = null;
-  }
-
   reviewStrategyChangesBeforeExport(): void {
-    this.pendingDraftExportFormat = null;
+    this.downloadDialog?.nativeElement.close();
     this.studioActivePanel = null;
     this.playgroundStepComponents?.first?.focusStrategySyncPanel();
   }
 
-  exportCurrentDraftAnyway(): void {
-    const format = this.pendingDraftExportFormat;
-    this.pendingDraftExportFormat = null;
-    if (format === 'pdf') {
-      void this.downloadCurrentDraftPdf();
-    } else if (format === 'docx') {
-      void this.downloadCurrentDraftDocx();
-    }
+  private get exportDraftHtml(): string {
+    const writer = this.playgroundStepComponents?.first;
+    return (writer?.isStrategyReviewStep && writer.dataInitialized
+      ? writer.strategyReview : this.currentSolution?.strategyReview) || '';
   }
 
-  requestCompleteWorkExport(format: 'pdf' | 'docx'): void {
-    this.pendingDraftExportFormat = format;
-    void this.exportCompleteWork();
+  get canExportDraft(): boolean {
+    return this.hasMeaningfulStepAnswer(this.exportDraftHtml);
   }
 
-  async exportCompleteWork(): Promise<void> {
-    const format = this.pendingDraftExportFormat;
-    if (!format || this.exportingCompleteWork) {
-      return;
-    }
+  get canExportWork(): boolean {
+    return this.canExportDraft || this.hasMeaningfulStepAnswer(this.currentSolution?.description) ||
+      this.stepProgress.slice(0, 4).some(step => step.answered > 0);
+  }
 
-    this.exportingCompleteWork = true;
-    this.pendingDraftExportFormat = null;
+  private exportContributors(): string {
+    // A shared file should credit people without exposing invitation addresses.
+    const names = [this.currentSolution.authorName, ...this.teamMembers.map(member =>
+      [member.firstName, member.lastName].filter(Boolean).join(' '))];
+    const unique = new Map<string, string>();
+    for (const raw of names) {
+      const name = this.normalizeWhitespace(raw);
+      if (name && !name.includes('@')) unique.set(name.toLowerCase(), name);
+    }
+    return [...unique.values()].join(', ');
+  }
+
+  async downloadWork(scope: 'complete' | 'draft', format: 'pdf' | 'docx'): Promise<void> {
+    if (this.downloadId) return;
+    this.downloadId = scope + '-' + format;
+    this.downloadError = false;
+    this.downloadStatus = this.fr ? 'Préparation du fichier…' : 'Preparing your file…';
     try {
-      const title = this.currentSolution?.title || 'Untitled Solution';
-      const completeHtml = this.buildCompleteWorkHtml();
-      if (format === 'docx') {
-        const { Packer } = await this.loadDocx();
-        const blocks = await this.buildDocxParagraphsFromHtml(completeHtml);
-        const doc = this.buildBeautifulDraftDocument(
-          title,
-          blocks,
-          'Complete Body of Work',
-          'Complete Body of Work'
-        );
-        const blob = await Packer.toBlob(doc);
-        this.triggerDownload(blob, this.buildCompleteWorkFileName('docx'));
+      const writer = this.playgroundStepComponents?.first;
+      if (!writer?.isStrategyReviewStep || writer.strategyBusy || !(await writer.canLeave())) {
+        this.downloadError = true;
+        this.downloadStatus = this.fr ? 'Terminez l’enregistrement du brouillon avant de réessayer.'
+          : 'Finish saving your Step 5 changes, then try again.';
         return;
       }
-
-      await this.renderPaginatedHtmlToPdf(
-        this.buildStyledDraftPrintHtml(title, {
-          bodyHtml: completeHtml,
-          sectionLabel: 'Steps 1–4 and Strategy Review',
-          documentHeading: 'Complete Body of Work',
-          statusLabel: 'Complete work',
-        }),
-        this.buildCompleteWorkFileName('pdf')
-      );
+      const complete = scope === 'complete';
+      if (complete ? !this.canExportWork : !this.canExportDraft) {
+        this.downloadError = true;
+        this.downloadStatus = this.fr ? 'Aucun contenu à télécharger.' : 'There’s no content to download yet.';
+        return;
+      }
+      const title = this.currentSolution.title?.trim() || (this.fr ? 'Solution sans titre' : 'Untitled solution');
+      const label = complete ? (this.fr ? 'Travail complet' : 'Complete work')
+        : (this.fr ? 'Synthèse stratégique' : 'Strategy review');
+      const date = new Date().toLocaleDateString(this.fr ? 'fr-FR' : 'en-US', {dateStyle: 'long'});
+      const byline = this.exportContributors();
+      const filename = complete ? this.buildCompleteWorkFileName(format) : this.buildDraftFileName(format);
+      const html = complete ? this.buildCompleteWorkHtml() : this.exportHtml(this.exportDraftHtml);
+      let blob: Blob;
+      let missingImages = 0;
+      if (format === 'pdf') {
+        const { createStudioPdf } = await import('./studio-pdf');
+        const result = await createStudioPdf({ title, label, byline, date, html, fr: this.fr });
+        blob = result.blob;
+        missingImages = result.missingImages;
+      } else {
+        const [{ Packer }, content] = await Promise.all([this.loadDocx(), prepareStudioContent(html)]);
+        missingImages = content.missingImages;
+        const blocks = this.buildStudioWordBlocks(content);
+        blob = await Packer.toBlob(this.buildDraftDocument(title, blocks, label, byline, date));
+      }
+      this.triggerDownload(blob, filename);
+      this.downloadStatus = missingImages
+        ? (this.fr ? 'Téléchargement lancé. Certaines images sont indisponibles.' : 'Download started. Some images could not be included.')
+        : (this.fr ? 'Téléchargement lancé.' : 'Download started.');
     } catch (error) {
-      console.error('Complete-work export failed', error);
+      console.error('Studio download failed', error);
+      this.downloadError = true;
+      this.downloadStatus = this.fr ? 'Impossible de préparer le fichier. Réessayez.'
+        : 'Couldn’t prepare this file. Please try again.';
     } finally {
-      this.exportingCompleteWork = false;
+      this.downloadId = '';
     }
   }
 
-  async downloadCurrentDraftPdf() {
-    if (!this.currentDraftText || this.downloadingDraftPdf) {
-      return;
-    }
-
-    this.downloadingDraftPdf = true;
-    try {
-      await this.downloadCurrentDraftPdfWithImages();
-    } catch (error) {
-      console.error('Failed to export draft with images, falling back to text-only PDF.', error);
-      await this.downloadCurrentDraftPdfTextOnly();
-    } finally {
-      this.downloadingDraftPdf = false;
-    }
-  }
-
-  async downloadCurrentDraftDocx() {
-    if (!this.currentDraftText || this.downloadingDraftDocx) {
-      return;
-    }
-
-    this.downloadingDraftDocx = true;
-    try {
-      const { Packer } = await this.loadDocx();
-      const title = this.currentSolution?.title || 'Untitled Solution';
-      const contentBlocks = await this.buildDocxParagraphsFromHtml(this.currentDraftHtml);
-      const doc = this.buildBeautifulDraftDocument(title, contentBlocks);
-
-      const blob = await Packer.toBlob(doc);
-      this.triggerDownload(blob, this.buildDraftFileName('docx'));
-    } finally {
-      this.downloadingDraftDocx = false;
-    }
-  }
-
-  private buildBeautifulDraftDocument(
-    title: string,
-    contentBlocks: DraftDocxBlock[],
-    sectionLabel = 'Step 5 Current Draft',
-    documentHeading = 'Current Draft'
+  private buildDraftDocument(
+    title: string, contentBlocks: DraftDocxBlock[], label: string, byline: string, date: string
   ): Document {
     const blocks = contentBlocks.length
       ? contentBlocks
@@ -3438,10 +3418,18 @@ Infographic requirements:
           },
           footers: { default: this.buildDraftFooter() },
           children: [
-            ...this.buildDraftCoverBlocks(title, documentHeading),
-            new this.docx!.Paragraph({ children: [new this.docx!.PageBreak()] }),
-            this.draftSectionLabel(sectionLabel, '0F766E'),
-            this.draftHeading(documentHeading, 1),
+            new this.docx!.Paragraph({
+              keepNext: true, spacing: { after: 180 },
+              children: [new this.docx!.TextRun({text: 'Global Solutions Lab     /     ' + label, size: 19, color: '12675D'})],
+            }),
+            new this.docx!.Paragraph({
+              keepNext: true, spacing: { after: 90 },
+              children: [new this.docx!.TextRun({text: title, font: 'Georgia', size: 54, color: '172F2B'})],
+            }),
+            new this.docx!.Paragraph({
+              keepNext: true, spacing: { after: 200 },
+              children: [new this.docx!.TextRun({text: [byline, date].filter(Boolean).join('    ·    '), size: 20, color: '536661'})],
+            }),
             ...blocks,
           ],
         },
@@ -3458,10 +3446,8 @@ Infographic requirements:
           },
           spacing: { before: 120 },
           children: [
-            new this.docx!.TextRun({ text: 'Global Solutions Lab  ', size: 16, color: '6B7280', font: 'Arial' }),
-            new this.docx!.TextRun({ text: '|  ', size: 16, color: 'CBD5E1', font: 'Arial' }),
             new this.docx!.ExternalHyperlink({
-              link: 'https://newworld-game.org/',
+              link: 'https://globalsolutionlab.com/',
               children: [
                 new this.docx!.TextRun({
                   text: 'Global Solutions Lab',
@@ -3477,80 +3463,6 @@ Infographic requirements:
         }),
       ],
     });
-  }
-
-  private buildDraftCoverBlocks(
-    title: string,
-    documentHeading = 'Current Draft'
-  ): DraftDocxBlock[] {
-    const author = this.getDraftAuthorName();
-    const team = this.getDraftTeamNames();
-    const dateStr = new Date().toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    const description = this.toPlainText(this.currentSolution?.description || '').slice(0, 520);
-
-    return [
-      this.draftSpacer(420),
-      new this.docx!.Paragraph({
-        alignment: this.docx!.AlignmentType.CENTER,
-        spacing: { after: 140 },
-        children: [
-          new this.docx!.TextRun({
-            text: 'GLOBAL SOLUTIONS LAB DRAFT',
-            font: 'Arial',
-            size: 18,
-            bold: true,
-            color: '0F766E',
-            allCaps: true,
-            characterSpacing: 120,
-          }),
-        ],
-      }),
-      new this.docx!.Paragraph({
-        alignment: this.docx!.AlignmentType.CENTER,
-        spacing: { before: 80, after: 80 },
-        children: [
-          new this.docx!.TextRun({
-            text: title,
-            font: 'Arial',
-            size: 48,
-            bold: true,
-            color: '111827',
-          }),
-        ],
-      }),
-      new this.docx!.Paragraph({
-        alignment: this.docx!.AlignmentType.CENTER,
-        border: { bottom: { style: this.docx!.BorderStyle.SINGLE, size: 8, color: '1D9E75' } },
-        spacing: { before: 80, after: 220 },
-        children: [new this.docx!.TextRun({ text: '', font: 'Arial', size: 4 })],
-      }),
-      this.draftMetadataTable([
-        { label: 'Author', value: author || 'Unknown' },
-        { label: 'Team', value: team || 'Individual draft' },
-        { label: 'Generated', value: dateStr },
-      ]),
-      this.draftSpacer(260),
-      this.draftCallout(
-        documentHeading,
-        description ||
-          (documentHeading === 'Current Draft'
-            ? 'This export packages the current Step 5 draft into a polished working document for review, sharing, and continued refinement.'
-            : 'This export preserves the complete saved work from Steps 1–4 together with the current Strategy Review.'),
-        'E1F5EE',
-        '1D9E75',
-        '085041'
-      ),
-      this.draftSpacer(260),
-      this.draftMetadataTable([
-        { label: 'Source', value: 'Playground Steps' },
-        { label: 'Format', value: 'DOCX primary, PDF mirror' },
-        { label: 'Status', value: documentHeading },
-      ]),
-    ];
   }
 
   private draftMetadataTable(items: { label: string; value: string }[]): Table {
@@ -3749,10 +3661,6 @@ Infographic requirements:
     return this.normalizeWhitespace(
       this.currentSolution?.authorName || profileName || this.auth.currentUser?.email || ''
     );
-  }
-
-  private getDraftTeamNames(): string {
-    return this.getDraftTeamNameList().join(', ');
   }
 
   private getDraftTeamNameList(): string[] {
@@ -5094,70 +5002,54 @@ INTEGRITY RULES:
 
   private updateCurrentDraftText(): void {
     this.currentDraftText = this.buildCurrentDraftText();
-    this.currentDraftHtml = this.buildCurrentDraftHtml();
   }
 
-  private buildCurrentDraftHtml(): string {
-    const draftHtml = this.currentSolution?.strategyReview || '';
-    if (draftHtml) {
-      return draftHtml;
-    }
-    const fallbackText = this.extractStatusResponses();
-    return this.textToHtml(fallbackText);
+  private exportHtml(value: string): string {
+    return /<[a-z][^>]*>/i.test(value) ? value : this.textToHtml(value);
+  }
+
+  private exportPrompt(key: string, prompt: string): string {
+    if (this.activeQuestionTemplate?.mode === 'custom') return prompt;
+    // The standard editor prompts include coaching instructions and fragments
+    // completed by controls in the editor. Print the question the team answered.
+    if (key === 'S4-G') return this.fr
+      ? 'Quels effets la solution aurait-elle sur l’économie, l’emploi, l’environnement et la santé dans la communauté ?'
+      : 'How would this affect the local economy, jobs, the environment and community health?';
+    if (key === 'S4-H') return this.fr
+      ? 'Quels seraient les effets d’une mise en œuvre à l’échelle mondiale ?'
+      : 'How would implementing this solution worldwide affect the economy, jobs, the environment and health?';
+    return prompt.replace(/^(?:Cost|Coût) [12]\.\s*/, '')
+      .replace(/\s+\((?:Answer|If |For this task|Répondez|Si |Pour cette tâche).*/i, '');
   }
 
   private buildCompleteWorkHtml(): string {
     const sections: string[] = [];
     const description = this.currentSolution?.description || '';
-    if (description) {
-      const descriptionHtml = /<[^>]+>/.test(description)
-        ? description
-        : this.textToHtml(description);
-      sections.push(
-        '<h1>Solution Overview</h1>',
-        descriptionHtml
-      );
+    if (this.hasMeaningfulStepAnswer(description)) {
+      sections.push(`<h1 data-overview>${this.fr ? 'Présentation' : 'Overview'}</h1>`, this.exportHtml(description));
     }
 
-    sections.push('<h1>Steps 1–4 Source Material</h1>');
-    this.questionsTitles.slice(0, 4).forEach((questionKeys, stepIndex) => {
-      const stepAnswers = questionKeys
-        .map((key, questionIndex) => {
-          const answer = String(this.currentSolution?.status?.[key] || '');
-          if (!this.hasMeaningfulStepAnswer(answer)) {
-            return '';
-          }
-          const prompt = this.AllQuestions[stepIndex]?.[questionIndex] || key;
-          return [
-            `<h3>${this.escapeHtml(`Question ${questionIndex + 1}`)}</h3>`,
-            `<p><strong>Prompt:</strong> ${this.escapeHtml(
-              this.normalizeWhitespace(prompt)
-            )}</p>`,
-            answer,
-          ].join('\n');
-        })
-        .filter(Boolean);
-
-      if (!stepAnswers.length) {
-        return;
-      }
-      const stepTitle =
-        this.getStepDisplayTitle(this.steps[stepIndex]) ||
-        `Step ${stepIndex + 1}`;
-      sections.push(
-        `<h2>${this.escapeHtml(
-          `Step ${stepIndex + 1}: ${stepTitle}`
-        )}</h2>`,
-        ...stepAnswers
-      );
+    this.questionsTitles.slice(0, 4).forEach((keys, step) => {
+      const answers: string[] = [];
+      keys.forEach((key, index) => {
+        const answer = String(this.currentSolution.status?.[key] || '');
+        if (!this.hasMeaningfulStepAnswer(answer)) return;
+        const prompt = this.exportPrompt(key, this.normalizeWhitespace(this.AllQuestions[step]?.[index] || key));
+        answers.push(
+          `<h3 data-question="${step + 1}.${index + 1}">${step + 1}.${index + 1}  ${this.escapeHtml(prompt)}</h3>`,
+          this.exportHtml(answer)
+        );
+      });
+      if (!answers.length) return;
+      const name = this.getStepDisplayTitle(this.steps[step]);
+      sections.push(`<h1 data-step="${step + 1}">${this.fr ? 'Étape' : 'Step'} ${step + 1} · ${this.escapeHtml(name)}</h1>`, ...answers);
     });
-
-    sections.push('<h1>Strategy Review</h1>');
-    sections.push(
-      this.currentSolution?.strategyReview ||
-        '<p>No Strategy Review has been saved yet.</p>'
-    );
-
+    if (this.canExportDraft) {
+      sections.push(
+        `<h1 data-step="5">${this.fr ? 'Étape 5 · Synthèse stratégique' : 'Step 5 · Strategy review'}</h1>`,
+        this.exportHtml(this.exportDraftHtml)
+      );
+    }
     return sections.join('\n');
   }
 
@@ -6338,7 +6230,7 @@ INTEGRITY RULES:
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
   private textToHtml(value: string): string {
@@ -6349,19 +6241,6 @@ INTEGRITY RULES:
     return lines
       .map((line) => (line ? `<p>${this.escapeHtml(line)}</p>` : ''))
       .join('');
-  }
-
-  private async downloadCurrentDraftPdfWithImages(): Promise<void> {
-    if (typeof document === 'undefined') {
-      await this.downloadCurrentDraftPdfTextOnly();
-      return;
-    }
-
-    const title = this.currentSolution?.title || 'Untitled Solution';
-    await this.renderPaginatedHtmlToPdf(
-      this.buildStyledDraftPrintHtml(title),
-      this.buildDraftFileName('pdf')
-    );
   }
 
   private async renderPaginatedHtmlToPdf(html: string, filename: string): Promise<void> {
@@ -6750,456 +6629,87 @@ INTEGRITY RULES:
     return body.scrollHeight > body.clientHeight + 1;
   }
 
-  private buildStyledDraftPrintHtml(
-    title: string,
-    options: {
-      bodyHtml?: string;
-      sectionLabel?: string;
-      documentHeading?: string;
-      statusLabel?: string;
-    } = {}
-  ): string {
-    const author = this.escapeHtml(this.getDraftAuthorName() || 'Unknown');
-    const team = this.escapeHtml(this.getDraftTeamNames() || 'Individual draft');
-    const generated = this.escapeHtml(
-      new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    );
-    const description = this.escapeHtml(
-      this.toPlainText(this.currentSolution?.description || '').slice(0, 520) ||
-        (options.documentHeading === 'Complete Body of Work'
-          ? 'This export preserves every saved answer from Steps 1–4 together with the current Strategy Review.'
-          : 'This export packages the current Step 5 draft into a polished working document for review, sharing, and continued refinement.')
-    );
-    const bodyHtml =
-      options.bodyHtml ||
-      this.currentDraftHtml ||
-      this.textToHtml(this.currentDraftText);
-    const sectionLabel = this.escapeHtml(
-      options.sectionLabel || 'Step 5 Current Draft'
-    );
-    const documentHeading = this.escapeHtml(
-      options.documentHeading || 'Current Draft'
-    );
-    const statusLabel = this.escapeHtml(
-      options.statusLabel || 'Current draft'
-    );
-
-    return `
-      <style>
-        .draft-pdf-document {
-          width: 816px;
-          background: #f8fafc;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-        .draft-page {
-          position: relative;
-          box-sizing: border-box;
-          width: 816px;
-          height: 1056px;
-          padding: 72px;
-          background: #ffffff;
-          color: #444441;
-          font-family: Arial, Helvetica, sans-serif;
-          line-height: 1.55;
-          overflow: hidden;
-        }
-        .draft-page * { box-sizing: border-box; }
-        .draft-page-body {
-          height: 872px;
-          overflow: hidden;
-        }
-        .draft-content-source {
-          position: absolute;
-          left: -99999px;
-          top: 0;
-          width: 672px;
-          visibility: hidden;
-          pointer-events: none;
-          font-family: Arial, Helvetica, sans-serif;
-          line-height: 1.55;
-        }
-        .draft-kicker {
-          margin: 0 0 16px;
-          text-align: center;
-          color: #0f766e;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-        }
-        .draft-title {
-          margin: 0 auto 18px;
-          max-width: 650px;
-          text-align: center;
-          color: #111827;
-          font-size: 34px;
-          line-height: 1.12;
-          font-weight: 800;
-        }
-        .draft-rule {
-          width: 150px;
-          height: 4px;
-          margin: 0 auto 30px;
-          background: #1d9e75;
-        }
-        .draft-meta {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 0;
-          margin: 0 0 28px;
-          border: 1px solid #d8dee4;
-        }
-        .draft-meta div {
-          min-height: 86px;
-          padding: 14px 12px;
-          border-right: 1px solid #d8dee4;
-          background: #f8fafc;
-          text-align: center;
-        }
-        .draft-meta div:nth-child(2) { background: #e6f1fb; }
-        .draft-meta div:last-child { border-right: 0; }
-        .draft-meta span {
-          display: block;
-          margin-bottom: 7px;
-          color: #64748b;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .draft-meta strong {
-          display: block;
-          color: #111827;
-          font-size: 13px;
-          line-height: 1.35;
-        }
-        .draft-callout {
-          margin: 0 0 34px;
-          padding: 16px 20px;
-          border-left: 8px solid #1d9e75;
-          background: #e1f5ee;
-          color: #085041;
-        }
-        .draft-callout strong {
-          display: block;
-          margin-bottom: 7px;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .draft-callout p {
-          margin: 0;
-          font-size: 14px;
-          line-height: 1.55;
-        }
-        .draft-section-label {
-          margin: 36px 0 8px;
-          color: #0f766e;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-        }
-        .draft-content h1 {
-          margin: 0 0 18px;
-          color: #111827;
-          font-size: 28px;
-          line-height: 1.18;
-        }
-        .draft-content h2 {
-          margin: 30px 0 12px;
-          color: #0f766e;
-          font-size: 21px;
-          line-height: 1.25;
-        }
-        .draft-content h3,
-        .draft-content h4,
-        .draft-content h5,
-        .draft-content h6 {
-          margin: 24px 0 10px;
-          color: #185fa5;
-          font-size: 16px;
-          line-height: 1.3;
-        }
-        .draft-content p,
-        .draft-content li {
-          color: #444441;
-          font-size: 14px;
-          line-height: 1.58;
-        }
-        .draft-content ul,
-        .draft-content ol {
-          margin: 8px 0 18px 22px;
-          padding: 0;
-        }
-        .draft-content li { margin: 0 0 7px; padding-left: 4px; }
-        .draft-content blockquote {
-          margin: 22px 0;
-          padding: 14px 18px;
-          border-left: 7px solid #185fa5;
-          background: #e6f1fb;
-          color: #0f3f71;
-        }
-        .draft-content table {
-          width: 100%;
-          margin: 22px 0;
-          border-collapse: collapse;
-          table-layout: fixed;
-          font-size: 12px;
-        }
-        .draft-content th {
-          padding: 11px 12px;
-          border: 1px solid #cbd5e1;
-          background: #0f766e;
-          color: #ffffff;
-          text-align: left;
-        }
-        .draft-content td {
-          padding: 11px 12px;
-          border: 1px solid #cbd5e1;
-          color: #334155;
-          vertical-align: middle;
-        }
-        .draft-content tr:nth-child(even) td { background: #f8fafc; }
-        .draft-content figcaption {
-          margin: -8px 0 18px;
-          color: #64748b;
-          font-size: 12px;
-          font-style: italic;
-          text-align: center;
-        }
-        .draft-page-footer {
-          position: absolute;
-          left: 72px;
-          right: 72px;
-          bottom: 42px;
-          display: flex;
-          justify-content: space-between;
-          gap: 24px;
-          padding-top: 12px;
-          border-top: 1px solid #d8dee4;
-          color: #6b7280;
-          font-size: 11px;
-        }
-      </style>
-      <article class="draft-pdf-document">
-        <section class="draft-page draft-cover-page">
-          <div class="draft-page-body">
-            <p class="draft-kicker">GLOBAL SOLUTIONS LAB DRAFT</p>
-            <h1 class="draft-title">${this.escapeHtml(title)}</h1>
-            <div class="draft-rule"></div>
-            <section class="draft-meta">
-              <div><span>Author</span><strong>${author}</strong></div>
-              <div><span>Team</span><strong>${team}</strong></div>
-              <div><span>Generated</span><strong>${generated}</strong></div>
-            </section>
-            <section class="draft-callout">
-              <strong>${documentHeading}</strong>
-              <p>${description}</p>
-            </section>
-            <section class="draft-meta">
-              <div><span>Source</span><strong>Playground Steps</strong></div>
-              <div><span>Format</span><strong>DOCX primary, PDF mirror</strong></div>
-              <div><span>Status</span><strong>${statusLabel}</strong></div>
-            </section>
-          </div>
-          <footer class="draft-page-footer">
-            <span>Global Solutions Lab | Developing solutions for global and local problems.</span>
-            <span class="draft-page-number"></span>
-          </footer>
-        </section>
-        <div class="draft-pages"></div>
-        <section class="draft-content-source draft-content">
-          <p class="draft-section-label">${sectionLabel}</p>
-          <h1>${documentHeading}</h1>
-          ${bodyHtml}
-        </section>
-      </article>
-    `;
-  }
-
-  private async downloadCurrentDraftPdfTextOnly(): Promise<void> {
-    const { default: jsPDF } = await import('jspdf');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginLeft = 22;
-    const marginRight = 22;
-    const contentWidth = pageWidth - marginLeft - marginRight;
-    let yPos = 22;
-
-    const title = this.currentSolution?.title || 'Untitled Solution';
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(16);
-    pdf.text(title, marginLeft, yPos);
-    yPos += 10;
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(11);
-
-    const lines = pdf.splitTextToSize(this.currentDraftText, contentWidth);
-    for (const line of lines) {
-      if (yPos + 6 > pageHeight - 22) {
-        pdf.addPage();
-        yPos = 22;
+  private buildStudioWordBlocks({root, photos}: StudioContent): DraftDocxBlock[] {
+    const blocks: DraftDocxBlock[] = [];
+    const word = this.docx!;
+    const addPhoto = (image: Element) => {
+      const item = photos.get(image.getAttribute('src') || '');
+      if (!item) {
+        blocks.push(this.draftCaption(this.fr ? 'Image indisponible' : 'Image unavailable'));
+        return;
       }
-      pdf.text(line, marginLeft, yPos);
-      yPos += 6;
-    }
+      const scale = Math.min(1, 560 / item.w, 660 / item.h);
+      blocks.push(new word.Paragraph({
+        alignment: word.AlignmentType.CENTER,
+        spacing: { before: 140, after: 120 },
+        children: [new word.ImageRun({
+          data: item.data, type: 'jpg',
+          transformation: { width: Math.round(item.w * scale), height: Math.round(item.h * scale) },
+        })],
+      }));
+    };
 
-    pdf.save(this.buildDraftFileName('pdf'));
-  }
-
-  private async buildDocxParagraphsFromHtml(html: string): Promise<DraftDocxBlock[]> {
-    if (!html || typeof document === 'undefined') {
-      return this.currentDraftText
-        .split(/\n+/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => this.draftBodyParagraph(line));
-    }
-
-    const parser = new DOMParser();
-    const parsed = parser.parseFromString(html, 'text/html');
-    const paragraphs: DraftDocxBlock[] = [];
-    const bodyChildren = Array.from(parsed.body.children);
-
-    for (const element of bodyChildren) {
-      await this.appendDocxFromElement(element as HTMLElement, paragraphs);
-    }
-
-    return paragraphs;
-  }
-
-  private async appendDocxFromElement(element: HTMLElement, paragraphs: DraftDocxBlock[]): Promise<void> {
-    const tag = element.tagName.toLowerCase();
-
-    if (tag === 'img') {
-      const imageParagraph = await this.buildImageParagraph(element as HTMLImageElement);
-      if (imageParagraph) {
-        paragraphs.push(imageParagraph);
-      }
-      return;
-    }
-
-    if (tag === 'figure') {
-      const img = element.querySelector('img');
-      if (img) {
-        const imageParagraph = await this.buildImageParagraph(img as HTMLImageElement);
-        if (imageParagraph) {
-          paragraphs.push(imageParagraph);
-        }
-      }
-      const caption = element.querySelector('figcaption')?.textContent?.trim();
-      if (caption) {
-        paragraphs.push(this.draftCaption(caption));
-      }
-      return;
-    }
-
-    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tag)) {
-      const headingText = element.textContent?.trim();
-      if (headingText) {
-        const level = tag === 'h1' ? 1 : tag === 'h2' ? 2 : 3;
-        paragraphs.push(this.draftHeading(headingText, level));
-      }
-      return;
-    }
-
-    if (tag === 'blockquote') {
-      const quote = this.extractElementText(element);
-      if (quote) {
-        paragraphs.push(this.draftCallout('Key passage', quote, 'E6F1FB', '185FA5', '0F3F71'));
-      }
-      return;
-    }
-
-    if (tag === 'table') {
-      const table = this.buildDraftDocxTable(element as HTMLTableElement);
-      if (table) {
-        paragraphs.push(table);
-        paragraphs.push(this.draftSpacer(120));
-      }
-      return;
-    }
-
-    if (tag === 'ul' || tag === 'ol') {
-      const items = Array.from(element.querySelectorAll('li'));
-      for (const item of items) {
-        const itemText = this.extractElementText(item as HTMLElement);
-        if (itemText) {
-          paragraphs.push(this.draftListParagraph(itemText, tag === 'ol'));
-        }
-        const img = item.querySelector('img');
-        if (img) {
-          const imageParagraph = await this.buildImageParagraph(img as HTMLImageElement);
-          if (imageParagraph) {
-            paragraphs.push(imageParagraph);
-          }
-        }
-      }
-      return;
-    }
-
-    let buffer = '';
-    const childNodes = Array.from(element.childNodes);
-    if (!childNodes.length) {
-      const textContent = this.extractElementText(element);
-      if (textContent) {
-        paragraphs.push(this.draftBodyParagraph(textContent));
-      }
-      return;
-    }
-
-    for (const node of childNodes) {
+    const visit = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) {
-        const text = node.textContent?.trim();
-        if (text) {
-          buffer = buffer ? `${buffer} ${text}` : text;
-        }
-        continue;
+        if (node.textContent?.trim()) blocks.push(this.draftBodyParagraph(node.textContent.trim()));
+        return;
       }
-
-      if (node.nodeType !== Node.ELEMENT_NODE) {
-        continue;
+      if (!(node instanceof HTMLElement) || node.matches('style,script,template,noscript')) return;
+      const tag = node.tagName.toLowerCase();
+      const text = this.extractElementText(node);
+      if (tag === 'img') {
+        addPhoto(node);
+      } else if (tag === 'table') {
+        const table = this.buildDraftDocxTable(node as HTMLTableElement);
+        if (table) blocks.push(table, this.draftSpacer(120));
+      } else if (tag === 'figcaption') {
+        blocks.push(this.draftCaption(text));
+      } else if (node.hasAttribute('data-question')) {
+        blocks.push(new word.Paragraph({
+          keepNext: true, spacing: { before: 160, after: 80 },
+          children: [new word.TextRun({text, font: 'Arial', size: 20, color: '536861'})],
+        }));
+      } else if (/^h[1-6]$/.test(tag)) {
+        const level = tag === 'h1' ? 1 : tag === 'h2' ? 2 : 3;
+        if (text) blocks.push(new word.Paragraph({
+          heading: level === 1 ? word.HeadingLevel.HEADING_1 : level === 2 ? word.HeadingLevel.HEADING_2 : word.HeadingLevel.HEADING_3,
+          keepNext: true,
+          children: [new word.TextRun({text, font: 'Georgia', size: level === 1 ? 34 : level === 2 ? 30 : 25,
+            color: '182D2A', bold: false})],
+        }));
+      } else if (tag === 'li') {
+        const own = node.cloneNode(true) as HTMLElement;
+        own.querySelectorAll('ul,ol').forEach(list => list.remove());
+        const label = this.extractElementText(own);
+        if (label) blocks.push(this.draftListParagraph(label, node.parentElement?.tagName === 'OL'));
+        own.querySelectorAll('img').forEach(addPhoto);
+        node.querySelectorAll(':scope > ul, :scope > ol').forEach(visit);
+      } else if (node.matches('ul,ol,figure') || node.querySelector('p,figure,div,blockquote,ul,ol,table,h1,h2,h3')) {
+        node.childNodes.forEach(visit);
+      } else {
+        const runs: (TextRun | ExternalHyperlink)[] = [];
+        const flush = () => {
+          if (runs.length) blocks.push(new word.Paragraph({children: runs.splice(0)}));
+        };
+        const addRun = (child: Node, bold = false, italics = false, link = '') => {
+          if (child.nodeType === Node.TEXT_NODE) {
+            const run = new word.TextRun({text: child.textContent || '', bold, italics,
+              ...(link ? {color: '11695D', underline: {}} : {})});
+            runs.push(link ? new word.ExternalHyperlink({link, children: [run]}) : run);
+          } else if (child instanceof Element && !child.matches('script,style,template,noscript')) {
+            if (child.matches('img')) { flush(); addPhoto(child); return; }
+            if (child.matches('br')) { runs.push(new word.TextRun({break: 1})); return; }
+            const href = child.getAttribute('href') || '';
+            child.childNodes.forEach(n => addRun(n, bold || child.matches('b,strong'),
+              italics || child.matches('i,em,blockquote'), /^https?:\/\//i.test(href) ? href : link));
+          }
+        };
+        addRun(node);
+        flush();
       }
-
-      const childElement = node as HTMLElement;
-      const childTag = childElement.tagName.toLowerCase();
-
-      if (childTag === 'br') {
-        if (buffer) {
-          paragraphs.push(this.draftBodyParagraph(buffer));
-          buffer = '';
-        }
-        continue;
-      }
-
-      if (childTag === 'img') {
-        if (buffer) {
-          paragraphs.push(this.draftBodyParagraph(buffer));
-          buffer = '';
-        }
-        const imageParagraph = await this.buildImageParagraph(childElement as HTMLImageElement);
-        if (imageParagraph) {
-          paragraphs.push(imageParagraph);
-        }
-        continue;
-      }
-
-      const childText = this.extractElementText(childElement);
-      if (childText) {
-        buffer = buffer ? `${buffer} ${childText}` : childText;
-      }
-    }
-
-    if (buffer) {
-      paragraphs.push(this.draftBodyParagraph(buffer));
-    }
+    };
+    root.childNodes.forEach(visit);
+    return blocks;
   }
 
   private extractElementText(element: HTMLElement): string {
@@ -7216,7 +6726,7 @@ INTEGRITY RULES:
       .map((row) => Array.from(row.children).map((cell) => this.extractElementText(cell as HTMLElement)))
       .filter((cells) => cells.some(Boolean));
 
-    const columnCount = Math.min(5, Math.max(...rows.map((row) => row.length), 1));
+    const columnCount = Math.max(...rows.map(row => row.length), 1);
     const widths = this.equalColumnWidths(9360, columnCount);
 
     return new this.docx!.Table({
@@ -7254,96 +6764,6 @@ INTEGRITY RULES:
         })
       ),
     });
-  }
-
-  private async buildImageParagraph(image: HTMLImageElement): Promise<Paragraph | null> {
-    const src = image.getAttribute('src');
-    if (!src) {
-      return null;
-    }
-
-    try {
-      const imageData = await this.fetchImageData(src);
-      if (!imageData) {
-        return new this.docx!.Paragraph(`Image: ${src}`);
-      }
-      const { data, width, height, type } = imageData;
-      return new this.docx!.Paragraph({
-        alignment: this.docx!.AlignmentType.CENTER,
-        spacing: { before: 140, after: 140 },
-        children: [
-          new this.docx!.ImageRun({
-            data,
-            type,
-            transformation: { width, height },
-          }),
-        ],
-      });
-    } catch (error) {
-      console.warn('Failed to embed image in docx:', error);
-      return new this.docx!.Paragraph(`Image: ${src}`);
-    }
-  }
-
-  private async fetchImageData(
-    src: string
-  ): Promise<{ data: ArrayBuffer; width: number; height: number; type: 'png' | 'jpg' | 'gif' | 'bmp' } | null> {
-    const response = await fetch(src);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch image: ${response.status}`);
-    }
-    const blob = await response.blob();
-    const type = this.mapImageType(blob.type);
-    if (!type) {
-      return null;
-    }
-    const arrayBuffer = await blob.arrayBuffer();
-    const dimensions = await this.getImageDimensions(blob);
-    const maxWidth = 520;
-    const scale = Math.min(1, maxWidth / dimensions.width);
-    return {
-      data: arrayBuffer,
-      width: Math.round(dimensions.width * scale),
-      height: Math.round(dimensions.height * scale),
-      type,
-    };
-  }
-
-  private getImageDimensions(blob: Blob): Promise<{ width: number; height: number }> {
-    return new Promise((resolve, reject) => {
-      if (typeof document === 'undefined') {
-        resolve({ width: 520, height: 300 });
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve({ width: img.naturalWidth || 520, height: img.naturalHeight || 300 });
-      };
-      img.onerror = (error) => {
-        URL.revokeObjectURL(url);
-        reject(error);
-      };
-      img.src = url;
-    });
-  }
-
-  private mapImageType(mime: string): 'png' | 'jpg' | 'gif' | 'bmp' | null {
-    const normalized = (mime || '').toLowerCase();
-    if (normalized.includes('png')) {
-      return 'png';
-    }
-    if (normalized.includes('jpeg') || normalized.includes('jpg')) {
-      return 'jpg';
-    }
-    if (normalized.includes('gif')) {
-      return 'gif';
-    }
-    if (normalized.includes('bmp')) {
-      return 'bmp';
-    }
-    return null;
   }
 
   private async waitForImages(container: HTMLElement): Promise<void> {
