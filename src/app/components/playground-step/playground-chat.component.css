@@ -412,3 +412,9 @@ dialog p { margin-bottom: 10px; overflow-wrap: anywhere; }
   .tools { margin-top: 2px; }
   footer { padding-bottom: 8px; }
 }
+
+@media (max-width: 639px) {
+  .launcher { padding: 7px; gap: 0; right: 12px; }
+  .launcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .launcher svg { display: none; }
+}

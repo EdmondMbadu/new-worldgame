@@ -19,7 +19,7 @@ describe('Policy brief report integration', () => {
       { getSolution: () => of(undefined) } as any,
       {} as any, {} as any, {} as any, {} as any,
       { createId: () => 'request', doc: () => ({ valueChanges: () => updates, set }) } as any,
-      {} as any, {} as any, {} as any, {} as any, {} as any
+      {} as any, {} as any, {} as any, {} as any, {} as any, {} as any
     );
     component.currentSolution = { title: 'Clinic power', solutionId: 'solution' };
     component.currentDraftText = 'The edited strategy proposes a costed clinic energy pilot.';

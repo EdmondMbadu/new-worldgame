@@ -1,7 +1,7 @@
 @if (!showBot) {
   <button #launcher type="button" class="launcher" (click)="openBot()">
     <img [src]="selectedAi.avatarPath" alt="">
-    {{ fr ? 'Demander à' : 'Ask' }} {{ getDisplayName(selectedAi) }}
+    <span>{{ fr ? 'Demander à' : 'Ask' }} {{ getDisplayName(selectedAi) }}</span>
     <svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg>
   </button>
 } @else {

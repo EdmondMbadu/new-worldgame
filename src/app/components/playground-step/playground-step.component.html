@@ -551,7 +551,7 @@
                     : ''"
                 id="box-{{i}}">
 
-                <div *ngIf="!Editor" class="min-h-32 rounded-lg bg-slate-50 p-4 dark:bg-slate-800" role="status">
+                <div *ngIf="!Editor" class="editor-wait rounded-lg bg-slate-50 p-4 dark:bg-slate-800" role="status">
                     <button *ngIf="editorLoadFailed; else editorLoading" type="button" class="font-semibold underline" (click)="loadEditor()">
                         {{ 'home.community.error.retry' | translate }}
                     </button>

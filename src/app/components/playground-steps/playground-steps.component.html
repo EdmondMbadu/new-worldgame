@@ -10,425 +10,15 @@
       current="">
     </app-navbar>
 
-    <!-- Compact collaboration presence, inspired by shared document editors -->
-    <div class="team-presence-header">
-      <div class="workspace-top">
-        <a class="back" [routerLink]="['/dashboard', id]">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>
-          {{ currentLanguage === 'fr' ? 'Tableau de bord' : 'Dashboard' }}
-        </a>
-        <div #teamPresenceMenuRef class="team-presence-menu relative">
-          <button
-            #teamPresenceDragHandleRef
-            type="button"
-            class="team-presence-drag-handle"
-            [attr.aria-label]="
-              currentLanguage === 'fr'
-                ? 'Déplacer le panneau de l’équipe. Utilisez les flèches pour le déplacer et Origine pour réinitialiser.'
-                : 'Move the team panel. Use arrow keys to move it and Home to reset.'
-            "
-            [title]="currentLanguage === 'fr' ? 'Faire glisser · Double-cliquer pour réinitialiser' : 'Drag · Double-click to reset'">
-            <span class="team-presence-drag-handle__dots" aria-hidden="true">
-              <span></span><span></span>
-              <span></span><span></span>
-              <span></span><span></span>
-            </span>
-          </button>
-          <button
-            #teamPresenceTriggerRef
-            type="button"
-            data-testid="team-presence-trigger"
-            class="team-presence-trigger relative"
-            [attr.aria-expanded]="showTeamPresencePanel"
-            aria-controls="team-presence-panel"
-            [attr.aria-label]="
-              (currentLanguage === 'fr' ? 'Afficher les membres de l’équipe. ' : 'View solution team. ') +
-              onlineTeamCount +
-              (currentLanguage === 'fr' ? ' en ligne. ' : ' online. ') +
-              (typingTeamMembers.length ? teamTypingAriaLabel + '. ' : '') +
-              (discussionUnreadCount > 0
-                ? discussionUnreadCount + (currentLanguage === 'fr' ? ' messages d’équipe non lus.' : ' unread team messages.')
-                : '')
-            ">
-            <span class="team-presence-trigger__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0A17.9 17.9 0 0112 21.75a17.9 17.9 0 01-7.5-1.65z" />
-              </svg>
-            </span>
-            <span
-              *ngIf="discussionUnreadCount > 0"
-              class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white shadow-sm ring-2 ring-white dark:ring-slate-900"
-              [attr.aria-label]="discussionUnreadCount + ' unread team discussion messages'">
-              {{ discussionUnreadCount > 9 ? '9+' : discussionUnreadCount }}
-            </span>
-
-            <span class="team-presence-trigger__copy">
-              <span class="team-presence-trigger__title">
-                {{ currentLanguage === 'fr' ? 'Équipe' : 'Team' }}
-              </span>
-              <span
-                class="team-presence-trigger__status"
-                [class.team-presence-trigger__status--typing]="typingTeamMembers.length"
-                [class.team-presence-trigger__status--answering]="hasOnlyAnsweringActivity"
-              >
-                <ng-container *ngIf="typingTeamMembers.length; else teamOnlineStatus">
-                  <span
-                    class="team-typing-dots"
-                    [class.team-typing-dots--answering]="hasOnlyAnsweringActivity"
-                    aria-hidden="true">
-                    <span></span><span></span><span></span>
-                  </span>
-                  <span class="inline-flex min-w-0 max-w-full items-baseline gap-1">
-                    <strong class="shrink-0 font-extrabold">
-                      {{ teamTypingSubjectLabel }}
-                    </strong>
-                    <span aria-hidden="true">·</span>
-                    <span class="min-w-0 overflow-hidden text-ellipsis">
-                      {{ teamTypingActivityLabel }}
-                    </span>
-                  </span>
-                </ng-container>
-                <ng-template #teamOnlineStatus>
-                  <span
-                    class="team-presence-trigger__status-dot"
-                    [class.team-presence-trigger__status-dot--idle]="onlineTeamCount === 0"
-                    aria-hidden="true">
-                  </span>
-                  {{ onlineTeamCount }}
-                  {{ currentLanguage === 'fr' ? 'en ligne' : 'online' }}
-                </ng-template>
-              </span>
-            </span>
-
-            <span *ngIf="visibleTeamMembers.length" class="team-avatar-stack" aria-hidden="true">
-              <span
-                *ngFor="let member of visibleTeamMembers"
-                class="team-avatar team-avatar--small"
-                [class.team-avatar--online]="isTeamMemberOnline(member)"
-                [title]="getTeamMemberName(member)">
-                <img
-                  *ngIf="member.profilePicture?.downloadURL as teamAvatar; else compactTeamInitials"
-                  [src]="teamAvatar"
-                  alt=""
-                  class="team-avatar__image" />
-                <ng-template #compactTeamInitials>
-                  <span
-                    class="team-avatar__initials"
-                    [style.background-color]="getTeamAvatarColor(member)">
-                    {{ getInitials(member.firstName, member.lastName, member.email) }}
-                  </span>
-                </ng-template>
-                <span
-                  *ngIf="isTeamMemberOnline(member)"
-                  class="team-avatar__presence"
-                  aria-hidden="true">
-                </span>
-              </span>
-              <span
-                *ngIf="teamMembers.length > visibleTeamMembers.length"
-                class="team-avatar team-avatar--more">
-                +{{ teamMembers.length - visibleTeamMembers.length }}
-              </span>
-            </span>
-
-            <span *ngIf="!teamMembers.length" class="team-presence-trigger__empty">
-              {{ currentLanguage === 'fr' ? 'Aucun membre' : 'No members yet' }}
-            </span>
-
-            <svg
-              class="team-presence-trigger__chevron"
-              [class.team-presence-trigger__chevron--open]="showTeamPresencePanel"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.16l3.71-3.93a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-            </svg>
-          </button>
-
-          <section
-            #teamPresencePanelRef
-            id="team-presence-panel"
-            data-testid="team-presence-panel"
-            class="team-presence-panel"
-            [class.team-presence-panel--open]="showTeamPresencePanel"
-            [attr.aria-hidden]="!showTeamPresencePanel"
-            [attr.inert]="showTeamPresencePanel ? null : ''"
-            aria-label="Solution team">
-            <header class="team-presence-panel__header">
-              <div>
-                <h2 class="team-presence-panel__title">
-                  {{ currentLanguage === 'fr' ? 'Équipe de la solution' : 'Solution team' }}
-                </h2>
-                <p class="team-presence-panel__summary">
-                  {{ teamMembers.length }}
-                  {{ currentLanguage === 'fr'
-                    ? (teamMembers.length === 1 ? 'membre' : 'membres')
-                    : (teamMembers.length === 1 ? 'member' : 'members') }}
-                  <span aria-hidden="true"> · </span>
-                  {{ onlineTeamCount }}
-                  {{ currentLanguage === 'fr' ? 'en ligne' : 'online' }}
-                </p>
-              </div>
-              <span class="team-presence-panel__live">
-                <span class="team-presence-panel__live-dot" aria-hidden="true"></span>
-                {{ currentLanguage === 'fr' ? 'En direct' : 'Live' }}
-              </span>
-            </header>
-
-            <div class="mx-3 mt-3 overflow-hidden rounded-xl border border-teal-200 bg-teal-50/70 shadow-sm dark:border-teal-800/70 dark:bg-teal-950/30">
-              <button
-                #teamDiscussionPreviewTriggerRef
-                type="button"
-                data-testid="team-discussion-preview"
-                class="group flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-teal-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500 dark:hover:bg-teal-900/30"
-                [attr.aria-expanded]="showTeamDiscussionPreview"
-                aria-controls="team-discussion-inline-preview">
-                <span class="flex min-w-0 items-center gap-2.5">
-                  <span class="grid h-8 w-8 shrink-0 place-content-center rounded-lg bg-teal-700 text-white shadow-sm dark:bg-teal-600">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm3.75 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM21 12c0 4.142-4.03 7.5-9 7.5a10.7 10.7 0 01-3.78-.67L3 20.25l1.49-3.48A6.84 6.84 0 013 12c0-4.142 4.03-7.5 9-7.5s9 3.358 9 7.5z" />
-                    </svg>
-                  </span>
-                  <span class="min-w-0">
-                    <span class="block text-xs font-bold text-teal-950 dark:text-teal-50">
-                      {{ currentLanguage === 'fr' ? "Discussion d'équipe" : 'Team discussion' }}
-                    </span>
-                    <span class="block truncate text-[10px] font-medium text-teal-700 dark:text-teal-300">
-                      <ng-container *ngIf="discussionTypingTeamMembers.length; else latestDiscussionSummary">
-                        {{ discussionTypingLabel }}
-                      </ng-container>
-                      <ng-template #latestDiscussionSummary>
-                        <ng-container *ngIf="latestDiscussionMessage; else emptyDiscussionSummary">
-                          {{ latestDiscussionMessage.authorName || (currentLanguage === 'fr' ? "Membre de l'équipe" : 'Team member') }}
-                          <span aria-hidden="true"> · </span>
-                          {{ getDiscussionMessageTime(latestDiscussionMessage) }}
-                        </ng-container>
-                        <ng-template #emptyDiscussionSummary>
-                          {{ currentLanguage === 'fr' ? 'Aucun message pour le moment' : 'No messages yet' }}
-                        </ng-template>
-                      </ng-template>
-                    </span>
-                  </span>
-                </span>
-
-                <span class="flex shrink-0 items-center gap-2">
-                  <span
-                    *ngIf="discussionUnreadCount > 0"
-                    class="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2 py-1 text-[10px] font-extrabold text-white shadow-sm">
-                    <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
-                    {{ discussionUnreadCount }}
-                  </span>
-                  <svg
-                    class="team-discussion-preview__chevron h-4 w-4 text-teal-700 transition-transform dark:text-teal-300"
-                    [class.rotate-180]="showTeamDiscussionPreview"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    aria-hidden="true">
-                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.16l3.71-3.93a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                  </svg>
-                </span>
-              </button>
-
-              <div
-                #teamDiscussionPreviewPanelRef
-                id="team-discussion-inline-preview"
-                class="team-discussion-inline-preview border-teal-200 bg-white/70 dark:border-teal-800/70 dark:bg-slate-900/50"
-                [class.team-discussion-inline-preview--open]="showTeamDiscussionPreview"
-                [attr.aria-hidden]="!showTeamDiscussionPreview"
-                [attr.inert]="showTeamDiscussionPreview ? null : ''">
-                <div
-                  *ngIf="discussionTypingTeamMembers.length"
-                  class="team-discussion-typing"
-                  aria-live="polite"
-                  [attr.aria-label]="discussionTypingAriaLabel"
-                >
-                  <span class="team-discussion-typing__avatars" aria-hidden="true">
-                    <span
-                      *ngFor="let typingMember of discussionTypingTeamMembers | slice:0:3"
-                      class="team-discussion-typing__avatar"
-                    >
-                      <img *ngIf="typingMember.avatarUrl; else typingMemberInitial" [src]="typingMember.avatarUrl" alt="" />
-                      <ng-template #typingMemberInitial>{{ typingMember.displayName.charAt(0) }}</ng-template>
-                    </span>
-                  </span>
-                  <span>{{ discussionTypingLabel }}</span>
-                  <span class="team-typing-dots" aria-hidden="true">
-                    <span></span><span></span><span></span>
-                  </span>
-                </div>
-                <div *ngIf="latestDiscussionMessage; else noDiscussionMessages" class="flex items-start gap-2.5">
-                  <span class="grid h-8 w-8 shrink-0 place-content-center overflow-hidden rounded-full bg-slate-800 text-[10px] font-bold text-white ring-2 ring-white dark:bg-slate-700 dark:ring-slate-900">
-                    <img
-                      *ngIf="latestDiscussionMessage.profilePic; else discussionInitials"
-                      [src]="latestDiscussionMessage.profilePic"
-                      alt=""
-                      class="h-full w-full object-cover" />
-                    <ng-template #discussionInitials>
-                      {{ getDiscussionAuthorInitials(latestDiscussionMessage) }}
-                    </ng-template>
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="flex items-baseline justify-between gap-2">
-                      <span class="truncate text-xs font-bold text-slate-900 dark:text-white">
-                        {{ latestDiscussionMessage.authorName || (currentLanguage === 'fr' ? "Membre de l'équipe" : 'Team member') }}
-                      </span>
-                      <span class="shrink-0 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                        {{ getDiscussionMessageTime(latestDiscussionMessage) }}
-                      </span>
-                    </span>
-                    <span class="mt-0.5 block line-clamp-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                      {{ getDiscussionPreview(latestDiscussionMessage) }}
-                    </span>
-                  </span>
-                </div>
-
-                <ng-template #noDiscussionMessages>
-                  <p class="text-xs leading-5 text-slate-600 dark:text-slate-300">
-                    {{ getDiscussionPreview(null) }}
-                  </p>
-                </ng-template>
-
-                <button
-                  type="button"
-                  (click)="openTeamDiscussion(latestDiscussionMessage?.messageId)"
-                  class="group mt-3 inline-flex w-full items-center justify-between rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus-visible:ring-offset-slate-900">
-                  <span>{{ currentLanguage === 'fr' ? 'Ouvrir la discussion' : 'Open team discussion' }}</span>
-                  <svg class="h-3.5 w-3.5 transition group-hover:translate-x-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.69L10.72 5.53a.75.75 0 011.06-1.06l5 5a.75.75 0 010 1.06l-5 5a.75.75 0 11-1.06-1.06l3.72-3.72H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <section class="team-members-section">
-              <button
-                type="button"
-                class="team-members-section__trigger"
-                (click)="toggleTeamMembersList()"
-                [attr.aria-expanded]="showTeamMembersList"
-                aria-controls="team-members-list">
-                <span class="team-members-section__label">
-                  {{ currentLanguage === 'fr' ? 'Membres' : 'Members' }}
-                  <span class="team-members-section__count">{{ teamMembers.length }}</span>
-                </span>
-                <span class="team-members-section__hint">
-                  {{ showTeamMembersList
-                    ? (currentLanguage === 'fr' ? 'Réduire' : 'Collapse')
-                    : (currentLanguage === 'fr' ? 'Afficher' : 'Show') }}
-                  <svg
-                    class="team-members-section__chevron"
-                    [class.team-members-section__chevron--open]="showTeamMembersList"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    aria-hidden="true">
-                    <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.16l3.71-3.93a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                  </svg>
-                </span>
-              </button>
-
-              <div
-                id="team-members-list"
-                class="team-members-section__content"
-                [class.team-members-section__content--open]="showTeamMembersList"
-                [attr.aria-hidden]="!showTeamMembersList"
-                [attr.inert]="showTeamMembersList ? null : ''">
-                <div *ngIf="teamMembers.length; else emptyTeam" class="team-presence-panel__list">
-                  <a
-                    *ngFor="let member of teamMembers"
-                    class="team-member-row"
-                    [class.team-member-row--disabled]="!member.uid"
-                    [routerLink]="getTeamMemberRoute(member)"
-                    [attr.aria-label]="getTeamMemberName(member) + ', ' + (isTeamMemberTyping(member) ? getTeamMemberTypingLabel(member) : getTeamMemberPresenceLabel(member))">
-                    <span
-                      class="team-avatar team-avatar--large"
-                      [class.team-avatar--online]="isTeamMemberOnline(member)">
-                      <img
-                        *ngIf="member.profilePicture?.downloadURL as memberAvatar; else memberInitials"
-                        [src]="memberAvatar"
-                        [alt]="getTeamMemberName(member)"
-                        class="team-avatar__image" />
-                      <ng-template #memberInitials>
-                        <span
-                          class="team-avatar__initials"
-                          [style.background-color]="getTeamAvatarColor(member)">
-                          {{ getInitials(member.firstName, member.lastName, member.email) }}
-                        </span>
-                      </ng-template>
-                      <span
-                        *ngIf="isTeamMemberOnline(member)"
-                        class="team-avatar__presence"
-                        aria-hidden="true">
-                      </span>
-                    </span>
-
-                    <span class="team-member-row__identity">
-                      <span class="team-member-row__name">
-                        {{ getTeamMemberName(member) }}
-                        <span
-                          *ngIf="member.uid && member.uid === auth.currentUser?.uid"
-                          class="team-member-row__you">
-                          {{ currentLanguage === 'fr' ? 'Vous' : 'You' }}
-                        </span>
-                      </span>
-                      <span class="team-member-row__role">{{ getTeamMemberRole(member) }}</span>
-                      <span *ngIf="member.profileCredential || member.location" class="team-member-row__detail">
-                        {{ member.profileCredential || member.location }}
-                      </span>
-                      <span *ngIf="!member.profileCredential && !member.location && member.email" class="team-member-row__detail">
-                        {{ member.email }}
-                      </span>
-                    </span>
-
-                    <span
-                      class="team-member-row__presence"
-                      [class.team-member-row__presence--online]="isTeamMemberOnline(member)"
-                      [class.team-member-row__presence--typing]="isTeamMemberTyping(member)"
-                      [class.team-member-row__presence--answering]="isTeamMemberAnswering(member)"
-                      [class.team-member-row__presence--invited]="!member.uid">
-                      <ng-container *ngIf="isTeamMemberTyping(member); else memberPresence">
-                        <span
-                          class="team-typing-dots team-typing-dots--small"
-                          [class.team-typing-dots--answering]="isTeamMemberAnswering(member)"
-                          aria-hidden="true">
-                          <span></span><span></span><span></span>
-                        </span>
-                        {{ getTeamMemberTypingLabel(member) }}
-                      </ng-container>
-                      <ng-template #memberPresence>
-                        <span class="team-member-row__presence-dot" aria-hidden="true"></span>
-                        {{ getTeamMemberPresenceLabel(member) }}
-                      </ng-template>
-                    </span>
-                  </a>
-                </div>
-
-                <ng-template #emptyTeam>
-                  <div class="team-presence-panel__empty">
-                    <span class="team-presence-panel__empty-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.1 9.1 0 003.74-.48 3 3 0 00-4.68-2.72M18 18.72v-.01c0-1.1-.28-2.14-.77-3.04M18 18.72a18.1 18.1 0 01-6 .99c-2.1 0-4.12-.35-6-.99m0 0a9.1 9.1 0 01-3.74-.48 3 3 0 014.68-2.72M6 18.72v-.01c0-1.1.28-2.14.77-3.04m10.46 0a5.25 5.25 0 00-10.46 0M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-                      </svg>
-                    </span>
-                    <p>{{ currentLanguage === 'fr' ? "Aucun membre n'a encore été ajouté." : 'No team members have been added yet.' }}</p>
-                  </div>
-                </ng-template>
-              </div>
-            </section>
-
-            <footer class="team-presence-panel__footer">
-              <span class="team-presence-panel__footer-dot" aria-hidden="true"></span>
-              {{ currentLanguage === 'fr'
-                ? 'Le point vert indique qui travaille ici maintenant.'
-                : 'A green dot shows who is working here now.' }}
-            </footer>
-          </section>
-        </div>
-      </div>
+    <div class="workspace-top">
+      <a class="back" [routerLink]="['/dashboard', id]">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>
+        {{ fr ? 'Tableau de bord' : 'Dashboard' }}
+      </a>
     </div>
 
     <aside
-      #discussionToastRef
-      *ngIf="showDiscussionToast && discussionToastMessage"
+      *ngIf="teamAccess && showDiscussionToast && discussionToastMessage && !showTeamPresencePanel"
       class="fixed right-4 top-24 z-[70] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-teal-200 bg-white shadow-2xl shadow-slate-900/20 ring-1 ring-black/5 animate-fadeIn dark:border-teal-800 dark:bg-slate-900 dark:shadow-black/50"
       aria-live="polite"
       aria-label="New team discussion message">
@@ -578,6 +168,8 @@
             [buttonText]="buttontexts[i]"
             [solutionId]="id"
             [typing]="typingTeamMembers"
+            (writingAt)="writing.next($event)"
+            (questionsReady)="tryWriterJump()"
             [(focusMode)]="focusMode"
             (editingQuestion)="activeQuestion = $event"
             (buttonInfoEvent)="updatePlayground($event)">
@@ -585,7 +177,123 @@
         </ng-container>
       </div>
   
-      <aside class="guide">
+      <div class="side-column">
+        <div class="team-anchor" [hidden]="!teamAccess">
+          <div #teamPresenceMenuRef class="team-presence-menu">
+            <button #teamPresenceDragHandleRef type="button" class="move-team"
+              [attr.aria-label]="fr ? 'Déplacer l’équipe avec les flèches. Origine pour réinitialiser.' : 'Move team using arrow keys. Home to reset.'"
+              [title]="fr ? 'Déplacer · Double-clic pour réinitialiser' : 'Drag to move · Double-click to reset'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>
+            </button>
+            <button type="button" #teamPresenceTriggerRef class="team-trigger" data-testid="team-presence-trigger"
+              [attr.aria-expanded]="showTeamPresencePanel" [attr.inert]="showTeamPresencePanel ? '' : null" aria-controls="team-presence-panel"
+              (click)="toggleTeamPresencePanel()">
+              <span class="team-faces" aria-hidden="true">
+                @for (person of visibleTeamMembers; track person.email) {
+                  <ng-container *ngTemplateOutlet="face;context:{$implicit: person}"/>
+                }
+              </span>
+              <span class="team-meta">
+                <strong>{{ fr ? 'Équipe' : 'Team' }}</strong>
+                <span>{{ teamStatus }}</span>
+              </span>
+              <svg class="chevron" [class.up]="showTeamPresencePanel" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+
+            <div role="status" class="writer-status" [attr.inert]="showTeamPresencePanel ? '' : null">
+              @if (primaryWriter; as person) {
+                <button type="button" (click)="followWriter(person)" [title]="person.displayName + ' · ' + person.locationLabel">
+                  <span class="typing-pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="writer-name">{{ person.displayName.split(' ')[0] }}</span>
+                  @if (typingTeamMembers.length > 1) { <span>+{{typingTeamMembers.length-1}}</span> }
+                  <span class="writing-word">{{ typingTeamMembers.length > 1 ? (fr ? 'écrivent' : 'writing') : (fr ? 'écrit' : 'is writing') }}</span>
+                  @if (writerLocation(person.uid); as loc) {
+                    <span class="where"><span>{{fr ? 'Étape' : 'Step'}} </span>{{loc.step}} · Q{{loc.question}}</span>
+                  }
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </button>
+              }
+            </div>
+            <button type="button" class="open-discussion" [attr.inert]="showTeamPresencePanel ? '' : null" data-testid="team-discussion-open"
+              [attr.aria-label]="(fr ? 'Discussion d’équipe' : 'Team discussion') + (discussionUnreadCount ? ', ' + discussionUnreadCount + (fr ? ' non lus' : ' unread') : '')"
+              (click)="openUnreadDiscussion()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.4-5.7A8 8 0 0 1 3 11a9 8 0 1 1 18 0ZM8 10h8m-8 4h5"/>
+              </svg>
+              <span>{{ discussionTypingLabel || (fr ? 'Discussion d’équipe' : 'Team discussion') }}</span>
+              @if (discussionUnreadCount) { <b>{{ discussionUnreadCount > 99 ? '99+' : discussionUnreadCount }}</b> }
+              @else if (discussionTypingLabel) { <span class="typing-pulse"><i></i><i></i><i></i></span> }
+              @else { <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12h14m-6-6 6 6-6 6"/></svg> }
+            </button>
+
+            <section id="team-presence-panel" class="team-popover" data-testid="team-presence-panel"
+              [hidden]="!showTeamPresencePanel" [attr.aria-label]="fr ? 'Équipe de la solution' : 'Solution team'">
+              <header>
+                <div>
+                  <h2>{{ fr ? 'Votre équipe' : 'Your team' }}</h2>
+                  <p>{{ teamMembers.length }} {{ fr ? 'membres' : (teamMembers.length === 1 ? 'member' : 'members') }}
+                    · {{ onlineTeamCount }} {{ fr ? 'en ligne' : 'online' }}
+                    @if (here.size) { · {{ here.size }} {{ fr ? 'ici' : 'here' }} }
+                  </p>
+                </div>
+                <button type="button" class="team-close" (click)="closeTeam()" [attr.aria-label]="fr ? 'Fermer' : 'Close team'">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                </button>
+              </header>
+
+              <button type="button" class="message-preview" data-testid="team-discussion-preview"
+                (click)="openTeamDiscussion(latestDiscussionMessage?.messageId)">
+                <span class="message-author">
+                  {{ fr ? 'Discussion générale' : 'General discussion' }}
+                  @if (latestDiscussionMessage) { <small>{{ getDiscussionMessageTime(latestDiscussionMessage) }}</small> }
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12M6 18 18 6"/></svg>
+                </span>
+                <span class="message-copy">
+                  @if (discussionTypingLabel) { {{ discussionTypingLabel }} }
+                  @else {
+                    @if (latestDiscussionMessage?.authorName) { <strong>{{ latestDiscussionMessage?.authorName }}</strong> · }
+                    {{ getDiscussionPreview(latestDiscussionMessage) }}
+                  }
+                </span>
+              </button>
+              <div class="roster">
+                @for (member of orderedTeam; track member.email) {
+                  <div class="teammate">
+                    <a [routerLink]="getTeamMemberRoute(member)" [title]="member.profileCredential || member.location || member.email || ''">
+                      <ng-container *ngTemplateOutlet="face;context:{$implicit: member}"/>
+                      <span class="member-detail">
+                        <strong>{{ getTeamMemberName(member) }}
+                          @if (member.uid && member.uid === auth.currentUser?.uid) { <em>{{ fr ? 'Vous' : 'You' }}</em> }
+                        </strong>
+                        <small>{{ getTeamMemberRole(member) }}</small>
+                      </span>
+                    </a>
+                    @if (writerLocation(member.uid); as target) {
+                      <button type="button" class="writer-link" (click)="followWriter(member)"
+                        [attr.aria-label]="(fr ? 'Aller à la question de ' : 'Go to the question being edited by ') + getTeamMemberName(member)">
+                        <span class="typing-pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+                        {{fr ? 'Étape' : 'Step'}} {{target.step}} · Q{{target.question}}
+                      </button>
+                    } @else {
+                      <span class="member-status" [class.is-here]="here.has(member.uid || '')">{{ getTeamMemberPresenceLabel(member) }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+
+          <ng-template #face let-member>
+            <span class="team-face" [class.online]="isTeamMemberOnline(member)" [class.present]="here.has(member.uid)"
+              [style.background-color]="getTeamAvatarColor(member)" [title]="getTeamMemberName(member)">
+              @if (member.profilePicture?.downloadURL; as picture) { <img [src]="picture" alt=""> }
+              @else { {{ getInitials(member.firstName, member.lastName, member.email) }} }
+            </span>
+          </ng-template>
+        </div>
+      <aside class="guide" #guide>
         <ng-container *ngFor="let step of steps; let i = index; trackBy: byIndex">
           <div *ngIf="display[i]">
             <div class="step-outline" *ngIf="!isFinalStep(i)">
@@ -593,9 +301,13 @@
               <h2>{{ subtitles[i] }}</h2>
               <button type="button" *ngFor="let prompt of AllQuestions[i];let q = index"
                 [attr.aria-current]="activeQuestion === q ? 'true' : null"
-                (click)="jumpToQuestion(q)" [title]="prompt" [class.done]="answered(q)">
+                (click)="jumpToQuestion(q)" [title]="prompt" [class.done]="answered(q)"
+                [class.has-writer]="writingQuestions.has((i+1) + '-' + (q+1))">
                 <span>{{ q+1 }}</span>
                 <span>{{ prompt }}</span>
+                @if (writingQuestions.has((i+1) + '-' + (q+1))) {
+                  <span class="typing-pulse"><i></i><i></i><i></i><span class="sr-only">{{ currentLanguage === 'fr' ? 'En cours de rédaction' : 'Teammate writing' }}</span></span>
+                }
                 <svg *ngIf="answered(q)" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
               </button>
             </div>
@@ -1547,6 +1259,7 @@
           </div>
         </ng-container>
       </aside>
+      </div>
     </main>
   </div>
 

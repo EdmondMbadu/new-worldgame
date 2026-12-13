@@ -25,7 +25,8 @@ import { DataService } from 'src/app/services/data.service';
 import { LanguageService } from 'src/app/services/language.service';
 import { PlaygroundChatComponent } from './playground-chat.component';
 import { AnswerHistory, DraftSnapshot } from './answer-history';
-import { PresenceService, TypingPresence } from 'src/app/services/presence.service';
+import type { WritingLocation } from '../playground-steps/workspace-presence.service';
+import { TypingPresence } from 'src/app/services/presence.service';
 import {
   StrategyReviewConflict,
   StrategyReviewReconciliation,
@@ -180,8 +181,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
     private dataService: DataService,
     private languageService: LanguageService,
     private cdRef: ChangeDetectorRef,
-    private activity: ActivityService,
-    private presence: PresenceService
+    private activity: ActivityService
   ) {}
   aiOptions = [
     {
@@ -309,12 +309,14 @@ complex social issues like poverty (SDG 1) and inequality (SDG
             await this.initializeContents();
             this.contentsArray.forEach((_, i) => this.countWords(i, this.value(i)));
             this.dataInitialized = true;
+            this.questionsReady.emit();
           } catch (error) {
             console.error('Could not initialize the solution step', error);
             this.strategySyncState = 'error';
             this.strategySyncNotice =
               'We could not compare this draft with Steps 1–4. Your work was not changed.';
             this.dataInitialized = true;
+            this.questionsReady.emit();
           }
         } else if (!this.dataInitialized) {
           // Keep the newest snapshot while the reconciliation metadata loads.
@@ -440,6 +442,8 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     },
     ui: { viewportOffset: { top: 78 } },
   };
+  @Output() writingAt = new EventEmitter<WritingLocation | null>();
+  @Output() questionsReady = new EventEmitter<void>();
   @Input() typing: TypingPresence[] = [];
   @Output() focusModeChange = new EventEmitter<boolean>();
   @Input() focusMode = false;
@@ -1924,38 +1928,12 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   private registerAnswerTypingActivity(questionIndex: number): void {
-    const uid = this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
-    if (!this.solutionId || !uid) return;
-
-    const locationLabel =
-      `${this.currentLanguage === 'fr' ? 'Étape' : 'Step'} ${
-        this.stepNumber + 1
-      } · Question ${questionIndex + 1}`;
+    const locationLabel = this.stepNumber + '-' + questionIndex;
     const now = Date.now();
-    if (
-      locationLabel !== this.lastAnswerTypingLocation ||
-      now - this.lastAnswerTypingWriteAt >= 1500
-    ) {
+    if (locationLabel !== this.lastAnswerTypingLocation || now - this.lastAnswerTypingWriteAt >= 2000) {
       this.lastAnswerTypingWriteAt = now;
       this.lastAnswerTypingLocation = locationLabel;
-      const displayName =
-        [this.auth.currentUser?.firstName, this.auth.currentUser?.lastName]
-          .filter(Boolean)
-          .join(' ')
-          .trim() ||
-        this.auth.currentUser?.email ||
-        'Team member';
-      const avatarUrl =
-        this.auth.currentUser?.profilePicture?.downloadURL || '';
-
-      void this.presence.setTyping(
-        `solution-${this.solutionId}`,
-        uid,
-        displayName,
-        avatarUrl,
-        'solution',
-        locationLabel
-      );
+      this.writingAt.emit({ step: this.stepNumber + 1, question: questionIndex + 1 });
     }
 
     if (this.answerTypingStopTimeout) {
@@ -1975,11 +1953,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     }
     this.lastAnswerTypingWriteAt = 0;
     this.lastAnswerTypingLocation = '';
-
-    const uid = this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
-    if (this.solutionId && uid) {
-      void this.presence.clearTyping(`solution-${this.solutionId}`, uid);
-    }
+    this.writingAt.emit(null);
   }
 
   private initializeLanguageSupport() {

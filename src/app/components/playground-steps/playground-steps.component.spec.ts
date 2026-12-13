@@ -2,7 +2,7 @@ import { TestBed, DeferBlockBehavior } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule, provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
+import { Router, RouterModule, provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import { BehaviorSubject, of, NEVER } from 'rxjs';
@@ -16,6 +16,7 @@ import { ActivityService } from '../../services/activity.service';
 import { SolutionService } from '../../services/solution.service';
 import { DataService } from '../../services/data.service';
 import { TimeService } from '../../services/time.service';
+import { WorkspacePresenceService, WorkspaceVisitor, currentVisitors } from './workspace-presence.service';
 import { PresenceService } from '../../services/presence.service';
 import { ChatContextService } from '../../services/chat-context.service';
 import { DiscussionNotificationsService } from '../../services/discussion-notifications.service';
@@ -26,13 +27,17 @@ describe('Collaborative writing', () => {
   function setup() {
     spyOn(PlaygroundStepComponent.prototype, 'loadEditor').and.resolveTo();
     const user = { firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org', uid: 'abc' };
+    const teammate = { firstName: 'Sam', email: 'sam@example.org', uid: 'other' };
     const solution = new BehaviorSubject<any>({
       solutionId: 'demo',
       title: 'Solar power for rural clinics',
-      participants: [user.email],
+      participants: [user.email, teammate.email],
       status: { 'S1-A': '<p>When the sun goes down, a clinic still needs light.</p>' },
     });
     const typing = new BehaviorSubject<any[]>([]);
+    const chat = new BehaviorSubject<any[]>([]);
+    const visitors = new BehaviorSubject<WorkspaceVisitor[] | null>(null);
+    const notifications = new BehaviorSubject<any[]>([]);
     const calls: any[] = [];
     const db = {
       getSolution: () => solution,
@@ -60,10 +65,10 @@ describe('Collaborative writing', () => {
             snapshot: { paramMap: convertToParamMap({ id: 'demo' }), queryParamMap: convertToParamMap({}) },
           },
         },
-        { provide: AuthService, useValue: { currentUser: user, getUserFromEmail: () => of([user]) } },
+        { provide: AuthService, useValue: { currentUser: user, getUserFromEmail: () => of([teammate]) } },
         { provide: SolutionService, useValue: db },
         { provide: ActivityService, useValue: { startEditing() {}, stopEditing() {}, beat() {} } },
-        { provide: TimeService, useValue: {} },
+        { provide: TimeService, useValue: { formatDate: () => 'Today' } },
         {
           provide: DataService,
           useValue: {
@@ -79,19 +84,20 @@ describe('Collaborative writing', () => {
         {
           provide: PresenceService,
           useValue: {
-            watchTypingUsers$: () => typing,
+            watchTypingUsers$: (key: string) => (key === 'solution-demo-room-general' ? chat : typing),
             watchOnlineUids$: () => of(new Set(['abc'])),
             setTyping() {},
             clearTyping() {},
           },
         },
+        { provide: WorkspacePresenceService, useValue: { watch: () => visitors } },
         { provide: LanguageService, useValue: { languageChanges$: NEVER, currentLanguage: 'en' } },
         {
           provide: ChatContextService,
           useValue: { insertRequest$: NEVER, setContext() {}, updateStep() {}, clearContext() {} },
         },
         { provide: PlaygroundQuestionTemplateService, useValue: { watchForSolution: () => NEVER } },
-        { provide: DiscussionNotificationsService, useValue: { watchUnread: () => of([]) } },
+        { provide: DiscussionNotificationsService, useValue: { watchUnread: () => notifications } },
       ],
     });
     const fixture = TestBed.createComponent(PlaygroundStepsComponent);
@@ -101,6 +107,9 @@ describe('Collaborative writing', () => {
       fixture,
       solution,
       typing,
+      chat,
+      visitors,
+      notifications,
       calls,
       db,
       page: fixture.componentInstance,
@@ -160,9 +169,82 @@ describe('Collaborative writing', () => {
     expect(page.studioActivePanel).toBeNull();
   });
 
+  it('shows activity from this roster only and drops a removed teammate immediately', async () => {
+    const { fixture, page, step, visitors, chat, solution } = setup();
+    await fixture.whenStable();
+    visitors.next([
+      { uid: 'abc', writing: { step: 1, question: 1 } },
+      { uid: 'other', writing: { step: 1, question: 1 } },
+      { uid: 'outsider', writing: { step: 1, question: 1 } },
+    ]);
+    chat.next([
+      { uid: 'outsider', activity: 'discussion' },
+      { uid: 'abc', activity: 'discussion' },
+    ]);
+    fixture.detectChanges();
+    expect(page.teamStatus).toBe('2 of 2 here');
+    expect(page.discussionTypingLabel).toBe('');
+    expect(step.writers(0)).toBe('Sam');
+    chat.next([{ uid: 'other', activity: 'discussion' }]);
+    expect(page.discussionTypingLabel).toContain('Sam');
+    solution.next({ ...solution.value, participants: ['alex@example.org'] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.teamStatus).toBe('1 of 1 here');
+    expect(step.writers(0)).toBe('');
+    expect(page.discussionTypingLabel).toBe('');
+  });
+
+  it('keeps the current step on failed saves when following another writer', async () => {
+    const { fixture, page, visitors, step, db } = setup();
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    visitors.next([{ uid: 'other', writing: { step: 4, question: 14 } }]);
+    step.onEdit(0, 'Unsaved draft');
+    const save = spyOn(db, 'savePlaygroundChanges').and.rejectWith(new Error('offline'));
+    await page.followWriter(page.primaryWriter);
+    expect(page.currentIndexDisplay).toBe(0);
+    expect(step.contentsArray[0]).toBe('Unsaved draft');
+    save.and.resolveTo({});
+    await page.followWriter(page.primaryWriter);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.currentIndexDisplay).toBe(3);
+    fixture.detectChanges();
+    await new Promise(requestAnimationFrame);
+    expect(document.getElementById('answer-13')).toBeTruthy();
+    expect(page.activeQuestion).toBe(13);
+  });
+
+  it('jumps to an unread team room in one click with a return path to the current step', async () => {
+    const { fixture, page, notifications } = setup();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    await fixture.whenStable();
+    notifications.next([
+      { sourceDocPath: 'solutions/demo', notificationKind: 'community-comment' },
+      { sourceDocPath: 'solutions/another' },
+      { sourceDocPath: 'solutions/demo/discussionRooms/research', messageId: 'notes' },
+    ]);
+    fixture.detectChanges();
+    expect(page.discussionUnreadCount).toBe(1);
+    fixture.nativeElement.querySelector('[data-testid=team-discussion-open]').click();
+    expect(navigate).toHaveBeenCalledWith(['/full-discussion', 'demo'], {
+      queryParams: { returnTo: '/playground-steps/demo?step=0', room: 'research', messageId: 'notes' },
+    });
+  });
+
+  it('drops stale typing while another tab remains open', () => {
+    const sessions = {
+      other: { a: { at: 9700, step: 4, question: 2 }, b: { at: 9900, step: 0, question: 0 } },
+    };
+    const peers = new Set(['other']);
+    expect(currentVisitors(sessions, peers, 10000)[0].writing?.question).toBe(2);
+    expect(currentVisitors(sessions, peers, 16000)[0].writing).toBeUndefined();
+  });
+
   it('shows the five steps and applies updates to other questions while typing', async () => {
     const { fixture, step, solution, calls, typing } = setup();
-    await Promise.resolve();
+    await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('.solution-step-card').length).toBe(5);
     step.onEdit(0, 'New paragraph');
     typing.next([

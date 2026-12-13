@@ -295,7 +295,7 @@ h1 {
   border-radius: 10px;
 }
 .editor-wait {
-  height: 240px;
+  height: 260px;
 }
 @media (max-width: 700px) {
   .writer {

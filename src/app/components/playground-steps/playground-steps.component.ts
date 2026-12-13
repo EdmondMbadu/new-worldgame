@@ -14,7 +14,8 @@ import {
   AngularFirestore,
   AngularFirestoreDocument,
 } from '@angular/fire/compat/firestore';
-import { firstValueFrom, Subscription } from 'rxjs';
+import { WorkspacePresenceService, WorkspaceVisitor, WritingLocation } from './workspace-presence.service';
+import { firstValueFrom, Subject, Subscription } from 'rxjs';
 import {
   getDefaultQuestions,
   PLAYGROUND_QUESTION_KEYS,
@@ -127,7 +128,7 @@ interface StepProgressSummary {
 @Component({
     selector: 'app-playground-steps',
     templateUrl: './playground-steps.component.html',
-    styleUrls: ['./playground-steps.component.css', './solution-journey.css', './studio.css'],
+    styleUrls: ['./playground-steps.component.css', './solution-journey.css', './studio.css', './workspace-team.css'],
     standalone: false
 })
 export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -147,8 +148,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   showPopUpContributors: boolean[] = [];
   showPopUpEvaluators: boolean[] = [];
   showTeamPresencePanel = false;
-  showTeamDiscussionPreview = false;
-  showTeamMembersList = true;
   onlineTeamUids = new Set<string>();
   visibleTeamMembers: User[] = [];
   onlineTeamCount = 0;
@@ -186,11 +185,9 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   private teamTypingSub?: Subscription;
   private discussionUnreadSub?: Subscription;
   private discussionToastTimeout?: ReturnType<typeof setTimeout>;
-  private teamPresenceTriggerCleanup?: () => void;
-  private teamDiscussionTriggerCleanup?: () => void;
   private teamPresenceDragCleanup?: () => void;
   private readonly teamPresencePositionStorageKey =
-    'playground-team-presence-position-v1';
+    'playground-team-presence-position-v2';
   private latestDiscussionMessageKey = '';
   private discussionPreviewInitialized = false;
 
@@ -523,13 +520,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   teamPresenceDragHandleRef?: ElementRef<HTMLButtonElement>;
   @ViewChild('teamPresenceTriggerRef', { static: true })
   teamPresenceTriggerRef?: ElementRef<HTMLButtonElement>;
-  @ViewChild('teamPresencePanelRef', { static: true })
-  teamPresencePanelRef?: ElementRef<HTMLElement>;
-  @ViewChild('teamDiscussionPreviewTriggerRef', { static: true })
-  teamDiscussionPreviewTriggerRef?: ElementRef<HTMLButtonElement>;
-  @ViewChild('teamDiscussionPreviewPanelRef', { static: true })
-  teamDiscussionPreviewPanelRef?: ElementRef<HTMLElement>;
-  @ViewChild('discussionToastRef') discussionToastRef?: ElementRef<HTMLElement>;
   @ViewChildren(PlaygroundStepComponent) playgroundStepComponents!: QueryList<PlaygroundStepComponent>;
 
   @HostListener('document:click', ['$event'])
@@ -545,15 +535,13 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       const clickedInside = this.teamPresenceMenuRef.nativeElement.contains(event.target);
       if (!clickedInside) {
         this.showTeamPresencePanel = false;
-        this.showTeamDiscussionPreview = false;
       }
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
-    this.showTeamPresencePanel = false;
-    this.showTeamDiscussionPreview = false;
+    if (this.showTeamPresencePanel) this.closeTeam();
   }
 
   constructor(
@@ -567,6 +555,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     private afs: AngularFirestore,
     private chatContext: ChatContextService,
     private presence: PresenceService,
+    private workspacePresence: WorkspacePresenceService,
     private discussionNotifications: DiscussionNotificationsService,
     private ngZone: NgZone,
     private questionTemplates: PlaygroundQuestionTemplateService
@@ -634,55 +623,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
 
   ngAfterViewInit(): void {
     this.scrollToStep();
-    const trigger = this.teamPresenceTriggerRef?.nativeElement;
-    if (!trigger) return;
-
-    const onTriggerClick = (event: Event) => {
-      event.stopPropagation();
-
-      if (this.showTeamPresencePanel) {
-        // Closing can use the normal Angular path; opening is the interaction
-        // where first-use rendering latency is noticeable.
-        this.ngZone.run(() => this.toggleTeamPresencePanel(event));
-        return;
-      }
-
-      // Make the already-rendered panel visible without running change
-      // detection across this large editor. Angular will reconcile the same
-      // state on the next normal update.
-      this.showTeamPresencePanel = true;
-      this.applyTeamPresencePanelDomState(true);
-      this.dismissDiscussionToast();
-      this.discussionToastRef?.nativeElement.style.setProperty('display', 'none');
-    };
-
-    this.ngZone.runOutsideAngular(() => {
-      trigger.addEventListener('click', onTriggerClick);
-    });
-    this.teamPresenceTriggerCleanup = () =>
-      trigger.removeEventListener('click', onTriggerClick);
-
-    const discussionTrigger =
-      this.teamDiscussionPreviewTriggerRef?.nativeElement;
-    if (!discussionTrigger) return;
-
-    const onDiscussionTriggerClick = (event: Event) => {
-      event.stopPropagation();
-      this.showTeamDiscussionPreview = !this.showTeamDiscussionPreview;
-      this.applyTeamDiscussionPreviewDomState(
-        this.showTeamDiscussionPreview
-      );
-    };
-
-    this.ngZone.runOutsideAngular(() => {
-      discussionTrigger.addEventListener('click', onDiscussionTriggerClick);
-    });
-    this.teamDiscussionTriggerCleanup = () =>
-      discussionTrigger.removeEventListener(
-        'click',
-        onDiscussionTriggerClick
-      );
-
     this.initializeTeamPresenceDragging();
   }
 
@@ -710,7 +650,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       const margin = 20;
       const minimumTop = 84;
       const menuWidth = Math.max(menu.offsetWidth, trigger.offsetWidth, 1);
-      const triggerHeight = Math.max(trigger.offsetHeight, 44);
+      const triggerHeight = Math.max(menu.offsetHeight, 44);
       const maximumLeft = Math.max(margin, window.innerWidth - menuWidth - margin);
       const maximumTop = Math.max(
         minimumTop,
@@ -766,7 +706,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     };
 
     const restoreSavedPosition = () => {
-      if (window.innerWidth <= 639) {
+      if (window.innerWidth <= 1050) {
         resetMenuPosition(false);
         return;
       }
@@ -783,7 +723,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!event.isPrimary || event.button !== 0 || window.innerWidth <= 639) {
+      if (!event.isPrimary || event.button !== 0 || window.innerWidth <= 1050) {
         return;
       }
       event.preventDefault();
@@ -833,7 +773,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
         resetMenuPosition(true);
         return;
       }
-      if (!movementKeys.includes(event.key) || window.innerWidth <= 639) return;
+      if (!movementKeys.includes(event.key) || window.innerWidth <= 1050) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -852,7 +792,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
 
     const onWindowResize = () => {
       this.scrollToStep();
-      if (window.innerWidth <= 639) {
+      if (window.innerWidth <= 1050) {
         resetMenuPosition(false);
         return;
       }
@@ -1324,7 +1264,7 @@ STYLE REQUIREMENTS:
     this.display[this.currentIndexDisplay] = true;
     this.reportInstruction = this.getSelectedReportType()?.instruction || '';
     this.watchDiscussionNotifications();
-    this.watchTeamTyping();
+
     
     // Subscribe to chatbot insert requests
     this.insertRequestSub = this.chatContext.insertRequest$.subscribe({
@@ -1450,14 +1390,18 @@ STYLE REQUIREMENTS:
     this.isHovering = event;
   }
   async getMembers() {
+    this.clearTeamSignals();
     const requestId = ++this.teamRosterRequestId;
     const emails = this.getSolutionTeamEmails();
 
     const members = await Promise.all(
       emails.map(async (email): Promise<User> => {
         try {
+          if (this.normalizeTeamEmail(this.auth.currentUser?.email) === email) {
+            return { ...this.auth.currentUser, uid: this.myUid };
+          }
           const users = await firstValueFrom(this.auth.getUserFromEmail(email));
-          return users?.[0] || { email };
+          return users?.find(member => this.normalizeTeamEmail(member.email) === email) || { email };
         } catch {
           // Keep invited participants visible even if a profile cannot be loaded.
           return { email };
@@ -1502,66 +1446,37 @@ STYLE REQUIREMENTS:
     this.refreshTeamPresence();
   }
 
-  toggleTeamPresencePanel(event?: Event): void {
-    // Keep this interaction independent from the document-level outside-click
-    // listener so one pointer action can only toggle the panel once.
-    event?.stopPropagation();
+  toggleTeamPresencePanel() {
     this.showTeamPresencePanel = !this.showTeamPresencePanel;
-    this.applyTeamPresencePanelDomState(this.showTeamPresencePanel);
     if (this.showTeamPresencePanel) {
       this.dismissDiscussionToast();
-    } else {
-      this.showTeamDiscussionPreview = false;
-      this.applyTeamDiscussionPreviewDomState(false);
+      const menu = this.teamPresenceMenuRef?.nativeElement as HTMLElement;
+      if (!menu.classList.contains('team-presence-menu--dragged')) {
+        menu.style.setProperty('--team-menu-top', Math.max(94, menu.getBoundingClientRect().top) + 'px');
+      }
+      requestAnimationFrame(() => {
+        if (this.showTeamPresencePanel) menu.querySelector<HTMLElement>('.team-close')?.focus({preventScroll:true});
+      });
     }
   }
 
-  private applyTeamPresencePanelDomState(isOpen: boolean): void {
-    const trigger = this.teamPresenceTriggerRef?.nativeElement;
-    const panel = this.teamPresencePanelRef?.nativeElement;
-
-    trigger?.setAttribute('aria-expanded', String(isOpen));
-    trigger
-      ?.querySelector('.team-presence-trigger__chevron')
-      ?.classList.toggle('team-presence-trigger__chevron--open', isOpen);
-
-    panel?.classList.toggle('team-presence-panel--open', isOpen);
-    panel?.setAttribute('aria-hidden', String(!isOpen));
-    if (isOpen) {
-      panel?.removeAttribute('inert');
-    } else {
-      panel?.setAttribute('inert', '');
-    }
+  closeTeam() {
+    this.showTeamPresencePanel = false;
+    requestAnimationFrame(() => this.teamPresenceTriggerRef?.nativeElement.focus({preventScroll: true}));
   }
 
-  toggleTeamDiscussionPreview(): void {
-    this.showTeamDiscussionPreview = !this.showTeamDiscussionPreview;
-    this.applyTeamDiscussionPreviewDomState(this.showTeamDiscussionPreview);
-  }
-
-  private applyTeamDiscussionPreviewDomState(isOpen: boolean): void {
-    const trigger = this.teamDiscussionPreviewTriggerRef?.nativeElement;
-    const panel = this.teamDiscussionPreviewPanelRef?.nativeElement;
-
-    trigger?.setAttribute('aria-expanded', String(isOpen));
-    trigger
-      ?.querySelector('.team-discussion-preview__chevron')
-      ?.classList.toggle('rotate-180', isOpen);
-
-    panel?.classList.toggle('team-discussion-inline-preview--open', isOpen);
-    panel?.setAttribute('aria-hidden', String(!isOpen));
-    if (isOpen) {
-      panel?.removeAttribute('inert');
-    } else {
-      panel?.setAttribute('inert', '');
-    }
+  openUnreadDiscussion() {
+    const first = this.discussionUnreadNotifications[0];
+    const prefix = `solutions/${this.id}/discussionRooms/`;
+    const room = first?.sourceDocPath?.startsWith(prefix) ? first.sourceDocPath.slice(prefix.length) : '';
+    this.openTeamDiscussion(first?.messageId, room);
   }
 
   get discussionUnreadCount(): number {
     return this.discussionUnreadNotifications.length;
   }
 
-  openTeamDiscussion(messageId?: string): void {
+  openTeamDiscussion(messageId?: string, room = ''): void {
     this.showTeamPresencePanel = false;
     this.dismissDiscussionToast();
 
@@ -1569,6 +1484,7 @@ STYLE REQUIREMENTS:
     this.router.navigate(['/full-discussion', this.id], {
       queryParams: {
         returnTo,
+        ...(room ? { room } : {}),
         ...(messageId ? { messageId } : {}),
       },
     });
@@ -1680,189 +1596,180 @@ STYLE REQUIREMENTS:
       .watchUnread(uid)
       .subscribe((notifications) => {
         this.discussionUnreadNotifications = notifications.filter(
-          (notification) => notification.sourceDocPath === sourceDocPath
+          notification => notification.notificationKind !== 'community-comment' &&
+            (notification.sourceDocPath === sourceDocPath ||
+              notification.sourceDocPath?.startsWith(sourceDocPath + '/discussionRooms/'))
         );
       });
   }
 
-  isTeamMemberOnline(user: User): boolean {
-    return !!user.uid && this.onlineTeamUids.has(user.uid);
+  private workspaceSub?: Subscription;
+  readonly writing = new Subject<WritingLocation | null>();
+  private visitors: WorkspaceVisitor[] | null = null;
+  private discussionWriters: TypingPresence[] = [];
+  private legacyWriters: TypingPresence[] = [];
+  @ViewChild('guide') private guide?: ElementRef<HTMLElement>;
+  readonly writingQuestions = new Set<string>();
+  private readonly writerLocations = new Map<string, WritingLocation>();
+  orderedTeam: User[] = [];
+  here = new Set<string>();
+  teamAccess = false;
+  discussionTypingLabel = '';
+
+  private get myUid(): string {
+    return this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
   }
 
-  isTeamMemberTyping(user: User): boolean {
-    return (
-      !!user.uid &&
-      this.typingTeamMembers.some((typingUser) => typingUser.uid === user.uid)
-    );
+  get fr() { return this.currentLanguage === 'fr'; }
+
+  isTeamMemberOnline(member: User): boolean {
+    return !!member.uid && (this.onlineTeamUids.has(member.uid) || this.here.has(member.uid) ||
+      this.discussionWriters.some(writer => writer.uid === member.uid));
   }
 
-  isTeamMemberAnswering(user: User): boolean {
-    return this.getTeamMemberTypingPresence(user)?.activity === 'solution';
+  writerLocation(uid?: string) {
+    return uid && this.writerLocations.get(uid);
   }
 
-  get discussionTypingTeamMembers(): TypingPresence[] {
-    return this.typingTeamMembers.filter(
-      (typingUser) => typingUser.activity === 'discussion'
-    );
+  get primaryWriter() { return this.typingTeamMembers[0]; }
+
+  async followWriter(writer: { uid?: string }) {
+    const location = this.writerLocation(writer.uid);
+    if (!location || this.switching) return;
+    const index = location.step - 1;
+    this.showTeamPresencePanel = false;
+    if (this.currentIndexDisplay !== index) await this.goBackAndForthTimeLine(index);
+    if (this.currentIndexDisplay !== index) return;
+    // The step may need a solution snapshot before its question headers render.
+    this.jumpWhenReady = { ...location };
+    this.tryWriterJump();
   }
 
-  get answeringTeamMembers(): TypingPresence[] {
-    return this.typingTeamMembers.filter(
-      (typingUser) => typingUser.activity === 'solution'
-    );
-  }
+  private jumpWhenReady?: WritingLocation;
 
-  get hasOnlyAnsweringActivity(): boolean {
-    return (
-      this.answeringTeamMembers.length > 0 &&
-      this.discussionTypingTeamMembers.length === 0
-    );
-  }
-
-  get teamTypingSubjectLabel(): string {
-    if (!this.typingTeamMembers.length) return '';
-    if (this.typingTeamMembers.length === 1) {
-      const member = this.typingTeamMembers[0];
-      const displayName = member.displayName.trim();
-      const shortName = displayName.split(/\s+/)[0] || displayName;
-      return this.isCurrentTypingPresence(member)
-        ? this.currentLanguage === 'fr'
-          ? 'Vous'
-          : 'You'
-        : shortName;
-    }
-    return this.currentLanguage === 'fr'
-      ? `${this.typingTeamMembers.length} coéquipiers`
-      : `${this.typingTeamMembers.length} teammates`;
-  }
-
-  get teamTypingActivityLabel(): string {
-    if (!this.typingTeamMembers.length) return '';
-    if (this.typingTeamMembers.length === 1) {
-      const member = this.typingTeamMembers[0];
-      const isCurrentUser = this.isCurrentTypingPresence(member);
-      if (member.activity === 'solution') {
-        const location = this.compactTypingLocation(member.locationLabel);
-        return this.currentLanguage === 'fr'
-          ? `${isCurrentUser ? 'répondez' : 'répond'} ${location}`
-          : `answering ${location}`;
+  tryWriterJump() {
+    const target = this.jumpWhenReady;
+    if (!target) return;
+    requestAnimationFrame(() => {
+      if (this.jumpWhenReady !== target || this.currentIndexDisplay + 1 !== target.step) return;
+      if (this.playgroundStepComponents.first?.stepNumber !== target.step - 1) return;
+      if (document.getElementById('answer-' + (target.question - 1))) {
+        this.jumpWhenReady = undefined;
+        this.jumpToQuestion(target.question - 1);
+        const guide = this.guide?.nativeElement;
+        const item = guide?.querySelectorAll<HTMLElement>('.step-outline button')[target.question - 1];
+        if (item && guide) {
+          const offset = item.getBoundingClientRect().top - guide.getBoundingClientRect().top;
+          if (offset < 0 || offset + item.offsetHeight > guide.clientHeight) guide.scrollTop += offset - guide.clientHeight / 2;
+        }
       }
-      return this.currentLanguage === 'fr'
-        ? `${isCurrentUser ? 'écrivez' : 'écrit'} dans la discussion`
-        : 'typing in discussion';
-    }
-    if (this.hasOnlyAnsweringActivity) {
-      return this.currentLanguage === 'fr'
-        ? 'répondent maintenant'
-        : 'answering now';
-    }
-    if (!this.answeringTeamMembers.length) {
-      return this.currentLanguage === 'fr'
-        ? 'écrivent dans la discussion'
-        : 'typing in discussion';
-    }
-    return this.currentLanguage === 'fr'
-      ? 'sont actifs maintenant'
-      : 'active now';
+    });
   }
 
-  get teamTypingAriaLabel(): string {
-    const descriptions = this.typingTeamMembers.map((member) =>
-      this.getTypingPresenceLabel(member, false)
-    );
-    return descriptions.join(
-      this.currentLanguage === 'fr' ? ' ; ' : '; '
-    );
-  }
-
-  get discussionTypingLabel(): string {
-    const members = this.discussionTypingTeamMembers;
-    if (!members.length) return '';
-    if (members.length === 1) {
-      const displayName = members[0].displayName.trim();
-      const shortName = displayName.split(/\s+/)[0] || displayName;
-      return this.currentLanguage === 'fr'
-        ? `${shortName} écrit…`
-        : `${shortName} is typing…`;
-    }
-    return this.currentLanguage === 'fr'
-      ? `${members.length} personnes écrivent…`
-      : `${members.length} people are typing…`;
-  }
-
-  get discussionTypingAriaLabel(): string {
-    return this.discussionTypingTeamMembers
-      .map((member) => this.getTypingPresenceLabel(member, false))
-      .join(this.currentLanguage === 'fr' ? ' ; ' : '; ');
-  }
-
-  getTeamMemberTypingLabel(user: User): string {
-    const typingPresence = this.getTeamMemberTypingPresence(user);
-    return typingPresence
-      ? this.getTypingPresenceLabel(typingPresence, true)
-      : '';
-  }
-
-  private getTeamMemberTypingPresence(user: User): TypingPresence | undefined {
-    if (!user.uid) return undefined;
-    return this.typingTeamMembers.find(
-      (typingUser) => typingUser.uid === user.uid
-    );
-  }
-
-  private getTypingPresenceLabel(
-    member: TypingPresence,
-    compact: boolean
-  ): string {
-    const isCurrentUser = this.isCurrentTypingPresence(member);
-    const name = compact
-      ? ''
-      : isCurrentUser
-        ? this.currentLanguage === 'fr'
-          ? 'Vous '
-          : 'You are '
-        : `${member.displayName.trim()} `;
-    if (member.activity === 'solution') {
-      const location =
-        member.locationLabel ||
-        (this.currentLanguage === 'fr' ? 'une question' : 'a question');
-      return this.currentLanguage === 'fr'
-        ? `${name}${isCurrentUser ? 'répondez' : 'répond'} · ${location}`
-        : `${name}answering · ${location}`;
-    }
-    return this.currentLanguage === 'fr'
-      ? `${name}${isCurrentUser ? 'écrivez' : 'écrit'} dans la discussion`
-      : `${name}typing in Team Discussion`;
-  }
-
-  private compactTypingLocation(locationLabel?: string): string {
-    const fallback =
-      this.currentLanguage === 'fr' ? 'sur une question' : 'a question';
-    return String(locationLabel || fallback)
-      .replace(/\bQuestion\s+(\d+)/i, 'Q$1')
-      .replace(/\s*·\s*/g, ' · ');
-  }
-
-  toggleTeamMembersList(): void {
-    this.showTeamMembersList = !this.showTeamMembersList;
-  }
-
-  private isCurrentTypingPresence(member: TypingPresence): boolean {
-    const currentUid =
-      this.auth.currentUser?.uid || this.auth.currentAuthUid || '';
-    return !!currentUid && member.uid === currentUid;
-  }
-
-  private watchTeamTyping(): void {
-    if (!this.id) return;
+  private clearTeamSignals() {
+    this.workspaceSub?.unsubscribe();
     this.teamTypingSub?.unsubscribe();
-    this.teamTypingSub = this.presence
-      .watchTypingUsers$(`solution-${this.id}`)
-      .subscribe((typingUsers) => {
-        this.ngZone.run(() => {
-          this.typingTeamMembers = typingUsers;
-        });
+    this.teamPresenceSub?.unsubscribe();
+    this.teamAccess = false;
+    this.showTeamPresencePanel = false;
+    this.jumpWhenReady = undefined;
+    this.visitors = null;
+    this.discussionWriters = [];
+    this.legacyWriters = [];
+    this.onlineTeamUids.clear();
+    this.updateTeamPresenceSummary();
+  }
+
+  private refreshTeamPresence(): void {
+    const uids = this.teamMembers.map(member => member.uid).filter((uid): uid is string => !!uid);
+    this.teamAccess = !!this.myUid && uids.includes(this.myUid);
+    if (!this.teamAccess) return;
+    this.updateTeamPresenceSummary();
+
+    this.teamPresenceSub = this.presence.watchOnlineUids$(uids).subscribe(online => {
+      this.ngZone.run(() => {
+        this.onlineTeamUids = new Set(online);
+        this.updateTeamPresenceSummary();
       });
+    });
+    this.workspaceSub = this.workspacePresence.watch(this.id, this.myUid, uids, this.writing)
+      .subscribe(visitors => this.ngZone.run(() => {
+        this.visitors = visitors;
+        this.updateTeamPresenceSummary();
+      }));
+
+    const peers = new Set(uids.filter(id => id !== this.myUid));
+    this.teamTypingSub = new Subscription();
+    // Full discussion uses a separate typing context for each room.
+    this.teamTypingSub.add(this.presence.watchTypingUsers$(`solution-${this.id}-room-general`)
+      .subscribe(users => this.ngZone.run(() => {
+        this.discussionWriters = users.filter(user => peers.has(user.uid) && user.activity === 'discussion');
+        this.updateTeamPresenceSummary();
+      })));
+    // Read-only compatibility with older clients. New editor events go only to
+    // individual teammates through WorkspacePresenceService.
+    this.teamTypingSub.add(this.presence.watchTypingUsers$(`solution-${this.id}`)
+      .subscribe(users => this.ngZone.run(() => {
+        this.legacyWriters = users.filter(user => peers.has(user.uid) && user.activity === 'solution');
+        this.updateTeamPresenceSummary();
+      })));
+  }
+
+  private updateTeamPresenceSummary(): void {
+    const team = this.teamAccess ? this.teamMembers : [];
+    const members = new Map(team.map(user => [user.uid, user]));
+    this.here = new Set<string>();
+    this.writerLocations.clear();
+    this.writingQuestions.clear();
+    const addWriter = (uid: string, location: WritingLocation) => {
+      const questions = this.AllQuestions[location.step - 1];
+      if (!members.has(uid) || uid === this.myUid || !questions || !Number.isInteger(location.question)
+          || location.question < 1 || location.question > questions.length) return;
+      this.here.add(uid);
+      this.writerLocations.set(uid, location);
+    };
+    for (const user of this.legacyWriters) {
+      const match = user.locationLabel?.match(/^(?:Step|Étape) (\d+) · Question (\d+)$/);
+      if (match) addWriter(user.uid, {step: +match[1], question: +match[2]});
+    }
+    for (const visitor of this.visitors || []) {
+      if (!members.has(visitor.uid)) continue;
+      this.here.add(visitor.uid);
+      if (visitor.writing) addWriter(visitor.uid, visitor.writing);
+    }
+    for (const {step,question} of this.writerLocations.values()) this.writingQuestions.add(step + '-' + question);
+    this.typingTeamMembers = Array.from(this.writerLocations, ([uid, loc]): TypingPresence => ({
+      uid, displayName: this.getTeamMemberName(members.get(uid)!), activity: 'solution',
+      locationLabel: `${this.fr ? 'Étape' : 'Step'} ${loc.step} · Question ${loc.question}`, updatedAt: Date.now()
+    }));
+    const discussants = this.discussionWriters.map(writer => members.get(writer.uid)).filter((m): m is User => !!m);
+    this.discussionTypingLabel = discussants.length > 1
+      ? (this.fr ? `${discussants.length} personnes écrivent…` : `${discussants.length} people typing…`)
+      : discussants.length ? this.shortName(discussants[0]) + (this.fr ? ' écrit…' : ' is typing…') : '';
+    this.onlineTeamCount = team.filter(member => this.isTeamMemberOnline(member)).length;
+    const rank = (m: User) => this.writerLocation(m.uid) ? 3 : this.here.has(m.uid || '') ? 2 :
+      this.isTeamMemberOnline(m) ? 1 : 0;
+    this.orderedTeam = [...team].sort((a,b) => rank(b) - rank(a));
+    this.visibleTeamMembers = this.orderedTeam.slice(0,3);
+  }
+
+  shortName(member: User) {
+    return member.firstName || this.getTeamMemberName(member).split(' ')[0];
+  }
+
+  get teamStatus() {
+    const total = this.teamMembers.length;
+    const count = this.visitors ? this.here.size : this.onlineTeamCount;
+    const label = this.visitors ? (this.fr ? 'ici' : 'here') : (this.fr ? 'en ligne' : 'online');
+    return this.fr ? `${count} sur ${total} ${label}` : `${count} of ${total} ${label}`;
+  }
+
+  getTeamMemberPresenceLabel(user: User): string {
+    if (!user.uid) return this.fr ? 'Invité' : 'Invited';
+    if (this.discussionWriters.some(writer => writer.uid === user.uid)) return this.fr ? 'Discussion' : 'In chat';
+    if (this.here.has(user.uid)) return this.fr ? 'Ici' : 'Here';
+    if (this.isTeamMemberOnline(user)) return this.fr ? 'En ligne' : 'Online';
+    return this.fr ? 'Hors ligne' : 'Offline';
   }
 
   getTeamMemberName(user: User): string {
@@ -1902,16 +1809,6 @@ STYLE REQUIREMENTS:
     );
   }
 
-  getTeamMemberPresenceLabel(user: User): string {
-    if (this.isTeamMemberOnline(user)) {
-      return this.currentLanguage === 'fr' ? 'En ligne' : 'Online';
-    }
-    if (!user.uid) {
-      return this.currentLanguage === 'fr' ? 'Invité' : 'Invited';
-    }
-    return this.currentLanguage === 'fr' ? 'Hors ligne' : 'Offline';
-  }
-
   getTeamAvatarColor(user: User): string {
     const palette = ['#0f766e', '#2563eb', '#7c3aed', '#c2410c', '#be185d', '#0369a1'];
     const source = user.uid || user.email || this.getTeamMemberName(user);
@@ -1922,45 +1819,12 @@ STYLE REQUIREMENTS:
     return palette[hash % palette.length];
   }
 
-  private refreshTeamPresence(): void {
-    const uids = this.teamMembers
-      .map((member) => member.uid)
-      .filter((uid): uid is string => !!uid);
-    const fallbackLastActiveByUid = new Map<string, string | undefined>();
-
-    this.teamMembers.forEach((member) => {
-      if (member.uid) {
-        fallbackLastActiveByUid.set(member.uid, member.lastActiveAt);
-      }
-    });
-
-    this.teamPresenceSub?.unsubscribe();
-    this.onlineTeamUids = new Set<string>();
-    this.updateTeamPresenceSummary();
-    this.teamPresenceSub = this.presence
-      .watchOnlineUids$(uids, fallbackLastActiveByUid)
-      .subscribe((onlineUids) => {
-        this.onlineTeamUids = onlineUids;
-        this.updateTeamPresenceSummary();
-      });
-  }
-
-  private updateTeamPresenceSummary(): void {
-    this.onlineTeamCount = this.teamMembers.reduce(
-      (count, member) => count + (this.isTeamMemberOnline(member) ? 1 : 0),
-      0
-    );
-    this.visibleTeamMembers = [...this.teamMembers]
-      .sort((a, b) => Number(this.isTeamMemberOnline(b)) - Number(this.isTeamMemberOnline(a)))
-      .slice(0, 4);
-  }
-
   private getSolutionTeamEmails(): string[] {
     const emails = new Set<string>();
     const addEmail = (value: any) => {
       const candidate =
-        value?.name ||
         value?.email ||
+        value?.name ||
         (value && typeof value === 'object' ? Object.values(value)[0] : value);
       const email = this.normalizeTeamEmail(candidate);
       if (email) emails.add(email);
@@ -2092,6 +1956,8 @@ STYLE REQUIREMENTS:
 
   updatePlayground(current: number) {
     this.activeQuestion = 0;
+    this.jumpWhenReady = undefined;
+    this.writing.next(null);
     this.scrollToStep();
     this.display[this.currentIndexDisplay] = false;
     this.currentIndexDisplay = current;
@@ -4476,10 +4342,8 @@ Infographic requirements:
 
   ngOnDestroy(): void {
     this.teamRosterRequestId++;
-    this.teamPresenceTriggerCleanup?.();
-    this.teamPresenceTriggerCleanup = undefined;
-    this.teamDiscussionTriggerCleanup?.();
-    this.teamDiscussionTriggerCleanup = undefined;
+    this.workspaceSub?.unsubscribe();
+    this.writing.complete();
     this.teamPresenceDragCleanup?.();
     this.teamPresenceDragCleanup = undefined;
     this.langSub?.unsubscribe();
@@ -4522,6 +4386,7 @@ Infographic requirements:
       ? questionRecordToGroups(this.activeQuestionTemplate.locales[lang])
       : getDefaultQuestions(lang);
     this.buttontexts = this.createButtonTexts(lang);
+    this.updateTeamPresenceSummary();
   }
 
   private watchQuestionTemplate(): void {

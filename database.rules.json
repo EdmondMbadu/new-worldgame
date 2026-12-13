@@ -18,6 +18,23 @@
         }
       }
     },
+    "workspacePresence": {
+      "$solution": {
+        "$recipient": {
+          ".read": "auth != null && auth.uid == $recipient",
+          "$sender": {
+            "$connection": {
+              ".write": "auth != null && auth.uid == $sender && $sender != $recipient",
+              ".validate": "newData.hasChildren(['at', 'step', 'question'])",
+              "at": { ".validate": "newData.val() == now" },
+              "step": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+              "question": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    },
     "typing": {
       "$contextId": {
         ".read": "auth != null",

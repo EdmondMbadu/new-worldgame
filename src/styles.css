@@ -217,6 +217,11 @@ body {
 
 /* A clipped horizontal edge keeps the report's sticky bar and contents tied
    to the viewport; overflow:hidden creates a competing scroll container. */
+html:has(.team-presence-menu),
+body:has(.team-presence-menu):not(:has(dialog[open])) {
+  overflow: clip visible;
+}
+
 html:has(app-solution-view),
 body:has(app-solution-view),
 html:has(app-problem-feedback),
