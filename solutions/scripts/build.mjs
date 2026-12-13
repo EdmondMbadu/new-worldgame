@@ -198,46 +198,50 @@ function ddAreaLink(dd, chapter) {
 }
 
 function readingGuides(dd, e4c, gr, un) {
-  const guides = [
+  return [
     {
       title: 'Project Drawdown', href: DD_URL, logo: 'drawdown.png', hue: 'climate',
       description: `${dd.solutions.length} climate solutions, each with Drawdown’s verdict and estimated impact.`,
+      topic: 'Climate science', chart: ddSpectrum(dd),
+      detail: `Compare ${dd.solutions.length} ways to cut emissions. See how much each could help, which ones Drawdown recommends and where the evidence is still emerging.`,
     },
     {
       title: 'Engineering for Change', href: E4C_URL, logo: 'e4c.png', hue: 'water',
       description: `${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.`,
+      topic: 'Technology', chart: e4cBar(e4c),
+      detail: `Browse ${e4c.total.toLocaleString('en-US')} technologies by sector, from water filters to solar lighting. Each entry links to the full Engineering for Change report.`,
     },
     {
       title: 'Granary of Solutions', href: GR_URL, logo: 'cop30.svg', hue: 'environment',
       description: `The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action.`,
+      topic: 'COP30 Action Agenda', chart: grBar(gr),
+      detail: `Explore ${gr.solutions.length} priority climate solutions and ${gr.banks.length} collections of case studies, tools and data. See how people put these ideas into practice.`,
     },
     {
       title: 'UNDP Solutions Mapping', href: UN_URL, logo: 'undp.svg', hue: 'governance',
       description: `${un.items.length} grassroots solutions and experiments from UNDP’s Accelerator Labs in ${un.places} countries.`,
+      topic: 'Accelerator Labs', chart: unBar(un),
+      detail: `Discover how communities in ${un.places} countries tackle local challenges. Browse ${un.items.length} stories by theme and follow the links to the original posts.`,
     },
   ];
-  const cards = guides.map(({ title, href, logo, hue, description }) => {
+}
+
+function guideCards(guides, { detailed = false } = {}) {
+  return guides.map(({ title, href, logo, hue, description, topic, detail, chart }) => {
     if (logo && !existsSync(at('public/guides', logo))) throw new Error(`Missing guide logo: ${logo}`);
-    return `<a href="${esc(href)}" style="--area:var(--${hue})">
-      <span class="hg-t">${logo ? `<span class="hg-logo"><img src="%S%/guides/${logo}" alt="" width="52" height="52" decoding="async"></span>` : ''}<span>${esc(title)}</span></span>
-      <span class="hg-d">${esc(description)}</span>
+    const mark = logo ? `<span class="hg-logo"><img src="%S%/guides/${esc(logo)}" alt="" width="52" height="52" decoding="async"></span>` : '';
+    const category = detailed && topic ? `<span class="eyebrow">${esc(topic)}</span>` : '';
+    return `<a class="hg-card" href="${esc(href)}" style="--area:var(--${hue})" aria-label="Read the guide to ${esc(title)}">
+      <span class="hg-t">${mark}<span>${category}${esc(title)}</span></span>
+      <span class="hg-d">${esc(detailed && detail ? detail : description)}</span>
+      ${detailed && chart ? chart : ''}
       <span class="hg-go">Read the guide ${ICON.arrow}</span>
     </a>`;
-  });
-  return `<nav class="hero-guides" aria-labelledby="guides-h">
-    <div class="hero-guides-l">
-      <h2 id="guides-h">Reading guides</h2>
-      <p>Other solution libraries, summarised in plain language.</p>
-      <div class="hg-controls" hidden>
-        <button type="button" aria-label="Previous reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
-        <button type="button" aria-label="Next reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
-      </div>
-    </div>
-    <div class="hg-rail" id="guide-rail">${cards.join('')}</div>
-  </nav>`;
+  }).join('');
 }
 
 function libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets) {
+  const guides = readingGuides(dd, e4c, gr, un);
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   const words = solutions.reduce((n, s) => n + s.words, 0);
@@ -309,7 +313,17 @@ ${bar()}
     <div class="spectrum" aria-label="Solutions by area">${spectrum}</div>
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
-  ${readingGuides(dd, e4c, gr, un)}
+  <nav class="hero-guides" aria-labelledby="guides-h">
+    <div class="hero-guides-l">
+      <h2 id="guides-h">Reading guides</h2>
+      <p>Other solution libraries, summarised in plain language.</p>
+      <div class="hg-controls" hidden>
+        <button type="button" aria-label="Previous reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
+        <button type="button" aria-label="Next reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
+      </div>
+    </div>
+    <div class="hg-rail" id="guide-rail">${guideCards(guides)}</div>
+  </nav>
 </section>
 
 <nav class="area-explorer" aria-labelledby="explore-h">
@@ -317,6 +331,8 @@ ${bar()}
   <div class="area-rail">${areaTiles}</div>
 </nav>
 
+<!-- Keep the sticky filters within the results so they leave the screen before the guides. -->
+<div class="library-search">
 <div class="controls" id="controls">
   <div class="controls-in">
     <form class="search" role="search" action="${BASE}/" id="search-form">
@@ -344,30 +360,16 @@ ${bar()}
 ${groups}
   </div>
 </main>
+</div>
 
 <section class="beyond" id="beyond" aria-labelledby="beyond-h">
   <div class="beyond-in">
-    <p class="eyebrow">Beyond our library</p>
-    <h2 id="beyond-h">More places to look for ideas.</h2>
-    <p class="lede">Other solution libraries and databases the Global Solutions Lab recommends for technologies, evidence and examples to use in your strategy.</p>
-    <div class="dd-features">
-      <a class="dd-feature" href="${DD_URL}">
-      <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Project Drawdown, in brief</strong><span>All ${dd.solutions.length} climate solutions in the Drawdown Explorer, each in a few plain lines with Drawdown’s verdict and a link to the full assessment. The whole field in one sitting.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
-        ${ddSpectrum(dd)}
-      </a>
-      <a class="dd-feature" href="${E4C_URL}">
-        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Engineering for Change, in brief</strong><span>${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming, shelter and more, each in a plain line with a link to its full E4C report.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
-        ${e4cBar(e4c)}
-      </a>
-      <a class="dd-feature gr-feature" href="${GR_URL}">
-        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Granary of Solutions, in brief</strong><span>The ${gr.solutions.length} priority solutions of the COP30 Action Agenda and ${gr.banks.length} banks of proven climate action it points to, from case-study libraries to open databases, each in plain words with a link to the source.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
-        ${grBar(gr)}
-      </a>
-      <a class="dd-feature un-feature" href="${UN_URL}">
-        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>UNDP Solutions Mapping, in brief</strong><span>${un.items.length} posts from UNDP’s Accelerator Labs on solutions people found for themselves, from ${un.places} countries, by theme, each in a plain line with a link to the original.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
-        ${unBar(un)}
-      </a>
+    <div class="beyond-head">
+      <p class="eyebrow">Beyond our library</p>
+      <h2 id="beyond-h">More places to look for ideas.</h2>
+      <p class="lede">Explore research, technologies and case studies selected by Global Solutions Lab.</p>
     </div>
+    <div class="dd-features">${guideCards(guides, { detailed: true })}</div>
     <div class="b-grid">${beyondHtml}</div>
   </div>
 </section>

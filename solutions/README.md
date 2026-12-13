@@ -24,7 +24,7 @@ Every page is finished HTML, so it reads with scripts off and search engines see
 
 ### Reading guide cards
 
-Add a card to `readingGuides()` in `scripts/build.mjs`. The row sizes itself to the available space and only shows arrows when there are more cards to see. The optional `logo` names a local file in `public/guides/`. These marks identify the sources of the guides.
+Add a card to `readingGuides()` in `scripts/build.mjs` to show it in both Reading guides and Beyond our library. The top row shows arrows when more cards are available. The larger guides below the results always appear in a two-column grid that stacks on narrow screens. They can include a `topic`, a longer `detail` and a non-interactive `chart`. Both sections reuse the same optional `logo` from `public/guides/`. These marks identify the sources of the guides.
 
 - [Project Drawdown site icon](https://drawdown.org/themes/custom/pdtwentyfour/icons/apple-icon-180x180.png)
 - [Engineering for Change site icon](https://www.engineeringforchange.org/wp-content/uploads/2023/08/cropped-e4c_logo_m_w-300x300.png)
