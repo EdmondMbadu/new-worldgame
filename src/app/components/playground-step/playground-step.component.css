@@ -1,108 +1,336 @@
-
-.ckeditor-container {
-
-    z-index: 1; /* Ensure it's lower than the navbar */
-    /* Other necessary styles */
-}
-.boxing{
-  
-    
-    z-index: 1; /* Ensure it's lower than the navbar */
-    /* Other necessary styles */
-    min-width: 20rem;
-}
-/* playground-step.component.css */
-::ng-deep .ck-content h1 {
-    font-size: 36px;
-}
-::ng-deep .ck-content h2 {
-    font-size: 32px;
-}
-::ng-deep .ck-content h3 {
-    font-size: 28px;
-}
-::ng-deep .ck-content h4 {
-    font-size: 24px;
-}
-::ng-deep .ck.ck-powered-by {
-    display: none !important;
-}
-
-/* Global styles.css or component CSS with ::ng-deep or ViewEncapsulation.None */
-
-
-::ng-deep .ck-content ul {
-    list-style-type: disc;
-    margin-left: 20px;
-}
-
-::ng-deep .ck-content ol {
-    list-style-type: decimal;
-    margin-left: 20px;
-}  
-
-::ng-deep .ck-content li {
-    margin-bottom: 5px; /* Adjust spacing between list items as needed */
-}
-
 :host ::ng-deep .strategy-conflict-rich-content {
-    overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content > * + * {
-    margin-top: 0.75rem;
+  margin-top: 0.75rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content h1,
 :host ::ng-deep .strategy-conflict-rich-content h2,
 :host ::ng-deep .strategy-conflict-rich-content h3 {
-    font-weight: 700;
-    line-height: 1.35;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content h1 {
-    font-size: 1.125rem;
+  font-size: 1.125rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content h2,
 :host ::ng-deep .strategy-conflict-rich-content h3 {
-    font-size: 1rem;
+  font-size: 1rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content ul {
-    list-style: disc;
-    padding-left: 1.25rem;
+  list-style: disc;
+  padding-left: 1.25rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content ol {
-    list-style: decimal;
-    padding-left: 1.25rem;
+  list-style: decimal;
+  padding-left: 1.25rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content img,
 :host ::ng-deep .strategy-conflict-rich-content video,
 :host ::ng-deep .strategy-conflict-rich-content iframe {
-    display: block;
-    height: auto;
-    max-width: 100%;
-    border-radius: 0.5rem;
+  display: block;
+  height: auto;
+  max-width: 100%;
+  border-radius: 0.5rem;
 }
 
 :host ::ng-deep .strategy-conflict-rich-content table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-::ng-deep .ck-editor__editable {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box; /* Good practice to avoid overflow issues */
+:host {
+  display: block;
+  min-width: 0;
+}
+.writer {
+  --pad: clamp(20px, 3.5vw, 54px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tool-row,
+.title-button,
+.writer :is(.question-line, .resources, .sheet-footer, .finish),
+.resources > span > button,
+.resources > button,
+.writers,
+.save-status,
+.sheet-footer button,
+.tool-row button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.writer
+  :is(.title-button, .tool-row button, .resources button, .sheet-footer, .save-status, .draft-history)
+  svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  margin: 0;
+}
+.title-button {
+  text-align: left;
+  gap: 14px;
+  max-width: 100%;
+}
+.title-button svg,
+.step-heading {
+  color: var(--lab-muted);
+}
+h1 {
+  font: 400 clamp(38px, 4vw, 58px) / 1.06 var(--lab-serif);
+  letter-spacing: -0.024em;
+  margin: 0;
+}
+.title-button:hover,
+.tool-row button:hover,
+.sheet-footer button:hover,
+.save-status:hover,
+.resources button:hover {
+  color: var(--lab-teal);
+}
+.tool-row {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 20px;
+  font-size: 13px;
+}
+.step-heading {
+  font-size: 15px;
+  margin-right: auto;
+}
+.tool-row button {
+  min-height: 36px;
+  color: var(--lab-copy);
+  font-weight: 500;
+}
+.video-link img {
+  border-radius: 50%;
+  height: 26px;
+  object-fit: cover;
+}
+.tool-row .video-link svg {
+  width: 14px;
+  color: var(--lab-teal);
+}
+.focus-toggle[aria-pressed='true'] {
+  color: var(--lab-teal);
+  text-decoration: underline;
+}
+.sheet,
+#strategy-review-sync-panel {
+  scroll-margin-top: 94px;
+}
+.sheet {
+  margin-bottom: 28px;
+  border: 1px solid var(--lab-line);
+  border-radius: 18px;
+  background: var(--lab-panel);
+  box-shadow: 0 4px 15px #14262005;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet:focus-within {
+  box-shadow: var(--lab-shadow);
+  border-color: color-mix(in srgb, var(--lab-teal) 55%, var(--lab-line));
+}
+.prompt {
+  padding: 20px var(--pad) 12px;
+}
+.question-line {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.question-line .lab-kicker {
+  margin: 0;
+}
+.writers {
+  color: var(--lab-teal);
+  background: var(--lab-tint);
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.save-status {
+  margin-left: auto;
+  color: var(--lab-muted);
+  min-height: 32px;
+}
+.save-status.failed {
+  color: var(--lab-danger);
+}
+.question-text {
+  margin: 0;
+  font: 500 clamp(19px, 1.65vw, 23px) / 1.4 var(--lab-sans);
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+.question-text .tip,
+.question-text :is(span, a) {
+  font: 400 15px/1.55 var(--lab-sans);
+  color: var(--lab-muted);
+  letter-spacing: 0;
+}
+.tip {
+  display: block;
+  margin-top: 6px;
+}
+.question-text a {
+  color: var(--lab-teal);
+  text-decoration: underline;
+}
+.writer .resources,
+.writer .sheet-footer {
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  color: var(--lab-muted);
+  font: 500 13px var(--lab-sans);
+}
+.resources {
+  margin-top: 10px;
+}
+.resources > span > button,
+.resources > button,
+.sheet-footer button {
+  min-height: 34px;
+}
+.resources [role='tooltip'] {
+  max-width: 75vw;
+}
+.resources button svg,
+.sheet-footer svg,
+.tool-row svg {
+  color: var(--lab-teal);
+}
+.sheet-footer {
+  border-top: 1px solid var(--lab-soft);
+  padding: 8px var(--pad);
+}
+.sheet-footer span {
+  margin-left: auto;
+  font-weight: 400;
+}
+.sheet-footer button:disabled {
+  opacity: 0.5;
+}
+.finish {
+  justify-content: flex-end;
+  margin: 20px 0 60px;
+}
+.edit-warning {
+  margin: 12px 0;
+  padding: 15px;
+  border-radius: 12px;
+  color: var(--lab-ink);
+  background: var(--lab-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.edit-warning button,
+.edit-warning summary {
+  cursor: pointer;
+  text-decoration: underline;
+  color: var(--lab-teal);
+  padding: 5px 15px 5px 0;
+}
+.draft-history {
+  background: var(--lab-panel);
+  color: var(--lab-ink);
+  border: 0;
+  border-radius: 20px;
+  width: min(640px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+}
+.draft-history section {
+  padding: clamp(18px, 4vw, 36px);
+}
+.draft-history h2 {
+  font: 400 42px/1.1 var(--lab-serif);
+  margin-bottom: 10px;
+}
+.draft-history::backdrop {
+  background: #061d20a8;
+  backdrop-filter: blur(5px);
+}
+.draft-history .close {
+  float: right;
+  padding: 12px;
+  border: 1px solid var(--lab-line);
+  border-radius: 50%;
+}
+.draft-history select {
+  width: 100%;
+  border-radius: 12px;
+  color: var(--lab-ink);
+  background: var(--lab-panel);
+  margin-top: 16px;
+}
+.preview {
+  padding: 20px;
+  overflow: auto;
+  max-height: 36dvh;
+  margin: 16px 0;
+  background: var(--lab-paper);
+  line-height: 1.7;
+  border-radius: 10px;
+}
+.editor-wait {
+  height: 240px;
+}
+@media (max-width: 700px) {
+  .writer {
+    --pad: 16px;
   }
-  
-  /* When screen is at least 768px, enforce a larger min-width */
-  @media (min-width: 768px) {
-    ::ng-deep .ck-editor__editable {
-      min-width: 600px !important;
-    }
+  .step-heading {
+    width: 100%;
   }
+  .tool-row {
+    margin: 10px 0;
+  }
+  .focus-toggle:not([aria-pressed=true]) {
+    display: none !important;
+  }
+  .question-line .writers {
+    order: 3;
+    width: 100%;
+  }
+  .writer .sheet-footer {
+    gap: 0 12px;
+  }
+  .writer .sheet-footer button {
+    gap: 5px;
+  }
+  .writer .sheet-footer svg {
+    height: 15px;
+    width: 15px;
+  }
+  .sheet-footer span {
+    font-size: 12px;
+  }
+  .prompt {
+    padding-top: 12px;
+  }
+  .question-text .tip {
+    font-size: 14px;
+  }
+}

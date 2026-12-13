@@ -1,0 +1,77 @@
+/* CKEditor renders its own DOM. Scope overrides to this writing surface. */
+:host ::ng-deep .boxing {
+  display: block;
+  min-width: 0;
+  --ck-color-base-background: var(--lab-panel);
+  --ck-color-base-foreground: var(--lab-paper);
+  --ck-color-base-border: var(--lab-line);
+  --ck-color-text: var(--lab-ink);
+  --ck-color-toolbar-background: var(--lab-paper);
+  --ck-color-toolbar-border: var(--lab-line);
+  --ck-color-button-default-hover-background: var(--lab-soft);
+  --ck-color-button-on-background: var(--lab-tint);
+  --ck-color-button-on-color: var(--lab-teal);
+  --ck-color-list-background: var(--lab-panel);
+  --ck-color-base-text: var(--lab-ink);
+  --ck-color-engine-placeholder-text: var(--lab-muted);
+  --ck-font-face: var(--lab-sans);
+}
+:host ::ng-deep .boxing .ck.ck-toolbar {
+  padding: 5px 10px;
+  border-radius: 0 !important;
+  border: 0;
+  border-block: 1px solid var(--lab-line);
+  background: var(--lab-paper);
+}
+:host ::ng-deep .boxing .ck.ck-editor__editable_inline {
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  min-height: 210px;
+  padding: 12px var(--pad) 28px;
+  line-height: 1.8;
+  font-family: var(--lab-sans);
+  font-size: 17px;
+  color: var(--lab-ink);
+  background: var(--lab-panel);
+  overflow-wrap: anywhere;
+}
+:host ::ng-deep .boxing .ck-content :is(h1, h2, h3, h4) {
+  font-family: var(--lab-serif);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 1em 0 0.4em;
+}
+:host ::ng-deep .boxing .ck-content h1 {
+  font-size: 38px;
+}
+:host ::ng-deep .boxing .ck-content h2 {
+  font-size: 32px;
+}
+:host ::ng-deep .boxing .ck-content h3 {
+  font-size: 27px;
+}
+:host ::ng-deep .boxing .ck-content h4 {
+  font-size: 22px;
+}
+:host ::ng-deep .boxing .ck-content p {
+  margin: 0.75em 0;
+}
+:host ::ng-deep .boxing .ck-content ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+:host ::ng-deep .boxing .ck-content ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+:host ::ng-deep .boxing .ck-content a {
+  color: var(--lab-teal);
+  text-decoration: underline;
+}
+:host ::ng-deep .boxing .ck-content .image img {
+  border-radius: 8px;
+}
+:host ::ng-deep .boxing .ck-sticky-panel__content_sticky {
+  z-index: 20;
+}

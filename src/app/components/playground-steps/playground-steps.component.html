@@ -1,4 +1,4 @@
-<div class="dark:bg-slate-900 min-h-screen min-w-full">
+<div class="lab-workspace workspace" [class.writing]="focusMode">
     <!-- NAVBAR -->
     <app-navbar
       [sideBarSmall]="true"
@@ -11,9 +11,12 @@
     </app-navbar>
 
     <!-- Compact collaboration presence, inspired by shared document editors -->
-    <div class="h-20" aria-hidden="true"></div>
-    <div class="team-presence-header container mx-auto px-4 sm:px-8 lg:px-12">
-      <div class="flex justify-end">
+    <div class="team-presence-header">
+      <div class="workspace-top">
+        <a class="back" [routerLink]="['/dashboard', id]">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h18"/></svg>
+          {{ currentLanguage === 'fr' ? 'Tableau de bord' : 'Dashboard' }}
+        </a>
         <div #teamPresenceMenuRef class="team-presence-menu relative">
           <button
             #teamPresenceDragHandleRef
@@ -479,155 +482,79 @@
       </button>
     </aside>
   
-    <!-- TIMELINE / STEPS HEADER (centered) -->
-    <!-- <div class="mt-20 container px-32 flex flex-row mx-auto justify-center">
-      <ol class="items-center sm:flex">
-        <li *ngFor="let step of steps; let i = index" class="relative mb-6 sm:mb-0">
-          <div class="flex items-center">
-            
-            <div  
-              (click)="goBackAndForthTimeLine(i)"
-              
-              class="z-10 flex items-center justify-center w-32 rounded-full shrink-0 cursor-pointer mt-4">
-              
-              <span
-              [ngClass]="{'active': isCurrentStep(i)}"
-                class="flex items-center justify-center w-16 h-16 border border-blue-600
-                       rounded-full font-bold shrink-0 dark:border-blue-500 dark:text-white">
-                {{ i + 1 }}
-              </span>
-              <div 
-            *ngIf="i < steps.length-1 " 
-            class="hidden sm:flex w-32 h-1 bg-gray-300 dark:bg-gray-700">
-           
-          </div>
-          <div 
-          *ngIf="i == steps.length-1 " 
-          class="hidden sm:flex w-32 h-1 bg-white dark:bg-slate-900"></div>
-
-            </div>
-  
-            
-            <div class="hidden sm:flex w-full {{timelineDisplay[i]}} dark:bg-gray-700"></div>
-          </div>
-  
-         
-         
-        </li>
-      </ol>
-    </div> -->
-    <!-- Solution development journey -->
-    <nav
-      class="solution-journey mx-auto mt-5 w-full max-w-7xl"
+    <nav class="solution-journey"
       [attr.aria-label]="currentLanguage === 'fr' ? 'Progression de la solution' : 'Solution development progress'">
-      <div class="solution-journey__viewport">
+      <div class="solution-journey__viewport" #stepViewport>
         <ol class="solution-journey__list">
-          <li
-            *ngFor="let step of steps; let i = index"
-            class="solution-journey__item"
-            [class.solution-journey__item--current]="isCurrentStep(i)"
-            [class.solution-journey__item--complete]="isStepComplete(i)"
-            [class.solution-journey__item--in-progress]="isStepInProgress(i)"
-            [class.solution-journey__item--not-started]="isStepNotStarted(i)">
-
-            <span
-              *ngIf="i !== 0"
-              class="solution-step-connector"
-              [class.solution-step-connector--complete]="isStepConnectorComplete(i)"
-              aria-hidden="true">
-              <span class="solution-step-connector__line"></span>
-            </span>
-
-            <button
-              type="button"
-              class="solution-step-card"
+          <li *ngFor="let step of steps; let i = index; trackBy: byIndex" class="solution-journey__item">
+            <button type="button" class="solution-step-card"
               (click)="goBackAndForthTimeLine(i)"
-              [attr.aria-current]="isCurrentStep(i) ? 'step' : null"
-              [attr.aria-label]="
-                (currentLanguage === 'fr' ? 'Ouvrir l’étape ' : 'Open step ') +
-                (i + 1) +
-                ': ' +
-                step
-              ">
-              <span class="solution-step-card__meta">
-                <span class="solution-step-card__number">
-                  {{ currentLanguage === 'fr' ? 'Étape' : 'Step' }} {{ i + 1 }}
-                </span>
-
-                <span *ngIf="!isCurrentStep(i) && isStepComplete(i)" class="solution-step-card__state solution-step-card__state--complete">
-                  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M16.7 5.29a1 1 0 010 1.42l-7.25 7.25a1 1 0 01-1.42 0L3.3 9.23a1 1 0 011.42-1.42l4.02 4.03 6.54-6.55a1 1 0 011.42 0z" clip-rule="evenodd" />
-                  </svg>
-                  {{ currentLanguage === 'fr' ? 'Terminé' : 'Completed' }}
-                </span>
-                <span *ngIf="isCurrentStep(i)" class="solution-step-card__state solution-step-card__state--current">
-                  <span class="solution-step-card__pulse" aria-hidden="true"></span>
-                  {{ currentLanguage === 'fr' ? 'En cours' : 'Current' }}
-                </span>
-                <span *ngIf="!isCurrentStep(i) && isStepInProgress(i)" class="solution-step-card__state solution-step-card__state--in-progress">
-                  {{ currentLanguage === 'fr' ? 'En progression' : 'In progress' }}
-                </span>
-                <span *ngIf="!isCurrentStep(i) && isStepNotStarted(i)" class="solution-step-card__state solution-step-card__state--not-started">
-                  {{ currentLanguage === 'fr' ? 'Non commencé' : 'Not started' }}
-                </span>
+              [attr.aria-current]="isCurrentStep(i) ? 'step' : null">
+              <img [src]="'/assets/img/step-' + (i + 1) + '.png'" alt="" decoding="async" />
+              <span class="step-label">{{ currentLanguage === 'fr' ? 'Étape' : 'Step' }} {{ i+1 }}</span>
+              <span class="step-name">{{ getStepDisplayTitle(step) }}</span>
+              <span class="step-count">
+                <span class="track"><span [style.width.%]="getStepCompletionPercentage(i)"></span></span>
+                <svg *ngIf="isStepComplete(i)" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                {{ getStepAnswerCount(i) }}
               </span>
-
-              <span class="solution-step-card__visual">
-                <img
-                  [src]="'../../../assets/img/step-' + (i + 1) + '.png'"
-                  [alt]="(currentLanguage === 'fr' ? 'Illustration de l’étape ' : 'Step illustration ') + (i + 1)"
-                  class="solution-step-card__image" />
-              </span>
-
-              <span class="solution-step-card__title">{{ getStepDisplayTitle(step) }}</span>
-              <span
-                class="solution-step-card__progress"
-                [attr.aria-label]="
-                  getStepAnswerCount(i) +
-                  (currentLanguage === 'fr' ? ' questions répondues' : ' questions answered')
-                ">
-                <span class="solution-step-card__progress-track" aria-hidden="true">
-                  <span
-                    class="solution-step-card__progress-fill"
-                    [style.width.%]="getStepCompletionPercentage(i)">
-                  </span>
-                </span>
-                <span class="solution-step-card__progress-label">
-                  {{ getStepAnswerCount(i) }}
-                  {{ currentLanguage === 'fr' ? 'répondues' : 'answered' }}
-                </span>
-              </span>
-              <span class="solution-step-card__action">
-                {{ isCurrentStep(i)
-                  ? (currentLanguage === 'fr' ? 'Vous êtes ici' : 'You are here')
-                  : isStepComplete(i)
-                    ? (currentLanguage === 'fr' ? 'Relire cette étape' : 'Review this step')
-                    : isStepInProgress(i)
-                      ? (currentLanguage === 'fr' ? 'Continuer cette étape' : 'Continue this step')
-                      : (currentLanguage === 'fr' ? 'Commencer cette étape' : 'Start this step') }}
-                <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.69l-3.72-3.72a.75.75 0 011.06-1.06l5 5a.75.75 0 010 1.06l-5 5a.75.75 0 11-1.06-1.06l3.72-3.72H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
-                </svg>
-              </span>
+            </button>
+            <button type="button" class="poster-zoom" aria-haspopup="dialog"
+              [title]="currentLanguage === 'fr' ? 'Agrandir la carte' : 'Enlarge card'"
+              [attr.aria-label]="(currentLanguage === 'fr' ? 'Agrandir la carte de l’étape ' : 'Enlarge card for step ') + (i+1)"
+              (click)="posterIndex = i; poster.showModal()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7"/></svg>
             </button>
           </li>
         </ol>
       </div>
+      <div class="step-shortcuts">
+        <button *ngFor="let step of steps; let i = index" type="button"
+          [attr.aria-label]="step" [attr.aria-current]="isCurrentStep(i) ? 'step' : null"
+          (click)="goBackAndForthTimeLine(i)">{{ i+1 }}</button>
+      </div>
     </nav>
 
+    <dialog #poster class="lab-dialog step-poster" aria-labelledby="poster-title"
+      (close)="posterIndex = null" (click)="$event.target === poster && poster.close()">
+      @if (posterIndex !== null) {
+        <div class="poster-body">
+          <header>
+            <div>
+              <p class="lab-kicker">{{ currentLanguage === 'fr' ? 'Étape' : 'Step' }} {{ posterIndex + 1 }}</p>
+              <h2 id="poster-title" aria-live="polite">{{ getStepDisplayTitle(steps[posterIndex]) }}</h2>
+            </div>
+            <button type="button" autofocus (click)="poster.close()"
+              [attr.aria-label]="currentLanguage === 'fr' ? 'Fermer' : 'Close'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+            </button>
+          </header>
+          <img [src]="'/assets/img/step-' + (posterIndex + 1) + '.png'" [alt]="steps[posterIndex]" />
+          <footer>
+            <button type="button" [disabled]="posterIndex === 0" (click)="posterIndex = posterIndex - 1"
+              [attr.aria-label]="currentLanguage === 'fr' ? 'Carte précédente' : 'Previous card'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button type="button" class="lab-action primary" (click)="goBackAndForthTimeLine(posterIndex); poster.close()">
+              {{ currentLanguage === 'fr' ? 'Ouvrir l’étape' : 'Open step' }} {{ posterIndex + 1 }}
+            </button>
+            <button type="button" [disabled]="posterIndex === steps.length - 1" (click)="posterIndex = posterIndex + 1"
+              [attr.aria-label]="currentLanguage === 'fr' ? 'Carte suivante' : 'Next card'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </footer>
+        </div>
+      }
+    </dialog>
 
+    <button type="button" *ngIf="isFinalStep(currentIndexDisplay) && !focusMode" class="studio-skip"
+      (click)="focusStudio()">
+      {{ currentLanguage === 'fr' ? 'Aller au studio' : 'Jump to Studio' }}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>
+    </button>
 
-
-
-
-  
-    <!-- MAIN CONTENT: Questions (left/center) + Image & Text (right) -->
-    <div
-      class="container px-10 mx-auto mt-10 flex flex-col-reverse lg:flex-row 
-             justify-center items-center lg:items-start gap-8">
-  
-      <!-- LEFT/CENTER: Display the current step questions -->
-      <div class="w-full lg:w-2/3">
+    <main class="draft-layout" [class.review]="isFinalStep(currentIndexDisplay)">
+      <div class="document">
         <div
           *ngIf="activeQuestionTemplate?.mode === 'custom'"
           class="mb-5 flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-100"
@@ -639,7 +566,7 @@
           </div>
         </div>
         <!-- We only want one step visible at a time -->
-        <ng-container *ngFor="let item of AllQuestions; let i = index">
+        <ng-container *ngFor="let item of AllQuestions; let i = index; trackBy: byIndex">
           <app-playground-step
             *ngIf="display[i]"
             (submissionComplete)="sendRequestForEvaluation()"
@@ -650,27 +577,28 @@
             [stepNumber]="currentIndexDisplay"
             [buttonText]="buttontexts[i]"
             [solutionId]="id"
+            [typing]="typingTeamMembers"
+            [(focusMode)]="focusMode"
+            (editingQuestion)="activeQuestion = $event"
             (buttonInfoEvent)="updatePlayground($event)">
           </app-playground-step>
         </ng-container>
       </div>
   
-      <!-- RIGHT: Step image + “subtitle” for whichever step is active -->
-      <div class="w-full lg:w-1/3 flex flex-col items-center lg:items-start mt-10">
-        <ng-container *ngFor="let step of steps; let i = index">
-          <div *ngIf="display[i]" class="flex flex-col items-center lg:items-start">
-            <!-- Step Image -->
-            <img
-              [src]="'../../../assets/img/step-' + (i + 1) + '.png'"
-              alt="Step {{ i + 1 }} image"
-              class="w-60 h-auto mb-3" />
-  
-            <!-- Step subtitle or fallback if only one question -->
-            <time
-              *ngIf="AllQuestions[i].length > 1"
-              class="block mb-2 text-xl font-normal leading-none text-gray-500 dark:text-gray-400">
-              {{ subtitles[i] }}
-            </time>
+      <aside class="guide">
+        <ng-container *ngFor="let step of steps; let i = index; trackBy: byIndex">
+          <div *ngIf="display[i]">
+            <div class="step-outline" *ngIf="!isFinalStep(i)">
+              <p class="lab-kicker">{{ currentLanguage === 'fr' ? 'Dans cette étape' : 'In this step' }}</p>
+              <h2>{{ subtitles[i] }}</h2>
+              <button type="button" *ngFor="let prompt of AllQuestions[i];let q = index"
+                [attr.aria-current]="activeQuestion === q ? 'true' : null"
+                (click)="jumpToQuestion(q)" [title]="prompt" [class.done]="answered(q)">
+                <span>{{ q+1 }}</span>
+                <span>{{ prompt }}</span>
+                <svg *ngIf="answered(q)" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+              </button>
+            </div>
             <div *ngIf="i === 1" class="mb-2 text-sm font-medium text-teal-700 dark:text-teal-300">
               <a
                 [routerLink]="preferredStateGraphicUrl"
@@ -678,198 +606,98 @@
                 {{ currentLanguage === 'fr' ? "Graphique sur l'état souhaité" : 'Graphic on Preferred State' }}
               </a>
             </div>
-            <time
-              *ngIf="AllQuestions[i].length == 1"
-              class="block mb-2 text-xl font-normal leading-none text-gray-500 dark:text-gray-400">
-              {{ 'playgroundSteps.finalReview.title' | translate }}
-            </time>
-            <div *ngIf="isFinalStep(i)" class="w-full mt-4">
+            @let fr = currentLanguage === 'fr';
+            <section *ngIf="isFinalStep(i)" #studio class="studio" tabindex="-1" aria-labelledby="studio-title">
+              <div class="studio-card">
+                <header class="studio-header">
+                  <p class="lab-kicker">{{ fr ? 'Révision finale' : 'Final review' }}</p>
+                  <h2 id="studio-title">Studio</h2>
+                  <svg class="studio-globe" viewBox="0 0 170 130" aria-hidden="true" fill="none" stroke="currentColor">
+                    <g transform="rotate(-24 95 68)" stroke-width=".8">
+                      <circle cx="95" cy="68" r="58"/>
+                      <path d="M37 68h116M95 10v116M44 40q51 20 102 0M44 96q51-20 102 0"/>
+                      <ellipse cx="95" cy="68" rx="31" ry="58"/>
+                      <ellipse cx="95" cy="68" rx="49" ry="58"/>
+                      <ellipse cx="95" cy="68" rx="87" ry="18" transform="rotate(-12 95 68)"/>
+                      <g fill="currentColor">
+                        <circle cx="64" cy="68" r="3"/><circle cx="95" cy="50" r="2.6"/>
+                        <circle cx="124" cy="87" r="3"/><circle cx="46" cy="68" r="2"/>
+                        <circle cx="95" cy="126" r="2"/><circle cx="146" cy="40" r="3"/>
+                      </g>
+                    </g>
+                  </svg>
+                </header>
 
-              <!-- ═══════════════════════════════════════════════════════════════
-                   STUDIO PANEL - Unified actions hub
-                   ═══════════════════════════════════════════════════════════════ -->
-              <div class="w-full rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-700/60 dark:bg-slate-900/80 overflow-hidden">
-
-                <!-- Studio Header -->
-                <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-                  <div class="flex items-center gap-3">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 shadow-sm">
-                      <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
-                      </svg>
-                    </div>
+                @let behind = isStrategyReviewBehindSteps;
+                <div class="studio-source" [class.behind]="behind">
+                  @if (behind) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     <div>
-                      <h3 class="text-base font-semibold text-slate-900 dark:text-white">Studio</h3>
-                      <p class="text-xs text-slate-500 dark:text-slate-400">Export, evaluate, and create</p>
+                      <strong>{{ fr ? 'Les étapes 1 à 4 ont changé' : 'Steps 1–4 have newer edits' }}</strong>
+                      <p>{{ fr
+                        ? 'Le studio utilise la synthèse actuelle. Vérifiez les changements ou exportez le travail complet.'
+                        : 'Studio uses the current Strategy Review. Check the changes first or export the complete work.' }}</p>
+                      <button type="button" (click)="reviewStrategyChangesBeforeExport()">
+                        {{ fr ? 'Voir les changements' : 'Review changes' }}
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12M6 18 18 6"/></svg>
+                      </button>
                     </div>
-                  </div>
+                  } @else {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 12h6M9 16h4"/></svg>
+                    {{ fr ? 'À partir de votre synthèse stratégique' : 'Based on your Strategy Review' }}
+                  }
                 </div>
 
-                <!-- Action Tiles Grid -->
-                <div class="p-4">
-                  <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-
-                    <!-- Tile 1: Export Draft -->
-                    <div class="group relative">
-                      <button
-                        type="button"
-                        (click)="studioActivePanel = studioActivePanel === 'export' ? null : 'export'"
-                        [disabled]="!currentDraftText"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                        [ngClass]="studioActivePanel === 'export'
-                          ? 'border-teal-400 bg-teal-50 dark:border-teal-500/60 dark:bg-teal-500/10'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <svg class="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Export</span>
-                      </button>
-                    </div>
-
-                    <!-- Tile 2: AI Feedback -->
-                    <div class="group relative">
-                      <button
-                        type="button"
-                        (click)="studioActivePanel = studioActivePanel === 'feedback' ? null : 'feedback'"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all"
-                        [ngClass]="studioActivePanel === 'feedback'
-                          ? 'border-teal-400 bg-teal-50 dark:border-teal-500/60 dark:bg-teal-500/10'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <svg class="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                          </svg>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Feedback</span>
-                        <span *ngIf="aiFeedbackText" class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white shadow">✓</span>
-                      </button>
-                    </div>
-
-                    <!-- Tile 3: Report -->
-                    <div class="group relative">
-                      <button
-                        type="button"
-                        (click)="studioActivePanel = studioActivePanel === 'report' ? null : 'report'"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all"
-                        [ngClass]="studioActivePanel === 'report'
-                          ? 'border-teal-400 bg-teal-50 dark:border-teal-500/60 dark:bg-teal-500/10'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <svg class="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Report</span>
-                        <span *ngIf="reportText" class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white shadow">✓</span>
-                      </button>
-                    </div>
-
-                    <!-- Tile 4: Presentation -->
-                    <div class="group relative">
-                      <button
-                        type="button"
-                        (click)="studioActivePanel = studioActivePanel === 'presentation' ? null : 'presentation'"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all"
-                        [ngClass]="studioActivePanel === 'presentation'
-                          ? 'border-teal-400 bg-teal-50 dark:border-teal-500/60 dark:bg-teal-500/10'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <svg class="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25h16.5m-16.5 0A1.5 1.5 0 005.25 3.75h13.5a1.5 1.5 0 011.5 1.5m-16.5 0v10.5a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5V5.25M9 20.25h6m-3-3v3m-3.75-9h7.5M8.25 8.25h7.5" />
-                          </svg>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Deck</span>
-                        <span *ngIf="presentationReady || presentationGoogleSlidesUrl || presentationPptxUrl" class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white shadow">✓</span>
-                      </button>
-                    </div>
-
-                    <!-- Tile 5: Infographic -->
-                    <div class="group relative">
-                      <button
-                        type="button"
-                        (click)="studioActivePanel = studioActivePanel === 'infographic' ? null : 'infographic'"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all"
-                        [ngClass]="studioActivePanel === 'infographic'
-                          ? 'border-teal-400 bg-teal-50 dark:border-teal-500/60 dark:bg-teal-500/10'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-100/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <svg class="h-4.5 w-4.5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                          </svg>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Infographic</span>
-                        <span *ngIf="infographicImageUrl" class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white shadow">✓</span>
-                      </button>
-                    </div>
-
-                    <!-- Tile 6: Website -->
-                    <div class="group relative">
-                      <a
-                        [routerLink]="['/solution-launch', currentSolution.solutionId || id, 'site']"
-                        class="w-full flex flex-col items-center gap-2 rounded-xl border-2 border-slate-200 bg-slate-50/50 px-2 py-3 transition-all hover:border-emerald-300 hover:bg-emerald-50/80 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/20">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-700 dark:ring-slate-600">
-                          <span class="material-symbols-outlined text-[1.1rem] text-emerald-600 dark:text-emerald-300">language</span>
-                        </div>
-                        <span class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">Website</span>
-                      </a>
-                    </div>
-                  </div>
-
-                  <div
-                    *ngIf="isStrategyReviewBehindSteps"
-                    class="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-                    <span class="material-symbols-outlined mt-0.5 text-base" aria-hidden="true">info</span>
-                    <p>
-                      Studio tools use the current Strategy Review. Steps 1–4 contain newer information;
-                      review the changed sections first or use a complete-work export.
-                    </p>
-                  </div>
-
-                  <a
-                    [routerLink]="['/solution-launch', currentSolution.solutionId || id]"
-                    class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
-                  >
-                    <div class="min-w-0 flex items-center gap-3">
-                      <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-emerald-200 dark:bg-slate-800 dark:ring-emerald-900/70">
-                        <span class="material-symbols-outlined text-[1.05rem] text-emerald-600 dark:text-emerald-300">rocket_launch</span>
-                      </div>
-                      <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                          {{ currentLanguage === 'fr' ? 'Solution Launch' : 'Solution Launch' }}
-                        </p>
-                        <p class="truncate text-xs text-slate-500 dark:text-slate-400">
-                          {{ currentLanguage === 'fr'
-                            ? 'Passez ensuite à la publication, au financement et aux partenaires.'
-                            : 'Move next into publish, funding, and partner pathways.' }}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500">
-                      {{ currentLanguage === 'fr' ? 'Ouvrir' : 'Open' }}
-                      <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                <div class="studio-tools">
+                  @for (tool of studioTools; track tool.id) {
+                    <button type="button" class="studio-tool" [attr.data-tool]="tool.id"
+                      [id]="'studio-' + tool.id" [disabled]="tool.id === 'export' && !currentDraftText"
+                      [attr.aria-controls]="studioActivePanel === tool.id ? 'studio-options' : null"
+                      [attr.aria-expanded]="studioActivePanel === tool.id" (click)="toggleStudio(tool.id)">
+                      <span class="studio-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="tool.icon"/></svg>
+                      </span>
+                      <span>
+                        <strong>{{ tool[currentLanguage].title }}</strong>
+                        <small>{{ tool[currentLanguage].hint }}</small>
+                      </span>
+                      @if (hasStudioResult(tool.id)) {
+                        <span class="studio-ready">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                          <span class="sr-only">{{ fr ? 'Résultat disponible' : 'Result available' }}</span>
+                        </span>
+                      }
+                    </button>
+                  }
+                  <a class="studio-tool" data-tool="website" [routerLink]="['/solution-launch', currentSolution.solutionId || id, 'site']">
+                    <span class="studio-icon">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+                      </svg>
                     </span>
+                    <span>
+                      <strong>{{ fr ? 'Site web' : 'Website' }}</strong>
+                      <small>{{ fr ? 'Créer un site' : 'Site builder' }}</small>
+                    </span>
+                    <svg class="studio-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12M6 18 18 6"/></svg>
                   </a>
                 </div>
 
-                <!-- Expandable Content Panels -->
-                <div *ngIf="studioActivePanel" class="border-t border-slate-100 dark:border-slate-800">
-
+                <div *ngIf="studioActivePanel" class="studio-options" id="studio-options" #studioOptions
+                  role="region" tabindex="-1" [attr.aria-labelledby]="'studio-' + studioActivePanel">
                   <!-- Export Panel -->
                   <div *ngIf="studioActivePanel === 'export'" class="p-5 space-y-4 animate-fadeIn">
                     <div class="flex items-center justify-between">
                       <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
                         {{ 'playgroundSteps.finalReview.downloadDraft' | translate }}
                       </p>
-                      <button (click)="studioActivePanel = null" class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition">
+                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                       </button>
                     </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Save your current work in your preferred format</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ fr ? 'Téléchargez uniquement la synthèse stratégique.' : 'Download just the current Strategy Review.' }}</p>
                     <div class="grid grid-cols-2 gap-3">
                       <button
                         type="button"
@@ -911,7 +739,11 @@
 
                     <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3 dark:border-teal-900 dark:bg-teal-950/20">
                       <div class="flex items-start gap-2">
-                        <span class="material-symbols-outlined mt-0.5 text-base text-teal-700 dark:text-teal-300" aria-hidden="true">library_books</span>
+                        <span class="shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true">
+                          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14"/>
+                          </svg>
+                        </span>
                         <div>
                           <p class="text-xs font-bold text-teal-950 dark:text-teal-100">Complete body of work</p>
                           <p class="mt-0.5 text-[11px] leading-5 text-teal-800 dark:text-teal-200">
@@ -989,7 +821,7 @@
                       <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
                         {{ 'playgroundSteps.finalReview.getAiFeedback' | translate }}
                       </p>
-                      <button (click)="studioActivePanel = null" class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition">
+                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -1318,7 +1150,7 @@
                       <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
                         {{ 'playgroundSteps.finalReview.generateReport' | translate }}
                       </p>
-                      <button (click)="studioActivePanel = null" class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition">
+                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -1416,7 +1248,7 @@
                       <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
                         Create Presentation
                       </p>
-                      <button (click)="studioActivePanel = null" class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition">
+                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -1492,14 +1324,14 @@
                       <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
                         Create Infographic
                       </p>
-                      <button (click)="studioActivePanel = null" class="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-300 dark:hover:bg-slate-800 transition">
+                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                       </button>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                      Generate a beautiful visual summary of your strategy
+                      {{ fr ? 'Résumez votre stratégie en une image.' : 'Summarize your strategy in one image.' }}
                     </p>
 
                     <!-- Generate Button -->
@@ -1531,11 +1363,11 @@
                 </div>
 
                 <!-- Results Section (AI Feedback - toggleable) -->
-                <div *ngIf="aiFeedbackText" class="border-t border-slate-100 dark:border-slate-800">
+                <div *ngIf="aiFeedbackText" class="studio-result">
                   <!-- Toggle Header -->
                   <button
                     type="button"
-                    (click)="showFeedbackResults = !showFeedbackResults"
+                    [attr.aria-expanded]="showFeedbackResults" (click)="showFeedbackResults = !showFeedbackResults"
                     class="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <div class="flex items-center gap-3">
                       <img
@@ -1548,7 +1380,7 @@
                       </div>
                     </div>
                     <div class="flex items-center gap-2">
-                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showFeedbackResults ? 'Hide' : 'Show' }}</span>
+                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showFeedbackResults ? (fr ? 'Masquer' : 'Hide') : (fr ? 'Afficher' : 'Show') }}</span>
                       <svg
                         class="h-4 w-4 text-slate-400 transition-transform"
                         [class.rotate-180]="showFeedbackResults"
@@ -1629,11 +1461,11 @@
                 </div>
 
                 <!-- Results Section (Infographic - toggleable) -->
-                <div *ngIf="infographicImageUrl" class="border-t border-slate-100 dark:border-slate-800">
+                <div *ngIf="infographicImageUrl" class="studio-result">
                   <!-- Toggle Header -->
                   <button
                     type="button"
-                    (click)="showInfographicResults = !showInfographicResults"
+                    [attr.aria-expanded]="showInfographicResults" (click)="showInfographicResults = !showInfographicResults"
                     class="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <div class="flex items-center gap-3">
                       <div class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 shadow">
@@ -1647,7 +1479,7 @@
                       </div>
                     </div>
                     <div class="flex items-center gap-2">
-                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showInfographicResults ? 'Hide' : 'Show' }}</span>
+                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showInfographicResults ? (fr ? 'Masquer' : 'Hide') : (fr ? 'Afficher' : 'Show') }}</span>
                       <svg
                         class="h-4 w-4 text-slate-400 transition-transform"
                         [class.rotate-180]="showInfographicResults"
@@ -1697,13 +1529,25 @@
                   </div>
                 </div>
               </div>
-              <!-- End Studio Panel -->
 
-            </div>
+              <a class="studio-launch" [routerLink]="['/solution-launch', currentSolution.solutionId || id]">
+                <span class="studio-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 13c1-5 6.5-11 13-10 1 6.5-5 12-10 13zM10 8H6l-4 5h6M16 14v4l-5 4v-6M7 17c-2 0-3 1-4 4 3-1 4-2 4-4Z"/>
+                    <circle cx="15.5" cy="8.5" r="1.7"/>
+                  </svg>
+                </span>
+                <span>
+                  <strong>{{ fr ? 'Lancer la solution' : 'Solution Launch' }}</strong>
+                  <small>{{ fr ? 'Publiez votre projet et trouvez des financements et des partenaires.' : 'Publish your work, find funding and connect with partners.' }}</small>
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+              </a>
+            </section>
           </div>
         </ng-container>
-      </div>
-    </div>
+      </aside>
+    </main>
   </div>
 
 <!-- Report Modal -->

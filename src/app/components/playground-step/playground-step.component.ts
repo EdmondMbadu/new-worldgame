@@ -1,7 +1,7 @@
 import {
   ChangeDetectorRef,
   Component,
-  EventEmitter,
+  EventEmitter, HostListener, NgZone, inject,
   Input,
   OnDestroy,
   OnInit,
@@ -24,7 +24,8 @@ import { ActivityService } from 'src/app/services/activity.service';
 import { DataService } from 'src/app/services/data.service';
 import { LanguageService } from 'src/app/services/language.service';
 import { PlaygroundChatComponent } from './playground-chat.component';
-import { PresenceService } from 'src/app/services/presence.service';
+import { AnswerHistory, DraftSnapshot } from './answer-history';
+import { PresenceService, TypingPresence } from 'src/app/services/presence.service';
 import {
   StrategyReviewConflict,
   StrategyReviewReconciliation,
@@ -51,7 +52,7 @@ export interface FeedbackRequest {
 @Component({
     selector: 'app-playground-step',
     templateUrl: './playground-step.component.html',
-    styleUrls: ['./playground-step.component.css'],
+    styleUrls: ['./playground-step.component.css','./document-editor.css'],
     standalone: false
 })
 export class PlaygroundStepComponent implements OnInit, OnDestroy {
@@ -106,7 +107,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   currentSolution: Solution = {};
   staticContentArray: string[] = [];
   private lastSavedStrategyReview: string = '';
-  saveSuccess: boolean = false;
+
   evaluators: Evaluator[] = [];
   saveError: boolean = false;
   submiResponse: boolean = false;
@@ -123,7 +124,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   contentsArray: string[] = [];
   public isUpdatingContent = false;
   public editorInstance: any;
-  questionsAndAnswersTracker?: { [key: string]: string } = {};
+
   scrollHandler: (() => void) | undefined;
   elements: any = [];
   @Output() submissionComplete: EventEmitter<any> = new EventEmitter();
@@ -160,10 +161,10 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   private strategySyncMetadata?: StrategyReviewSyncMetadata;
   private pendingStrategyReconciliation?: StrategyReviewReconciliation;
   private pendingStrategyDraft = '';
-  private strategyReviewSaveQueue: Promise<void> = Promise.resolve();
+  private readonly zone = inject(NgZone);
   private strategyInitializationStarted = false;
   private strategyReconciliationTimer?: ReturnType<typeof setTimeout>;
-  private strategyReconciliationInFlight = false;
+  strategyReconciliationInFlight = false;
   private strategyReviewMergeHighlightTimer?: ReturnType<typeof setTimeout>;
   private strategyConflictDisplayCache = new WeakMap<
     StrategyReviewConflict,
@@ -259,14 +260,12 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   
   // Real-time collaboration properties
   private solutionSub?: Subscription;
-  private lastLocalEditTime: number = 0;
-  private readonly TYPING_COOLDOWN_MS = 3000; // Don't update from remote if user typed within 3 seconds
-  private isReceivingRemoteUpdate = false;
   private answerTypingStopTimeout?: ReturnType<typeof setTimeout>;
   private lastAnswerTypingWriteAt = 0;
   private lastAnswerTypingLocation = '';
   ngOnInit() {
     window.scrollTo(0, 0);
+    this.history = new AnswerHistory(this.auth.currentUser?.uid || this.auth.currentAuthUid || "", this.solutionId);
     void this.loadEditor();
     if (this.solutionId) {
       this.activity.startEditing(this.solutionId);
@@ -308,6 +307,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
               : '';
           try {
             await this.initializeContents();
+            this.contentsArray.forEach((_, i) => this.countWords(i, this.value(i)));
             this.dataInitialized = true;
           } catch (error) {
             console.error('Could not initialize the solution step', error);
@@ -363,6 +363,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     this.strategyReviewSelected = true;
     this.defaultReviewSelected = false;
     if (
+      !this.pending.has(0) && !this.conflicts.has(0) &&
       (!this.strategyReview || this.strategyReview.trim() === '') &&
       this.contentsArray.length
     ) {
@@ -413,61 +414,295 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     this.editorLoadFailed = false;
     try {
       const { default: editor } = await import('ckeditor5-custom-build/build/ckeditor');
+      this.editorConfig.placeholder = this.fr ? 'Rédigez votre réponse…' : 'Start writing your answer…';
       this.Editor = editor;
     } catch (error) {
       this.editorLoadFailed = true;
       console.error('Unable to load the solution editor:', error);
     }
   }
-  private saveTimeout: any;
-  public onReady(editor: any, questionIndex = 0) {
-    // e.g. solutionId comes from the route or @Input()
+  readonly byIndex = (index: number) => index;
+  promptTitle(question: string) {
+    return question.replace(/\s+\([^()]+\)\s*$/, '').trim();
+  }
+  promptTip(question: string) {
+    return question.match(/\s+\(([^()]+)\)\s*$/)?.[1] || '';
+  }
+  readonly editorConfig = {
+    placeholder: "…",
+    toolbar: {
+      items: [
+        'undo', 'redo', '|', 'heading', '|', 'bold', 'italic', 'link', 'bulletedList',
+        'numberedList', '|', 'imageUpload', 'insertTable', 'blockQuote', 'highlight',
+        {label:'Text options', icon:'text', items:['fontFamily','fontColor','fontBackgroundColor','subscript','superscript','style']},
+        {label:'More tools', icon:'threeVerticalDots', items:['outdent','indent','mediaEmbed','imageInsert','pageBreak','specialCharacters','htmlEmbed','sourceEditing']},
+      ],
+    },
+    ui: { viewportOffset: { top: 78 } },
+  };
+  @Input() typing: TypingPresence[] = [];
+  @Output() focusModeChange = new EventEmitter<boolean>();
+  @Input() focusMode = false;
+  @Output() editingQuestion = new EventEmitter<number>();
+  readonly editors = new Map<number, any>();
+  private checkpointTimeout?: ReturnType<typeof setTimeout>;
+  private saveTimeout?: ReturnType<typeof setTimeout>;
+  private saving?: Promise<void>;
+  private history!: AnswerHistory;
+  private readonly pending = new Set<number>();
+  private readonly sending = new Map<number, string>();
+  readonly conflicts = new Map<number, string>();
+  readonly uploading = new Set<number>();
+  readonly words: number[] = [];
+  readonly uploadErrors: string[] = [];
+  snapshots: DraftSnapshot[] = [];
+  historyIndex = 0;
+  historyPreview?: DraftSnapshot;
+  savedAt?: Date;
+  get fr() { return this.currentLanguage === 'fr'; }
+  get savingNow() { return !!this.saving; }
+  get hasEdits() { return !!(this.pending.size || this.saving || this.uploading.size || this.conflicts.size); }
+  get saveLabel() {
+    if (this.conflicts.size) return this.fr ? 'Modifications à comparer' : 'Review team changes';
+    if (this.uploading.size) return this.fr ? 'Envoi de l’image…' : 'Uploading image…';
+    if (this.saveError) return this.fr ? 'Échec de l’enregistrement · Réessayer' : 'Save failed · Retry';
+    if (this.saving) return this.fr ? 'Enregistrement…' : 'Saving…';
+    if (this.pending.size) return this.fr ? 'Modifications en attente' : 'Unsaved changes';
+    if (!this.savedAt) return this.fr ? 'Enregistrement automatique' : 'Autosave on';
+    return this.fr ? 'Enregistré' : 'Saved';
+  }
 
-    const solutionId = this.solutionId; // already have it
-    const basePath = `solutions/${solutionId}/ckeditor`;
+  writers(index: number): string {
+    const uid = this.auth.currentUser?.uid || this.auth.currentAuthUid;
+    return this.typing.filter(user => {
+      const location = user.locationLabel?.match(/^(?:Step|Étape) (\d+) · Question (\d+)$/);
+      return user.uid !== uid && user.activity === 'solution' && location &&
+        +location[1] === this.stepNumber + 1 && +location[2] === index + 1;
+    }).map(user => user.displayName).join(', ');
+  }
+
+  onReady(editor: any, index: number) {
+    this.editors.set(index, editor);
+    editor.ui.view.editable.element.setAttribute('aria-label', 'Question ' + (index + 1));
     editor.plugins.get('FileRepository').createUploadAdapter = (loader: any) =>
-      this.dataService.createCkeditorUploadAdapter(
-        loader,
-        solutionId,
-        basePath
-      );
-    // console.log('CKEditor5 Angular Component is ready to use!', editor.state);
-    editor.model.document.on('change:data', () => {
-      // Track local edit time for real-time sync conflict prevention
-      if (!this.isReceivingRemoteUpdate) {
-        this.lastLocalEditTime = Date.now();
-        this.activity.beat();
-        if (editor.editing?.view?.document?.isFocused) {
-          this.registerAnswerTypingActivity(questionIndex);
-        }
+      this.dataService.createCkeditorUploadAdapter(loader, this.solutionId, 'solutions/' + this.solutionId + '/ckeditor');
+    const actions = editor.plugins.get('PendingActions');
+    actions.on('change:hasAny', () => this.zone.run(() => {
+      if (actions.hasAny) this.uploading.add(index);
+      else {
+        this.uploading.delete(index);
+        if (this.pending.size) this.scheduleSave();
       }
-      
-      // console.log('Content changed:', editor.getData());
-      clearTimeout(this.saveTimeout);
-      this.saveTimeout = setTimeout(() => {
-        if (this.dataInitialized && !this.areContentsSame()) {
-          this.saveSolutionStatusDirectly();
-        }
-      }, 2000);
-      this.saveTimeout = setTimeout(() => {
-        if (this.dataInitialized && this.hasStrategyReviewChanged()) {
-          this.saveSolutionStatusDirectly();
-        }
-      }, 2000);
+    }));
+    editor.editing.view.document.on('focus', () => this.zone.run(() => this.editingQuestion.emit(index)));
+    editor.editing.view.document.on('blur', () => this.stopAnswerTyping());
+    editor.keystrokes.set('Ctrl+S', (_event: unknown, cancel: () => void) => {
+      cancel();
+      this.zone.run(() => void this.flush());
     });
-    editor.editing?.view?.document?.on('blur', () => {
-      this.stopAnswerTyping();
+    editor.on('destroy', () => {
+      if (this.editors.get(index) === editor) this.editors.delete(index);
     });
   }
-  
-  /**
-   * Handle real-time updates from other users
-   * Only updates content if the user hasn't been typing recently
-   */
-  private handleRemoteUpdate(data: any): void {
-    const now = Date.now();
-    const timeSinceLastEdit = now - this.lastLocalEditTime;
-    const userIsTyping = timeSinceLastEdit < this.TYPING_COOLDOWN_MS;
+
+  addPicture(input: HTMLInputElement, i: number) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const editor = this.editors.get(i);
+    if (!editor || editor.isReadOnly || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2_000_000) {
+      this.uploadErrors[i] = this.fr ? 'Choisissez une image JPG, PNG ou WebP de 2 Mo maximum.' : 'Choose a JPG, PNG or WebP image up to 2 MB.';
+      return;
+    }
+    this.uploadErrors[i] = '';
+    editor.editing.view.focus();
+    editor.execute('uploadImage', { file });
+  }
+
+  private value(i: number) { return this.isStrategyReviewStep ? this.strategyReview : this.contentsArray[i]; }
+  private baseline(i: number) { return this.isStrategyReviewStep ? this.lastSavedStrategyReview : this.staticContentArray[i]; }
+  private countWords(i: number, html: string) {
+    this.words[i] = (html || '').replace(/<[^>]+>|&nbsp;/gi, ' ').match(/\S+/g)?.length || 0;
+  }
+  private setBaseline(i: number, value: string) {
+    if (this.isStrategyReviewStep) this.lastSavedStrategyReview = value;
+    else this.staticContentArray[i] = value;
+  }
+
+  onEdit(i: number, html: string) {
+    if (!this.dataInitialized || (this.isStrategyReviewStep && !this.strategyReviewSelected)) return;
+    if (this.isStrategyReviewStep) this.strategyReview = html;
+    else this.contentsArray[i] = html;
+    this.countWords(i, html);
+    if (this.sending.has(i) || html !== this.baseline(i) || this.conflicts.has(i)) this.pending.add(i);
+    else this.pending.delete(i);
+    this.activity.beat();
+    if (this.editors.get(i)?.editing.view.document.isFocused) this.registerAnswerTypingActivity(i);
+    this.scheduleSave();
+  }
+
+  private scheduleSave() {
+    clearTimeout(this.saveTimeout);
+    this.saveTimeout = setTimeout(() => void this.flush(false), 2500);
+    // Continuous typing still gets a checkpoint, without per-keystroke writes.
+    this.checkpointTimeout ??= setTimeout(() => void this.flush(false), 30_000);
+  }
+
+  private receive(i: number, shared: string) {
+    if (this.conflicts.has(i) && shared === this.conflicts.get(i)) return;
+    if (this.pending.has(i) || this.sending.has(i)) {
+      // Ignore echoes of our own writes, never replace a newer local draft.
+      if (shared === this.sending.get(i)) return;
+      if (shared === this.baseline(i)) {
+        this.conflicts.delete(i);
+        return;
+      }
+      if (shared !== this.value(i)) {
+        this.conflicts.set(i, shared);
+        return;
+      }
+    }
+    this.conflicts.delete(i);
+    this.pending.delete(i);
+    this.setBaseline(i, shared);
+    if (this.value(i) === shared) return;
+    if (this.isStrategyReviewStep) {
+      this.strategyReview = shared;
+      this.syncPendingStrategyDraftWithCurrentReview();
+    } else this.contentsArray[i] = shared;
+    this.countWords(i, shared);
+  }
+
+  resolveEdit(i: number, mine: boolean) {
+    const shared = this.conflicts.get(i);
+    if (shared === undefined) return;
+    this.history.record(this.questionsTitles[i], this.value(i), true);
+    this.conflicts.delete(i);
+    this.setBaseline(i, shared);
+    if (mine) {
+      this.pending.add(i);
+      void this.flush();
+    } else {
+      this.pending.delete(i);
+      this.receive(i, shared);
+      if (this.isStrategyReviewStep) this.scheduleStrategyReconciliation();
+    }
+  }
+
+  private get hasSavableChanges() {
+    return [...this.pending].some(i => !this.conflicts.has(i) && !this.uploading.has(i));
+  }
+
+  private async writePending() {
+    const edits: Record<string, {before: string; after: string}> = {};
+    for (const i of this.pending) {
+      const key = this.questionsTitles[i];
+      if (!key) { this.saveError = true; continue; }
+      if (this.conflicts.has(i) || this.uploading.has(i)) continue;
+      const before = this.baseline(i);
+      const after = this.value(i);
+      if (before === after) { this.pending.delete(i); continue; }
+      if (/(?:src=["']blob:|data:image\/)/i.test(after)) { this.saveError = true; continue; }
+      this.history.record(key, before);
+      this.history.record(key, after);
+      this.sending.set(i, after);
+      edits[key] = { before, after };
+    }
+    if (!this.sending.size) return;
+    try {
+      const conflicts = await this.solution.savePlaygroundChanges(this.solutionId, edits, this.isStrategyReviewStep);
+      for (const [i, sent] of this.sending) {
+        const key = this.questionsTitles[i];
+        if (key in conflicts) {
+          this.conflicts.set(i, conflicts[key]);
+          continue;
+        }
+        this.setBaseline(i, sent);
+        if (this.value(i) === sent && !this.conflicts.has(i)) this.pending.delete(i);
+        if (this.isStrategyReviewStep) this.syncPendingStrategyDraftWithCurrentReview();
+        this.savedAt = new Date();
+      }
+    } catch {
+      this.saveError = true;
+    } finally {
+      this.sending.clear();
+    }
+  }
+
+  async flush(drain = true): Promise<boolean> {
+    clearTimeout(this.saveTimeout);
+    clearTimeout(this.checkpointTimeout);
+    this.checkpointTimeout = undefined;
+    // Serialize batches, including edits made while the previous save was in flight.
+    this.saveError = false;
+    while (!this.saveError && (this.saving || this.hasSavableChanges)) {
+      if (!this.saving) this.saving = this.writePending().finally(() => {this.saving = undefined;});
+      await this.saving;
+      if (!drain) {
+        if (!this.saveError && this.hasSavableChanges) this.scheduleSave();
+        break;
+      }
+    }
+    if (this.conflicts.size && this.isStrategyReviewStep) this.chooseStrategyReview();
+    return !this.hasEdits && !this.saveError;
+  }
+
+  async canLeave(): Promise<boolean> {
+    if (this.isExtractingText || this.resolvingStrategyConflict || this.restoringPreviousStrategyReview) return false;
+    if (await this.flush()) return true;
+    this.showSaveIssue();
+    return false;
+  }
+
+  get failedQuestion() { return this.pending.keys().next().value; }
+
+  showSaveIssue() {
+    const first = this.conflicts.keys().next().value ?? this.uploading.keys().next().value ?? this.pending.keys().next().value;
+    if (first !== undefined) document.getElementById('answer-' + first)?.scrollIntoView({block:'start'});
+  }
+
+  discardFailedChanges() {
+    if (!this.saveError || this.saving || this.uploading.size) return;
+    if (!confirm(this.fr ? 'Abandonner les modifications non enregistrées de cette étape ?' : 'Discard unsaved changes in this step and return to the team version?')) return;
+    for (const i of [...this.pending]) {
+      const key = this.questionsTitles[i];
+      this.history.record(key, this.value(i), true);
+      const shared = this.conflicts.get(i) ?? this.baseline(i);
+      this.pending.delete(i);
+      this.conflicts.delete(i);
+      this.receive(i, shared);
+    }
+    this.saveError = false;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnOnExit(event: BeforeUnloadEvent) {
+    if (!this.hasEdits) return;
+    for (const i of this.pending) this.history.record(this.questionsTitles[i], this.value(i), true);
+    event.preventDefault();
+    event.returnValue = true;
+  }
+
+  showHistory(i: number, dialog: HTMLDialogElement) {
+    this.historyIndex = i;
+    const key = this.questionsTitles[i];
+    if (this.pending.has(i) && this.baseline(i)) this.history.record(key, this.baseline(i), true);
+    this.snapshots = this.history.list(key).filter(row => row.html !== this.value(i));
+    this.historyPreview = this.snapshots[0];
+    this.cdRef.detectChanges();
+    dialog.showModal();
+  }
+
+  restoreSnapshot(dialog: HTMLDialogElement) {
+    const i = this.historyIndex;
+    if (!this.historyPreview || this.conflicts.has(i) || this.uploading.has(i)) return;
+    this.history.record(this.questionsTitles[i], this.value(i), true);
+    this.onEdit(i, this.historyPreview.html);
+    dialog.close();
+    void this.flush();
+  }
+
+  private handleRemoteUpdate(data: Solution): void {
     const previousStrategyReview = String(
       this.currentSolution.strategyReview || ''
     );
@@ -490,7 +725,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
             Number(this.currentSolution.strategyReviewConflictCount || 0)) ||
         (data.strategyReviewSyncMetadata !== undefined &&
           incomingPendingConflictKeys !== previousPendingConflictKeys));
-    const previousStepsHash = strategyReviewStepsHash(
+    const previousStepsHash = this.isStrategyReviewStep && strategyReviewStepsHash(
       strategyReviewSourceAnswers(this.currentSolution.status)
     );
     
@@ -517,61 +752,14 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       this.displayTimeDiscussion();
     }
     
-    // If user is actively typing, don't overwrite their content
-    if (userIsTyping) {
-      if (sourceStepsChanged || strategyReviewProgressChanged) {
-        this.scheduleStrategyReconciliation(this.TYPING_COOLDOWN_MS + 150);
+    if (this.isStrategyReviewStep) {
+      if (data.strategyReview !== undefined && !this.resolvingStrategyConflict) {
+        this.receive(0, data.strategyReview);
       }
-      return;
+      if (sourceStepsChanged || strategyReviewProgressChanged) this.scheduleStrategyReconciliation();
+    } else if (data.status) {
+      this.questionsTitles.forEach((key, i) => this.receive(i, data.status?.[key] ?? ''));
     }
-    
-    // Update content from remote changes
-    this.isReceivingRemoteUpdate = true;
-    
-    try {
-      // Update regular step content (contentsArray)
-      if (data.status && this.questionsTitles.length > 0) {
-        for (let i = 0; i < this.questionsTitles.length; i++) {
-          const key = this.questionsTitles[i];
-          const remoteValue = data.status[key];
-          if (remoteValue !== undefined && remoteValue !== this.contentsArray[i]) {
-            this.contentsArray[i] = remoteValue;
-            this.staticContentArray[i] = remoteValue;
-          }
-        }
-      }
-      
-      // Update strategy review if on that step
-      if (this.isStrategyReviewStep && data.strategyReview !== undefined) {
-        if (data.strategyReview !== this.strategyReview) {
-          this.strategyReview = data.strategyReview;
-          this.lastSavedStrategyReview = data.strategyReview;
-          this.syncPendingStrategyDraftWithCurrentReview();
-        }
-      }
-    } finally {
-      // Reset flag after a short delay to allow Angular change detection
-      setTimeout(() => {
-        this.isReceivingRemoteUpdate = false;
-        if (sourceStepsChanged || strategyReviewProgressChanged) {
-          this.scheduleStrategyReconciliation();
-        }
-      }, 100);
-    }
-  }
-
-  areContentsSame(): boolean {
-    return (
-      JSON.stringify(this.contentsArray) ===
-      JSON.stringify(this.staticContentArray)
-    );
-  }
-
-  hasStrategyReviewChanged() {
-    return (
-      this.strategyReview !== this.lastSavedStrategyReview &&
-      this.strategyReviewSelected
-    );
   }
 
   openVideo() {
@@ -639,7 +827,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
         this.textImportMode
       );
       this.resetTextImportModal();
-      this.saveSuccess = true;
+
     } catch (error: any) {
       console.error('Document text import failed', error);
       this.textImportError =
@@ -719,44 +907,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     mode: 'append' | 'replace'
   ): Promise<void> {
     const importedHtml = this.plainTextToEditorHtml(text);
-    const isStrategyTarget = this.isStrategyReviewStep && this.strategyReviewSelected;
-
-    if (isStrategyTarget) {
-      const current = this.strategyReview || '';
-      this.strategyReview =
-        mode === 'append' && current
-          ? `${current}<p>&nbsp;</p>${importedHtml}`
-          : importedHtml;
-      this.lastLocalEditTime = Date.now();
-      this.cdRef.detectChanges();
-      await this.persistStrategyReviewDraft(this.strategyReview);
-      return;
-    }
-
-    const current = this.contentsArray[index] || '';
-    const nextContent =
-      mode === 'append' && current
-        ? `${current}<p>&nbsp;</p>${importedHtml}`
-        : importedHtml;
-    const nextContentsArray = [...this.contentsArray];
-    nextContentsArray[index] = nextContent;
-    this.contentsArray = nextContentsArray;
-    this.lastLocalEditTime = Date.now();
-    this.cdRef.detectChanges();
-
-    if (this.questionsTitles[index]) {
-      this.questionsAndAnswersTracker![this.questionsTitles[index]] = nextContent;
-      await this.solution.saveSolutionStatus(
-        this.solutionId,
-        this.questionsAndAnswersTracker
-      );
-      const nextStaticArray = [...this.staticContentArray];
-      nextStaticArray[index] = nextContent;
-      this.staticContentArray = nextStaticArray;
-      if (this.currentSolution.status) {
-        this.currentSolution.status[this.questionsTitles[index]] = nextContent;
-      }
-    }
+    const current = this.value(index) || '';
+    if (current) this.history.record(this.questionsTitles[index], current, true);
+    this.onEdit(index, mode === 'append' && current ? current + '<p>&nbsp;</p>' + importedHtml : importedHtml);
+    await this.flush();
   }
 
   private plainTextToEditorHtml(text: string): string {
@@ -776,30 +930,15 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
-  updatePlayground(current: number) {
-    // only save data if both are different.
-
-    // this.saveSolutionStatus();
-
-    // console.log('The data', this.questionsAndAnswersTracker);
-    if (this.buttonText === 'Next') {
-      this.saveSolutionStatus();
-      current++;
-      this.buttonInfoEvent.emit(current);
-    } else {
-      this.submitDisplay = true;
-    }
-
-    this.elements.length = 0;
+  async updatePlayground(current: number) {
+    if (!(await this.canLeave())) return;
+    if (!this.isStrategyReviewStep) this.buttonInfoEvent.emit(current + 1);
+    else this.submitDisplay = true;
   }
 
-  accept() {
+  async accept() {
     this.submitDisplay = false;
-    this.submiResponse = true;
-    this.saveSolutionStatus();
-    this.SubmitPreviewSolution();
-    // Reset submission response to allow future submissions, but only after current process is complete
-    this.submiResponse = false;
+    if (await this.canLeave()) this.SubmitPreviewSolution();
   }
 
   SubmitPreviewSolution() {
@@ -841,195 +980,16 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       }
     }
   }
-  isNotEmpty(content: string) {
-    if (content === '') {
-      return true;
-    }
-    return false;
-  }
-  isInputInValid() {
-    for (let content of this.contentsArray) {
-      if (content === '') {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  saveSolutionStatus() {
-    if (this.isStrategyReviewStep) {
-      if (
-        this.strategyReviewSelected &&
-        this.strategyReview !== this.lastSavedStrategyReview
-      ) {
-        this.persistStrategyReviewDraft(this.strategyReview)
-          .then(() => {
-            this.saveSuccess = true;
-          })
-          .catch((error) => {
-            this.saveError = true;
-            // alert('Error launching solution ');
-          });
-      }
-      // check if something has been changed on the strategy review
-      else if (this.contentsArray[0] !== this.staticContentArray[0]) {
-        // this.saveSuccess = true;
-        // this.staticContentArray[0] = this.contentsArray[0];
-        // if (this.strategyReview === '') {
-        const draft = this.contentsArray[0];
-        this.solution
-          .saveSolutionStrategyReview(this.solutionId, this.contentsArray[0])
-          .then(() => {
-            this.staticContentArray[0] = draft;
-            this.strategyReview = draft; // <‑‑ keep in sync
-            this.lastSavedStrategyReview = draft;
-            this.saveSuccess = true;
-          })
-          .catch((error) => {
-            this.saveError = true;
-            // alert('Error launching solution ');
-          });
-        // }
-        // save strategy review
-      }
-      this.chooseStrategyReview();
-    } else if (
-      JSON.stringify(this.contentsArray) !==
-      JSON.stringify(this.staticContentArray)
-    ) {
-      for (let i = 0; i < this.contentsArray.length; i++) {
-        this.questionsAndAnswersTracker![`${this.questionsTitles[i]}`] =
-          this.contentsArray[i];
-      }
-
-      // save solution
-      this.solution
-        .saveSolutionStatus(this.solutionId, this.questionsAndAnswersTracker)
-        .then(() => {
-          this.saveSuccess = true;
-        })
-        .catch((error) => {
-          this.saveError = true;
-          // alert('Error launching solution ');
-        });
-    }
-    // just mark that things were saved
-    this.saveSuccess = true;
-  }
-
-  saveSolutionStatusDirectly() {
-    if (!this.dataInitialized) return; // Prevent execution if not initialized
-    if (this.isStrategyReviewStep) {
-      if (
-        this.strategyReviewSelected &&
-        this.strategyReview !== this.lastSavedStrategyReview
-      ) {
-        this.persistStrategyReviewDraft(this.strategyReview)
-          .then(() => {
-            // this.saveSuccess = true;
-          })
-          .catch((error) => {
-            // this.saveError = true;
-            // alert('Error launching solution ');
-          });
-      }
-      // check if something has been changed on the strategy review
-      else if (this.contentsArray[0] !== this.staticContentArray[0]) {
-        // this.saveSuccess = true;
-        // this.staticContentArray[0] = this.contentsArray[0]; // Update to prevent infinite loop
-        // if (this.strategyReview === '') {
-        const draft = this.contentsArray[0];
-        this.solution
-          .saveSolutionStrategyReview(this.solutionId, draft)
-          .then(() => {
-            // this.saveSuccess = true;
-            this.staticContentArray[0] = draft;
-            this.strategyReview = draft;
-            this.lastSavedStrategyReview = draft;
-          })
-          .catch((error) => {
-            // this.saveError = true;
-            alert('Error launching solution ');
-          });
-        // }
-        // save strategy review
-      }
-      this.chooseStrategyReview();
-    } else if (
-      JSON.stringify(this.contentsArray) !==
-      JSON.stringify(this.staticContentArray)
-    ) {
-      for (let i = 0; i < this.contentsArray.length; i++) {
-        this.questionsAndAnswersTracker![`${this.questionsTitles[i]}`] =
-          this.contentsArray[i];
-      }
-
-      // save solution
-      this.solution
-        .saveSolutionStatus(this.solutionId, this.questionsAndAnswersTracker)
-        .then(() => {
-          // this.saveSuccess = true;
-          this.staticContentArray = [...this.contentsArray]; // Update static array after successful save
-        })
-        .catch((error) => {
-          // this.saveError = true;
-          // alert('Error launching solution ');
-        });
-    }
-  }
-
-  closeSaveSuccess() {
-    this.saveSuccess = false;
-  }
-  closeSaveError() {
-    this.saveError = false;
-  }
-  closeSubmission() {
-    this.submitDisplay = false;
-  }
-
-  /**
-   * Update content for a specific question from external source (e.g., chatbot insert)
-   * @param questionKey The question key like 'S1-A'
-   * @param content The new content to set
-   * @param append Whether to append to existing content instead of replacing
-   */
-  updateContentFromExternal(questionKey: string, content: string, append: boolean = false): void {
-    const index = this.questionsTitles.indexOf(questionKey);
-    if (index === -1) {
-      console.log('Question key not found in this step:', questionKey);
-      return;
-    }
-
-    console.log('Updating content in playground-step for:', questionKey, 'at index:', index, 'content length:', content?.length);
-    
-    // Calculate the new content
-    let newContent: string;
-    if (append && this.contentsArray[index]) {
-      newContent = this.contentsArray[index] + '\n\n' + content;
-    } else {
-      newContent = content;
-    }
-    
-    // Create a new array reference to ensure Angular detects the change
-    const newContentsArray = [...this.contentsArray];
-    newContentsArray[index] = newContent;
-    this.contentsArray = newContentsArray;
-    
-    // Also update staticContentArray to prevent "unsaved changes" warning for this insert
-    const newStaticArray = [...this.staticContentArray];
-    newStaticArray[index] = newContent;
-    this.staticContentArray = newStaticArray;
-    
-    // Update the solution status as well
-    if (this.currentSolution.status) {
-      this.currentSolution.status[questionKey] = newContent;
-    }
-    
-    // Trigger change detection to ensure CKEditor picks up the change
-    this.cdRef.detectChanges();
-    
-    console.log('Content updated successfully for:', questionKey);
+  async insertFromChat(key: string, content: string, append: boolean) {
+    const i = this.questionsTitles.indexOf(key);
+    if (i < 0 || !this.dataInitialized || this.conflicts.has(i) || this.uploading.has(i)) return false;
+    if (this.isStrategyReviewStep && (!this.strategyReviewSelected || this.resolvingStrategyConflict || this.strategyReconciliationInFlight)) return false;
+    const separator = content.trim().startsWith('<') ? '<br><br>' : '\n\n';
+    const current = this.value(i);
+    if (current) this.history.record(key, current, true);
+    this.onEdit(i, append && current ? current + separator + content : content);
+    await this.flush();
+    return !this.pending.has(i);
   }
 
   async initializeStrategy(): Promise<void> {
@@ -1066,9 +1026,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   async refreshStrategyReviewFromSteps(): Promise<void> {
-    if (!this.isStrategyReviewStep) {
-      return;
-    }
+    if (!this.isStrategyReviewStep || !(await this.canLeave())) return;
 
     const finalContent = this.buildStrategySummary();
     if (!this.contentsArray.length) {
@@ -1166,6 +1124,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       return;
     }
 
+    if (!(await this.canLeave())) {
+      this.showRestoreStrategyReviewModal = false;
+      return;
+    }
     this.restoringPreviousStrategyReview = true;
     try {
       const currentReview = this.strategyReview;
@@ -1530,8 +1492,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   focusStrategySyncPanel(): void {
-    document.getElementById('strategy-review-sync-panel')?.scrollIntoView({
-      behavior: 'smooth',
+    const panel = document.getElementById('strategy-review-sync-panel');
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
     });
   }
@@ -1602,45 +1566,9 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     }, delay);
   }
 
-  private persistStrategyReviewDraft(review: string): Promise<void> {
-    const requestedReview = String(review || '');
-    const queuedSave = this.strategyReviewSaveQueue
-      .catch(() => undefined)
-      .then(async () => {
-        if (requestedReview === this.lastSavedStrategyReview) {
-          if (this.strategyReview === requestedReview) {
-            this.syncPendingStrategyDraftWithCurrentReview();
-          }
-          return;
-        }
-
-        await this.solution.saveSolutionStrategyReview(
-          this.solutionId,
-          requestedReview
-        );
-
-        // A newer keystroke may have arrived while this save was in flight.
-        // Only mark the editor clean when the saved value is still current.
-        if (this.strategyReview === requestedReview) {
-          this.lastSavedStrategyReview = requestedReview;
-          this.currentSolution.strategyReview = requestedReview;
-          this.syncPendingStrategyDraftWithCurrentReview();
-        }
-      });
-
-    this.strategyReviewSaveQueue = queuedSave;
-    return queuedSave;
-  }
-
   private async flushStrategyReviewDraftBeforeDecision(): Promise<void> {
-    // A failed background autosave should not permanently block future
-    // decisions. Retry the current value below when it is still unsaved.
-    await this.strategyReviewSaveQueue.catch(() => undefined);
-
-    if (this.strategyReview !== this.lastSavedStrategyReview) {
-      await this.persistStrategyReviewDraft(this.strategyReview);
-    }
-
+    if (this.strategyReview !== this.lastSavedStrategyReview) this.pending.add(0);
+    if (!(await this.flush())) throw new Error('STRATEGY_REVIEW_CHANGED');
     this.syncPendingStrategyDraftWithCurrentReview();
   }
 
@@ -1675,6 +1603,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       return;
     }
 
+    if (this.hasEdits || this.resolvingStrategyConflict || this.restoringPreviousStrategyReview) {
+      this.scheduleStrategyReconciliation(1500);
+      return;
+    }
     this.strategyReconciliationInFlight = true;
     try {
       const latestSource = this.buildStrategySummary();
@@ -1979,6 +1911,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     this.langSub?.unsubscribe();
     this.solutionSub?.unsubscribe();
     clearTimeout(this.saveTimeout);
+    clearTimeout(this.checkpointTimeout);
     if (this.strategyReconciliationTimer) {
       clearTimeout(this.strategyReconciliationTimer);
     }
@@ -1986,6 +1919,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       clearTimeout(this.strategyReviewMergeHighlightTimer);
     }
     this.stopAnswerTyping();
+    this.editors.clear();
     this.activity.stopEditing();
   }
 
@@ -2000,7 +1934,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     const now = Date.now();
     if (
       locationLabel !== this.lastAnswerTypingLocation ||
-      now - this.lastAnswerTypingWriteAt >= 900
+      now - this.lastAnswerTypingWriteAt >= 1500
     ) {
       this.lastAnswerTypingWriteAt = now;
       this.lastAnswerTypingLocation = locationLabel;
@@ -2034,6 +1968,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   private stopAnswerTyping(): void {
+    if (!this.lastAnswerTypingLocation) return;
     if (this.answerTypingStopTimeout) {
       clearTimeout(this.answerTypingStopTimeout);
       this.answerTypingStopTimeout = undefined;

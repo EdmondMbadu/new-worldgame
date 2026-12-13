@@ -38,6 +38,7 @@ import type { AlignmentType, Document, ExternalHyperlink, Footer, ImageRun, Para
 
 type DocxModule = typeof import('docx');
 
+type StudioPanel = 'export' | 'feedback' | 'report' | 'presentation' | 'infographic';
 type SupportedLanguage = 'en' | 'fr';
 
 interface PlaygroundLanguageContent {
@@ -126,7 +127,7 @@ interface StepProgressSummary {
 @Component({
     selector: 'app-playground-steps',
     templateUrl: './playground-steps.component.html',
-    styleUrls: ['./playground-steps.component.css'],
+    styleUrls: ['./playground-steps.component.css', './solution-journey.css', './studio.css'],
     standalone: false
 })
 export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -422,7 +423,81 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   ];
   selectedAiEvaluator: AiEvaluatorOption = this.aiEvaluatorOptions[0];
   showAiEvaluatorDropdown = false;
-  studioActivePanel: 'export' | 'feedback' | 'report' | 'presentation' | 'infographic' | null = null;
+  posterIndex: number | null = null;
+  @ViewChild('stepViewport') private stepViewport?: ElementRef<HTMLElement>;
+  @ViewChild('studio') private studio?: ElementRef<HTMLElement>;
+  @ViewChild('studioOptions') private studioOptions?: ElementRef<HTMLElement>;
+
+  studioActivePanel: StudioPanel | null = null;
+  readonly studioTools = [
+    {
+      id: 'export',
+      en: { title: 'Export', hint: 'PDF or Word' },
+      fr: { title: 'Exporter', hint: 'PDF ou Word' },
+      icon: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+    },
+    {
+      id: 'feedback',
+      en: { title: 'Feedback', hint: 'AI or peers' },
+      fr: { title: 'Avis', hint: 'IA ou pairs' },
+      icon: 'M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.4-5.7A8 8 0 0 1 3 11a9 8 0 1 1 18 0ZM8 10h8m-8 4h5',
+    },
+    {
+      id: 'report',
+      en: { title: 'Report', hint: 'Briefs & more' },
+      fr: { title: 'Rapport', hint: 'Notes et plus' },
+      icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h5',
+    },
+    {
+      id: 'presentation',
+      en: { title: 'Slide deck', hint: 'PowerPoint' },
+      fr: { title: 'Diaporama', hint: 'PowerPoint' },
+      icon: 'M2 4h20M4 4v12h16V4M12 16v5m-4 0h8M8 12l3-3 2 2 3-3',
+    },
+    {
+      id: 'infographic',
+      en: { title: 'Infographic', hint: 'Visual summary' },
+      fr: { title: 'Infographie', hint: 'Résumé visuel' },
+      icon: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM7.5 16v-4m4.5 4V8m4.5 8v-6',
+    },
+  ] as const;
+
+  hasStudioResult(tool: StudioPanel): boolean {
+    switch (tool) {
+      case 'feedback': return !!this.aiFeedbackText;
+      case 'report': return !!this.reportText;
+      case 'presentation': return !!(this.presentationReady || this.presentationGoogleSlidesUrl || this.presentationPptxUrl);
+      case 'infographic': return !!this.infographicImageUrl;
+      case 'export': return false;
+    }
+  }
+
+  focusStudio() {
+    const studio = this.studio?.nativeElement;
+    studio?.focus({ preventScroll: true });
+    studio?.scrollIntoView({ block: 'start' });
+  }
+
+  toggleStudio(tool: StudioPanel) {
+    if (this.studioActivePanel === tool) {
+      this.closeStudioTool();
+      return;
+    }
+    this.studioActivePanel = tool;
+    requestAnimationFrame(() => {
+      const panel = this.studioOptions?.nativeElement;
+      if (!panel || this.studioActivePanel !== tool) return;
+      panel.focus({ preventScroll: true });
+      if (panel.getBoundingClientRect().top > window.innerHeight - 220) {
+        panel.scrollIntoView({ block: 'start' });
+      }
+    });
+  }
+
+  closeStudioTool() {
+    this.studio?.nativeElement.querySelector<HTMLElement>('[aria-expanded="true"].studio-tool')?.focus();
+    this.studioActivePanel = null;
+  }
   showFeedbackResults = false;
 
   // Presentation generation state
@@ -558,6 +633,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   ngAfterViewInit(): void {
+    this.scrollToStep();
     const trigger = this.teamPresenceTriggerRef?.nativeElement;
     if (!trigger) return;
 
@@ -775,6 +851,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     };
 
     const onWindowResize = () => {
+      this.scrollToStep();
       if (window.innerWidth <= 639) {
         resetMenuPosition(false);
         return;
@@ -1303,76 +1380,22 @@ STYLE REQUIREMENTS:
    * Handle insert request from chatbot
    */
   private handleInsertRequest(questionKey: string, content: string, mode: 'replace' | 'append'): void {
-    console.log('handleInsertRequest called:', { questionKey, content: content.slice(0, 100), mode });
-    
-    if (!this.currentSolution) {
-      console.error('No currentSolution available');
-      this.chatContext.notifyInsertComplete(questionKey, false);
+    const step = this.playgroundStepComponents?.find(child => child.questionsTitles.includes(questionKey));
+    if (step) {
+      void step.insertFromChat(questionKey, content, mode === 'append').then(ok => {
+        this.chatContext.notifyInsertComplete(questionKey, ok);
+        if (ok) this.chatContext.updateQuestionAnswer(questionKey, step.isStrategyReviewStep ? step.strategyReview : step.contentsArray[step.questionsTitles.indexOf(questionKey)]);
+      });
       return;
     }
-    
-    if (!this.currentSolution.status) {
-      this.currentSolution.status = {};
-    }
-    
-    // Get existing content
-    const existingContent = this.currentSolution.status[questionKey] || '';
-    
-    // Determine new content based on mode
-    let newContent: string;
-    if (mode === 'append' && existingContent) {
-      // Check if content is HTML (like images) - use <br><br> for HTML, \n\n for plain text
-      const isHtml = content.trim().startsWith('<');
-      const separator = isHtml ? '<br><br>' : '\n\n';
-      newContent = existingContent + separator + content;
-    } else {
-      newContent = content;
-    }
-    
-    // Update the solution status locally first
-    this.currentSolution.status[questionKey] = newContent;
-    this.refreshStepProgress();
-    
-    console.log('Saving to Firestore:', { 
-      solutionId: this.currentSolution.solutionId, 
-      questionKey, 
-      contentPreview: newContent.slice(0, 100) 
-    });
-    
-    // Save to Firestore
-    this.solution.updateSolutionField(
-      this.currentSolution.solutionId!,
-      `status.${questionKey}`,
-      newContent
-    ).then(() => {
-      console.log('Insert successful for:', questionKey);
-      
-      // Update the visible child component's content directly
-      this.updateChildComponentContent(questionKey, newContent);
-      
-      // Notify chatbot of successful insert
-      this.chatContext.notifyInsertComplete(questionKey, true);
-      // Update the context with new answer
-      this.chatContext.updateQuestionAnswer(questionKey, newContent);
-    }).catch((error) => {
-      console.error('Failed to insert content:', error);
-      // Revert local change on error
-      if (this.currentSolution?.status) {
-        this.currentSolution.status[questionKey] = existingContent;
-        this.refreshStepProgress();
-      }
-      this.chatContext.notifyInsertComplete(questionKey, false);
-    });
-  }
-  
-  /**
-   * Update the visible child component's content directly
-   */
-  private updateChildComponentContent(questionKey: string, content: string): void {
-    // Only the visible step is mounted. Its QueryList position is always zero,
-    // and the user may have moved to another step while the save was pending.
-    const step = this.playgroundStepComponents?.find(child => child.questionsTitles.includes(questionKey));
-    step?.updateContentFromExternal(questionKey, content, false);
+    const before = this.currentSolution.status?.[questionKey] || '';
+    const separator = content.trim().startsWith('<') ? '<br><br>' : '\n\n';
+    const after = mode === 'append' && before ? before + separator + content : content;
+    this.solution.savePlaygroundChanges(this.id, { [questionKey]: {before, after} }).then(conflicts => {
+      const ok = !(questionKey in conflicts);
+      this.chatContext.notifyInsertComplete(questionKey, ok);
+      if (ok) this.chatContext.updateQuestionAnswer(questionKey, after);
+    }).catch(() => this.chatContext.notifyInsertComplete(questionKey, false));
   }
 
   private async loadSavedFeedback() {
@@ -2068,6 +2091,8 @@ STYLE REQUIREMENTS:
   popupStyles: any = [];
 
   updatePlayground(current: number) {
+    this.activeQuestion = 0;
+    this.scrollToStep();
     this.display[this.currentIndexDisplay] = false;
     this.currentIndexDisplay = current;
     this.updateTimelineDisplay(current);
@@ -2407,37 +2432,60 @@ STYLE REQUIREMENTS:
     }
   }
 
-  goBackAndForthTimeLine(current: number) {
-    this.display[this.currentIndexDisplay] = false;
-    this.currentIndexDisplay = current;
-    this.updateTimelineDisplay(current);
-    this.display[this.currentIndexDisplay] = true;
-    // Update chat context with new step
-    this.updateChatContextStep();
+  // Locale and template updates replace the question arrays, not the draft.
+  readonly byIndex = (index: number) => index;
+  focusMode = false;
+  activeQuestion = 0;
+  private switching = false;
+
+  async goBackAndForthTimeLine(current: number) {
+    if (this.switching) return;
+    if (current === this.currentIndexDisplay) {
+      this.scrollToStep();
+      return;
+    }
+    this.switching = true;
+    try {
+      if (await this.canLeave()) this.updatePlayground(current);
+    } finally {
+      this.switching = false;
+    }
   }
+
+  async canLeave() {
+    return (await this.playgroundStepComponents?.first?.canLeave()) ?? true;
+  }
+
+  jumpToQuestion(index: number) {
+    this.activeQuestion = index;
+    const element = document.getElementById('answer-' + index);
+    element?.focus({preventScroll: true});
+    element?.scrollIntoView({block: 'start'});
+  }
+
+  private answeredKeys = new Set<string>();
+
+  answered(index: number) {
+    const key = this.questionsTitles[this.currentIndexDisplay]?.[index];
+    return this.answeredKeys.has(key);
+  }
+
+  private scrollToStep() {
+    requestAnimationFrame(() => {
+      const viewport = this.stepViewport?.nativeElement;
+      const button = viewport?.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!viewport || !button || viewport.scrollWidth <= viewport.clientWidth) return;
+      const offset = button.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
+      viewport.scrollLeft += offset - (viewport.clientWidth - button.clientWidth) / 2;
+    });
+  }
+
   isCurrentStep(index: number): boolean {
-    return this.currentIndexDisplay === index; // Replace with your current step logic
+    return this.currentIndexDisplay === index;
   }
 
   isStepComplete(index: number): boolean {
     return this.stepProgress[index]?.state === 'completed';
-  }
-
-  isStepInProgress(index: number): boolean {
-    return this.stepProgress[index]?.state === 'in-progress';
-  }
-
-  isStepNotStarted(index: number): boolean {
-    return !this.stepProgress[index] || this.stepProgress[index].state === 'not-started';
-  }
-
-  isStepConnectorComplete(index: number): boolean {
-    if (index <= 0) return false;
-    const previousSteps = this.stepProgress.slice(0, index);
-    return (
-      previousSteps.length === index &&
-      previousSteps.every((progress) => progress.state === 'completed')
-    );
   }
 
   getStepCompletionPercentage(index: number): number {
@@ -2458,6 +2506,7 @@ STYLE REQUIREMENTS:
 
   private refreshStepProgress(): void {
     const savedStatus = this.currentSolution?.status || {};
+    this.answeredKeys.clear();
 
     this.stepProgress = this.questionsTitles
       .slice(0, this.steps.length)
@@ -2467,7 +2516,9 @@ STYLE REQUIREMENTS:
             stepIndex === this.steps.length - 1 && key === 'S5'
               ? this.currentSolution?.strategyReview || savedStatus[key]
               : savedStatus[key];
-          return count + (this.hasMeaningfulStepAnswer(savedAnswer) ? 1 : 0);
+          if (!this.hasMeaningfulStepAnswer(savedAnswer)) return count;
+          this.answeredKeys.add(key);
+          return count + 1;
         }, 0);
         const total = questionKeys.length;
         const percentage = total ? Math.round((answered / total) * 100) : 0;

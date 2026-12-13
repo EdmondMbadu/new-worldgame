@@ -24,6 +24,7 @@ import { NavbarModule } from '../shared/navbar.module';
       path: '',
       component: PlaygroundStepsComponent,
       canActivate: [AuthGuard],
+      canDeactivate: [(page: PlaygroundStepsComponent) => page.canLeave()],
       data: { requireParticipant: true },
     }]),
   ],

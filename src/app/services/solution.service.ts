@@ -1309,6 +1309,37 @@ export class SolutionService {
     void this.activity.recordEvent('edit', solutionId);
   }
 
+  /** Compare only answers being edited. A change to another question never
+   * invalidates the draft and cannot be overwritten by this transaction. */
+  async savePlaygroundChanges(
+    solutionId: string,
+    edits: Record<string, { before: string; after: string }>,
+    review = false
+  ): Promise<Record<string, string>> {
+    const ref = this.afs.firestore.doc(`solutions/${solutionId}`);
+    const result = await this.afs.firestore.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error('Solution unavailable');
+      const data = snap.data() as Solution;
+      const conflicts: Record<string, string> = {};
+      const patch: Record<string, string> = {};
+      for (const [key, edit] of Object.entries(edits)) {
+        const shared = (review ? data.strategyReview : data.status?.[key]) ?? '';
+        if (shared === edit.after) continue;
+        if (shared !== edit.before) conflicts[key] = shared;
+        else patch[key] = edit.after;
+      }
+      const changed = Object.keys(patch).length > 0;
+      if (changed) {
+        const fields = review ? { strategyReview: Object.values(patch)[0] } : { status: patch };
+        tx.set(ref, this.withSolutionSubstantiveEditAt(fields, review ? 'draftUpdatedAt' : 'stepsUpdatedAt'), { merge: true });
+      }
+      return { conflicts, changed };
+    });
+    if (result.changed) void this.activity.recordEvent('edit', solutionId);
+    return result.conflicts;
+  }
+
   saveSolutionStatus(solutionId: string, status: any) {
     const data = this.withSolutionSubstantiveEditAt(
       {
