@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, ViewChild, ViewChildren, QueryList } from '@angular/core';
 import { Router, NavigationEnd, Route } from '@angular/router';
-import type jsPDF from 'jspdf';
-import { prepareStudioContent, type StudioContent } from './studio-content';
+import { formatStudioReport } from './studio-report';
+import { prepareStudioContent, studioPhoto, type StudioContent } from './studio-content';
 import { PolicyBrief, PolicyBriefContext, PolicyBriefScope, POLICY_BRIEF_REPORT, parsePolicyBrief, policyBriefToText } from '../../../../functions/src/shared/policy-brief';
 import { buildPolicyBriefSource } from 'src/app/utils/policy-brief-source';
 import { AuthService } from 'src/app/services/auth.service';
@@ -16,7 +16,7 @@ import {
   AngularFirestoreDocument,
 } from '@angular/fire/compat/firestore';
 import { WorkspacePresenceService, WorkspaceVisitor, WritingLocation } from './workspace-presence.service';
-import { firstValueFrom, Subject, Subscription } from 'rxjs';
+import { filter, firstValueFrom, Subject, Subscription, take, timeout, TimeoutError } from 'rxjs';
 import {
   getDefaultQuestions,
   PLAYGROUND_QUESTION_KEYS,
@@ -70,12 +70,6 @@ interface AiEvaluatorOption {
   collectionKey: string;
 }
 
-interface ReportPdfCacheEntry {
-  key: string;
-  filename: string;
-  blob: Blob;
-}
-
 interface ReportType {
   id: string;
   title: string;
@@ -84,26 +78,6 @@ interface ReportType {
   group: string;
   badge?: string;
   systemPrompt?: string; // Optional custom system prompt for specialized reports
-}
-
-interface ReportGroup {
-  id: string;
-  label: string;
-}
-
-interface ImpactBmcTableData {
-  problemStatement: string;
-  missionStatement: string;
-  keyPartners: string;
-  keyActivities: string;
-  valueProposition: string;
-  stakeholderRelationships: string;
-  stakeholderSegments: string;
-  keyResources: string;
-  channels: string;
-  costStructure: string;
-  revenueStreams: string;
-  intendedImpact: string;
 }
 
 type DraftDocxBlock = Paragraph | Table;
@@ -129,7 +103,10 @@ interface StepProgressSummary {
 @Component({
     selector: 'app-playground-steps',
     templateUrl: './playground-steps.component.html',
-    styleUrls: ['./playground-steps.component.css', './solution-journey.css', './studio.css', './workspace-team.css'],
+    styleUrls: [
+      './playground-steps.component.css', './solution-journey.css', './workspace-team.css',
+      './studio.css', './studio-tools.css', './studio-reports.css',
+    ],
     standalone: false
 })
 export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -364,25 +341,26 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   reportError = '';
   reportText = '';
   reportFormatted = '';
-  showReportModal = false;
+  editingReport = true;
+  reportSections: string[] = [];
+  reportHeading = '';
+  reportByline = '';
+  reportDate = '';
+  reportFocus = '';
+  private reportOptions = new Map<string, { focus: string; instruction: string }>();
   reportInstruction = '';
-  selectedReportTypeId = 'funding-sources';
+  selectedReportTypeId = 'executive-summary';
   policyBriefContext: PolicyBriefContext = { audience: '', jurisdiction: '', decision: '' };
   policyBriefScope: PolicyBriefScope['mode'] = 'whole-strategy';
   policyBriefFocus = '';
   policyBrief: PolicyBrief | null = null;
   private reportResultTypeId = '';
   private reportDocSub?: Subscription;
-  private reportTimeoutHandle?: ReturnType<typeof setTimeout>;
   private docx?: DocxModule;
 
   private async loadDocx(): Promise<DocxModule> {
     return this.docx ??= await import('docx');
   }
-
-  private reportPdfCache: ReportPdfCacheEntry | null = null;
-  private reportPdfBuildPromise: Promise<ReportPdfCacheEntry> | null = null;
-  private reportPdfBuildKey = '';
 
   // Download loading states
   @ViewChild('downloadDialog') private downloadDialog?: ElementRef<HTMLDialogElement>;
@@ -395,15 +373,12 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   downloadingReportDocx = false;
   downloadingFeedbackPdf = false;
   reportDownloadStatus = '';
-  reportGroupState: Record<string, boolean> = {
-    funder: true,
-    summary: false,
-    teacher: false,
-    social: false,
-    article: false,
-    conference: false,
-    youtube: false,
-  };
+  feedbackDownloadStatus = '';
+  presentationTitle = '';
+  presentationCount = 0;
+  presentationPresentUrl = '';
+  infographicZoom = false;
+  infographicUnavailable = false;
 
   // AI Evaluator selection
   aiEvaluatorOptions: AiEvaluatorOption[] = [
@@ -422,11 +397,14 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     { name: 'Tane Kahu', avatarPath: '../../../assets/img/tane-agent.png', collectionKey: 'tane' },
   ];
   selectedAiEvaluator: AiEvaluatorOption = this.aiEvaluatorOptions[0];
-  showAiEvaluatorDropdown = false;
+  feedbackEvaluator = this.selectedAiEvaluator;
   posterIndex: number | null = null;
   @ViewChild('stepViewport') private stepViewport?: ElementRef<HTMLElement>;
   @ViewChild('studio') private studio?: ElementRef<HTMLElement>;
-  @ViewChild('studioOptions') private studioOptions?: ElementRef<HTMLElement>;
+  @ViewChild('studioOptions') private studioOptions?: ElementRef<HTMLDialogElement>;
+  @ViewChild('toolBody') private toolBody?: ElementRef<HTMLElement>;
+  savingFor: StudioPanel | null = null;
+  studioSaveError = '';
 
   studioActivePanel: StudioPanel | null = null;
   readonly studioTools = [
@@ -444,14 +422,14 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     },
     {
       id: 'report',
-      en: { title: 'Report', hint: 'Briefs & more' },
-      fr: { title: 'Rapport', hint: 'Notes et plus' },
+      en: { title: 'Report', hint: '14 formats' },
+      fr: { title: 'Rapport', hint: '14 formats' },
       icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h5',
     },
     {
       id: 'presentation',
-      en: { title: 'Slide deck', hint: 'PowerPoint' },
-      fr: { title: 'Diaporama', hint: 'PowerPoint' },
+      en: { title: 'Slide deck', hint: 'Slides & PPTX' },
+      fr: { title: 'Diaporama', hint: 'Slides & PPTX' },
       icon: 'M2 4h20M4 4v12h16V4M12 16v5m-4 0h8M8 12l3-3 2 2 3-3',
     },
     {
@@ -487,26 +465,77 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       this.downloadDialog?.nativeElement.showModal();
       return;
     }
-    if (this.studioActivePanel === tool) {
-      this.closeStudioTool();
-      return;
-    }
     this.studioActivePanel = tool;
-    requestAnimationFrame(() => {
-      const panel = this.studioOptions?.nativeElement;
-      if (!panel || this.studioActivePanel !== tool) return;
-      panel.focus({ preventScroll: true });
-      if (panel.getBoundingClientRect().top > window.innerHeight - 220) {
-        panel.scrollIntoView({ block: 'start' });
-      }
-    });
+    this.infographicZoom = false;
+    this.studioSaveError = '';
+    const dialog = this.studioOptions?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
   }
 
   closeStudioTool() {
-    this.studio?.nativeElement.querySelector<HTMLElement>('[aria-expanded="true"].studio-tool')?.focus();
+    this.studioOptions?.nativeElement.close();
+    this.hideEvaluatorSuggestions();
     this.studioActivePanel = null;
   }
-  showFeedbackResults = false;
+
+  isStudioBusy(tool: StudioPanel): boolean {
+    if (this.savingFor === tool) return true;
+    switch (tool) {
+      case 'report': return this.reportLoading;
+      case 'feedback': return this.aiFeedbackLoading;
+      case 'infographic': return this.infographicLoading;
+      case 'presentation': return this.presentationLoading;
+      default: return !!this.downloadId;
+    }
+  }
+
+  get studioError(): string {
+    if (this.studioSaveError) return this.studioSaveError;
+    switch (this.studioActivePanel) {
+      case 'report': return this.reportError;
+      case 'feedback': return this.showHumanInvite ? '' : this.aiFeedbackError;
+      case 'infographic': return this.infographicError;
+      case 'presentation': return this.presentationError;
+      default: return '';
+    }
+  }
+
+  get studioProgress(): string {
+    if (this.savingFor === this.studioActivePanel) return this.fr ? 'Enregistrement…' : 'Saving your changes…';
+    switch (this.studioActivePanel) {
+      case 'report': return this.reportStatus;
+      case 'feedback': return this.aiFeedbackStatus;
+      case 'infographic': return this.infographicStatus;
+      case 'presentation': return this.presentationStatus;
+      default: return '';
+    }
+  }
+
+  // Use the editor's normal save and conflict checks before asking for a new result.
+  async createStudioResult() {
+    const tool = this.studioActivePanel;
+    if (!tool || this.isStudioBusy(tool) || this.savingFor) return;
+    this.studioSaveError = '';
+    this.savingFor = tool;
+    try {
+      const writer = this.playgroundStepComponents?.first;
+      if (writer?.isStrategyReviewStep) {
+        if (writer.strategyBusy || !(await writer.canLeave())) throw new Error('Unsaved changes');
+        this.currentDraftText = this.toPlainTextWithBreaks(this.exportDraftHtml) || this.extractStatusResponses();
+      }
+    } catch {
+      this.studioSaveError = this.fr ? 'Enregistrez les modifications de l’étape 5 avant de réessayer.'
+        : 'Finish saving your Step 5 changes, then try again.';
+      return;
+    } finally {
+      this.savingFor = null;
+    }
+    if (tool !== this.studioActivePanel) return;
+    if (tool === 'report') return this.generateReport();
+    if (tool === 'feedback') return this.requestAiFeedback();
+    if (tool === 'presentation') return this.generateAiPresentation();
+    if (tool === 'infographic') return this.generateInfographic();
+  }
 
   // Presentation generation state
   presentationLoading = false;
@@ -522,10 +551,8 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   infographicStatus = '';
   infographicError = '';
   infographicImageUrl = '';
-  showInfographicResults = false;
   downloadingInfographic = false;
   private infographicDocSub?: Subscription;
-  @ViewChild('aiEvaluatorDropdownRef') aiEvaluatorDropdownRef?: ElementRef;
   @ViewChild('teamPresenceMenuRef') teamPresenceMenuRef?: ElementRef;
   @ViewChild('teamPresenceDragHandleRef', { static: true })
   teamPresenceDragHandleRef?: ElementRef<HTMLButtonElement>;
@@ -535,13 +562,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
-    if (this.showAiEvaluatorDropdown && this.aiEvaluatorDropdownRef) {
-      const clickedInside = this.aiEvaluatorDropdownRef.nativeElement.contains(event.target);
-      if (!clickedInside) {
-        this.showAiEvaluatorDropdown = false;
-      }
-    }
-
     if (this.showTeamPresencePanel && this.teamPresenceMenuRef) {
       // A presence update may replace an avatar before this click bubbles.
       const clickedInside = event.composedPath().includes(this.teamPresenceMenuRef.nativeElement);
@@ -842,17 +862,6 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     };
   }
 
-  reportGroups: ReportGroup[] = [
-    { id: 'funder', label: 'Funder' },
-    { id: 'policy', label: 'Policy' },
-    { id: 'summary', label: 'Summary' },
-    { id: 'teacher', label: 'Teacher' },
-    { id: 'social', label: 'Social Media' },
-    { id: 'article', label: 'Article' },
-    { id: 'conference', label: 'Conference' },
-    { id: 'youtube', label: 'YouTube' },
-  ];
-
   reportTypes: ReportType[] = [
     {
       id: 'funding-sources',
@@ -860,7 +869,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       group: 'funder',
       instruction:
         'Research the web for real, current funding routes that fit this specific solution by topic, region, implementation stage, applicant type, and beneficiary group. Use a geographic ladder: exact city or local area, nearby counties/metro, state/region, then national programs with explicit thematic fit. Do not stop after 1-2 easy results; build a candidate pool across community foundations, city/state/federal grants, education/civic innovation programs, accelerators, challenge prizes, corporate social impact programs, and mission-aligned foundations, then return the strongest 8-10. Follow this structure: Cover Page, Funding Landscape Overview, Recommended Priority Targets, Funder Directory, Master Table, Contact Directory, and Annex. Each Funder Directory entry must include: A. Opportunity or program name, B. Funder or sponsor, C. Direct official link with the full https:// URL, D. Application URL if different from the main program page, E. Fit rationale, F. Eligibility, G. Deadline or cycle, H. Suggested ask or angle, I. Next action. The Master Table must include a Link column with the full URL. Do not output a "Quick Summary" heading. Exclude generic advice pages, broad directories, social media, search result pages, and opportunities that are clearly closed. If a cycle is unclear, say "Check current cycle" rather than inventing a date. Use concise, premium, human but professional language suitable for a PDF.',
-      summary: 'A structured funding directory with prioritized targets and contacts.',
+      summary: 'Find potential funders, check eligibility and identify who to contact first.',
     },
     {
       id: 'business-model-canvas',
@@ -868,7 +877,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       group: 'summary',
       instruction:
         'Executive overview + Impact Business Model Canvas table only. No extra sections.',
-      summary: 'Decision-ready Impact BMC with a concise executive overview.',
+      summary: 'Map the people you serve, how the work gets funded and the impact you expect.',
       systemPrompt: `You are an expert Business Model Architect, Impact Strategist, and Venture Design Advisor.
 
 Your role is to help transform a developed solution into a clear, coherent, and actionable Business Model Canvas that can be used directly for presentation, validation, funding, or implementation.
@@ -945,7 +954,7 @@ STYLE REQUIREMENTS:
       badge: 'Operator-ready',
       instruction:
         'Create a complete, execution-ready business plan someone can use immediately. Use the available solution data as the source of truth. Structure it exactly as: Cover Snapshot, Executive Summary, Venture Definition, Problem and Market Need, Customer and Beneficiary Segments, Solution and Value Proposition, Product or Service Offering, Business Model and Revenue Strategy, Go-to-Market Plan, Operations Plan, Partnerships and Staffing Plan, Financial Plan and Funding Needs, 12-Month Implementation Roadmap, Impact Measurement Plan, Risk Register and Mitigation Plan, 30-Day Action Plan, and Assumptions to Validate. Make it practical, specific, and usable directly after generation. Include concrete next actions, owner placeholders, timeline, priority level, budget ranges where data supports them, and validation questions. Do not invent facts; where data is missing, write a clear assumption and the fastest way to validate it.',
-      summary: 'A complete plan with model, roadmap, budget, risks, metrics, and next actions.',
+      summary: 'Lay out how the project will operate, what it will cost and how you will measure progress.',
       systemPrompt: `You are a senior venture strategist, operating partner, and social-impact business-plan writer.
 
 Your job is to turn a Global Solutions Lab solution draft into a complete, execution-ready business plan that a founder, nonprofit lead, student team, funder, or civic partner can use immediately.
@@ -1065,7 +1074,7 @@ STYLE REQUIREMENTS:
       group: 'summary',
       instruction:
         'Produce a one-page executive summary. Structure: (1) Executive Hook — one sentence with the single most important insight, (2) The Challenge — 2-3 sentences with problem scale and severity, (3) Our Approach — mechanism, target beneficiaries, and differentiation, (4) Projected Impact — quantified outcomes and evidence, (5) Strategic Rationale — why this approach beats alternatives, (6) Immediate Next Steps — 3-5 concrete actions with owners and timelines. Keep under 600 words.',
-      summary: 'A crisp, one-page overview for quick decisions.',
+      summary: 'Explain the problem, your approach and the decision you need from readers.',
       systemPrompt: `You are a McKinsey-trained strategic consultant who writes executive summaries for C-suite decision-makers and board presentations.
 
 Your summaries are known for razor-sharp clarity, leading with the single most compelling data point, distilling complexity into clean hierarchical insights, and closing with actionable recommendations. Every sentence must earn its place.
@@ -1363,18 +1372,19 @@ STYLE REQUIREMENTS:
         .get()
         .toPromise();
 
-      if (feedbackDoc?.exists) {
+      if (feedbackDoc?.exists && !this.aiFeedbackLoading && !this.aiFeedbackText) {
         const data = feedbackDoc.data() as SavedAiFeedback;
         this.aiFeedbackText = data.feedbackText;
-        this.aiFeedbackParsed = data.feedbackParsed;
-        this.aiFeedbackFormatted = this.formatAiFeedback(data.feedbackText);
+        this.aiFeedbackParsed = data.feedbackParsed || this.parseAiFeedback(data.feedbackText);
+        this.aiFeedbackFormatted = formatStudioReport(data.feedbackText).html;
         
         // Restore the selected evaluator
         const savedEvaluator = this.aiEvaluatorOptions.find(
           ai => ai.collectionKey === data.evaluatorKey
         );
         if (savedEvaluator) {
-          this.selectedAiEvaluator = savedEvaluator;
+          this.feedbackEvaluator = savedEvaluator;
+          if (this.studioActivePanel !== 'feedback') this.selectedAiEvaluator = savedEvaluator;
         }
       }
     } catch (error) {
@@ -1386,9 +1396,9 @@ STYLE REQUIREMENTS:
     if (!this.id || !this.aiFeedbackText) return;
 
     const feedbackData: SavedAiFeedback = {
-      evaluatorName: this.selectedAiEvaluator.name,
-      evaluatorKey: this.selectedAiEvaluator.collectionKey,
-      evaluatorAvatar: this.selectedAiEvaluator.avatarPath,
+      evaluatorName: this.feedbackEvaluator.name,
+      evaluatorKey: this.feedbackEvaluator.collectionKey,
+      evaluatorAvatar: this.feedbackEvaluator.avatarPath,
       feedbackText: this.aiFeedbackText,
       feedbackParsed: this.aiFeedbackParsed,
       timestamp: Date.now(),
@@ -2030,8 +2040,8 @@ STYLE REQUIREMENTS:
 
   get inviteButtonLabel(): string {
     return this.sendEvaluatorEmailNow
-      ? 'Add Evaluator & Send Email'
-      : 'Add Evaluator Only';
+      ? (this.fr ? 'Inviter par e-mail' : 'Send invitation')
+      : (this.fr ? 'Ajouter sans e-mail' : 'Add without email');
   }
 
   onEvaluatorInviteInputChange() {
@@ -2632,16 +2642,34 @@ STYLE REQUIREMENTS:
       alert('Error occurred while uploading file. Please try again.');
     }
   }
-  toggleAiEvaluatorDropdown() {
-    this.showAiEvaluatorDropdown = !this.showAiEvaluatorDropdown;
-  }
-
-  selectAiEvaluator(ai: AiEvaluatorOption) {
-    this.selectedAiEvaluator = ai;
-    this.showAiEvaluatorDropdown = false;
+  // Each request has its own lifetime. Closing a dialog does not cancel it or
+  // let its result replace a different open tool.
+  private watchStudioRequest(
+    doc: AngularFirestoreDocument<any>, maxWaitMs: number,
+    progress: (message: string) => void, done: (snapshot: any) => void, failed: (message: string) => void
+  ): Subscription {
+    return doc.valueChanges().pipe(
+      filter(snapshot => {
+        const status = snapshot?.status;
+        if (status?.state === 'PROCESSING') progress(status.message || '');
+        return status?.state === 'COMPLETED' || status?.state === 'ERRORED';
+      }),
+      take(1),
+      timeout(maxWaitMs)
+    ).subscribe({
+      next: snapshot => {
+        if (snapshot.status.state === 'COMPLETED') done(snapshot);
+        else failed(snapshot.status.message || snapshot.status.error ||
+          (this.fr ? 'Création impossible. Réessayez.' : 'Couldn’t finish this request. Please try again.'));
+      },
+      error: error => failed(error instanceof TimeoutError
+        ? (this.fr ? 'Le délai est dépassé. Réessayez.' : 'This took longer than expected. Please try again.')
+        : (this.fr ? 'Connexion interrompue. Réessayez.' : 'Lost the connection. Please try again.')),
+    });
   }
 
   async requestAiFeedback() {
+    if (this.aiFeedbackLoading) return;
     if (!this.auth.currentUser?.uid) {
       this.aiFeedbackError =
         'Please sign in to request an AI evaluation of your solution.';
@@ -2655,43 +2683,34 @@ STYLE REQUIREMENTS:
       return;
     }
 
-    this.resetAiFeedbackState();
-    this.aiFeedbackText = '';
+    const evaluator = this.selectedAiEvaluator;
+    this.aiFeedbackError = '';
+    this.feedbackDownloadStatus = '';
     this.aiFeedbackLoading = true;
-    this.aiFeedbackStatus = `Sending your strategy to ${this.selectedAiEvaluator.name}...`;
+    this.aiFeedbackStatus = this.fr ? 'Évaluation en cours…' : 'Reviewing your strategy…';
 
     const docId = this.afs.createId();
     const collectionPath = `users/${this.auth.currentUser.uid}/${this.selectedAiEvaluator.collectionKey}/${docId}`;
     const docRef: AngularFirestoreDocument<any> = this.afs.doc(collectionPath);
 
     this.aiFeedbackDocSub?.unsubscribe();
-    this.aiFeedbackDocSub = docRef.valueChanges().subscribe((snapshot) => {
-      if (!snapshot?.status) {
+    this.aiFeedbackDocSub = this.watchStudioRequest(docRef, 180000, () => {}, snapshot => {
+      this.aiFeedbackLoading = false;
+      this.aiFeedbackStatus = '';
+      const text = typeof snapshot.response === 'string' ? snapshot.response.trim() : '';
+      if (!text) {
+        this.aiFeedbackError = this.fr ? 'Évaluation vide. Réessayez.' : 'The review was empty. Please try again.';
         return;
       }
-
-      const state = snapshot.status.state;
-      if (state === 'PROCESSING') {
-        this.aiFeedbackStatus = 'Evaluating your solution...';
-      } else if (state === 'COMPLETED') {
-        this.aiFeedbackLoading = false;
-        this.aiFeedbackStatus = '';
-        this.aiFeedbackText = snapshot.response ?? '';
-        this.aiFeedbackParsed = this.parseAiFeedback(this.aiFeedbackText);
-        this.aiFeedbackFormatted = this.formatAiFeedback(this.aiFeedbackText);
-        this.saveFeedbackToFirestore();
-        this.aiFeedbackDocSub?.unsubscribe();
-        // Auto-show feedback results and close the panel
-        this.studioActivePanel = null;
-        this.showFeedbackResults = true;
-      } else if (state === 'ERRORED') {
-        this.aiFeedbackLoading = false;
-        this.aiFeedbackStatus = '';
-        this.aiFeedbackError =
-          snapshot.status?.message ||
-          'We could not retrieve AI feedback. Please try again in a moment.';
-        this.aiFeedbackDocSub?.unsubscribe();
-      }
+      this.feedbackEvaluator = evaluator;
+      this.aiFeedbackText = text;
+      this.aiFeedbackParsed = this.parseAiFeedback(text);
+      this.aiFeedbackFormatted = formatStudioReport(text).html;
+      void this.saveFeedbackToFirestore();
+    }, error => {
+      this.aiFeedbackLoading = false;
+      this.aiFeedbackStatus = '';
+      this.aiFeedbackError = error;
     });
 
     try {
@@ -2707,6 +2726,7 @@ STYLE REQUIREMENTS:
   }
 
   async generateInfographic() {
+    if (this.infographicLoading) return;
     if (!this.auth.currentUser?.uid) {
       this.infographicError = 'Please sign in to generate an infographic.';
       return;
@@ -2717,11 +2737,9 @@ STYLE REQUIREMENTS:
       return;
     }
 
-    // Reset state
     this.infographicError = '';
-    this.infographicImageUrl = '';
     this.infographicLoading = true;
-    this.infographicStatus = 'Preparing your strategy summary...';
+    this.infographicStatus = this.fr ? 'Création de l’infographie…' : 'Creating your visual summary…';
 
     // Build the infographic prompt based on solution data
     const prompt = this.buildInfographicPrompt();
@@ -2731,30 +2749,20 @@ STYLE REQUIREMENTS:
     const docRef: AngularFirestoreDocument<any> = this.afs.doc(collectionPath);
 
     this.infographicDocSub?.unsubscribe();
-    this.infographicDocSub = docRef.valueChanges().subscribe((snapshot) => {
-      if (!snapshot?.status) {
+    this.infographicDocSub = this.watchStudioRequest(docRef, 140000, () => {}, snapshot => {
+      this.infographicLoading = false;
+      this.infographicStatus = '';
+      if (!/^https?:\/\//i.test(snapshot.imageUrl)) {
+        this.infographicError = this.fr ? 'Image indisponible. Réessayez.' : 'No image was returned. Please try again.';
         return;
       }
-
-      const state = snapshot.status.state;
-      if (state === 'PROCESSING') {
-        this.infographicStatus = 'Creating your visual summary...';
-      } else if (state === 'COMPLETED') {
-        this.infographicLoading = false;
-        this.infographicStatus = '';
-        this.infographicImageUrl = snapshot.imageUrl ?? '';
-        this.infographicDocSub?.unsubscribe();
-        // Auto-show results and close the panel
-        this.studioActivePanel = null;
-        this.showInfographicResults = true;
-      } else if (state === 'ERRORED') {
-        this.infographicLoading = false;
-        this.infographicStatus = '';
-        this.infographicError =
-          snapshot.status?.message ||
-          'Could not generate the infographic. Please try again.';
-        this.infographicDocSub?.unsubscribe();
-      }
+      this.infographicZoom = false;
+      this.infographicUnavailable = false;
+      this.infographicImageUrl = snapshot.imageUrl;
+    }, error => {
+      this.infographicLoading = false;
+      this.infographicStatus = '';
+      this.infographicError = error;
     });
 
     try {
@@ -2773,6 +2781,7 @@ STYLE REQUIREMENTS:
   }
 
   async generateAiPresentation() {
+    if (this.presentationLoading) return;
     const uid = this.auth.currentUser?.uid;
     const solutionId = this.currentSolution?.solutionId || this.id;
 
@@ -2788,10 +2797,7 @@ STYLE REQUIREMENTS:
 
     this.presentationLoading = true;
     this.presentationError = '';
-    this.presentationStatus = 'Preparing presentation request...';
-    this.presentationGoogleSlidesUrl = '';
-    this.presentationPptxUrl = '';
-    this.presentationReady = false;
+    this.presentationStatus = this.fr ? 'Préparation du diaporama…' : 'Reading your solution and documents…';
 
     const docId = this.afs.createId();
     const docRef: AngularFirestoreDocument<any> = this.afs.doc(
@@ -2799,40 +2805,22 @@ STYLE REQUIREMENTS:
     );
 
     this.presentationRequestSub?.unsubscribe();
-    this.presentationRequestSub = docRef.valueChanges().subscribe((snap) => {
-      if (!snap) {
-        return;
-      }
-
-      const state = snap.status?.state;
-      if (state === 'PROCESSING') {
-        this.presentationStatus =
-          snap.status?.message || 'Generating presentation...';
-        return;
-      }
-
-      if (state === 'COMPLETED') {
-        this.presentationLoading = false;
-        this.presentationStatus =
-          'Presentation ready. It was also added to Documents.';
-        this.presentationReady = true;
-        this.presentationGoogleSlidesUrl =
-          snap.response?.googleSlidesEditUrl || snap.response?.googleSlidesUrl || '';
-        this.presentationPptxUrl =
-          snap.response?.downloadUrl || snap.response?.pptxDownloadURL || '';
-        this.presentationRequestSub?.unsubscribe();
-        return;
-      }
-
-      if (state === 'ERRORED') {
-        this.presentationLoading = false;
-        this.presentationStatus = '';
-        this.presentationError =
-          snap.status?.message ||
-          snap.status?.error ||
-          'Could not generate the presentation. Please try again.';
-        this.presentationRequestSub?.unsubscribe();
-      }
+    this.presentationRequestSub = this.watchStudioRequest(docRef, 320000, message => {
+      if (message && !this.fr) this.presentationStatus = message;
+    }, snapshot => {
+      this.presentationLoading = false;
+      this.presentationStatus = '';
+      const deck = snapshot.response;
+      this.presentationReady = true;
+      this.presentationTitle = deck?.title || this.currentSolution.title || '';
+      this.presentationCount = deck?.slideCount || 0;
+      this.presentationGoogleSlidesUrl = deck?.googleSlidesEditUrl || deck?.googleSlidesUrl || '';
+      this.presentationPresentUrl = deck?.googleSlidesPresentUrl || '';
+      this.presentationPptxUrl = deck?.downloadUrl || deck?.pptxDownloadURL || '';
+    }, error => {
+      this.presentationLoading = false;
+      this.presentationStatus = '';
+      this.presentationError = error;
     });
 
     try {
@@ -2842,7 +2830,6 @@ STYLE REQUIREMENTS:
         requestedAt: Date.now(),
         mode: 'google-slides-primary',
       });
-      this.presentationStatus = 'Reading solution and documents...';
     } catch (error) {
       console.error('Presentation generation request failed', error);
       this.presentationLoading = false;
@@ -2887,338 +2874,47 @@ Infographic requirements:
     }
 
     this.downloadingInfographic = true;
-
+    this.infographicError = '';
     try {
-      // Use direct URL download/open to avoid cross-origin fetch failures in production.
-      const a = document.createElement('a');
-      a.href = this.infographicImageUrl;
-      const title = (this.currentSolution.title || 'strategy').replace(/[^a-z0-9]/gi, '-').toLowerCase();
-      a.download = `${title}-infographic.png`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Failed to download infographic', error);
-      this.infographicError = 'Could not open infographic download. Please try again.';
+      // A cross-origin <a download> can navigate instead of saving the file.
+      const response = await fetch(this.infographicImageUrl, { referrerPolicy: 'no-referrer' });
+      const image = await response.blob();
+      if (!response.ok || !image.type.startsWith('image/') || !image.size) throw new Error('Image unavailable');
+      const title = (this.currentSolution.title || 'strategy').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      this.triggerDownload(image, title + '-infographic.png');
+    } catch {
+      this.infographicError = this.fr ? 'Ouvrez l’original pour enregistrer l’image.'
+        : 'Use “Open original” to save the image directly.';
     } finally {
       this.downloadingInfographic = false;
     }
   }
 
-  async downloadSolutionPdf() {
-    if (this.downloadingFeedbackPdf) {
-      return;
-    }
-    this.downloadingFeedbackPdf = true;
-
-    try {
-      await this.downloadSolutionPdfInternal();
-    } finally {
-      // Small delay to show loading state
-      setTimeout(() => {
-        this.downloadingFeedbackPdf = false;
-      }, 500);
-    }
+  private studioDate() {
+    return new Date().toLocaleDateString(this.fr ? 'fr-FR' : 'en-US', { dateStyle: 'long' });
   }
 
-  private async downloadSolutionPdfInternal() {
-    const { default: jsPDF } = await import('jspdf');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginLeft = 28;
-    const marginRight = 28;
-    const contentWidth = pageWidth - marginLeft - marginRight;
-    let yPos = 0;
-
-    // Premium color palette
-    const colors = {
-      primary: [13, 110, 102] as [number, number, number],      // deep teal
-      gold: [166, 136, 85] as [number, number, number],         // muted gold accent
-      dark: [18, 18, 18] as [number, number, number],           // near black
-      text: [33, 33, 33] as [number, number, number],           // rich black for body
-      textMedium: [66, 66, 66] as [number, number, number],     // medium gray
-      textLight: [100, 100, 100] as [number, number, number],   // light gray
-      muted: [140, 140, 140] as [number, number, number],       // muted
-      line: [200, 200, 200] as [number, number, number],        // subtle line
-      white: [255, 255, 255] as [number, number, number],
-    };
-
-    const checkPageBreak = (neededHeight: number): boolean => {
-      if (yPos + neededHeight > pageHeight - 32) {
-        pdf.addPage();
-        yPos = 35;
-        return true;
-      }
-      return false;
-    };
-
-    // Premium paragraph with Times font for body text
-    const addBodyText = (text: string, indent: number = 0) => {
-      pdf.setFont('times', 'normal');
-      pdf.setFontSize(11.5);
-      pdf.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
-      const lines = pdf.splitTextToSize(text, contentWidth - indent);
-      const lineHeight = 6.2; // generous line height
-      
-      lines.forEach((line: string) => {
-        checkPageBreak(lineHeight + 2);
-        pdf.text(line, marginLeft + indent, yPos);
-        yPos += lineHeight;
+  async downloadSolutionPdf() {
+    if (this.downloadingFeedbackPdf || !this.aiFeedbackText) return;
+    this.downloadingFeedbackPdf = true;
+    this.feedbackDownloadStatus = '';
+    try {
+      const strategy = this.canExportDraft
+        ? '<h2>' + (this.fr ? 'Synthèse stratégique' : 'Strategy review') + '</h2>' + this.exportHtml(this.exportDraftHtml) : '';
+      const html = '<h2>' + (this.fr ? 'Évaluation IA' : 'AI review') + ' · ' +
+        this.escapeHtml(this.feedbackEvaluator.name) + '</h2>' + this.aiFeedbackFormatted + strategy;
+      const { createStudioPdf } = await import('./studio-pdf');
+      const file = await createStudioPdf({
+        title: this.currentSolution.title || 'Solution', label: this.fr ? 'Évaluation' : 'Feedback',
+        byline: this.exportContributors(), date: this.studioDate(), html, fr: this.fr,
       });
-      yPos += 5;
-    };
-
-    // ═══════════════════════════════════════════════════════════
-    // ELEGANT TITLE SECTION
-    // ═══════════════════════════════════════════════════════════
-    
-    yPos = 45;
-
-    // Title - elegant serif
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(26);
-    pdf.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-    const titleText = this.currentSolution.title || 'Solution';
-    const titleLines = pdf.splitTextToSize(titleText, contentWidth);
-    titleLines.forEach((line: string) => {
-      const titleWidth = pdf.getTextWidth(line);
-      pdf.text(line, (pageWidth - titleWidth) / 2, yPos);
-      yPos += 11;
-    });
-
-    yPos += 6;
-
-    // Elegant ornamental divider
-    pdf.setDrawColor(colors.gold[0], colors.gold[1], colors.gold[2]);
-    pdf.setLineWidth(0.6);
-    const dividerWidth = 40;
-    pdf.line(pageWidth / 2 - dividerWidth / 2, yPos, pageWidth / 2 + dividerWidth / 2, yPos);
-    // Small diamond accent
-    pdf.setFillColor(colors.gold[0], colors.gold[1], colors.gold[2]);
-    const diamondSize = 1.5;
-    pdf.circle(pageWidth / 2, yPos, diamondSize, 'F');
-    yPos += 14;
-
-    // Author name - prominent
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(12);
-    pdf.setTextColor(colors.textMedium[0], colors.textMedium[1], colors.textMedium[2]);
-    const authorText = this.currentSolution.authorName || 'Unknown';
-    const authorWidth = pdf.getTextWidth(authorText);
-    pdf.text(authorText, (pageWidth - authorWidth) / 2, yPos);
-    yPos += 8;
-
-    // Team Members
-    if (this.teamMembers.length > 0) {
-      const memberNames = this.teamMembers.map(m => `${m.firstName || ''} ${m.lastName || ''}`.trim() || m.email || 'Unknown').join('  •  ');
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(10);
-      pdf.setTextColor(colors.muted[0], colors.muted[1], colors.muted[2]);
-      const memberLines = pdf.splitTextToSize(memberNames, contentWidth - 30);
-      memberLines.forEach((line: string) => {
-        const lineWidth = pdf.getTextWidth(line);
-        pdf.text(line, (pageWidth - lineWidth) / 2, yPos);
-        yPos += 5;
-      });
-      yPos += 2;
+      this.triggerDownload(file.blob, this.buildDraftFileName('pdf').replace(/\.pdf$/, '-feedback.pdf'));
+      if (file.missingImages) this.feedbackDownloadStatus = this.fr ? 'Certaines images sont indisponibles.' : 'Some images could not be included.';
+    } catch {
+      this.feedbackDownloadStatus = this.fr ? 'Téléchargement impossible. Réessayez.' : 'Couldn’t prepare the PDF. Please try again.';
+    } finally {
+      this.downloadingFeedbackPdf = false;
     }
-
-    // Date
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(10);
-    pdf.setTextColor(colors.muted[0], colors.muted[1], colors.muted[2]);
-    const dateText = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    const dateWidth = pdf.getTextWidth(dateText);
-    pdf.text(dateText, (pageWidth - dateWidth) / 2, yPos);
-    yPos += 18;
-
-    // Separator
-    pdf.setDrawColor(colors.line[0], colors.line[1], colors.line[2]);
-    pdf.setLineWidth(0.25);
-    pdf.line(marginLeft, yPos, pageWidth - marginRight, yPos);
-    yPos += 20;
-
-    // ═══════════════════════════════════════════════════════════
-    // AI FEEDBACK SECTION
-    // ═══════════════════════════════════════════════════════════
-    
-    if (this.aiFeedbackText) {
-      // Section header - two lines for prominence
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(13);
-      pdf.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-      pdf.text('AI Evaluation', marginLeft, yPos);
-      yPos += 6;
-      
-      // AI Name on its own line - italic, prominent
-      pdf.setFont('times', 'italic');
-      pdf.setFontSize(12);
-      pdf.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-      pdf.text(this.selectedAiEvaluator.name, marginLeft, yPos);
-      yPos += 14;
-
-      // Scores - refined layout
-      if (this.aiFeedbackParsed.scores.length > 0) {
-        this.aiFeedbackParsed.scores.forEach(score => {
-          checkPageBreak(12);
-          
-          // Label
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(10.5);
-          pdf.setTextColor(colors.textMedium[0], colors.textMedium[1], colors.textMedium[2]);
-          pdf.text(score.label, marginLeft + 4, yPos);
-          
-          if (score.scoreValue) {
-            // Score value - bold and prominent
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(11);
-            pdf.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-            pdf.text(`${score.scoreValue}/10`, marginLeft + 58, yPos);
-            
-            // Reason - elegant italic
-            if (score.reason) {
-              pdf.setFont('times', 'italic');
-              pdf.setFontSize(10);
-              pdf.setTextColor(colors.textLight[0], colors.textLight[1], colors.textLight[2]);
-              const reasonLines = pdf.splitTextToSize(score.reason, contentWidth - 75);
-              pdf.text(reasonLines[0], marginLeft + 75, yPos);
-              if (reasonLines.length > 1) {
-                yPos += 5;
-                reasonLines.slice(1).forEach((line: string) => {
-                  pdf.text(line, marginLeft + 4, yPos);
-                  yPos += 5;
-                });
-              }
-            }
-          }
-          yPos += 7.5;
-        });
-        yPos += 8;
-      }
-
-      // Recommendations
-      if (this.aiFeedbackParsed.improvements.length > 0) {
-        checkPageBreak(18);
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(11);
-        pdf.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-        pdf.text('Recommendations', marginLeft, yPos);
-        yPos += 10;
-
-        this.aiFeedbackParsed.improvements.forEach((tip, idx) => {
-          checkPageBreak(14);
-          
-          // Number
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(10);
-          pdf.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-          pdf.text(`${idx + 1}.`, marginLeft + 4, yPos);
-          
-          // Tip text - Times for readability
-          pdf.setFont('times', 'normal');
-          pdf.setFontSize(11);
-          pdf.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
-          const tipLines = pdf.splitTextToSize(tip, contentWidth - 18);
-          tipLines.forEach((line: string, lineIdx: number) => {
-            if (lineIdx > 0) checkPageBreak(6);
-            pdf.text(line, marginLeft + 14, yPos);
-            yPos += 5.8;
-          });
-          yPos += 4;
-        });
-        yPos += 5;
-      }
-
-      // Readiness Level - highlighted
-      if (this.aiFeedbackParsed.readinessLevel) {
-        checkPageBreak(18);
-        
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(10);
-        pdf.setTextColor(colors.textMedium[0], colors.textMedium[1], colors.textMedium[2]);
-        pdf.text('READINESS LEVEL', marginLeft, yPos);
-        yPos += 6;
-        
-        pdf.setFont('times', 'bold');
-        pdf.setFontSize(13);
-        pdf.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-        pdf.text(this.aiFeedbackParsed.readinessLevel, marginLeft, yPos);
-        
-        if (this.aiFeedbackParsed.readinessDetails) {
-          yPos += 6;
-          pdf.setFont('times', 'italic');
-          pdf.setFontSize(10.5);
-          pdf.setTextColor(colors.textLight[0], colors.textLight[1], colors.textLight[2]);
-          const detailLines = pdf.splitTextToSize(this.aiFeedbackParsed.readinessDetails, contentWidth);
-          detailLines.forEach((line: string) => {
-            pdf.text(line, marginLeft, yPos);
-            yPos += 5;
-          });
-        }
-        yPos += 12;
-      }
-
-      // Elegant separator
-      pdf.setDrawColor(colors.line[0], colors.line[1], colors.line[2]);
-      pdf.setLineWidth(0.25);
-      pdf.line(marginLeft, yPos, pageWidth - marginRight, yPos);
-      yPos += 22;
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // STRATEGY CONTENT - PREMIUM TYPOGRAPHY
-    // ═══════════════════════════════════════════════════════════
-    
-    // Section header
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(13);
-    pdf.setTextColor(colors.dark[0], colors.dark[1], colors.dark[2]);
-    pdf.text('Strategy Overview', marginLeft, yPos);
-    yPos += 12;
-
-    // Content with premium Times typography
-    if (this.currentSolution.strategyReview) {
-      addBodyText(this.toPlainText(this.currentSolution.strategyReview));
-    } else if (this.currentSolution.description) {
-      addBodyText(this.toPlainText(this.currentSolution.description));
-    } else {
-      pdf.setFont('times', 'italic');
-      pdf.setFontSize(11);
-      pdf.setTextColor(colors.muted[0], colors.muted[1], colors.muted[2]);
-      pdf.text('No strategy content available.', marginLeft, yPos);
-      yPos += 10;
-    }
-
-    // ═══════════════════════════════════════════════════════════
-    // ELEGANT FOOTER
-    // ═══════════════════════════════════════════════════════════
-    
-    const totalPages = pdf.getNumberOfPages();
-    for (let i = 1; i <= totalPages; i++) {
-      pdf.setPage(i);
-      
-      // Subtle footer line
-      pdf.setDrawColor(colors.line[0], colors.line[1], colors.line[2]);
-      pdf.setLineWidth(0.2);
-      pdf.line(marginLeft, pageHeight - 16, pageWidth - marginRight, pageHeight - 16);
-      
-      // Footer text - refined
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(colors.muted[0], colors.muted[1], colors.muted[2]);
-      pdf.text('Global Solutions Lab', marginLeft, pageHeight - 10);
-      
-      // Page number - elegant format
-      pdf.setFont('times', 'italic');
-      pdf.text(`${i} of ${totalPages}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-    }
-
-    // Download
-    const filename = `${(this.currentSolution.title || 'solution').replace(/[^a-z0-9]/gi, '_')}.pdf`;
-    pdf.save(filename);
   }
 
   get isStrategyReviewBehindSteps(): boolean {
@@ -3247,7 +2943,7 @@ Infographic requirements:
 
   reviewStrategyChangesBeforeExport(): void {
     this.downloadDialog?.nativeElement.close();
-    this.studioActivePanel = null;
+    this.closeStudioTool();
     this.playgroundStepComponents?.first?.focusStrategySyncPanel();
   }
 
@@ -3300,7 +2996,7 @@ Infographic requirements:
       const title = this.currentSolution.title?.trim() || (this.fr ? 'Solution sans titre' : 'Untitled solution');
       const label = complete ? (this.fr ? 'Travail complet' : 'Complete work')
         : (this.fr ? 'Synthèse stratégique' : 'Strategy review');
-      const date = new Date().toLocaleDateString(this.fr ? 'fr-FR' : 'en-US', {dateStyle: 'long'});
+      const date = this.studioDate();
       const byline = this.exportContributors();
       const filename = complete ? this.buildCompleteWorkFileName(format) : this.buildDraftFileName(format);
       const html = complete ? this.buildCompleteWorkHtml() : this.exportHtml(this.exportDraftHtml);
@@ -3315,7 +3011,7 @@ Infographic requirements:
         const [{ Packer }, content] = await Promise.all([this.loadDocx(), prepareStudioContent(html)]);
         missingImages = content.missingImages;
         const blocks = this.buildStudioWordBlocks(content);
-        blob = await Packer.toBlob(this.buildDraftDocument(title, blocks, label, byline, date));
+        blob = await Packer.toBlob(await this.buildDraftDocument(title, blocks, label, byline, date));
       }
       this.triggerDownload(blob, filename);
       this.downloadStatus = missingImages
@@ -3331,9 +3027,10 @@ Infographic requirements:
     }
   }
 
-  private buildDraftDocument(
+  private async buildDraftDocument(
     title: string, contentBlocks: DraftDocxBlock[], label: string, byline: string, date: string
-  ): Document {
+  ): Promise<Document> {
+    const logo = await studioPhoto('/assets/img/gsl-logo.png', 96);
     const blocks = contentBlocks.length
       ? contentBlocks
       : [this.draftBodyParagraph('No draft content is available yet.', { italic: true, color: '6B7280' })];
@@ -3420,7 +3117,12 @@ Infographic requirements:
           children: [
             new this.docx!.Paragraph({
               keepNext: true, spacing: { after: 180 },
-              children: [new this.docx!.TextRun({text: 'Global Solutions Lab     /     ' + label, size: 19, color: '12675D'})],
+              children: [
+                ...(logo ? [new this.docx!.ImageRun({
+                  data: logo.data, type: 'jpg', transformation: {width: 23, height: 23},
+                })] : []),
+                new this.docx!.TextRun({text: '  Global Solutions Lab     /     ' + label, size: 19, color: '12675D'}),
+              ],
             }),
             new this.docx!.Paragraph({
               keepNext: true, spacing: { after: 90 },
@@ -3465,140 +3167,6 @@ Infographic requirements:
     });
   }
 
-  private draftMetadataTable(items: { label: string; value: string }[]): Table {
-    const widths = this.equalColumnWidths(9360, items.length);
-    return new this.docx!.Table({
-      width: { size: 9360, type: this.docx!.WidthType.DXA },
-      columnWidths: widths,
-      rows: [
-        new this.docx!.TableRow({
-          children: items.map((item, index) =>
-            new this.docx!.TableCell({
-              width: { size: widths[index], type: this.docx!.WidthType.DXA },
-              borders: this.draftBorders('D8DEE4'),
-              shading: { fill: index === 1 ? 'E6F1FB' : 'F8FAFC', type: this.docx!.ShadingType.CLEAR },
-              verticalAlign: this.docx!.VerticalAlign.CENTER,
-              margins: { top: 140, bottom: 140, left: 160, right: 160 },
-              children: [
-                new this.docx!.Paragraph({
-                  alignment: this.docx!.AlignmentType.CENTER,
-                  spacing: { after: 40 },
-                  children: [
-                    new this.docx!.TextRun({
-                      text: item.label.toUpperCase(),
-                      font: 'Arial',
-                      size: 16,
-                      bold: true,
-                      color: index === 1 ? '185FA5' : '64748B',
-                      allCaps: true,
-                    }),
-                  ],
-                }),
-                new this.docx!.Paragraph({
-                  alignment: this.docx!.AlignmentType.CENTER,
-                  children: [
-                    new this.docx!.TextRun({
-                      text: item.value,
-                      font: 'Arial',
-                      size: 20,
-                      color: index === 1 ? '0F3F71' : '111827',
-                      bold: true,
-                    }),
-                  ],
-                }),
-              ],
-            })
-          ),
-        }),
-      ],
-    });
-  }
-
-  private draftCallout(label: string, body: string, fillColor: string, borderColor: string, textColor: string): Table {
-    return new this.docx!.Table({
-      width: { size: 9360, type: this.docx!.WidthType.DXA },
-      columnWidths: [180, 9180],
-      rows: [
-        new this.docx!.TableRow({
-          children: [
-            new this.docx!.TableCell({
-              width: { size: 180, type: this.docx!.WidthType.DXA },
-              borders: { ...this.draftNoBorders(), left: { style: this.docx!.BorderStyle.SINGLE, size: 14, color: borderColor } },
-              shading: { fill: fillColor, type: this.docx!.ShadingType.CLEAR },
-              margins: { top: 100, bottom: 100, left: 80, right: 0 },
-              children: [new this.docx!.Paragraph({ children: [] })],
-            }),
-            new this.docx!.TableCell({
-              width: { size: 9180, type: this.docx!.WidthType.DXA },
-              borders: this.draftNoBorders(),
-              shading: { fill: fillColor, type: this.docx!.ShadingType.CLEAR },
-              margins: { top: 150, bottom: 150, left: 220, right: 240 },
-              children: [
-                new this.docx!.Paragraph({
-                  spacing: { after: 70 },
-                  children: [
-                    new this.docx!.TextRun({
-                      text: label.toUpperCase(),
-                      font: 'Arial',
-                      size: 17,
-                      bold: true,
-                      color: textColor,
-                      allCaps: true,
-                      characterSpacing: 60,
-                    }),
-                  ],
-                }),
-                new this.docx!.Paragraph({
-                  spacing: { line: 300 },
-                  children: [
-                    new this.docx!.TextRun({
-                      text: body,
-                      font: 'Arial',
-                      size: 21,
-                      color: textColor,
-                    }),
-                  ],
-                }),
-              ],
-            }),
-          ],
-        }),
-      ],
-    });
-  }
-
-  private draftSectionLabel(text: string, color: string): Paragraph {
-    return new this.docx!.Paragraph({
-      spacing: { before: 80, after: 90 },
-      children: [
-        new this.docx!.TextRun({
-          text: text.toUpperCase(),
-          font: 'Arial',
-          size: 17,
-          bold: true,
-          color,
-          allCaps: true,
-          characterSpacing: 100,
-        }),
-      ],
-    });
-  }
-
-  private draftHeading(text: string, level: 1 | 2 | 3): Paragraph {
-    return new this.docx!.Paragraph({
-      heading: level === 1 ? this.docx!.HeadingLevel.HEADING_1 : level === 2 ? this.docx!.HeadingLevel.HEADING_2 : this.docx!.HeadingLevel.HEADING_3,
-      children: [
-        new this.docx!.TextRun({
-          text,
-          font: 'Arial',
-          size: level === 1 ? 32 : level === 2 ? 28 : 23,
-          bold: true,
-          color: level === 1 ? '1F6B4C' : level === 2 ? '0F766E' : '185FA5',
-        }),
-      ],
-    });
-  }
-
   private draftBodyParagraph(
     text: string,
     opts: { bold?: boolean; italic?: boolean; color?: string; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType] } = {}
@@ -3616,12 +3184,23 @@ Infographic requirements:
     });
   }
 
-  private draftListParagraph(text: string, ordered = false): Paragraph {
-    return new this.docx!.Paragraph({
-      numbering: { reference: ordered ? 'draft-numbers' : 'draft-bullets', level: 0 },
-      spacing: { before: 40, after: 90, line: 300 },
-      children: this.buildDocxLinkedRuns(text, { font: 'Arial', size: 21, color: '444441' }),
-    });
+  private wordCellRuns(element: Element, size: number, bold = false): (TextRun | ExternalHyperlink)[] {
+    const word = this.docx!;
+    const runs: (TextRun | ExternalHyperlink)[] = [];
+    const visit = (node: Node, href = '', strong = false) => {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent) {
+        const text = node.textContent;
+        const run = new word.TextRun({ text, size, bold: bold || strong, font: 'Arial',
+          color: href || bold ? '11695D' : '253430', underline: href ? {} : undefined });
+        runs.push(href ? new word.ExternalHyperlink({ link: href, children: [run] }) : run);
+      } else if (node instanceof Element && !node.matches('script,style,template,noscript')) {
+        if (node.matches('br')) runs.push(new word.TextRun({break: 1}));
+        const link = node.getAttribute('href') || '';
+        node.childNodes.forEach(n => visit(n, /^https?:\/\//i.test(link) ? link : href, strong || node.matches('b,strong')));
+      }
+    };
+    visit(element);
+    return runs;
   }
 
   private draftCaption(text: string): Paragraph {
@@ -3638,11 +3217,6 @@ Infographic requirements:
 
   private draftBorders(color = 'E2E8F0') {
     const border = { style: this.docx!.BorderStyle.SINGLE, size: 1, color };
-    return { top: border, bottom: border, left: border, right: border };
-  }
-
-  private draftNoBorders() {
-    const border = { style: this.docx!.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
     return { top: border, bottom: border, left: border, right: border };
   }
 
@@ -3683,196 +3257,34 @@ Infographic requirements:
     return { label: 'Team', value: names.join(', ') };
   }
 
-  private buildBeautifulReportDocument(title: string, contentBlocks: DraftDocxBlock[]): Document {
-    const blocks = contentBlocks.length
-      ? contentBlocks
-      : [this.draftBodyParagraph('No report content is available yet.', { italic: true, color: '6B7280' })];
-
-    return new this.docx!.Document({
-      numbering: {
-        config: [
-          {
-            reference: 'draft-bullets',
-            levels: [
-              {
-                level: 0,
-                format: this.docx!.LevelFormat.BULLET,
-                text: '\u2022',
-                alignment: this.docx!.AlignmentType.LEFT,
-                style: { paragraph: { indent: { left: 720, hanging: 360 } } },
-              },
-            ],
-          },
-          {
-            reference: 'draft-numbers',
-            levels: [
-              {
-                level: 0,
-                format: this.docx!.LevelFormat.DECIMAL,
-                text: '%1.',
-                alignment: this.docx!.AlignmentType.LEFT,
-                style: { paragraph: { indent: { left: 720, hanging: 360 } } },
-              },
-            ],
-          },
-        ],
-      },
-      styles: {
-        default: {
-          document: {
-            run: { font: 'Arial', size: 22, color: '444441' },
-            paragraph: { spacing: { after: 120, line: 300 } },
-          },
-        },
-        paragraphStyles: [
-          {
-            id: 'Heading1',
-            name: 'Heading 1',
-            basedOn: 'Normal',
-            next: 'Normal',
-            quickFormat: true,
-            run: { size: 34, bold: true, font: 'Arial', color: '111827' },
-            paragraph: { spacing: { before: 360, after: 140 }, outlineLevel: 0 },
-          },
-          {
-            id: 'Heading2',
-            name: 'Heading 2',
-            basedOn: 'Normal',
-            next: 'Normal',
-            quickFormat: true,
-            run: { size: 28, bold: true, font: 'Arial', color: '0F766E' },
-            paragraph: { spacing: { before: 300, after: 120 }, outlineLevel: 1 },
-          },
-          {
-            id: 'Heading3',
-            name: 'Heading 3',
-            basedOn: 'Normal',
-            next: 'Normal',
-            quickFormat: true,
-            run: { size: 23, bold: true, font: 'Arial', color: '185FA5' },
-            paragraph: { spacing: { before: 220, after: 80 }, outlineLevel: 2 },
-          },
-        ],
-      },
-      sections: [
-        {
-          properties: {
-            page: {
-              size: { width: 12240, height: 15840 },
-              margin: { top: 1080, right: 1440, bottom: 1080, left: 1440 },
-            },
-          },
-          footers: { default: this.buildDraftFooter() },
-          children: [
-            ...this.buildReportCoverBlocks(title),
-            new this.docx!.Paragraph({ children: [new this.docx!.PageBreak()] }),
-            this.draftSectionLabel('Generated Report', '0F766E'),
-            this.draftHeading(this.getReportTypeForExport()?.title || 'Report', 1),
-            ...blocks,
-          ],
-        },
-      ],
-    });
-  }
-
-  private buildReportCoverBlocks(title: string): DraftDocxBlock[] {
-    const reportType = this.getReportTypeForExport()?.title || 'Report';
-    const peopleMeta = this.getReportPeopleMetadata();
-    const dateStr = new Date().toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-    const context = this.clampText(
-      this.getReportTypeForExport()?.summary ||
-        this.reportInstruction ||
-        'Generated from the current Step 5 draft and formatted for review, sharing, and follow-up action.',
-      520
-    );
-
-    return [
-      this.draftSpacer(980),
-      new this.docx!.Paragraph({
-        spacing: { after: 80 },
-        children: [
-          new this.docx!.TextRun({
-            text: 'NEWWORLD GAME REPORT',
-            font: 'Arial',
-            size: 20,
-            bold: true,
-            color: '1F6B4C',
-            allCaps: true,
-            characterSpacing: 120,
-          }),
-        ],
-      }),
-      new this.docx!.Paragraph({
-        spacing: { before: 40, after: 80 },
-        children: [
-          new this.docx!.TextRun({
-            text: title,
-            font: 'Arial',
-            size: 58,
-            bold: true,
-            color: '1F6B4C',
-          }),
-        ],
-      }),
-      new this.docx!.Paragraph({
-        spacing: { after: 180 },
-        children: [
-          new this.docx!.TextRun({
-            text: reportType,
-            font: 'Arial',
-            size: 28,
-            color: '163D2E',
-          }),
-        ],
-      }),
-      new this.docx!.Paragraph({
-        border: { bottom: { style: this.docx!.BorderStyle.SINGLE, size: 14, color: '1F6B4C', space: 6 } },
-        spacing: { after: 240 },
-        children: [new this.docx!.TextRun({ text: '', font: 'Arial', size: 4 })],
-      }),
-      this.draftMetadataTable([
-        { label: 'Solution', value: this.currentSolution?.title || 'Untitled Solution' },
-        { label: 'Generated', value: dateStr },
-        peopleMeta,
-      ]),
-      this.draftSpacer(300),
-      this.draftCallout('Report Context', context, 'E6F1FB', '185FA5', '0F3F71'),
-      this.draftSpacer(300),
-      this.draftMetadataTable([
-        { label: 'Source', value: 'Current draft' },
-        { label: 'Format', value: 'PDF and Word export' },
-      ]),
-    ];
-  }
-
-  openReportModal() {
-    this.showReportModal = true;
-    const selected = this.getSelectedReportType();
-    if (selected && !this.reportInstruction) {
-      this.reportInstruction = selected.instruction;
-    }
-  }
-
-  closeReportModal() {
-    this.showReportModal = false;
-  }
+  readonly reportCollections = [
+    { en: 'Strategy', fr: 'Stratégie', groups: ['summary', 'policy'] },
+    { en: 'Funding', fr: 'Financement', groups: ['funder'] },
+    { en: 'Outreach', fr: 'Communication', groups: ['article', 'social', 'teacher', 'conference', 'youtube'] },
+  ].map(item => ({ ...item, formats: this.reportTypes.filter(type => item.groups.includes(type.group))
+      .sort((a, b) => Number(b.id === 'executive-summary') - Number(a.id === 'executive-summary')) }));
 
   selectReportType(report: ReportType) {
+    this.reportOptions.set(this.selectedReportTypeId, { instruction: this.reportInstruction, focus: this.reportFocus });
+    const saved = this.reportOptions.get(report.id);
     this.selectedReportTypeId = report.id;
-    this.reportInstruction = report.instruction;
-    this.clearReportPdfCache();
+    this.reportInstruction = saved?.instruction ?? report.instruction;
+    this.reportFocus = saved?.focus ?? '';
+    this.reportError = '';
+    this.toolBody?.nativeElement.scrollTo(0, 0);
   }
 
-  getReportsByGroup(groupId: string): ReportType[] {
-    return this.reportTypes.filter((type) => type.group === groupId);
+  private reportDirections() {
+    const base = this.reportInstruction.trim() || this.getSelectedReportType()?.instruction || '';
+    return [base, this.reportFocus.trim()].filter(Boolean).join('\n\n');
   }
 
-  toggleReportGroup(groupId: string) {
-    this.reportGroupState[groupId] = !this.reportGroupState[groupId];
+  jumpToReportSection(select: HTMLSelectElement) {
+    const body = this.toolBody?.nativeElement;
+    if (!body || !select.value) return;
+    if (select.value === 'top') body.scrollTop = 0;
+    else body.querySelectorAll('article h2')[Number(select.value)]?.scrollIntoView({block: 'start'});
+    select.value = '';
   }
 
   private primaryReportIds = [
@@ -3925,11 +3337,12 @@ Infographic requirements:
       authors: this.getReportPeopleMetadata().value,
       context: { ...this.policyBriefContext },
       scope: { mode: this.policyBriefScope, focus: this.policyBriefScope === 'selected-component' ? this.policyBriefFocus.trim() : '' },
-      instruction: this.reportInstruction || POLICY_BRIEF_REPORT.instruction,
+      instruction: this.reportDirections() || POLICY_BRIEF_REPORT.instruction,
     };
   }
 
   async generateReport() {
+    if (this.reportLoading || this.downloadingReportDocx || this.downloadingReportPdf) return;
     if (!this.auth.currentUser?.uid) {
       this.reportError = 'Please sign in to generate a report.';
       return;
@@ -3951,289 +3364,105 @@ Infographic requirements:
       return;
     }
 
-    this.resetReportState();
+    this.reportError = '';
+    this.reportDownloadStatus = '';
     this.reportLoading = true;
-    this.reportResultTypeId = reportType?.id || '';
-    this.reportStatus = reportType
-      ? `Generating ${reportType.title}...`
-      : 'Generating report...';
-
-    const docId = this.afs.createId();
-    const collectionPath = `users/${this.auth.currentUser.uid}/report-requests/${docId}`;
-    const docRef: AngularFirestoreDocument<any> = this.afs.doc(collectionPath);
-
+    this.reportStatus = this.fr ? 'Rédaction du rapport…' : 'Writing your report…';
+    const title = this.currentSolution?.title?.trim() || (this.fr ? 'Solution sans titre' : 'Untitled solution');
+    const byline = this.exportContributors();
+    const type = reportType?.id || 'custom';
+    const docRef = this.afs.doc<any>('users/' + this.auth.currentUser.uid + '/report-requests/' + this.afs.createId());
     this.reportDocSub?.unsubscribe();
-    if (this.reportTimeoutHandle) {
-      clearTimeout(this.reportTimeoutHandle);
-    }
-    this.reportTimeoutHandle = setTimeout(() => {
+    const fail = (error: string) => {
       this.reportLoading = false;
       this.reportStatus = '';
-      this.reportError =
-        'Report generation took too long. Please retry.';
-      this.reportDocSub?.unsubscribe();
-    }, isPolicyBrief ? 550000 : 125000);
-
-    this.reportDocSub = docRef.valueChanges().subscribe((snapshot) => {
-      if (!snapshot?.status) {
+      this.reportError = error;
+      this.editingReport = true;
+    };
+    this.reportDocSub = this.watchStudioRequest(docRef, 550000, message => {
+      if (message) this.reportStatus = message;
+    }, snapshot => {
+      let policy: PolicyBrief | null = null;
+      try {
+        if (isPolicyBrief) policy = parsePolicyBrief(snapshot.policyBrief);
+      } catch {
+        fail('The policy brief is incomplete or has invalid citations. Please generate it again.');
         return;
       }
-
-      const state = snapshot.status.state;
-      if (state === 'PROCESSING') {
-        this.reportStatus = snapshot.status.message || 'AI is writing your report...';
-      } else if (state === 'COMPLETED') {
-        if (this.reportTimeoutHandle) {
-          clearTimeout(this.reportTimeoutHandle);
-          this.reportTimeoutHandle = undefined;
-        }
-        this.reportLoading = false;
-        this.reportStatus = '';
-        try {
-          this.policyBrief = isPolicyBrief ? parsePolicyBrief(snapshot.policyBrief) : null;
-        } catch {
-          this.reportError = 'The policy brief is incomplete or has invalid citations. Please generate it again.';
-          this.reportDocSub?.unsubscribe();
-          return;
-        }
-        this.reportText = this.policyBrief
-          ? policyBriefToText(this.policyBrief)
-          : this.sanitizeGeneratedReportText(snapshot.response ?? '');
-        this.reportFormatted = this.formatAiFeedback(this.reportText);
-        this.reportDocSub?.unsubscribe();
-      } else if (state === 'ERRORED') {
-        if (this.reportTimeoutHandle) {
-          clearTimeout(this.reportTimeoutHandle);
-          this.reportTimeoutHandle = undefined;
-        }
-        this.reportLoading = false;
-        this.reportStatus = '';
-        this.reportError =
-          snapshot.status?.message ||
-          snapshot.status?.error ||
-          'We could not generate the report. Please try again in a moment.';
-        this.reportDocSub?.unsubscribe();
+      const text = policy ? policyBriefToText(policy) :
+        typeof snapshot.response === 'string' ? snapshot.response.trim() : '';
+      // Policy title, date and author already appear in the masthead.
+      const start = policy ? text.indexOf('\n\nFor: ') : -1;
+      const body = start < 0 ? text : text.slice(start + 2);
+      const result = formatStudioReport(body, type);
+      if (!result.html) {
+        fail(this.fr ? 'Le rapport est vide. Réessayez.' : 'No report was returned. Please try again.');
+        return;
       }
-    });
-
-    try {
-      await docRef.set({ prompt, reportTypeId: reportType?.id || 'custom', ...(policyBriefRequest ? { policyBriefRequest } : {}) });
-      this.showReportModal = false;
-    } catch (error) {
-      console.error('Report generation request failed', error);
-      if (this.reportTimeoutHandle) {
-        clearTimeout(this.reportTimeoutHandle);
-        this.reportTimeoutHandle = undefined;
-      }
-      this.reportLoading = false;
+      // Replace a previous document only after the entire new one is usable.
+      this.policyBrief = policy;
+      this.reportText = text;
+      this.reportHeading = policy?.title || title;
+      this.reportByline = policy?.authors || byline;
+      this.reportDate = policy?.generatedOn || this.studioDate();
+      this.reportResultTypeId = type;
+      this.reportFormatted = result.html;
+      this.reportSections = result.sections;
       this.reportStatus = '';
-      this.reportError = 'Unable to reach the AI right now. Please retry.';
+      this.reportLoading = false;
+      this.editingReport = false;
+    }, fail);
+    try {
+      await docRef.set({ prompt, reportTypeId: type, ...(policyBriefRequest ? { policyBriefRequest } : {}) });
+    } catch {
       this.reportDocSub?.unsubscribe();
+      fail(this.fr ? 'Connexion impossible. Réessayez.' : 'Couldn’t start the report. Please try again.');
     }
   }
 
-  async downloadReportPdf() {
-    if (!this.reportText || this.downloadingReportPdf) {
-      return;
-    }
-    this.downloadingReportPdf = true;
-    this.reportDownloadStatus = this.reportPdfCache
-      ? 'Opening prepared PDF...'
-      : 'Preparing PDF export...';
-    let success = false;
-    try {
-      await this.waitForUiPaint();
-      const entry = await this.getOrBuildReportPdf(true);
-      this.triggerDownload(entry.blob, entry.filename);
-      success = true;
-      this.reportDownloadStatus = 'PDF download ready.';
-    } catch (error) {
-      console.error('Report PDF export failed', error);
-      this.reportDownloadStatus = 'PDF export failed. Please try again.';
-      this.reportError = 'Could not prepare the PDF. Please try again.';
-    } finally {
-      setTimeout(() => {
-        this.downloadingReportPdf = false;
-        this.reportDownloadStatus = success ? '' : this.reportDownloadStatus;
-      }, 500);
-    }
-  }
-
-  async downloadReportDocx() {
-    if (!this.reportText || this.downloadingReportDocx) {
-      return;
-    }
-
-    this.downloadingReportDocx = true;
-    this.reportDownloadStatus = 'Preparing Word export...';
-    let success = false;
-    try {
-      await this.waitForUiPaint();
-      const { Packer } = await this.loadDocx();
-      const isImpactBmcReport = this.getReportTypeForExport()?.id === 'business-model-canvas';
-      let doc: Document;
-
-      if (this.getReportTypeForExport()?.id === 'policy-brief' && this.policyBrief) {
-        const { buildPolicyBriefDocx } = await import('src/app/utils/policy-brief-export');
-        doc = buildPolicyBriefDocx(this.policyBrief);
-      } else if (isImpactBmcReport) {
-        this.reportDownloadStatus = 'Formatting Business Model Canvas...';
-        await this.waitForUiPaint();
-        const parsed = this.parseImpactBmcReport(this.reportText);
-        const children = this.buildImpactBmcDocxBlocks(parsed);
-        doc = this.buildBeautifulReportDocument(this.buildReportTitle(), children);
-      } else {
-        this.reportDownloadStatus = 'Formatting report document...';
-        await this.waitForUiPaint();
-        const title = this.buildReportTitle();
-        const cleaned = this.normalizeReportText(this.reportText);
-        const paragraphs = this.buildReportDocxParagraphs(cleaned);
-        doc = this.buildBeautifulReportDocument(title, paragraphs);
-      }
-
-      this.reportDownloadStatus = 'Packaging Word file...';
-      await this.waitForUiPaint();
-      const blob = await Packer.toBlob(doc);
-      this.triggerDownload(blob, this.buildReportFileName('docx'));
-      success = true;
-      this.reportDownloadStatus = 'Word download ready.';
-    } catch (error) {
-      console.error('Report Word export failed', error);
-      this.reportDownloadStatus = 'Word export failed. Please try again.';
-      this.reportError = 'Could not prepare the Word document. Please try again.';
-    } finally {
-      setTimeout(() => {
-        this.downloadingReportDocx = false;
-        this.reportDownloadStatus = success ? '' : this.reportDownloadStatus;
-      }, 500);
-    }
-  }
-
-  private clearReportPdfCache(): void {
-    this.reportPdfCache = null;
-    this.reportPdfBuildPromise = null;
-    this.reportPdfBuildKey = '';
-  }
-
-  private async getOrBuildReportPdf(showProgress: boolean): Promise<ReportPdfCacheEntry> {
-    const input = this.buildReportPdfInput();
-
-    if (this.reportPdfCache?.key === input.key) {
-      return this.reportPdfCache;
-    }
-
-    if (this.reportPdfBuildPromise && this.reportPdfBuildKey === input.key) {
-      if (showProgress) {
-        this.reportDownloadStatus = 'Finishing prepared PDF...';
-        await this.waitForUiPaint();
-      }
-      return this.reportPdfBuildPromise;
-    }
-
-    const promise = this.buildReportPdfEntry(input, showProgress)
-      .then((entry) => {
-        if (entry.key === this.buildReportPdfCacheKey()) {
-          this.reportPdfCache = entry;
-        }
-        return entry;
-      })
-      .finally(() => {
-        if (this.reportPdfBuildKey === input.key) {
-          this.reportPdfBuildPromise = null;
-          this.reportPdfBuildKey = '';
-        }
-      });
-
-    this.reportPdfBuildPromise = promise;
-    this.reportPdfBuildKey = input.key;
-    return promise;
-  }
-
-  private buildReportPdfInput(): {
-    key: string;
-    filename: string;
-    reportTypeId: string;
-    text: string;
-    title: string;
-  } {
-    const reportTypeId = this.getReportTypeForExport()?.id || 'report';
-    const title = this.buildReportTitle();
-    const filename = this.buildReportFileName('pdf');
-    const text =
-      reportTypeId === 'business-model-canvas'
-        ? this.reportText
-        : this.normalizeReportText(this.reportText);
-    const key = this.hashReportPdfInput(
-      [reportTypeId, title, filename, this.currentSolution?.title || '', this.reportText].join('\n')
-    );
-
-    return { key, filename, reportTypeId, text, title };
-  }
-
-  private buildReportPdfCacheKey(): string {
-    return this.buildReportPdfInput().key;
-  }
-
-  private hashReportPdfInput(value: string): string {
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i += 1) {
-      hash ^= value.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return `${value.length}-${(hash >>> 0).toString(16)}`;
-  }
-
-  private async buildReportPdfEntry(
-    input: {
-      key: string;
-      filename: string;
-      reportTypeId: string;
-      text: string;
-      title: string;
-    },
-    showProgress: boolean
-  ): Promise<ReportPdfCacheEntry> {
-    if (input.reportTypeId === 'policy-brief' && this.policyBrief) {
-      const { buildPolicyBriefPdf } = await import('src/app/utils/policy-brief-export');
-      return { key: input.key, filename: input.filename, blob: buildPolicyBriefPdf(this.policyBrief) };
-    }
-    const html =
-      input.reportTypeId === 'business-model-canvas'
-        ? this.buildStyledImpactBmcReportPrintHtml(input.text, input.title)
-        : this.buildStyledReportPrintHtml(input.text, input.title);
-    const blob = await this.renderPaginatedHtmlToPdfBlob(
-      html,
-      showProgress
-        ? async (message) => {
-            this.reportDownloadStatus = message;
-            await this.waitForUiPaint();
-          }
-        : undefined
-    );
-
+  private buildReportPdfInput() {
+    const type = this.getReportTypeForExport();
     return {
-      key: input.key,
-      filename: input.filename,
-      blob,
+      reportTypeId: type?.id || 'report', label: type?.title || 'Report', title: this.reportHeading,
+      byline: this.reportByline, date: this.reportDate, html: this.reportFormatted, fr: this.fr,
+      concise: type?.id === 'executive-summary',
     };
   }
 
-  private async waitForUiPaint(): Promise<void> {
-    if (typeof window === 'undefined') {
-      return;
+  async downloadReport(format: 'pdf' | 'docx') {
+    if (!this.reportFormatted || this.downloadingReportPdf || this.downloadingReportDocx) return;
+    this.downloadingReportPdf = format === 'pdf';
+    this.downloadingReportDocx = format === 'docx';
+    this.reportDownloadStatus = this.fr ? 'Préparation du fichier…' : 'Preparing your file…';
+    const input = this.buildReportPdfInput();
+    const filename = this.buildReportFileName(format);
+    try {
+      const policy = this.policyBrief;
+      let blob: Blob;
+      if (format === 'pdf') {
+        if (policy) {
+          const { buildPolicyBriefPdf } = await import('src/app/utils/policy-brief-export');
+          blob = buildPolicyBriefPdf(policy);
+        } else {
+          const { createStudioPdf } = await import('./studio-pdf');
+          blob = (await createStudioPdf(input)).blob;
+        }
+      } else {
+        const { Packer } = await this.loadDocx();
+        const doc = policy
+          ? (await import('src/app/utils/policy-brief-export')).buildPolicyBriefDocx(policy)
+          : await this.buildDraftDocument(input.title, this.buildStudioWordBlocks(await prepareStudioContent(input.html)),
+              input.label, input.byline, input.date);
+        blob = await Packer.toBlob(doc);
+      }
+      this.triggerDownload(blob, filename);
+      this.reportDownloadStatus = '';
+    } catch {
+      this.reportDownloadStatus = this.fr ? 'Impossible de préparer le fichier. Réessayez.' : 'Couldn’t prepare this file. Please try again.';
+    } finally {
+      this.downloadingReportPdf = false;
+      this.downloadingReportDocx = false;
     }
-
-    await new Promise<void>((resolve) => {
-      const raf = window.requestAnimationFrame || ((cb: FrameRequestCallback) => window.setTimeout(cb, 16));
-      raf(() => raf(() => resolve()));
-    });
-  }
-
-  private async yieldToBrowser(): Promise<void> {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
 
   ngOnDestroy(): void {
@@ -4246,11 +3475,6 @@ Infographic requirements:
     this.langSub?.unsubscribe();
     this.aiFeedbackDocSub?.unsubscribe();
     this.reportDocSub?.unsubscribe();
-    this.clearReportPdfCache();
-    if (this.reportTimeoutHandle) {
-      clearTimeout(this.reportTimeoutHandle);
-      this.reportTimeoutHandle = undefined;
-    }
     this.infographicDocSub?.unsubscribe();
     this.presentationRequestSub?.unsubscribe();
     this.insertRequestSub?.unsubscribe();
@@ -4319,26 +3543,6 @@ Infographic requirements:
     );
   }
 
-  private resetAiFeedbackState() {
-    this.aiFeedbackError = '';
-    this.aiFeedbackParsed = { scores: [], improvements: [] };
-    this.aiFeedbackFormatted = '';
-  }
-
-  private resetReportState() {
-    if (this.reportTimeoutHandle) {
-      clearTimeout(this.reportTimeoutHandle);
-      this.reportTimeoutHandle = undefined;
-    }
-    this.reportError = '';
-    this.reportText = '';
-    this.policyBrief = null;
-    this.reportResultTypeId = '';
-    this.reportFormatted = '';
-    this.reportDownloadStatus = '';
-    this.clearReportPdfCache();
-  }
-
   private parseAiFeedback(raw: string): AiFeedbackDisplay {
     const result: AiFeedbackDisplay = { scores: [], improvements: [] };
     if (!raw) {
@@ -4347,7 +3551,7 @@ Infographic requirements:
 
     const lines = raw
       .split(/\r?\n/)
-      .map((line) => line.trim())
+      .map(line => this.stripMarkdown(line.trim().replace(/^#{1,6}\s+/, '')))
       .filter((line) => line.length);
 
     let section: 'scores' | 'improvements' | 'readiness' | null = null;
@@ -4368,10 +3572,10 @@ Infographic requirements:
       const lowerLine = line.toLowerCase();
       if (lowerLine.startsWith('readiness level') || lowerLine.startsWith('niveau de préparation')) {
         section = 'readiness';
-        const [, details = ''] = line.split(/:/, 2);
+        const details = line.includes(':') ? line.slice(line.indexOf(':') + 1) : '';
         if (details.trim()) {
           const cleaned = this.stripMarkdown(details.trim());
-          const [label, ...rest] = cleaned.split(/[-–]/);
+          const [label, ...rest] = cleaned.split(/\s+[-–—]\s+/);
           result.readinessLevel = label?.trim();
           result.readinessDetails = rest.join('-').trim();
         }
@@ -4393,8 +3597,8 @@ Infographic requirements:
       } else if (section === 'readiness') {
         if (!result.readinessLevel) {
           result.readinessLevel = this.stripMarkdown(line);
-        } else if (!result.readinessDetails) {
-          result.readinessDetails = this.stripMarkdown(line);
+        } else {
+          result.readinessDetails = [result.readinessDetails, this.stripMarkdown(line)].filter(Boolean).join(' ');
         }
       }
     }
@@ -4403,7 +3607,7 @@ Infographic requirements:
   }
 
   private parseScoreLine(line: string): AiScoreCard | null {
-    const match = line.match(/^([^:]+):\s*(\d{1,2})\/10\s*(.*)$/i);
+    const match = line.match(/^(?:[-•]\s*)?([^:]+):\s*(\d{1,2})\s*\/\s*10\s*(.*)$/i);
     if (!match) {
       return { label: this.stripMarkdown(line), raw: line };
     }
@@ -4465,17 +3669,6 @@ Infographic requirements:
     return parts.length ? parts : [{ text: value }];
   }
 
-  private linkifyEscapedText(escapedValue: string): string {
-    return this.splitTextByUrls(escapedValue)
-      .map((part) => {
-        if (!part.url) {
-          return part.text;
-        }
-        return `<a href="${part.url}" target="_blank" rel="noopener noreferrer">${part.text}</a>`;
-      })
-      .join('');
-  }
-
   private buildDocxLinkedRuns(
     text: string,
     opts: { font?: string; size?: number; color?: string; bold?: boolean; italics?: boolean } = {}
@@ -4508,100 +3701,6 @@ Infographic requirements:
           }),
         ],
       });
-    });
-  }
-
-  private formatAiFeedback(value: string): string {
-    if (!value) {
-      return '';
-    }
-
-    // Process markdown tables first (before escaping HTML)
-    let formatted = this.formatMarkdownTables(value);
-
-    // Split by preserved table markers, escape non-table parts, then rejoin
-    const tableMarker = '<!--TABLE_PRESERVED-->';
-    const parts = formatted.split(tableMarker);
-    formatted = parts.map((part, index) => {
-      // Even indices are non-table content, odd indices are tables
-      if (index % 2 === 0) {
-        let escaped = this.escapeHtml(part);
-        // Format headings (## and ###)
-        escaped = escaped.replace(/^### (.+)$/gm, '<h4 class="text-base font-semibold text-slate-800 dark:text-slate-200 mt-4 mb-2">$1</h4>');
-        escaped = escaped.replace(/^## (.+)$/gm, '<h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mt-6 mb-3 border-b border-slate-200 dark:border-slate-700 pb-2">$1</h3>');
-        // Format bold and italic
-        escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
-        // Format bullet points
-        escaped = escaped.replace(/^- (.+)$/gm, '<li class="ml-4 list-disc text-slate-700 dark:text-slate-300">$1</li>');
-        // Wrap consecutive list items in <ul>
-        escaped = escaped.replace(/(<li[^>]*>.*?<\/li>\s*)+/gs, '<ul class="my-2 space-y-1">$&</ul>');
-        escaped = this.linkifyEscapedText(escaped);
-        // Format newlines
-        escaped = escaped.replace(/\n/g, '<br>');
-        // Clean up extra breaks after headings and lists
-        escaped = escaped.replace(/<\/h[34]><br>/g, '</h3>').replace(/<\/h4><br>/g, '</h4>');
-        escaped = escaped.replace(/<\/ul><br>/g, '</ul>');
-        return escaped;
-      }
-      return part; // Return table HTML as-is
-    }).join('');
-
-    return formatted;
-  }
-
-  private formatMarkdownTables(value: string): string {
-    // Match markdown tables and convert to HTML
-    const tableRegex = /(\|.+\|[\r\n]+\|[-:\| ]+\|[\r\n]+(?:\|.+\|[\r\n]*)+)/g;
-
-    return value.replace(tableRegex, (match) => {
-      const lines = match.trim().split('\n').filter(line => line.trim());
-      if (lines.length < 2) return match;
-
-      const headerRow = lines[0];
-      const separatorRow = lines[1];
-      const dataRows = lines.slice(2);
-
-      // Parse header
-      const headers = headerRow.split('|').filter(cell => cell.trim()).map(cell => cell.trim());
-
-      // Parse alignment from separator
-      const alignments = separatorRow.split('|').filter(cell => cell.trim()).map(cell => {
-        const trimmed = cell.trim();
-        if (trimmed.startsWith(':') && trimmed.endsWith(':')) return 'center';
-        if (trimmed.endsWith(':')) return 'right';
-        return 'left';
-      });
-
-      // Build HTML table
-      let html = '<!--TABLE_PRESERVED--><div class="overflow-x-auto my-4"><table class="min-w-full border-collapse border border-slate-300 dark:border-slate-600 text-sm">';
-
-      // Header
-      html += '<thead class="bg-slate-100 dark:bg-slate-800"><tr>';
-      headers.forEach((header, i) => {
-        const align = alignments[i] || 'left';
-        html += `<th class="border border-slate-300 dark:border-slate-600 px-3 py-2 text-${align} font-semibold text-slate-800 dark:text-slate-200">${this.escapeHtml(header)}</th>`;
-      });
-      html += '</tr></thead>';
-
-      // Body
-      html += '<tbody>';
-      dataRows.forEach((row, rowIdx) => {
-        const cells = row.split('|').filter(cell => cell.trim() !== '').map(cell => cell.trim());
-        const bgClass = rowIdx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50 dark:bg-slate-800/50';
-        html += `<tr class="${bgClass}">`;
-        cells.forEach((cell, i) => {
-          const align = alignments[i] || 'left';
-          // Handle bold in table cells
-          let cellContent = this.escapeHtml(cell);
-          cellContent = cellContent.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-          html += `<td class="border border-slate-300 dark:border-slate-600 px-3 py-2 text-${align} text-slate-700 dark:text-slate-300">${cellContent}</td>`;
-        });
-        html += '</tr>';
-      });
-      html += '</tbody></table></div><!--TABLE_PRESERVED-->';
-
-      return html;
     });
   }
 
@@ -4763,7 +3862,7 @@ Niveau de préparation: ______`;
     if (reportType?.id === 'policy-brief') {
       return this.buildPolicyBriefRequest().source ? 'Report Type: Policy Brief' : '';
     }
-    const instruction = (this.reportInstruction || reportType?.instruction || '').trim();
+    const instruction = this.reportDirections();
     const reportSource = this.buildReportSourceForAi();
 
     if (!reportSource || !instruction) {
@@ -4834,11 +3933,7 @@ INTEGRITY RULES:
     }
 
     const reportTitle = reportType?.title ? `Report Type: ${reportType.title}` : 'Report Type: Custom';
-    const evaluatorName = this.selectedAiEvaluator?.name
-      ? `Evaluator Persona: ${this.selectedAiEvaluator.name}`
-      : '';
-    const personaLine = evaluatorName ? `${evaluatorName}\n` : '';
-    return `${intro}\n\n${reportTitle}\n${personaLine}Instruction: ${instruction}\n\nSOURCE (Current Draft):\n${reportSource}`;
+    return `${intro}\n\n${reportTitle}\nInstruction: ${instruction}\n\nSOURCE (Current Draft):\n${reportSource}`;
   }
 
   private buildReportSourceForAi(): string {
@@ -5086,1139 +4181,6 @@ INTEGRITY RULES:
     return `${safeTitle || 'report'}-${safeType || 'report'}.${extension}`;
   }
 
-  private buildReportTitle(): string {
-    const projectTitle = (this.currentSolution?.title || '').trim();
-    const reportTitle = this.getReportTypeForExport()?.title?.trim() || 'Report';
-    if (projectTitle && projectTitle.toLowerCase() !== reportTitle.toLowerCase()) {
-      return `${projectTitle} — ${reportTitle}`;
-    }
-    return projectTitle || reportTitle;
-  }
-
-  private async downloadTextPdf(text: string, title: string, filename: string): Promise<void> {
-    const { default: jsPDF } = await import('jspdf');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginLeft = 22;
-    const marginRight = 22;
-    const contentWidth = pageWidth - marginLeft - marginRight;
-    let yPos = 22;
-
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(16);
-    pdf.text(title, marginLeft, yPos);
-    yPos += 10;
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(11);
-
-    const lines = pdf.splitTextToSize(text, contentWidth);
-    for (const line of lines) {
-      if (yPos + 6 > pageHeight - 22) {
-        pdf.addPage();
-        yPos = 22;
-      }
-      pdf.text(line, marginLeft, yPos);
-      yPos += 6;
-    }
-
-    this.addPdfFooter(pdf);
-    pdf.save(filename);
-  }
-
-  private async downloadReportPdfStyled(text: string, title: string, filename: string): Promise<void> {
-    const html = this.getReportTypeForExport()?.id === 'business-model-canvas'
-      ? this.buildStyledImpactBmcReportPrintHtml(text, title)
-      : this.buildStyledReportPrintHtml(text, title);
-    await this.renderPaginatedHtmlToPdf(html, filename);
-  }
-
-  private buildStyledReportPrintHtml(text: string, title: string): string {
-    return this.buildReportPrintShell(title, this.buildReportBodyHtml(text));
-  }
-
-  private buildStyledImpactBmcReportPrintHtml(text: string, title: string): string {
-    const parsed = this.parseImpactBmcReport(text);
-    const bodyHtml = `
-      <h2>Executive Overview</h2>
-      <p>${this.escapeHtml(parsed.executiveOverview || 'Not detailed in the current report.')}</p>
-      <section class="draft-callout">
-        <strong>Your Venture</strong>
-        <p>${this.escapeHtml(parsed.yourVenture || 'Not detailed in the current report.')}</p>
-      </section>
-      <h2>Impact Business Model Canvas</h2>
-      ${this.buildImpactBmcTableHtml(parsed.table)}
-    `;
-    return this.buildReportPrintShell(title, bodyHtml);
-  }
-
-  private buildReportPrintShell(title: string, bodyHtml: string): string {
-    const reportType = this.escapeHtml(this.getReportTypeForExport()?.title || 'Report');
-    const solutionTitle = this.escapeHtml(this.currentSolution?.title || 'Untitled Solution');
-    const peopleMeta = this.getReportPeopleMetadata();
-    const peopleLabel = this.escapeHtml(peopleMeta.label);
-    const peopleValue = this.escapeHtml(peopleMeta.value);
-    const generated = this.escapeHtml(
-      new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      })
-    );
-    const context = this.escapeHtml(
-      this.clampText(
-        this.getReportTypeForExport()?.summary ||
-          this.reportInstruction ||
-          'Generated from the current Step 5 draft and formatted for review, sharing, and follow-up action.',
-        520
-      )
-    );
-
-    return `
-      <style>
-        .draft-pdf-document {
-          width: 816px;
-          background: #f8fafc;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-        .draft-page {
-          position: relative;
-          box-sizing: border-box;
-          width: 816px;
-          height: 1056px;
-          padding: 72px;
-          background: #ffffff;
-          color: #444441;
-          font-family: Arial, Helvetica, sans-serif;
-          line-height: 1.55;
-          overflow: hidden;
-        }
-        .draft-page * { box-sizing: border-box; }
-        .draft-page-body {
-          height: 872px;
-          overflow: hidden;
-        }
-        .draft-cover-page .draft-page-body {
-          padding-top: 68px;
-        }
-        .draft-content-source {
-          position: absolute;
-          left: -99999px;
-          top: 0;
-          width: 672px;
-          visibility: hidden;
-          pointer-events: none;
-          font-family: Arial, Helvetica, sans-serif;
-          line-height: 1.55;
-        }
-        .draft-kicker {
-          margin: 0 0 16px;
-          text-align: left;
-          color: #1f6b4c;
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-        }
-        .draft-title {
-          margin: 0 0 12px;
-          max-width: 670px;
-          text-align: left;
-          color: #1f6b4c;
-          font-size: 40px;
-          line-height: 1.12;
-          font-weight: 800;
-        }
-        .draft-subtitle {
-          margin: 0 0 26px;
-          color: #163d2e;
-          font-size: 18px;
-          line-height: 1.3;
-        }
-        .draft-rule {
-          width: 100%;
-          height: 7px;
-          margin: 0 0 32px;
-          background: #1f6b4c;
-        }
-        .draft-meta {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 0;
-          margin: 0 0 28px;
-          border: 1px solid #d8dee4;
-        }
-        .draft-meta-two {
-          grid-template-columns: repeat(2, 1fr);
-        }
-        .draft-meta div {
-          min-height: 86px;
-          padding: 14px 12px;
-          border-right: 1px solid #d8dee4;
-          background: #f8fafc;
-          text-align: center;
-        }
-        .draft-meta div:nth-child(2) { background: #e6f1fb; }
-        .draft-meta div:last-child { border-right: 0; }
-        .draft-meta span {
-          display: block;
-          margin-bottom: 7px;
-          color: #64748b;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .draft-meta strong {
-          display: block;
-          color: #111827;
-          font-size: 13px;
-          line-height: 1.35;
-        }
-        .draft-callout {
-          margin: 0 0 24px;
-          padding: 16px 20px;
-          border-left: 8px solid #1d9e75;
-          background: #e1f5ee;
-          color: #085041;
-        }
-        .draft-callout strong {
-          display: block;
-          margin-bottom: 7px;
-          font-size: 11px;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-        }
-        .draft-callout p {
-          margin: 0;
-          font-size: 14px;
-          line-height: 1.55;
-        }
-        .draft-section-label {
-          margin: 0 0 8px;
-          color: #0f766e;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-        }
-        .draft-content h1 {
-          margin: 0 0 18px;
-          color: #111827;
-          font-size: 28px;
-          line-height: 1.18;
-        }
-        .draft-content h2 {
-          margin: 30px 0 12px;
-          padding-bottom: 7px;
-          border-bottom: 2px solid #cfe0d8;
-          color: #1f6b4c;
-          font-size: 21px;
-          line-height: 1.25;
-        }
-        .draft-content h3,
-        .draft-content h4,
-        .draft-content h5,
-        .draft-content h6 {
-          margin: 24px 0 10px;
-          color: #185fa5;
-          font-size: 16px;
-          line-height: 1.3;
-        }
-        .draft-content p,
-        .draft-content li {
-          color: #444441;
-          font-size: 14px;
-          line-height: 1.58;
-        }
-        .draft-content a {
-          color: #0f766e;
-          text-decoration: underline;
-          overflow-wrap: anywhere;
-        }
-        .draft-content p { margin: 0 0 13px; }
-        .draft-content ul,
-        .draft-content ol {
-          margin: 8px 0 18px 22px;
-          padding: 0;
-        }
-        .draft-content li { margin: 0 0 7px; padding-left: 4px; }
-        .report-indexed {
-          padding-left: 24px;
-          text-indent: -24px;
-        }
-        .report-indexed strong {
-          color: #0f766e;
-        }
-        .draft-content table {
-          width: 100%;
-          margin: 22px 0;
-          border-collapse: collapse;
-          table-layout: fixed;
-          font-size: 12px;
-        }
-        .draft-content th {
-          padding: 11px 12px;
-          border: 1px solid #cbd5e1;
-          background: #0f766e;
-          color: #ffffff;
-          text-align: left;
-        }
-        .draft-content td {
-          padding: 11px 12px;
-          border: 1px solid #cbd5e1;
-          color: #334155;
-          vertical-align: top;
-        }
-        .draft-content tr:nth-child(even) td { background: #f8fafc; }
-        .report-bmc-table td strong {
-          display: block;
-          margin-bottom: 6px;
-          color: #0f766e;
-          font-size: 10px;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-        }
-        .report-bmc-table td p {
-          margin: 0;
-          font-size: 11px;
-          line-height: 1.45;
-        }
-        .draft-page-footer {
-          position: absolute;
-          left: 72px;
-          right: 72px;
-          bottom: 42px;
-          display: flex;
-          justify-content: space-between;
-          gap: 24px;
-          padding-top: 12px;
-          border-top: 1px solid #d8dee4;
-          color: #6b7280;
-          font-size: 11px;
-        }
-      </style>
-      <article class="draft-pdf-document">
-        <section class="draft-page draft-cover-page">
-          <div class="draft-page-body">
-            <p class="draft-kicker">NEWWORLD GAME REPORT</p>
-            <h1 class="draft-title">${this.escapeHtml(title)}</h1>
-            <p class="draft-subtitle">${reportType}</p>
-            <div class="draft-rule"></div>
-            <section class="draft-meta">
-              <div><span>Solution</span><strong>${solutionTitle}</strong></div>
-              <div><span>Generated</span><strong>${generated}</strong></div>
-              <div><span>${peopleLabel}</span><strong>${peopleValue}</strong></div>
-            </section>
-            <section class="draft-callout">
-              <strong>Report Context</strong>
-              <p>${context}</p>
-            </section>
-            <section class="draft-meta draft-meta-two">
-              <div><span>Source</span><strong>Current draft</strong></div>
-              <div><span>Format</span><strong>PDF and Word export</strong></div>
-            </section>
-          </div>
-          <footer class="draft-page-footer">
-            <span>Global Solutions Lab | Developing solutions for global and local problems.</span>
-            <span class="draft-page-number"></span>
-          </footer>
-        </section>
-        <div class="draft-pages"></div>
-        <section class="draft-content-source draft-content">
-          <p class="draft-section-label">Generated Report</p>
-          <h1>${reportType}</h1>
-          ${bodyHtml}
-        </section>
-      </article>
-    `;
-  }
-
-  private buildReportBodyHtml(text: string): string {
-    const lines = text.split(/\r?\n/).map((line) => line.trim());
-    let html = '';
-    let listMode: 'ul' | 'ol' | null = null;
-
-    const closeList = () => {
-      if (listMode) {
-        html += `</${listMode}>`;
-        listMode = null;
-      }
-    };
-
-    for (const line of lines) {
-      if (!line) {
-        closeList();
-        continue;
-      }
-
-      if (this.isReportHeading(line)) {
-        closeList();
-        html += `<h2>${this.escapeHtml(line.replace(/:\s*$/, ''))}</h2>`;
-        continue;
-      }
-
-      if (line.startsWith('•') || line.startsWith('  •')) {
-        const bulletText = line.replace(/^\s*•\s*/, '');
-        if (listMode !== 'ul') {
-          closeList();
-          html += '<ul>';
-          listMode = 'ul';
-        }
-        html += `<li>${this.linkifyEscapedText(this.escapeHtml(bulletText))}</li>`;
-        continue;
-      }
-
-      const numberedMatch = line.match(/^(\d+\.|[A-H]\.)\s+(.+)/);
-      if (numberedMatch) {
-        const label = numberedMatch[1];
-        const rest = numberedMatch[2];
-        if (/^\d+\.$/.test(label)) {
-          if (listMode !== 'ol') {
-            closeList();
-            html += '<ol>';
-            listMode = 'ol';
-          }
-          html += `<li>${this.linkifyEscapedText(this.escapeHtml(rest))}</li>`;
-        } else {
-          closeList();
-          html += `<p class="report-indexed"><strong>${this.escapeHtml(label)}</strong> ${this.linkifyEscapedText(this.escapeHtml(rest))}</p>`;
-        }
-        continue;
-      }
-
-      closeList();
-      html += `<p>${this.linkifyEscapedText(this.escapeHtml(line))}</p>`;
-    }
-
-    closeList();
-    return html || '<p>No report content is available yet.</p>';
-  }
-
-  private buildImpactBmcTableHtml(data: ImpactBmcTableData): string {
-    const cell = (label: string, value: string, attrs = '') => `
-      <td ${attrs}>
-        <strong>${this.escapeHtml(label)}</strong>
-        <p>${this.escapeHtml(value || 'Not detailed in the current report.')}</p>
-      </td>
-    `;
-
-    return `
-      <table class="report-bmc-table">
-        <tbody>
-          <tr>${cell('Problem Statement', data.problemStatement, 'colspan="5"')}</tr>
-          <tr>${cell('Mission Statement', data.missionStatement, 'colspan="5"')}</tr>
-          <tr>
-            ${cell('Key Partners', data.keyPartners)}
-            ${cell('Key Activities', data.keyActivities)}
-            ${cell('Value Proposition', data.valueProposition)}
-            ${cell('Stakeholder Relationships', data.stakeholderRelationships)}
-            ${cell('Stakeholder Segments', data.stakeholderSegments)}
-          </tr>
-          <tr>
-            ${cell('Key Resources', data.keyResources, 'colspan="2"')}
-            ${cell('Channels', data.channels, 'colspan="3"')}
-          </tr>
-          <tr>
-            ${cell('Cost Structure', data.costStructure, 'colspan="3"')}
-            ${cell('Revenue Streams', data.revenueStreams, 'colspan="2"')}
-          </tr>
-          <tr>${cell('Intended Impact', data.intendedImpact, 'colspan="5"')}</tr>
-        </tbody>
-      </table>
-    `;
-  }
-
-  private buildReportDocxParagraphs(text: string): Array<Paragraph | Table> {
-    const lines = text.split(/\r?\n/).map((line) => line.trim());
-    const blocks: DraftDocxBlock[] = [];
-    const isImpactBmcReport = this.getReportTypeForExport()?.id === 'business-model-canvas';
-    let bmcTableInserted = false;
-    let skipBmcBody = false;
-
-    for (const line of lines) {
-      if (!line) {
-        continue;
-      }
-
-      if (this.isReportHeading(line)) {
-        const headingText = line.replace(/:\s*$/, '');
-
-        blocks.push(this.draftHeading(headingText, 2));
-
-        if (isImpactBmcReport && /business model canvas/i.test(headingText)) {
-          blocks.push(this.buildImpactBmcTable());
-          bmcTableInserted = true;
-          skipBmcBody = true;
-          continue;
-        }
-
-        skipBmcBody = false;
-        continue;
-      }
-
-      if (skipBmcBody) {
-        continue;
-      }
-
-      if (line.startsWith('•') || line.startsWith('  •')) {
-        const bulletText = line.replace(/^\s*•\s*/, '');
-        blocks.push(this.draftListParagraph(bulletText));
-        continue;
-      }
-
-      const numberedMatch = line.match(/^(\d+\.|[A-H]\.)\s+(.+)/);
-      if (numberedMatch) {
-        if (/^\d+\.$/.test(numberedMatch[1])) {
-          blocks.push(this.draftListParagraph(numberedMatch[2], true));
-        } else {
-          blocks.push(
-            new this.docx!.Paragraph({
-              spacing: { before: 40, after: 90, line: 300 },
-              indent: { left: 360 },
-              children: [
-                new this.docx!.TextRun({
-                  text: `${numberedMatch[1]}  `,
-                  font: 'Arial',
-                  size: 21,
-                  bold: true,
-                  color: '0F766E',
-                }),
-                ...this.buildDocxLinkedRuns(numberedMatch[2], {
-                  font: 'Arial',
-                  size: 21,
-                  color: '444441',
-                }),
-              ],
-            })
-          );
-        }
-        continue;
-      }
-
-      blocks.push(this.draftBodyParagraph(line));
-    }
-
-    if (isImpactBmcReport && !bmcTableInserted) {
-      blocks.push(this.draftHeading('Impact Business Model Canvas', 2));
-      blocks.push(this.buildImpactBmcTable());
-    }
-
-    return blocks;
-  }
-
-  private parseImpactBmcReport(text: string): {
-    executiveOverview: string;
-    yourVenture: string;
-    table: ImpactBmcTableData;
-  } {
-    const sanitizedText = text
-      .replace(/<br\s*\/?>\s*-\s*/gi, '\n- ')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\s*br\s*/gi, '\n');
-    const normalized = (value: string) =>
-      value
-        .trim()
-        .toLowerCase()
-        .replace(/[:\s]+$/g, '');
-
-    const result = {
-      executiveOverview: '',
-      yourVenture: '',
-      problemStatement: '',
-      missionStatement: '',
-      keyPartners: '',
-      keyActivities: '',
-      valueProposition: '',
-      stakeholderRelationships: '',
-      stakeholderSegments: '',
-      keyResources: '',
-      channels: '',
-      costStructure: '',
-      revenueStreams: '',
-      intendedImpact: '',
-    };
-    const labelMap: Record<string, keyof typeof result> = {
-      'executive overview': 'executiveOverview',
-      'your venture': 'yourVenture',
-      'problem statement': 'problemStatement',
-      'mission statement': 'missionStatement',
-      'key partners': 'keyPartners',
-      'key activities': 'keyActivities',
-      'value proposition': 'valueProposition',
-      'stakeholder relationships': 'stakeholderRelationships',
-      'stakeholder segments': 'stakeholderSegments',
-      'key resources': 'keyResources',
-      channels: 'channels',
-      'cost structure': 'costStructure',
-      'revenue streams': 'revenueStreams',
-      'intended impact': 'intendedImpact',
-    };
-
-    const lines = sanitizedText.split(/\r?\n/);
-    let currentKey: keyof typeof result | null = null;
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line) {
-        if (currentKey && result[currentKey]) {
-          result[currentKey] += '\n';
-        }
-        continue;
-      }
-
-      const inlineMatch = line.match(/^([^:]+):\s*(.*)$/);
-      if (inlineMatch) {
-        const label = normalized(inlineMatch[1]);
-        const mappedKey = labelMap[label];
-        if (mappedKey) {
-          currentKey = mappedKey;
-          const remainder = inlineMatch[2]?.trim();
-          if (remainder) {
-            result[currentKey] = remainder;
-          }
-          continue;
-        }
-      }
-
-      const maybeLabel = normalized(line);
-      const mappedKey = labelMap[maybeLabel];
-      if (mappedKey) {
-        currentKey = mappedKey;
-        continue;
-      }
-
-      if (currentKey) {
-        result[currentKey] = result[currentKey]
-          ? `${result[currentKey]}\n${line}`
-          : line;
-      }
-    }
-
-    const cleaned = (value: string) => value.trim();
-    return {
-      executiveOverview: cleaned(result.executiveOverview),
-      yourVenture: cleaned(result.yourVenture),
-      table: {
-        problemStatement: cleaned(result.problemStatement),
-        missionStatement: cleaned(result.missionStatement),
-        keyPartners: cleaned(result.keyPartners),
-        keyActivities: cleaned(result.keyActivities),
-        valueProposition: cleaned(result.valueProposition),
-        stakeholderRelationships: cleaned(result.stakeholderRelationships),
-        stakeholderSegments: cleaned(result.stakeholderSegments),
-        keyResources: cleaned(result.keyResources),
-        channels: cleaned(result.channels),
-        costStructure: cleaned(result.costStructure),
-        revenueStreams: cleaned(result.revenueStreams),
-        intendedImpact: cleaned(result.intendedImpact),
-      },
-    };
-  }
-
-  private buildImpactBmcDocxBlocks(parsed: {
-    executiveOverview: string;
-    yourVenture: string;
-    table: ImpactBmcTableData;
-  }): Array<Paragraph | Table> {
-    const blocks: Array<Paragraph | Table> = [];
-
-    blocks.push(this.draftHeading('Executive Overview', 2));
-    blocks.push(
-      parsed.executiveOverview
-        ? this.draftBodyParagraph(parsed.executiveOverview)
-        : this.draftBodyParagraph('Not detailed in the current report.', { italic: true, color: '6B7280' })
-    );
-
-    blocks.push(
-      this.draftCallout(
-        'Your Venture',
-        parsed.yourVenture || 'Not detailed in the current report.',
-        'E1F5EE',
-        '1D9E75',
-        '085041'
-      )
-    );
-
-    blocks.push(this.draftHeading('Impact Business Model Canvas', 2));
-    blocks.push(this.buildImpactBmcTable(parsed.table));
-    return blocks;
-  }
-
-  private async downloadImpactBmcPdf(text: string, filename: string): Promise<void> {
-    const { default: jsPDF } = await import('jspdf');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginLeft = 22;
-    const marginRight = 22;
-    const contentWidth = pageWidth - marginLeft - marginRight;
-    let yPos = 22;
-
-    const parsed = this.parseImpactBmcReport(text);
-
-    const setHeading = (size: number) => {
-      pdf.setFont('times', 'bold');
-      pdf.setFontSize(size);
-    };
-    const setBody = (size = 11) => {
-      pdf.setFont('times', 'normal');
-      pdf.setFontSize(size);
-    };
-    const addPageIfNeeded = (heightNeeded: number) => {
-      if (yPos + heightNeeded > pageHeight - 22) {
-        pdf.addPage();
-        yPos = 22;
-      }
-    };
-
-    setHeading(18);
-    const title = this.buildReportTitle();
-    const titleWrapped = pdf.splitTextToSize(title, contentWidth);
-    pdf.text(titleWrapped, marginLeft, yPos);
-    yPos += titleWrapped.length * 7 + 4;
-    pdf.setLineWidth(0.3);
-    pdf.line(marginLeft, yPos, marginLeft + contentWidth, yPos);
-    yPos += 6;
-
-    setHeading(13);
-    pdf.text('Executive Overview', marginLeft, yPos);
-    yPos += 7;
-
-    setBody(11);
-    if (parsed.executiveOverview) {
-      const wrapped = pdf.splitTextToSize(parsed.executiveOverview, contentWidth);
-      for (const segment of wrapped) {
-        addPageIfNeeded(6);
-        pdf.text(segment, marginLeft, yPos);
-        yPos += 6;
-      }
-    }
-    yPos += 4;
-
-    if (parsed.yourVenture) {
-      addPageIfNeeded(6);
-      pdf.setFont('times', 'bold');
-      pdf.text('Your Venture:', marginLeft, yPos);
-      pdf.setFont('times', 'normal');
-      const labelWidth = pdf.getTextWidth('Your Venture: ') + 2;
-      const wrapped = pdf.splitTextToSize(parsed.yourVenture, contentWidth - labelWidth);
-      pdf.text(wrapped[0] || '', marginLeft + labelWidth, yPos);
-      yPos += 6;
-      for (let i = 1; i < wrapped.length; i += 1) {
-        addPageIfNeeded(6);
-        pdf.text(wrapped[i], marginLeft, yPos);
-        yPos += 6;
-      }
-    } else {
-      yPos = this.drawPdfFillLine(pdf, marginLeft, marginRight, yPos, 'Your Venture:');
-    }
-
-    yPos += 2;
-    yPos = this.drawImpactBmcTablePdf(pdf, marginLeft, contentWidth, yPos, parsed.table);
-
-    this.addPdfFooter(pdf);
-    pdf.save(filename);
-  }
-
-  private buildReportFooter(): Footer {
-    return new this.docx!.Footer({
-      children: [
-        new this.docx!.Paragraph({
-          border: {
-            top: { style: this.docx!.BorderStyle.SINGLE, size: 2, color: 'BEBEBE' },
-          },
-          children: [
-            new this.docx!.TextRun({ text: 'Global Solutions Lab  \u00B7  ', size: 15, color: '999999', font: 'Calibri' }),
-            new this.docx!.ExternalHyperlink({
-              link: 'https://newworld-game.org/',
-              children: [
-                new this.docx!.TextRun({
-                  text: 'Global Solutions Lab',
-                  size: 15,
-                  color: '787878',
-                  font: 'Calibri',
-                }),
-              ],
-            }),
-          ],
-          spacing: { before: 100 },
-        }),
-      ],
-    });
-  }
-
-  private addPdfFooter(pdf: jsPDF): void {
-    const totalPages = pdf.getNumberOfPages();
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginLeft = 25;
-    const marginRight = 25;
-    const y = pageHeight - 12;
-
-    for (let page = 1; page <= totalPages; page += 1) {
-      pdf.setPage(page);
-
-      pdf.setDrawColor(190, 190, 190);
-      pdf.setLineWidth(0.2);
-      pdf.line(marginLeft, y - 5, pageWidth - marginRight, y - 5);
-
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(7.5);
-      pdf.setTextColor(150, 150, 150);
-
-      if (typeof (pdf as any).textWithLink === 'function') {
-        const prefix = 'Global Solutions Lab  \u00B7  ';
-        pdf.text(prefix, marginLeft, y);
-        const prefixWidth = pdf.getTextWidth(prefix);
-        pdf.setTextColor(120, 120, 120);
-        (pdf as any).textWithLink('Global Solutions Lab', marginLeft + prefixWidth, y, {
-          url: 'https://newworld-game.org/',
-        });
-      } else {
-        pdf.text('Global Solutions Lab  \u00B7  Developing solutions for global and local problems.', marginLeft, y);
-      }
-
-      pdf.setTextColor(150, 150, 150);
-      const pageText = `${page} of ${totalPages}`;
-      const pageTextWidth = pdf.getTextWidth(pageText);
-      pdf.text(pageText, pageWidth - marginRight - pageTextWidth, y);
-
-      pdf.setTextColor(0, 0, 0);
-    }
-  }
-
-  private drawPdfFillLine(
-    pdf: jsPDF,
-    marginLeft: number,
-    marginRight: number,
-    yPos: number,
-    label: string
-  ): number {
-    pdf.setFont('times', 'bold');
-    pdf.setFontSize(11);
-    pdf.text(label, marginLeft, yPos);
-
-    const labelWidth = pdf.getTextWidth(label) + 2;
-    const lineStart = marginLeft + labelWidth;
-    const lineEnd = pdf.internal.pageSize.getWidth() - marginRight;
-    pdf.setLineWidth(0.2);
-    pdf.line(lineStart, yPos + 1, lineEnd, yPos + 1);
-
-    pdf.setFont('times', 'normal');
-    pdf.setFontSize(11);
-    return yPos + 6;
-  }
-
-  private drawImpactBmcTablePdf(
-    pdf: jsPDF,
-    marginLeft: number,
-    contentWidth: number,
-    startY: number,
-    data?: ImpactBmcTableData
-  ): number {
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const colWidth = contentWidth / 5;
-    const rowHeights = {
-      problem: 14,
-      mission: 14,
-      top: 34,
-      middle: 26,
-      cost: 18,
-      impact: 14,
-    };
-    const shadedColor = [217, 217, 217];
-    const borderWidth = 0.3;
-
-    const drawCell = (
-      x: number,
-      y: number,
-      width: number,
-      height: number,
-      label: string,
-      content = '',
-      shaded = false
-    ) => {
-      if (shaded) {
-        pdf.setFillColor(shadedColor[0], shadedColor[1], shadedColor[2]);
-        pdf.rect(x, y, width, height, 'F');
-      }
-      pdf.setLineWidth(borderWidth);
-      pdf.rect(x, y, width, height);
-      pdf.setFont('times', 'bold');
-      pdf.setFontSize(10);
-      pdf.text(label, x + 2, y + 4);
-      pdf.setFont('times', 'normal');
-      pdf.setFontSize(9);
-      if (content) {
-        const textX = x + 2;
-        const textY = y + 8;
-        const textWidth = width - 4;
-        const textHeight = height - 10;
-        const wrapped = pdf.splitTextToSize(content, textWidth);
-        let lineY = textY;
-        for (const segment of wrapped) {
-          if (lineY > y + textHeight) {
-            break;
-          }
-          pdf.text(segment, textX, lineY);
-          lineY += 4;
-        }
-      }
-    };
-
-    const totalHeight =
-      rowHeights.problem +
-      rowHeights.mission +
-      rowHeights.top +
-      rowHeights.middle +
-      rowHeights.cost +
-      rowHeights.impact +
-      4;
-
-    let y = startY;
-    if (y + totalHeight > pageHeight - 22) {
-      pdf.addPage();
-      y = 22;
-    }
-
-    drawCell(marginLeft, y, contentWidth, rowHeights.problem, 'Problem Statement', data?.problemStatement || '', true);
-    y += rowHeights.problem;
-
-    drawCell(marginLeft, y, contentWidth, rowHeights.mission, 'Mission Statement', data?.missionStatement || '', true);
-    y += rowHeights.mission;
-
-    const x0 = marginLeft;
-    const x1 = marginLeft + colWidth;
-    const x2 = marginLeft + colWidth * 2;
-    const x3 = marginLeft + colWidth * 3;
-    const x4 = marginLeft + colWidth * 4;
-
-    drawCell(x0, y, colWidth, rowHeights.top + rowHeights.middle, 'Key Partners', data?.keyPartners || '');
-    drawCell(x1, y, colWidth, rowHeights.top, 'Key Activities', data?.keyActivities || '');
-    drawCell(x2, y, colWidth, rowHeights.top + rowHeights.middle, 'Value Proposition', data?.valueProposition || '');
-    drawCell(x3, y, colWidth, rowHeights.top, 'Stakeholder Relationships', data?.stakeholderRelationships || '');
-    drawCell(x4, y, colWidth, rowHeights.top + rowHeights.middle, 'Stakeholder Segments', data?.stakeholderSegments || '');
-
-    drawCell(x1, y + rowHeights.top, colWidth, rowHeights.middle, 'Key Resources', data?.keyResources || '');
-    drawCell(x3, y + rowHeights.top, colWidth, rowHeights.middle, 'Channels', data?.channels || '');
-    y += rowHeights.top + rowHeights.middle;
-
-    drawCell(x0, y, colWidth * 3, rowHeights.cost, 'Cost Structure', data?.costStructure || '');
-    drawCell(x3, y, colWidth * 2, rowHeights.cost, 'Revenue Streams', data?.revenueStreams || '');
-    y += rowHeights.cost;
-
-    drawCell(x0, y, contentWidth, rowHeights.impact, 'Intended Impact', data?.intendedImpact || '', true);
-    y += rowHeights.impact;
-
-    return y + 4;
-  }
-
-  private buildImpactBmcTable(data?: ImpactBmcTableData): Table {
-    const totalWidth = 9360;
-    const columnWidths = this.equalColumnWidths(totalWidth, 5);
-    const border = {
-      style: this.docx!.BorderStyle.SINGLE,
-      size: 1,
-      color: 'CBD5E1',
-    };
-
-    const makeCell = (
-      label: string,
-      content?: string,
-      options?: { shaded?: boolean; columnSpan?: number; rowSpan?: number; lines?: number }
-    ) => {
-      const columnSpan = options?.columnSpan || 1;
-      return new this.docx!.TableCell({
-        columnSpan: options?.columnSpan,
-        rowSpan: options?.rowSpan,
-        width: { size: columnWidths.slice(0, columnSpan).reduce((sum, width) => sum + width, 0), type: this.docx!.WidthType.DXA },
-        shading: { type: this.docx!.ShadingType.CLEAR, fill: options?.shaded ? 'E1F5EE' : 'FFFFFF' },
-        borders: { top: border, bottom: border, left: border, right: border },
-        verticalAlign: this.docx!.VerticalAlign.TOP,
-        margins: { top: 130, bottom: 130, left: 140, right: 140 },
-        children: [
-          new this.docx!.Paragraph({
-            spacing: { after: 70 },
-            children: [
-              new this.docx!.TextRun({
-                text: label.toUpperCase(),
-                bold: true,
-                font: 'Arial',
-                size: 16,
-                color: options?.shaded ? '085041' : '0F766E',
-                allCaps: true,
-              }),
-            ],
-          }),
-          ...(content
-            ? content
-                .split(/\r?\n/)
-                .filter((line) => line.trim())
-                .map((line) =>
-                  new this.docx!.Paragraph({
-                    spacing: { after: 60, line: 250 },
-                    children: [new this.docx!.TextRun({ text: line.trim(), font: 'Arial', size: 18, color: '334155' })],
-                  })
-                )
-            : Array.from({ length: options?.lines ?? 2 }).map(
-                () => new this.docx!.Paragraph({ children: [new this.docx!.TextRun({ text: '', font: 'Arial', size: 18 })] })
-              )),
-        ],
-      });
-    };
-
-    return new this.docx!.Table({
-      width: { size: totalWidth, type: this.docx!.WidthType.DXA },
-      columnWidths,
-      rows: [
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Problem Statement', data?.problemStatement, { shaded: true, columnSpan: 5, lines: 2 }),
-          ],
-        }),
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Mission Statement', data?.missionStatement, { shaded: true, columnSpan: 5, lines: 2 }),
-          ],
-        }),
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Key Partners', data?.keyPartners, { rowSpan: 2, lines: 5 }),
-            makeCell('Key Activities', data?.keyActivities, { lines: 4 }),
-            makeCell('Value Proposition', data?.valueProposition, { rowSpan: 2, lines: 6 }),
-            makeCell('Stakeholder Relationships', data?.stakeholderRelationships, { lines: 4 }),
-            makeCell('Stakeholder Segments', data?.stakeholderSegments, { rowSpan: 2, lines: 6 }),
-          ],
-        }),
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Key Resources', data?.keyResources, { lines: 4 }),
-            makeCell('Channels', data?.channels, { lines: 4 }),
-          ],
-        }),
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Cost Structure', data?.costStructure, { columnSpan: 3, lines: 4 }),
-            makeCell('Revenue Streams', data?.revenueStreams, { columnSpan: 2, lines: 4 }),
-          ],
-        }),
-        new this.docx!.TableRow({
-          children: [
-            makeCell('Intended Impact', data?.intendedImpact, { shaded: true, columnSpan: 5, lines: 3 }),
-          ],
-        }),
-      ],
-    });
-  }
-
-  private isReportHeading(line: string): boolean {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      return false;
-    }
-    if (trimmed.length <= 3) {
-      return false;
-    }
-    if (trimmed.endsWith(':')) {
-      return true;
-    }
-    const upper = trimmed.toUpperCase();
-    const hasLetters = /[A-Z]/.test(upper);
-    return hasLetters && trimmed.length <= 60 && trimmed === upper;
-  }
-
-  private isReportSeparatorLine(line: string): boolean {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      return false;
-    }
-    if (/^[-_\u2014\u2013]{20,}$/.test(trimmed)) {
-      return true;
-    }
-    return /^\|?\s*[:\-\| ]{6,}\s*\|?$/.test(trimmed);
-  }
-
-  private sanitizeGeneratedReportText(value: string): string {
-    if (!value) {
-      return '';
-    }
-
-    return value
-      .split(/\r?\n/)
-      .filter((line) => !this.isReportSeparatorLine(line))
-      .join('\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-  }
-
-  private normalizeReportText(value: string): string {
-    if (!value) {
-      return '';
-    }
-
-    let cleaned = this.sanitizeGeneratedReportText(value);
-
-    // Normalize HTML line breaks that sometimes appear in AI output
-    cleaned = cleaned.replace(/<br\s*\/?>\s*-\s*/gi, '\n- ');
-    cleaned = cleaned.replace(/<br\s*\/?>/gi, '\n');
-    cleaned = cleaned.replace(/<\s*br\s*/gi, '\n');
-
-    // Convert markdown headings to plain text with emphasis
-    cleaned = cleaned.replace(/^### (.+)$/gm, '\n$1\n');
-    cleaned = cleaned.replace(/^## (.+)$/gm, '\n$1:\n');
-
-    // Convert markdown tables to readable text format
-    cleaned = this.convertMarkdownTableToText(cleaned);
-
-    cleaned = this.sanitizeGeneratedReportText(cleaned);
-
-    // Convert bullet points to clean format
-    cleaned = cleaned.replace(/^\s*[-*]\s+(.+)$/gm, '  • $1');
-
-    // Remove remaining markdown formatting
-    cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '$1');
-    cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
-    cleaned = cleaned.replace(/[_`>]+/g, '');
-    cleaned = cleaned.replace(/\r\n/g, '\n');
-    cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
-
-    return cleaned.trim();
-  }
-
-  private convertMarkdownTableToText(value: string): string {
-    // Match markdown tables
-    const tableRegex = /(\|.+\|[\r\n]+\|[-:\| ]+\|[\r\n]+(?:\|.+\|[\r\n]*)+)/g;
-
-    return value.replace(tableRegex, (match) => {
-      const lines = match.trim().split('\n').filter(line => line.trim());
-      if (lines.length < 2) return match;
-
-      const headerRow = lines[0];
-      const dataRows = lines.slice(2);
-
-      // Parse header
-      const headers = headerRow.split('|').filter(cell => cell.trim()).map(cell => cell.trim());
-
-      // Build text representation
-      let text = '\n';
-
-      // Add data rows
-      dataRows.forEach((row) => {
-        const cells = row.split('|').filter(cell => cell.trim() !== '').map(cell => cell.trim());
-        cells.forEach((cell, i) => {
-          if (headers[i] && cell) {
-            text += `  ${headers[i]}: ${cell}\n`;
-          }
-        });
-        text += '\n';
-      });
-
-      return text;
-    });
-  }
-
   private triggerDownload(blob: Blob, fileName: string): void {
     if (typeof document === 'undefined') {
       return;
@@ -6241,392 +4203,6 @@ INTEGRITY RULES:
     return lines
       .map((line) => (line ? `<p>${this.escapeHtml(line)}</p>` : ''))
       .join('');
-  }
-
-  private async renderPaginatedHtmlToPdf(html: string, filename: string): Promise<void> {
-    const blob = await this.renderPaginatedHtmlToPdfBlob(html);
-    this.triggerDownload(blob, filename);
-  }
-
-  private async renderPaginatedHtmlToPdfBlob(
-    html: string,
-    onProgress?: (message: string) => void | Promise<void>
-  ): Promise<Blob> {
-    if (typeof document === 'undefined') {
-      return new Blob([], { type: 'application/pdf' });
-    }
-
-    const container = document.createElement('div');
-    container.innerHTML = html;
-    container.style.position = 'fixed';
-    container.style.left = '-9999px';
-    container.style.top = '0';
-    container.style.width = '816px';
-    container.style.background = '#f8fafc';
-    container.style.padding = '0';
-    container.style.boxSizing = 'border-box';
-    container.querySelectorAll('img').forEach((img) => {
-      img.setAttribute('crossorigin', 'anonymous');
-      (img as HTMLImageElement).style.maxWidth = '100%';
-      (img as HTMLImageElement).style.height = 'auto';
-      (img as HTMLImageElement).style.display = 'block';
-      (img as HTMLImageElement).style.margin = '18px auto';
-    });
-
-    document.body.appendChild(container);
-    try {
-      const { default: html2canvas } = await import('html2canvas');
-      if (onProgress) {
-        await onProgress('Preparing report pages...');
-      }
-      await this.waitForImages(container);
-      const pageElements = this.paginateStyledDraftPrint(container);
-      await this.waitForImages(container);
-
-      const { default: jsPDF } = await import('jspdf');
-      const pdf = new jsPDF('p', 'mm', 'letter');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-
-      for (let page = 0; page < pageElements.length; page += 1) {
-        if (onProgress) {
-          await onProgress(`Rendering PDF page ${page + 1} of ${pageElements.length}...`);
-        }
-        const canvas = await html2canvas(pageElements[page], {
-          backgroundColor: '#ffffff',
-          scale: 2,
-          useCORS: true,
-          width: 816,
-          height: 1056,
-          windowWidth: 816,
-          windowHeight: 1056,
-          scrollX: 0,
-          scrollY: 0,
-        });
-
-        if (page > 0) {
-          pdf.addPage();
-        }
-        pdf.addImage(canvas, 'PNG', 0, 0, pageWidth, pageHeight);
-        this.addHtmlLinkAnnotationsToPdf(pdf, pageElements[page], pageWidth, pageHeight);
-        await this.yieldToBrowser();
-      }
-
-      if (onProgress) {
-        await onProgress('Finalizing PDF download...');
-      }
-      return pdf.output('blob');
-    } finally {
-      document.body.removeChild(container);
-    }
-  }
-
-  private addHtmlLinkAnnotationsToPdf(
-    pdf: jsPDF,
-    pageElement: HTMLElement,
-    pageWidth: number,
-    pageHeight: number
-  ): void {
-    const linkFn = (pdf as any).link;
-    if (typeof linkFn !== 'function') {
-      return;
-    }
-
-    const pageRect = pageElement.getBoundingClientRect();
-    const scaleX = pageWidth / pageRect.width;
-    const scaleY = pageHeight / pageRect.height;
-    const anchors = Array.from(pageElement.querySelectorAll('a[href]')) as HTMLAnchorElement[];
-
-    anchors.forEach((anchor) => {
-      const url = anchor.href;
-      if (!/^https?:\/\//i.test(url)) {
-        return;
-      }
-
-      Array.from(anchor.getClientRects()).forEach((rect) => {
-        const x = (rect.left - pageRect.left) * scaleX;
-        const y = (rect.top - pageRect.top) * scaleY;
-        const width = rect.width * scaleX;
-        const height = rect.height * scaleY;
-        if (width < 1 || height < 1) {
-          return;
-        }
-        (pdf as any).link(x, y, width, height, { url });
-      });
-    });
-  }
-
-  private paginateStyledDraftPrint(container: HTMLElement): HTMLElement[] {
-    const pagesHost = container.querySelector('.draft-pages');
-    const source = container.querySelector('.draft-content-source');
-    if (!(pagesHost instanceof HTMLElement) || !(source instanceof HTMLElement)) {
-      return Array.from(container.querySelectorAll('.draft-page')) as HTMLElement[];
-    }
-
-    const state: { body: HTMLElement | null } = { body: null };
-    const sourceNodes = Array.from(source.children) as HTMLElement[];
-
-    const startPage = (): HTMLElement => {
-      const page = document.createElement('section');
-      page.className = 'draft-page draft-content-page';
-      page.innerHTML = `
-        <div class="draft-page-body draft-content"></div>
-        <footer class="draft-page-footer">
-          <span>Global Solutions Lab | Developing solutions for global and local problems.</span>
-          <span class="draft-page-number"></span>
-        </footer>
-      `;
-      pagesHost.appendChild(page);
-      state.body = page.querySelector('.draft-page-body') as HTMLElement;
-      return state.body;
-    };
-
-    const getBody = (): HTMLElement => state.body || startPage();
-
-    for (const node of sourceNodes) {
-      this.appendDraftPrintNode(node, getBody, startPage);
-    }
-
-    source.remove();
-    const pages = Array.from(container.querySelectorAll('.draft-page')) as HTMLElement[];
-    pages.forEach((page, index) => {
-      const pageNumber = page.querySelector('.draft-page-number');
-      if (pageNumber) {
-        pageNumber.textContent = `${index + 1} / ${pages.length}`;
-      }
-    });
-    return pages;
-  }
-
-  private appendDraftPrintNode(
-    node: HTMLElement,
-    getBody: () => HTMLElement,
-    startPage: () => HTMLElement
-  ): void {
-    let body = getBody();
-    const clone = node.cloneNode(true) as HTMLElement;
-    body.appendChild(clone);
-
-    if (!this.draftPrintBodyOverflows(body)) {
-      return;
-    }
-
-    clone.remove();
-    if (body.children.length > 0) {
-      body = startPage();
-      body.appendChild(node.cloneNode(true));
-      if (!this.draftPrintBodyOverflows(body)) {
-        return;
-      }
-      body.lastElementChild?.remove();
-    }
-
-    this.appendOversizedDraftPrintNode(node, getBody, startPage);
-  }
-
-  private appendOversizedDraftPrintNode(
-    node: HTMLElement,
-    getBody: () => HTMLElement,
-    startPage: () => HTMLElement
-  ): void {
-    const tag = node.tagName.toLowerCase();
-    if (tag === 'ul' || tag === 'ol') {
-      this.appendPagedListNode(node as HTMLOListElement | HTMLUListElement, getBody, startPage);
-      return;
-    }
-
-    if (tag === 'table') {
-      this.appendPagedTableNode(node as HTMLTableElement, getBody, startPage);
-      return;
-    }
-
-    if (['p', 'blockquote', 'div', 'section'].includes(tag)) {
-      this.appendPagedTextBlock(node, getBody, startPage);
-      return;
-    }
-
-    const body = getBody();
-    body.appendChild(node.cloneNode(true));
-  }
-
-  private appendPagedTextBlock(
-    node: HTMLElement,
-    getBody: () => HTMLElement,
-    startPage: () => HTMLElement
-  ): void {
-    const text = this.normalizeWhitespace(node.textContent || '');
-    if (!text) {
-      return;
-    }
-
-    const words = text.split(/\s+/);
-    let remaining = words;
-
-    while (remaining.length) {
-      let body = getBody();
-      let low = 1;
-      let high = remaining.length;
-      let best = 0;
-
-      while (low <= high) {
-        const mid = Math.floor((low + high) / 2);
-        const testNode = this.cloneDraftTextBlock(node, remaining.slice(0, mid).join(' '));
-        body.appendChild(testNode);
-        const fits = !this.draftPrintBodyOverflows(body);
-        testNode.remove();
-
-        if (fits) {
-          best = mid;
-          low = mid + 1;
-        } else {
-          high = mid - 1;
-        }
-      }
-
-      if (best === 0) {
-        body = startPage();
-        const testNode = this.cloneDraftTextBlock(node, remaining[0]);
-        body.appendChild(testNode);
-        remaining = remaining.slice(1);
-      } else {
-        body.appendChild(this.cloneDraftTextBlock(node, remaining.slice(0, best).join(' ')));
-        remaining = remaining.slice(best);
-      }
-
-      if (remaining.length) {
-        startPage();
-      }
-    }
-  }
-
-  private cloneDraftTextBlock(source: HTMLElement, text: string): HTMLElement {
-    const clone = source.cloneNode(false) as HTMLElement;
-    clone.textContent = text;
-    return clone;
-  }
-
-  private appendPagedListNode(
-    node: HTMLOListElement | HTMLUListElement,
-    getBody: () => HTMLElement,
-    startPage: () => HTMLElement
-  ): void {
-    const tag = node.tagName.toLowerCase();
-    let list = document.createElement(tag);
-
-    const ensureList = (): HTMLElement => {
-      let body = getBody();
-      if (!list.parentElement || list.parentElement !== body) {
-        list = document.createElement(tag);
-        body.appendChild(list);
-      }
-      return body;
-    };
-
-    Array.from(node.children).forEach((item) => {
-      let body = ensureList();
-      const clone = item.cloneNode(true) as HTMLElement;
-      list.appendChild(clone);
-
-      if (!this.draftPrintBodyOverflows(body)) {
-        return;
-      }
-
-      clone.remove();
-      if (list.children.length === 0) {
-        this.appendPagedTextBlock(item as HTMLElement, getBody, startPage);
-        list = document.createElement(tag);
-        return;
-      }
-
-      body = startPage();
-      list = document.createElement(tag);
-      body.appendChild(list);
-      list.appendChild(item.cloneNode(true));
-
-      if (this.draftPrintBodyOverflows(body)) {
-        list.lastElementChild?.remove();
-        this.appendPagedTextBlock(item as HTMLElement, getBody, startPage);
-        list = document.createElement(tag);
-      }
-    });
-  }
-
-  private appendPagedTableNode(
-    table: HTMLTableElement,
-    getBody: () => HTMLElement,
-    startPage: () => HTMLElement
-  ): void {
-    const headerRows = Array.from(table.querySelectorAll('thead tr'));
-    const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
-    const directRows = Array.from(table.children).filter((child) => child.tagName.toLowerCase() === 'tr') as HTMLTableRowElement[];
-    const rows = bodyRows.length ? bodyRows : directRows.length ? directRows : Array.from(table.querySelectorAll('tr'));
-    const hasHeader = headerRows.length > 0;
-    let pageParts: { body: HTMLElement; tableBody: HTMLElement } | null = null;
-    const createdTables: Array<{ table: HTMLTableElement; tableBody: HTMLElement }> = [];
-
-    const createTableOnPage = (): { body: HTMLElement; tableBody: HTMLElement } => {
-      const body = getBody();
-      const currentTable = table.cloneNode(false) as HTMLTableElement;
-      if (hasHeader) {
-        const thead = document.createElement('thead');
-        headerRows.forEach((row) => thead.appendChild(row.cloneNode(true)));
-        currentTable.appendChild(thead);
-      }
-      const currentBodySection = document.createElement('tbody');
-      currentTable.appendChild(currentBodySection);
-      body.appendChild(currentTable);
-      createdTables.push({ table: currentTable, tableBody: currentBodySection });
-      return { body, tableBody: currentBodySection };
-    };
-
-    const ensureTableOnPage = (): { body: HTMLElement; tableBody: HTMLElement } => {
-      if (!pageParts) {
-        pageParts = createTableOnPage();
-      }
-      return pageParts;
-    };
-
-    rows.forEach((row, index) => {
-      pageParts = ensureTableOnPage();
-      const clonedRow = row.cloneNode(true) as HTMLTableRowElement;
-      pageParts.tableBody.appendChild(clonedRow);
-
-      if (!this.draftPrintBodyOverflows(pageParts.body)) {
-        return;
-      }
-
-      clonedRow.remove();
-      if (pageParts.tableBody.children.length === 0) {
-        // A single row is taller than the usable page body. Keep it intact rather than
-        // slicing text pixels; the row may overflow, but ordinary rows still paginate cleanly.
-        pageParts.tableBody.appendChild(row.cloneNode(true));
-        pageParts = null;
-        if (index < rows.length - 1) {
-          startPage();
-        }
-        return;
-      }
-
-      startPage();
-      pageParts = createTableOnPage();
-      pageParts.tableBody.appendChild(row.cloneNode(true));
-      if (this.draftPrintBodyOverflows(pageParts.body)) {
-        pageParts = null;
-        if (index < rows.length - 1) {
-          startPage();
-        }
-      }
-    });
-
-    createdTables.forEach((entry) => {
-      if (entry.tableBody.children.length === 0) {
-        entry.table.remove();
-      }
-    });
-  }
-
-  private draftPrintBodyOverflows(body: HTMLElement): boolean {
-    return body.scrollHeight > body.clientHeight + 1;
   }
 
   private buildStudioWordBlocks({root, photos}: StudioContent): DraftDocxBlock[] {
@@ -6681,7 +4257,11 @@ INTEGRITY RULES:
         const own = node.cloneNode(true) as HTMLElement;
         own.querySelectorAll('ul,ol').forEach(list => list.remove());
         const label = this.extractElementText(own);
-        if (label) blocks.push(this.draftListParagraph(label, node.parentElement?.tagName === 'OL'));
+        if (label) blocks.push(new word.Paragraph({
+          numbering: {reference: node.parentElement?.tagName === 'OL' ? 'draft-numbers' : 'draft-bullets', level: 0},
+          spacing: { before: 40, after: 90, line: 300 },
+          children: own.querySelector('a,strong,b') ? this.wordCellRuns(own, 21) : this.buildDocxLinkedRuns(label, {size: 21}),
+        }));
         own.querySelectorAll('img').forEach(addPhoto);
         node.querySelectorAll(':scope > ul, :scope > ol').forEach(visit);
       } else if (node.matches('ul,ol,figure') || node.querySelector('p,figure,div,blockquote,ul,ol,table,h1,h2,h3')) {
@@ -6722,9 +4302,9 @@ INTEGRITY RULES:
       return null;
     }
 
-    const rows = rowElements
-      .map((row) => Array.from(row.children).map((cell) => this.extractElementText(cell as HTMLElement)))
-      .filter((cells) => cells.some(Boolean));
+    const rows = rowElements.map(row => Array.from(row.children)).filter(cells => cells.some(cell => cell.textContent?.trim()));
+    if (!rows.length) return null;
+    const header = rows[0].some(cell => cell.tagName === 'TH');
 
     const columnCount = Math.max(...rows.map(row => row.length), 1);
     const widths = this.equalColumnWidths(9360, columnCount);
@@ -6734,29 +4314,20 @@ INTEGRITY RULES:
       columnWidths: widths,
       rows: rows.map((cells, rowIndex) =>
         new this.docx!.TableRow({
+          tableHeader: rowIndex === 0 && header,
           children: widths.map((width, cellIndex) => {
-            const value = cells[cellIndex] || '';
-            const isHeader =
-              rowIndex === 0 &&
-              Array.from(rowElements[0].children).some((cell) => cell.tagName.toLowerCase() === 'th');
+            const cell = cells[cellIndex];
+            const isHeader = rowIndex === 0 && header;
             return new this.docx!.TableCell({
               width: { size: width, type: this.docx!.WidthType.DXA },
               borders: this.draftBorders('CBD5E1'),
-              shading: { fill: isHeader ? '0F766E' : rowIndex % 2 === 0 ? 'F8FAFC' : 'FFFFFF', type: this.docx!.ShadingType.CLEAR },
+              shading: { fill: isHeader ? 'EAF2EF' : rowIndex % 2 === 0 ? 'F8FAF9' : 'FFFFFF', type: this.docx!.ShadingType.CLEAR },
               verticalAlign: this.docx!.VerticalAlign.CENTER,
               margins: { top: 120, bottom: 120, left: 140, right: 140 },
               children: [
                 new this.docx!.Paragraph({
                   spacing: { before: 0, after: 0, line: 260 },
-                  children: [
-                    new this.docx!.TextRun({
-                      text: value,
-                      font: 'Arial',
-                      size: isHeader ? 18 : 20,
-                      color: isHeader ? 'FFFFFF' : '334155',
-                      bold: isHeader,
-                    }),
-                  ],
+                  children: cell ? this.wordCellRuns(cell, isHeader ? 18 : 20, isHeader) : [],
                 }),
               ],
             });
@@ -6764,23 +4335,6 @@ INTEGRITY RULES:
         })
       ),
     });
-  }
-
-  private async waitForImages(container: HTMLElement): Promise<void> {
-    const images = Array.from(container.querySelectorAll('img'));
-    await Promise.all(
-      images.map(
-        (img) =>
-          new Promise<void>((resolve) => {
-            if (img.complete) {
-              resolve();
-            } else {
-              img.onload = () => resolve();
-              img.onerror = () => resolve();
-            }
-          })
-      )
-    );
   }
 
   private clampText(value: string, limit: number): string {

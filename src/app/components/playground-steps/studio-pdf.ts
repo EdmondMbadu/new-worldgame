@@ -8,6 +8,7 @@ interface StudioDocument {
   byline: string;
   html: string;
   fr: boolean;
+  concise?: boolean;
 }
 
 const faces = {
@@ -64,6 +65,11 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
   ]);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
+  // Leave more room for the content in an executive summary. Long summaries
+  // still flow onto additional pages without shrinking or dropping any text.
+  const compact = doc.concise;
+  const bodySize = compact ? 11 : 11.5;
+  const bodyLeading = compact ? 15.4 : 17.3;
   let y = top;
   const page = () => { pdf.addPage(); y = top; };
   const ensure = (height: number) => { if (y > top && y + height > bottom) page(); };
@@ -148,7 +154,8 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
     face?: Face; size?: number; leading?: number; color?: string; before?: number; after?: number;
     indent?: number; marker?: string; keep?: number; quote?: boolean;
   } = {}) {
-    const {face = 'body', size = 11.5, leading = 17.3, color = body, before = 0, after = 8, indent = 0, keep = 0} = options;
+    const {face = 'body', size = bodySize, leading = bodyLeading, color = body, before = 0,
+      after = compact ? 6 : 8, indent = 0, keep = 0} = options;
     const lines = wrap(runs, width - indent, face, size);
     if (!lines.length) return;
     const first = (keep || lines.length === 3 ? lines.length : Math.min(lines.length, 2)) * leading + keep;
@@ -258,14 +265,14 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
       const major = node.matches('h1,h2');
       const following = node.nextElementSibling;
       // Keep a short list with its heading when both fit on the next sheet.
-      let keep = 52;
+      let keep = compact ? 36 : 52;
       if (following?.matches('ul,ol') && following.childElementCount <= 5) {
         const count = Array.from(following.children).reduce((n, li) =>
-          n + wrap(inline(li), width - 21, 'body', 11.5).length, 0);
-        keep = Math.max(keep, Math.min(count * 17.3 + following.childElementCount * 4, 155));
+          n + wrap(inline(li), width - 21, 'body', bodySize).length, 0);
+        keep = Math.max(keep, Math.min(count * bodyLeading + following.childElementCount * 4, 155));
       }
-      paragraph([{text:title}], {face:major ? 'display' : 'bold', size:major ? 22 : 13, leading:major ? 27 : 19,
-        before:10, after:6, color:ink, keep:keep + 6});
+      paragraph([{text:title}], {face:major ? 'display' : 'bold', size:major ? (compact ? 19 : 22) : 13,
+        leading:major ? (compact ? 23 : 27) : 19, before:compact ? 6 : 10, after:5, color:ink, keep:keep + 6});
     } else if (node.matches('ol,ul')) {
       let index = Number(node.getAttribute('start') || 1);
       for (const li of Array.from(node.children)) {
@@ -296,9 +303,10 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
   }
 
   // The first sheet is a title page and the start of the actual document.
-  y = 92;
-  paragraph([{text: doc.title}], {face:'display', size:doc.title.length > 94 ? 32 : 40,
-    leading:doc.title.length > 94 ? 36 : 43, color:ink, after:11, keep:52});
+  y = compact ? 72 : 92;
+  const smallerTitle = compact || doc.title.length > 94;
+  paragraph([{text: doc.title}], {face:'display', size:smallerTitle ? 32 : 40,
+    leading:smallerTitle ? 36 : 43, color:ink, after:compact ? 6 : 11, keep:52});
   paragraph([{text:[doc.byline,doc.date].filter(Boolean).join('   ·   ')}],
     {face:'sans', size:10.5, leading:15, color:muted, after:18});
   rule(y, teal);

@@ -1,0 +1,100 @@
+/* Choose a format and give it direction. */
+.report-setup { display: grid; grid-template-columns: 294px minmax(0, 1fr); min-height: 0; flex: 1; }
+.format-list { padding: 14px 15px; background: var(--lab-paper); border-right: 1px solid var(--lab-line); }
+.format-list .lab-kicker { color: var(--lab-muted); margin: 14px 12px 6px; }
+.format-list .lab-kicker:first-child { margin-top: 2px; }
+.format-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 7px 12px;
+  border-radius: 9px;
+  line-height: 1.3;
+  font-size: 14px;
+}
+.format-list button:hover { background: var(--lab-soft); }
+.format-list button[aria-pressed=true] { color: var(--lab-teal); background: var(--lab-tint); font-weight: 550; }
+.format-config { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.format-config .form-body { flex: 1; padding-top: 36px; }
+.format-config label.format-picker { display: none; }
+.form-body .format-description { font-size: 16px; line-height: 1.55; }
+.source-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 21px 0 24px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: var(--lab-paper);
+  font-size: 14px;
+}
+.source-line svg { color: var(--lab-teal); }
+.policy-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.instructions { margin-top: 13px; }
+.instructions summary { display: list-item; font-size: 13px; }
+.instructions textarea { font-size: 14px; }
+
+/* The reader uses the document's own headings for its contents menu. */
+.reader-actions { gap: 8px; }
+.reader-actions .lab-action { min-height: 38px; padding: 8px 15px; }
+.reader-actions .tool-link { margin-right: 12px; }
+.doc-status { color: var(--lab-copy); font-size: 13px; text-align: right; padding: 7px 24px; }
+.reading-desk, .artboard { background: var(--lab-soft); flex: 1; padding: 26px; }
+.report-page {
+  background: var(--lab-panel);
+  box-shadow: 0 2px 8px #20281d0d;
+  max-width: 780px;
+  border: 1px solid var(--lab-line);
+  border-radius: 5px;
+  padding: clamp(24px, 5vw, 60px) clamp(24px, 6vw, 74px) 36px;
+  margin: auto;
+}
+.doc-heading { border-bottom: 1px solid var(--lab-line); padding-bottom: 24px; margin-bottom: 26px; }
+.doc-heading h1 { font-size: clamp(36px, 5vw, 52px); margin: 15px 0; line-height: 1.04; }
+.doc-heading .lab-kicker { margin: 0; }
+.reader .doc-type select { flex: none; width: 122px; padding: 6px 28px 6px 12px; font: 500 13px/1.4 var(--lab-sans); margin: 0; }
+.doc-end { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--lab-line); color: var(--lab-muted); font-size: 13px; }
+.studio-prose { font: 400 18px/1.72 Georgia, serif; color: var(--lab-ink); }
+:host ::ng-deep .studio-prose h2 {
+  font: 400 31px/1.16 var(--lab-serif);
+  letter-spacing: -.018em;
+  margin: 1.22em 0 .5em;
+  text-wrap: pretty;
+  scroll-margin-top: 28px;
+}
+:host ::ng-deep .studio-prose h2:first-child { margin-top: 0; }
+:host ::ng-deep .studio-prose :is(p, ol, ul, table) { margin: 0 0 1em; }
+:host ::ng-deep .studio-prose ul { list-style: disc; }
+:host ::ng-deep .studio-prose ol, .next-actions { list-style: decimal; }
+:host ::ng-deep .studio-prose :is(ol,ul), .next-actions { padding-left: 1.35em; }
+:host ::ng-deep .studio-prose li, .next-actions li { padding-left: .27em; margin: .44em 0; }
+:host ::ng-deep .studio-prose li::marker, .next-actions li::marker { color: var(--lab-teal); }
+:host ::ng-deep .studio-prose a { color: var(--lab-teal); text-decoration: underline; text-underline-offset: 3px; }
+:host ::ng-deep .studio-prose table { display: block; max-width: 100%; overflow-x: auto; font: 400 14px/1.55 var(--lab-sans); }
+:host ::ng-deep .studio-prose :is(th,td) { padding: 11px 14px; border-bottom: 1px solid var(--lab-line); text-align: left; vertical-align: top; min-width: 115px; }
+:host ::ng-deep .studio-prose th { background: var(--lab-tint); color: var(--lab-teal); font-weight: 550; }
+
+@media (max-width: 740px) {
+  .report-setup { grid-template-columns: 100%; }
+  .format-list, .format-config .lab-kicker, .format-config h3 { display: none; }
+  .format-config label.format-picker { display: block; margin: 0 0 21px; }
+  .format-config .form-body { padding-top: 20px; }
+  .tool-sheet.compose { height: auto; }
+  .reading-desk { padding: 0; background: var(--lab-panel); }
+  .report-page { padding: 25px var(--gutter); border: 0; box-shadow: none; }
+  .studio-prose { font-size: 17px; }
+}
+@media (max-width: 620px) {
+  .reader-actions { order: 3; width: 100%; flex-wrap: wrap; gap: 6px; }
+  .reader-actions .tool-link { margin-right: auto; font-size: 13px; }
+  .reader-actions .lab-action { font-size: 13px; padding: 8px 12px; }
+  .reader-actions svg { display: none; }
+  .reader .doc-type select { width: 128px; font-size: 14px; }
+  .policy-pair { display: block; }
+}
+@media (max-width: 380px) {
+  .compose .tool-foot small, .compose .tool-foot svg { display: none; }
+  .compose .tool-foot .lab-action:only-child, .compose .tool-foot small + .lab-action { width: 100%; }
+}

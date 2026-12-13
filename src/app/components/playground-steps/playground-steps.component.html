@@ -105,6 +105,402 @@
       </div>
     </nav>
 
+    <dialog #studioOptions id="studio-options" class="lab-dialog studio-dialog"
+      [attr.aria-labelledby]="studioActivePanel ? 'studio-' + studioActivePanel : null"
+      (close)="!studioOptions.open && closeStudioTool()"
+      (click)="$event.target === studioOptions && closeStudioTool()">
+      @if (studioActivePanel; as tool) {
+        @let report = tool === 'report';
+        @let feedback = tool === 'feedback';
+        @let deck = tool === 'presentation';
+        @let visual = tool === 'infographic';
+        @let busy = isStudioBusy(tool) && !(feedback && showHumanInvite);
+        @let reader = report && !editingReport && !!reportText && !busy;
+        @let gallery = visual && !!infographicImageUrl && !busy;
+        @let project = currentSolution.title || (fr ? 'Solution sans titre' : 'Untitled solution');
+        <div class="tool-sheet" [class.compose]="report && !reader && !busy" [class.reader]="reader"
+          [class.visual]="gallery" [class.response]="feedback" [class.waiting]="busy">
+          <header class="tool-bar">
+            <div class="tool-title">
+              <img src="/assets/img/gsl-logo.png" width="28" height="28" alt="Global Solutions Lab">
+              <span>Studio</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              <h2>{{ report ? (fr ? 'Rapports' : 'Reports') : feedback ? (fr ? 'Avis' : 'Feedback') :
+                deck ? (fr ? 'Diaporama' : 'Slide deck') : (fr ? 'Infographie' : 'Infographic') }}</h2>
+            </div>
+            @if (reader) {
+              <div class="reader-actions">
+                <button type="button" class="tool-link" (click)="editingReport = true; reportDownloadStatus = ''"
+                  [disabled]="downloadingReportPdf || downloadingReportDocx">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>
+                  {{ fr ? 'Nouveau rapport' : 'New report' }}
+                </button>
+                @for (format of exportFormats; track format) {
+                  @let pdf = format === 'pdf';
+                  @let label = pdf ? 'PDF' : 'Word';
+                  <button type="button" class="lab-action" [class.primary]="pdf" (click)="downloadReport(format)"
+                    [attr.aria-label]="(fr ? 'Télécharger ' : 'Download ') + label"
+                    [disabled]="downloadingReportPdf || downloadingReportDocx" [attr.data-report]="format">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                    {{ label }}
+                  </button>
+                }
+              </div>
+            }
+            <button type="button" class="tool-close" autofocus (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close'">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+            </button>
+          </header>
+
+          @if (feedback) {
+            <div class="review-tabs">
+              <button type="button" [attr.aria-pressed]="!showHumanInvite" (click)="showHumanInvite = false; hideEvaluatorSuggestions()">
+                {{ fr ? 'Évaluation IA' : 'AI review' }}
+              </button>
+              <button type="button" [attr.aria-pressed]="showHumanInvite" (click)="showHumanInvite = true">
+                {{ fr ? 'Avis de pairs' : 'Peer feedback' }}
+                @if (currentSolution.evaluationDetails?.length) { ({{ currentSolution.evaluationDetails?.length }}) }
+              </button>
+            </div>
+          }
+
+          @if (busy) {
+            <div class="working tool-scroll" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+              <h3>{{ studioProgress }}</h3>
+              <p>{{ fr ? 'Vous pouvez fermer cette fenêtre et continuer à écrire. Restez sur cette page pour retrouver le résultat dans Studio.' :
+                'Close this window to keep writing. Stay on this page and check back in Studio when it’s ready.' }}</p>
+              <button type="button" class="lab-action" (click)="closeStudioTool()">{{ fr ? 'Continuer à écrire' : 'Keep writing' }}</button>
+            </div>
+          } @else if (reader) {
+            @if (reportDownloadStatus) { <p class="doc-status" role="status">{{ reportDownloadStatus }}</p> }
+            <div #toolBody class="tool-scroll reading-desk" tabindex="0" [attr.aria-label]="reportHeading">
+              <article class="report-page">
+                <div class="doc-heading">
+                  <div class="doc-type">
+                    <p class="lab-kicker">{{ getReportTypeForExport()?.title }}</p>
+                    @if (reportSections.length > 1) {
+                      <select #sectionSelect (change)="jumpToReportSection(sectionSelect)" [attr.aria-label]="fr ? 'Sommaire' : 'Jump to section'">
+                        <option value="" disabled selected>{{ fr ? 'Sommaire' : 'Contents' }}</option>
+                        <option value="top">{{ fr ? 'Début' : 'Top of report' }}</option>
+                        @for (section of reportSections; track $index) { <option [value]="$index">{{ section }}</option> }
+                      </select>
+                    }
+                  </div>
+                  <h1>{{ reportHeading }}</h1>
+                  <p>{{ reportByline }}{{ reportByline ? ' · ' : '' }}{{ reportDate }}</p>
+                </div>
+                <div class="studio-prose" [innerHTML]="reportFormatted"></div>
+                <footer class="doc-end">
+                  Global Solutions Lab
+                  <button type="button" class="tool-link" (click)="toolBody.scrollTop = 0">{{ fr ? 'Début' : 'Back to top' }} ↑</button>
+                </footer>
+              </article>
+            </div>
+          } @else if (report) {
+            @let selected = getSelectedReportType();
+            <div class="report-setup">
+              <div class="format-list tool-scroll" role="group" [attr.aria-label]="fr ? 'Format' : 'Report format'">
+                @for (collection of reportCollections; track collection.en) {
+                  <p class="lab-kicker">{{ collection[currentLanguage] }}</p>
+                  @for (format of collection.formats; track format.id) {
+                    <button type="button" [attr.aria-pressed]="selected === format" (click)="selectReportType(format)">
+                      {{ format.title }}
+                      @if (selected === format) {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+              <div class="format-config">
+                <div class="tool-scroll form-body" #toolBody>
+                  <label class="format-picker">{{ fr ? 'Format du rapport' : 'Report format' }}
+                    <select [ngModel]="selected" (ngModelChange)="selectReportType($event)">
+                      @for (collection of reportCollections; track collection.en) {
+                        <optgroup [label]="collection[currentLanguage]">
+                          @for (format of collection.formats; track format.id) {
+                            <option [ngValue]="format">{{ format.title }}</option>
+                          }
+                        </optgroup>
+                      }
+                    </select>
+                  </label>
+                  <p class="lab-kicker">{{ fr ? 'Nouveau rapport' : 'New report' }}</p>
+                  <h3>{{ selected?.title }}</h3>
+                  <p class="format-description">{{ selected?.summary }}</p>
+                  <div class="source-line">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></svg>
+                    <span>{{ project }}</span>
+                  </div>
+                  @if (selectedReportTypeId === 'policy-brief') {
+                    <label>{{ fr ? 'Portée' : 'Scope' }}
+                      <select [(ngModel)]="policyBriefScope">
+                        <option value="whole-strategy">{{ fr ? 'Stratégie complète' : 'Whole strategy' }}</option>
+                        <option value="selected-component">{{ fr ? 'Un volet précis' : 'One part of the strategy' }}</option>
+                      </select>
+                    </label>
+                    @if (policyBriefScope === 'selected-component') {
+                      <label>{{ fr ? 'Volet à traiter' : 'Which part?' }}
+                        <input [(ngModel)]="policyBriefFocus" maxlength="500" required>
+                      </label>
+                    }
+                    <div class="policy-pair">
+                      <label>{{ fr ? 'Public' : 'Audience' }} <input [(ngModel)]="policyBriefContext.audience" maxlength="300" [placeholder]="fr ? 'Conseil municipal' : 'City council'"></label>
+                      <label>{{ fr ? 'Territoire' : 'Jurisdiction' }} <input [(ngModel)]="policyBriefContext.jurisdiction" maxlength="300" [placeholder]="fr ? 'Ville ou pays' : 'City or region'"></label>
+                    </div>
+                    <label>{{ fr ? 'Décision souhaitée' : 'Decision requested' }}
+                      <input [(ngModel)]="policyBriefContext.decision" maxlength="650" [placeholder]="fr ? 'Approuver le projet pilote' : 'Approve a pilot program'">
+                    </label>
+                  }
+                  <label>{{ fr ? 'Points à souligner' : 'What should it emphasize?' }} <span>{{ fr ? 'Facultatif' : 'Optional' }}</span>
+                    <textarea rows="3" [(ngModel)]="reportFocus"
+                      [placeholder]="fr ? 'Par exemple, les coûts et les partenaires locaux.' : 'For example, focus on costs and what local partners can contribute.'"></textarea>
+                  </label>
+                  <details class="instructions">
+                    <summary>{{ fr ? 'Consignes du format' : 'Edit format instructions' }}</summary>
+                    <textarea rows="7" [(ngModel)]="reportInstruction" [attr.aria-label]="fr ? 'Consignes' : 'Format instructions'"></textarea>
+                    <button type="button" class="tool-link" (click)="reportInstruction = selected?.instruction || ''">{{ fr ? 'Réinitialiser' : 'Restore defaults' }}</button>
+                  </details>
+                </div>
+                <footer class="tool-foot">
+                  @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
+                  <div class="tool-buttons">
+                    @if (reportText) {
+                      <button class="tool-link" type="button" (click)="editingReport = false; reportError = ''">
+                        ← {{ fr ? 'Dernier rapport' : 'Last report' }}
+                      </button>
+                    } @else {
+                      <small>{{ fr ? 'Aperçu, PDF et Word' : 'Preview, PDF & Word' }}</small>
+                    }
+                    <button class="lab-action primary" type="button" (click)="createStudioResult()" [disabled]="!!savingFor">
+                      {{ fr ? 'Créer le rapport' : 'Create report' }}
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+                    </button>
+                  </div>
+                </footer>
+              </div>
+            </div>
+          } @else if (feedback && showHumanInvite) {
+            <div class="form-body tool-scroll">
+              <h3>{{ fr ? 'Inviter un pair' : 'Invite a reviewer' }}</h3>
+              <p>{{ fr ? 'Demandez un avis sur' : 'Ask for feedback on' }} <strong>{{ project }}</strong>.</p>
+              <div class="people-search" (focusout)="!$any($event.currentTarget).contains($event.relatedTarget) && hideEvaluatorSuggestions()">
+                <label>{{ fr ? 'Nom ou adresse e-mail' : 'Name or email address' }}
+                  <input type="text" autocomplete="off" [(ngModel)]="evaluatorInviteInput"
+                    [placeholder]="fr ? 'Recherchez une personne ou saisissez son e-mail' : 'Search the Lab or enter an email address'"
+                    (ngModelChange)="onEvaluatorInviteInputChange()" (focus)="onEvaluatorInviteInputChange()">
+                </label>
+                @if (isSearchingEvaluators) { <small role="status">{{ fr ? 'Recherche…' : 'Searching…' }}</small> }
+                @if (showEvaluatorSuggestions && evaluatorInviteSuggestions.length) {
+                  <div class="matches">
+                    @for (user of evaluatorInviteSuggestions; track user.email) {
+                      <button type="button" (click)="selectEvaluatorSuggestion(user)">
+                        <span>{{ getInitials(user.firstName, user.lastName, user.email) }}</span>
+                        <div>{{ user.firstName }} {{ user.lastName }}<small>{{ user.email }}</small></div>
+                      </button>
+                    }
+                  </div>
+                } @else if (canInviteEvaluator && !isSearchingEvaluators) {
+                  <small>{{ selectedEvaluatorUser ? (fr ? 'Membre du Lab' : 'Lab member') : (fr ? 'Invitation externe' : 'External invitation') }}</small>
+                }
+              </div>
+              <div class="tool-buttons invite">
+                <label><input type="checkbox" [(ngModel)]="sendEvaluatorEmailNow">{{ fr ? 'Envoyer l’e-mail maintenant' : 'Send email now' }}</label>
+                <button type="button" class="lab-action primary" (click)="inviteEvaluator()" [disabled]="!canInviteEvaluator">
+                  {{ isInvitingEvaluator ? (fr ? 'En cours…' : 'Saving…') : inviteButtonLabel }}
+                </button>
+              </div>
+              @if (evaluatorInviteStatus) { <p role="status">{{ evaluatorInviteStatus }}</p> }
+              @if (evaluatorInviteError) { <p class="tool-error" role="alert">{{ evaluatorInviteError }}</p> }
+              @if (pendingEvaluators.length) {
+                <h4>{{ fr ? 'En attente' : 'Awaiting feedback' }}</h4>
+                @for (evaluator of pendingEvaluators; track evaluator.name) {
+                  <div class="person">
+                    <div>{{ getEvaluatorDisplayName(evaluator) }} <small>{{ evaluator.name }} · {{ getEvaluatorInviteStateLabel(evaluator) }}</small></div>
+                    <button type="button" class="tool-link" (click)="resendEvaluatorInvite(evaluator)" [disabled]="isSendingEvaluatorInvite(evaluator.name)">
+                      {{ isSendingEvaluatorInvite(evaluator.name) ? '…' : evaluator.inviteEmailSentAt ? (fr ? 'Renvoyer' : 'Resend email') : (fr ? 'Envoyer' : 'Send email') }}
+                    </button>
+                  </div>
+                }
+              }
+              @if (recentEvaluatorInvites.length) {
+                <h4>{{ fr ? 'Invitations récentes' : 'Recent invitations' }}</h4>
+                @for (invite of recentEvaluatorInvites.slice(0, 4); track $index) {
+                  <div class="person">
+                    <div>{{ invite.name }} <small>{{ invite.email }}</small></div>
+                    <span>{{ invite.status === 'success' ? (fr ? 'Envoyée' : 'Sent') : invite.status === 'exists' ? (fr ? 'Déjà invité' : 'Already invited') : (fr ? 'Échec' : 'Failed') }}</span>
+                  </div>
+                }
+              }
+              @if (currentSolution.evaluationDetails?.length) {
+                <div class="tool-buttons reviews-heading">
+                  <h4>{{ fr ? 'Avis reçus' : 'Peer feedback' }}</h4>
+                  <a class="tool-link" [routerLink]="['/evaluation-summary', currentSolution.solutionId || id]">{{ fr ? 'Voir le bilan' : 'View summary' }} ↗</a>
+                </div>
+                @for (ev of currentSolution.evaluationDetails; track $index) {
+                  <div class="person">
+                    <div>{{ ev.evaluator?.firstName || ev.evaluator?.lastName ? '' : (fr ? 'Évaluateur' : 'Reviewer') }}
+                      {{ ev.evaluator?.firstName }} {{ ev.evaluator?.lastName }} <p>{{ ev.comment }}</p>
+                    </div>
+                    @if (ev.average != null) { <strong>{{ ev.average }}/10</strong> }
+                  </div>
+                }
+              }
+            </div>
+          } @else if (feedback) {
+            <div class="form-body tool-scroll">
+              @if (!aiFeedbackText) {
+                <h3>{{ fr ? 'Un autre regard' : 'Review your strategy' }}</h3>
+                <p>{{ fr ? 'Choisissez un évaluateur IA pour examiner la faisabilité, l’impact et les prochaines étapes.' :
+                  'Choose an AI reviewer to assess feasibility, impact and what to improve next.' }}</p>
+              }
+              <div class="reviewer">
+                <img [src]="selectedAiEvaluator.avatarPath" alt="" width="44" height="44">
+                <label>{{ fr ? 'Évaluateur IA' : 'AI reviewer' }}
+                  <select [(ngModel)]="selectedAiEvaluator">
+                    @for (ai of aiEvaluatorOptions; track ai.collectionKey) {
+                      <option [ngValue]="ai">{{ ai.name }}</option>
+                    }
+                  </select>
+                </label>
+                <button class="lab-action" [class.primary]="!aiFeedbackText" type="button" (click)="createStudioResult()" [disabled]="!!savingFor">
+                  {{ aiFeedbackText ? (fr ? 'Nouvel avis' : 'Get new review') : (fr ? 'Évaluer' : 'Get feedback') }}
+                </button>
+              </div>
+              @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
+              @if (aiFeedbackText) {
+                <div class="tool-buttons review-heading">
+                  <div><p class="lab-kicker">{{ fr ? 'Dernier avis IA' : 'Latest AI review' }}</p><h3>{{ feedbackEvaluator.name }}</h3></div>
+                  <button type="button" class="lab-action" (click)="downloadSolutionPdf()" [disabled]="downloadingFeedbackPdf">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                    {{ downloadingFeedbackPdf ? '…' : (fr ? 'Avis et stratégie · PDF' : 'Review & strategy · PDF') }}
+                  </button>
+                </div>
+                @if (feedbackDownloadStatus) { <p role="status">{{ feedbackDownloadStatus }}</p> }
+                @if (hasStructuredFeedback) {
+                  @if (aiFeedbackParsed.readinessLevel) {
+                    <div class="assessment">
+                      <strong>{{ aiFeedbackParsed.readinessLevel }}</strong>
+                      @if (aiFeedbackParsed.readinessDetails) { <p>{{ aiFeedbackParsed.readinessDetails }}</p> }
+                    </div>
+                  }
+                  @if (aiFeedbackParsed.improvements.length) {
+                    <h4>{{ fr ? 'Améliorations proposées' : 'Suggested improvements' }}</h4>
+                    <ol class="next-actions">
+                      @for (item of aiFeedbackParsed.improvements; track $index) { <li>{{ item }}</li> }
+                    </ol>
+                  }
+                  @if (aiFeedbackParsed.scores.length) {
+                    <h4>{{ fr ? 'Notes par critère' : 'Scores by criterion' }}</h4>
+                    @for (score of aiFeedbackParsed.scores; track $index) {
+                      <div class="person score">
+                        <div>{{ score.label }} @if (score.reason) { <p>{{ score.reason }}</p> }</div>
+                        @if (score.scoreValue) { <strong>{{ score.scoreValue }}<span> / {{ score.scoreMax }}</span></strong> }
+                      </div>
+                    }
+                  }
+                  <details class="instructions">
+                    <summary>{{ fr ? 'Texte intégral' : 'Read full review' }}</summary>
+                    <div class="studio-prose" [innerHTML]="aiFeedbackFormatted"></div>
+                  </details>
+                } @else {
+                  <div class="studio-prose" [innerHTML]="aiFeedbackFormatted"></div>
+                }
+              }
+            </div>
+          } @else if (gallery) {
+            <div class="tool-scroll artboard">
+              @if (!infographicUnavailable) {
+                <button type="button" [class.zoomed]="infographicZoom" (click)="infographicZoom = !infographicZoom"
+                  [attr.aria-label]="infographicZoom ? (fr ? 'Réduire' : 'Zoom out') : (fr ? 'Agrandir' : 'Zoom in')">
+                  <img [src]="infographicImageUrl" (error)="infographicUnavailable = true" [alt]="project">
+                </button>
+              } @else {
+                <p>{{ fr ? 'Aperçu indisponible. Essayez d’ouvrir l’image.' : 'Preview unavailable. Try opening the original image.' }}</p>
+              }
+            </div>
+            <footer class="tool-foot">
+              @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
+              <div class="tool-buttons">
+                <button type="button" class="tool-link" (click)="createStudioResult()" [disabled]="!!savingFor || downloadingInfographic || !currentDraftText">{{ fr ? 'Recréer' : 'Create another' }}</button>
+                <a [href]="infographicImageUrl" target="_blank" rel="noopener noreferrer" class="tool-link">{{ fr ? 'Ouvrir' : 'Open original' }} ↗</a>
+                <button type="button" class="lab-action primary" (click)="downloadInfographic()" [disabled]="downloadingInfographic">{{ downloadingInfographic ? '…' : (fr ? 'Télécharger' : 'Download PNG') }}</button>
+              </div>
+            </footer>
+          } @else {
+            @let ready = deck && presentationReady;
+            <div class="tool-scroll media-body">
+              <div class="media-art" [class.art-portrait]="visual" aria-hidden="true">
+                @if (deck) {
+                  <svg viewBox="0 0 240 140">
+                    <g transform="rotate(-6 119 75)"><rect x="34" y="18" width="172" height="100" rx="6" fill="var(--lab-teal)" opacity=".27"/></g>
+                    <rect x="31" y="23" width="178" height="102" rx="6" fill="#125d54"/>
+                    <path d="M43 47h62m-62 7h49" stroke="#fff" stroke-width="3"/>
+                    <path d="M43 73h43m-43 6h38m-38 6h43" stroke="#cee6dc"/>
+                    <g transform="rotate(-27 161 74)" stroke="#c4e3d2" stroke-width=".8">
+                      <circle cx="161" cy="74" r="33"/><ellipse cx="161" cy="74" rx="17" ry="33"/>
+                      <path d="M128 74h66m-33-33v66m-30-49q30 13 60 0m-60 32q30-13 60 0"/>
+                      <ellipse cx="161" cy="74" rx="47" ry="10" stroke="#f8c58d" transform="rotate(11 161 74)"/>
+                    </g>
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 240 140">
+                    <rect x="77" y="10" width="90" height="120" rx="4" fill="#0c645c" transform="rotate(8 122 70)"/>
+                    <rect x="74" y="10" width="90" height="120" rx="4" fill="#fff" stroke="#cbdad3"/>
+                    <path d="M85 24h53m-53 6h35" stroke="#17453d" stroke-width="3"/>
+                    <g stroke-width="9" transform="rotate(-90 104 63)">
+                      <circle cx="104" cy="63" r="15" stroke="#e2e9e1"/>
+                      <circle cx="104" cy="63" r="15" stroke="#26786b" stroke-dasharray="56 95"/>
+                      <circle cx="104" cy="63" r="15" stroke="#efb377" stroke-dasharray="20 95" stroke-dashoffset="-56"/>
+                    </g>
+                    <path d="M131 56h22m-22 7h16m-16 7h21M86 97h36m-36 7h25m-25 7h31" stroke="#98b4ad" stroke-width="2"/>
+                    <path d="M130 112v-8m7 8V100m7 12V94m7 18V90" stroke="#307e70" stroke-width="4"/>
+                  </svg>
+                }
+              </div>
+              <div class="form-body">
+                <p class="lab-kicker">{{ ready ? (fr ? 'Enregistré dans Documents' : 'Saved to Documents') :
+                  deck ? 'PowerPoint' : (fr ? 'Résumé visuel' : 'Visual summary') }}</p>
+                <h3>{{ ready ? presentationTitle : project }}</h3>
+                @if (ready) {
+                  @if (presentationCount) { <p>{{ presentationCount }} {{ fr ? 'diapositives' : 'slides' }}</p> }
+                  <div class="deck-files">
+                    @if (presentationPresentUrl) {
+                      <a class="lab-action primary" [href]="presentationPresentUrl" target="_blank" rel="noopener noreferrer">{{ fr ? 'Présenter' : 'Present' }} ↗</a>
+                    }
+                    @if (presentationGoogleSlidesUrl) {
+                      <a class="lab-action" [href]="presentationGoogleSlidesUrl" target="_blank" rel="noopener noreferrer">Google Slides ↗</a>
+                    }
+                    @if (presentationPptxUrl) {
+                      <a class="lab-action" [class.primary]="!presentationPresentUrl" [href]="presentationPptxUrl" target="_blank" rel="noopener noreferrer">↓ PowerPoint</a>
+                    }
+                  </div>
+                } @else {
+                  <p>{{ deck ? (fr ? 'Créez un diaporama modifiable à partir de votre solution et de ses documents. Il sera enregistré dans Documents.' :
+                    'Turn your solution and supporting documents into an editable deck. A copy will be saved to Documents.') :
+                    (fr ? 'Créez une image à partir de votre stratégie. Vous pourrez l’agrandir et la télécharger.' :
+                    'Turn your strategy into a single image. Preview it at full size before downloading.') }}</p>
+                }
+                @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
+                @if (visual && !currentDraftText) { <p>{{ fr ? 'Complétez votre brouillon pour commencer.' : 'Add some text to your draft to get started.' }}</p> }
+                <div class="tool-buttons">
+                  <button type="button" [class]="ready ? 'tool-link' : 'lab-action primary'" (click)="createStudioResult()"
+                    [disabled]="!!savingFor || (deck ? !(currentSolution.solutionId || id) : !currentDraftText)">
+                    {{ ready ? (fr ? 'Recréer' : 'Create another') : deck ? (fr ? 'Créer le diaporama' : 'Create slide deck') :
+                      (fr ? 'Créer l’infographie' : 'Create infographic') }}
+                  </button>
+                  @if (deck) {
+                    <a class="tool-link" [routerLink]="['/document-files', currentSolution.solutionId || id]">{{ fr ? 'Mes documents' : 'View documents' }} ↗</a>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </dialog>
+
     <dialog #downloadDialog id="studio-download" class="lab-dialog studio-download"
       aria-labelledby="download-title" (click)="$event.target === downloadDialog && downloadDialog.close()">
       <div>
@@ -419,10 +815,11 @@
                   }
                 </div>
 
+                @let solutionId = currentSolution.solutionId || id;
                 <div class="studio-tools">
                   @for (tool of studioTools; track tool.id) {
                     <button type="button" class="studio-tool" [attr.data-tool]="tool.id"
-                      [id]="'studio-' + tool.id" [attr.aria-haspopup]="tool.id === 'export' ? 'dialog' : null"
+                      [id]="'studio-' + tool.id" aria-haspopup="dialog"
                       [attr.aria-controls]="tool.id === 'export' ? 'studio-download' : studioActivePanel === tool.id ? 'studio-options' : null"
                       [attr.aria-expanded]="tool.id === 'export' ? null : studioActivePanel === tool.id" (click)="toggleStudio(tool.id)">
                       <span class="studio-icon">
@@ -430,9 +827,10 @@
                       </span>
                       <span>
                         <strong>{{ tool[currentLanguage].title }}</strong>
-                        <small>{{ tool[currentLanguage].hint }}</small>
+                        <small aria-live="polite">{{ isStudioBusy(tool.id) ? (fr ? 'En cours…' : 'In progress…') :
+                          hasStudioResult(tool.id) ? (fr ? 'Voir le résultat' : 'View result') : tool[currentLanguage].hint }}</small>
                       </span>
-                      @if (hasStudioResult(tool.id)) {
+                      @if (hasStudioResult(tool.id) && !isStudioBusy(tool.id)) {
                         <span class="studio-ready">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                           <span class="sr-only">{{ fr ? 'Résultat disponible' : 'Result available' }}</span>
@@ -440,7 +838,7 @@
                       }
                     </button>
                   }
-                  <a class="studio-tool" data-tool="website" [routerLink]="['/solution-launch', currentSolution.solutionId || id, 'site']">
+                  <a class="studio-tool" data-tool="website" [routerLink]="['/solution-launch', solutionId, 'site']">
                     <span class="studio-icon">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
@@ -448,742 +846,34 @@
                     </span>
                     <span>
                       <strong>{{ fr ? 'Site web' : 'Website' }}</strong>
-                      <small>{{ fr ? 'Créer un site' : 'Site builder' }}</small>
+                      <small>{{ fr ? 'Créer un site' : 'Open builder' }}</small>
                     </span>
                     <svg class="studio-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12M6 18 18 6"/></svg>
                   </a>
                 </div>
 
-                <div *ngIf="studioActivePanel" class="studio-options" id="studio-options" #studioOptions
-                  role="region" tabindex="-1" [attr.aria-labelledby]="'studio-' + studioActivePanel">
-                  <!-- AI Feedback Panel -->
-                  <div *ngIf="studioActivePanel === 'feedback'" class="p-5 space-y-4 animate-fadeIn">
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                        {{ 'playgroundSteps.finalReview.getAiFeedback' | translate }}
-                      </p>
-                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-
-                    <!-- AI Selector -->
-                    <div class="relative" #aiEvaluatorDropdownRef>
-                      <button
-                        type="button"
-                        (click)="toggleAiEvaluatorDropdown()"
-                        class="w-full flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm transition hover:border-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-slate-500">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <img
-                            [src]="selectedAiEvaluator.avatarPath"
-                            [alt]="selectedAiEvaluator.name"
-                            class="h-7 w-7 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-600" />
-                          <span class="truncate font-medium text-slate-700 dark:text-slate-200">{{ selectedAiEvaluator.name }}</span>
-                        </div>
-                        <svg class="h-4 w-4 text-slate-400 transition-transform" [class.rotate-180]="showAiEvaluatorDropdown" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
-                        </svg>
-                      </button>
-
-                      <div *ngIf="showAiEvaluatorDropdown" class="absolute z-20 mt-1.5 w-full max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800">
-                        <button
-                          *ngFor="let ai of aiEvaluatorOptions"
-                          type="button"
-                          (click)="selectAiEvaluator(ai)"
-                          class="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-slate-700"
-                          [ngClass]="{'bg-slate-50 dark:bg-slate-700/70': ai.collectionKey === selectedAiEvaluator.collectionKey}">
-                          <img [src]="ai.avatarPath" [alt]="ai.name" class="h-7 w-7 rounded-full object-cover" />
-                          <span class="truncate font-medium text-slate-700 dark:text-slate-200">{{ ai.name }}</span>
-                          <svg *ngIf="ai.collectionKey === selectedAiEvaluator.collectionKey" class="ml-auto h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      (click)="requestAiFeedback()"
-                      [disabled]="aiFeedbackLoading"
-                      class="w-full flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
-                      [ngClass]="aiFeedbackText
-                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'
-                        : 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md shadow-teal-500/25 hover:from-teal-400 hover:to-emerald-400'">
-                      <ng-container *ngIf="!aiFeedbackLoading; else feedbackLoading">
-                        <svg *ngIf="aiFeedbackText" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <svg *ngIf="!aiFeedbackText" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                        </svg>
-                        {{ aiFeedbackText ? ('playgroundSteps.finalReview.getAnotherAiFeedback' | translate) : ('playgroundSteps.finalReview.getAiFeedback' | translate) }}
-                      </ng-container>
-                      <ng-template #feedbackLoading>
-                        <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>{{ 'playgroundSteps.finalReview.reviewing' | translate }}</span>
-                      </ng-template>
-                    </button>
-
-                    <p *ngIf="aiFeedbackStatus" class="text-xs text-center text-teal-600 dark:text-teal-400 animate-pulse">
-                      {{ aiFeedbackStatus }}
-                    </p>
-                    <div *ngIf="aiFeedbackError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
-                      {{ aiFeedbackError }}
-                    </div>
-
-                    <!-- Human Feedback Invite -->
-                    <div class="mt-4 rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-emerald-50 p-4 shadow-sm dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40">
-                      <button
-                        type="button"
-                        (click)="showHumanInvite = !showHumanInvite"
-                        class="w-full flex items-center justify-between gap-3 text-left"
-                      >
-                        <div class="flex items-start gap-3">
-                          <div class="h-9 w-9 flex items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-300">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                            </svg>
-                          </div>
-                          <div>
-                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              Invite Human Feedback
-                            </p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">
-                              Add an evaluator to review your solution. They’ll receive the same evaluation page as in Solution Details.
-                            </p>
-                          </div>
-                        </div>
-                        <div class="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-300">
-                          <span *ngIf="currentSolution.evaluationDetails?.length" class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">
-                            {{ currentSolution.evaluationDetails?.length }} feedback
-                          </span>
-                          <span>{{ showHumanInvite ? 'Show less' : 'Expand' }}</span>
-                          <svg class="h-4 w-4 transition-transform" [class.rotate-180]="showHumanInvite" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
-                          </svg>
-                        </div>
-                      </button>
-
-                      <div *ngIf="showHumanInvite" class="mt-4 relative animate-fadeIn">
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-                          Email or Name
-                        </label>
-                        <div class="relative">
-                          <input
-                            type="text"
-                            [(ngModel)]="evaluatorInviteInput"
-                            (ngModelChange)="onEvaluatorInviteInputChange()"
-                            (focus)="onEvaluatorInviteInputChange()"
-                            (blur)="hideEvaluatorSuggestions()"
-                            placeholder="evaluator@example.com"
-                            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:ring-emerald-900/40"
-                          />
-                          <div class="absolute inset-y-0 right-3 flex items-center">
-                            <svg *ngIf="!isSearchingEvaluators" class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                            <svg *ngIf="isSearchingEvaluators" class="h-4 w-4 animate-spin text-emerald-500" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                          </div>
-                        </div>
-
-                        <div
-                          *ngIf="showEvaluatorSuggestions && evaluatorInviteSuggestions.length > 0"
-                          class="absolute z-20 mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800"
-                        >
-                          <button
-                            *ngFor="let user of evaluatorInviteSuggestions"
-                            type="button"
-                            (mousedown)="selectEvaluatorSuggestion(user); $event.preventDefault()"
-                            class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
-                          >
-                            <div class="h-9 w-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-semibold text-xs dark:bg-emerald-900/50 dark:text-emerald-200">
-                              {{ getInitials(user.firstName, user.lastName, user.email) }}
-                            </div>
-                            <div class="min-w-0 flex-1">
-                              <p class="font-semibold text-slate-800 dark:text-slate-100 truncate">
-                                {{ user.firstName }} {{ user.lastName }}
-                              </p>
-                              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
-                                {{ user.email }}
-                              </p>
-                            </div>
-                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div *ngIf="evaluatorInviteInput && canInviteEvaluator" class="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
-                        <span>
-                          {{ selectedEvaluatorUser ? 'Registered user found' : 'Email will be invited even if not registered' }}
-                        </span>
-                      </div>
-
-                      <label class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-800">
-                        <input
-                          type="checkbox"
-                          [(ngModel)]="sendEvaluatorEmailNow"
-                          class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-900"
-                        />
-                        <span class="min-w-0">
-                          <span class="block font-semibold text-slate-700 dark:text-slate-200">
-                            Send email invitation now
-                          </span>
-                          <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                            The evaluator will still be added to the list either way. Turn this off if you only want to save them for later.
-                          </span>
-                        </span>
-                      </label>
-
-                      <div class="mt-4 flex items-center gap-3">
-                        <button
-                          type="button"
-                          (click)="inviteEvaluator()"
-                          [disabled]="!canInviteEvaluator"
-                          class="flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                          <span *ngIf="!isInvitingEvaluator">{{ inviteButtonLabel }}</span>
-                          <span *ngIf="isInvitingEvaluator" class="flex items-center justify-center gap-2">
-                            <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            Sending...
-                          </span>
-                        </button>
-                      </div>
-
-                      <p *ngIf="evaluatorInviteStatus" class="mt-3 text-xs font-medium text-emerald-600 dark:text-emerald-300">
-                        {{ evaluatorInviteStatus }}
-                      </p>
-                      <p *ngIf="evaluatorInviteError" class="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
-                        {{ evaluatorInviteError }}
-                      </p>
-
-                      <div *ngIf="pendingEvaluators.length > 0" class="mt-4 space-y-2">
-                        <div class="flex items-center justify-between">
-                          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                            Pending Evaluators
-                          </p>
-                          <span class="text-[11px] text-slate-400 dark:text-slate-500">
-                            Send or resend email invitations any time
-                          </span>
-                        </div>
-                        <div
-                          *ngFor="let evaluator of pendingEvaluators"
-                          class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                        >
-                          <div class="min-w-0">
-                            <p class="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                              {{ getEvaluatorDisplayName(evaluator) }}
-                            </p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                              {{ evaluator.name }}
-                            </p>
-                            <p class="mt-1 text-[11px] font-medium"
-                               [ngClass]="{
-                                 'text-emerald-600 dark:text-emerald-300': evaluator.inviteEmailSentAt,
-                                 'text-slate-500 dark:text-slate-400': !evaluator.inviteEmailSentAt
-                               }">
-                              {{ getEvaluatorInviteStateLabel(evaluator) }}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            (click)="resendEvaluatorInvite(evaluator)"
-                            [disabled]="isSendingEvaluatorInvite(evaluator.name)"
-                            class="shrink-0 rounded-lg border border-emerald-200 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
-                          >
-                            <span *ngIf="!isSendingEvaluatorInvite(evaluator.name)">
-                              {{ evaluator.inviteEmailSentAt ? 'Resend Email' : 'Send Email' }}
-                            </span>
-                            <span *ngIf="isSendingEvaluatorInvite(evaluator.name)">Sending...</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div *ngIf="recentEvaluatorInvites.length > 0" class="mt-4 space-y-2">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                          Recent Invites
-                        </p>
-                        <div
-                          *ngFor="let invite of recentEvaluatorInvites.slice(0, 4)"
-                          class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                        >
-                          <div class="min-w-0">
-                            <p class="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                              {{ invite.name }}
-                            </p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                              {{ invite.email }}
-                            </p>
-                          </div>
-                          <span
-                            [ngClass]="{
-                              'text-emerald-600 dark:text-emerald-300': invite.status === 'success',
-                              'text-amber-600 dark:text-amber-300': invite.status === 'exists',
-                              'text-red-600 dark:text-red-400': invite.status === 'error'
-                            }"
-                            class="text-[11px] font-semibold"
-                          >
-                            {{ invite.status === 'success' ? 'Sent' : invite.status === 'exists' ? 'Exists' : 'Failed' }}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div *ngIf="currentSolution.evaluationDetails?.length" class="mt-5 space-y-3">
-                        <div class="flex items-center justify-between">
-                          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Existing Feedback ({{ currentSolution.evaluationDetails?.length }})
-                          </p>
-                          <a
-                            [routerLink]="['/evaluation-summary', currentSolution.solutionId]"
-                            class="text-xs font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-300"
-                          >
-                            Open Summary
-                          </a>
-                        </div>
-                        <div class="space-y-2">
-                          <div
-                            *ngFor="let ev of currentSolution.evaluationDetails; let i = index"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-700 dark:bg-slate-800"
-                          >
-                            <div class="flex items-start justify-between gap-3">
-                              <div class="min-w-0">
-                                <p class="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                                  {{ ev.evaluator?.firstName || ev.evaluator?.lastName ? (ev.evaluator?.firstName + ' ' + ev.evaluator?.lastName) : (ev.evaluator?.email || ('Evaluator #' + (i + 1))) }}
-                                </p>
-                                <p *ngIf="ev.comment" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                  {{ ev.comment }}
-                                </p>
-                              </div>
-                              <div class="flex flex-col items-end gap-2">
-                                <span *ngIf="ev.average" class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">
-                                  Avg {{ ev.average }}/10
-                                </span>
-                                <a
-                                  [routerLink]="['/evaluation-summary', currentSolution.solutionId]"
-                                  class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-300"
-                                >
-                                  Open
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Report Panel -->
-                  <div *ngIf="studioActivePanel === 'report'" class="p-5 space-y-4 animate-fadeIn">
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                        {{ 'playgroundSteps.finalReview.generateReport' | translate }}
-                      </p>
-                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                      {{ 'playgroundSteps.finalReview.generateReportHint' | translate }}
-                    </p>
-
-                    <button
-                      type="button"
-                      (click)="openReportModal()"
-                      [disabled]="reportLoading"
-                      class="w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-teal-500/25 transition hover:from-teal-400 hover:to-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed">
-                      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                      </svg>
-                      {{ 'playgroundSteps.finalReview.generateReportButton' | translate }}
-                    </button>
-
-                    <div *ngIf="reportLoading" class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-slate-800">
-                      <svg class="h-4 w-4 animate-spin text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Generating...</span>
-                    </div>
-
-                    <div *ngIf="reportStatus && !reportLoading" class="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {{ reportStatus }}
-                    </div>
-                    <p *ngIf="reportError" class="text-xs font-medium text-red-600 dark:text-red-400">{{ reportError }}</p>
-
-                    <!-- Report ready - download options -->
-                    <div *ngIf="reportText" class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <div class="flex items-center gap-2">
-                        <svg class="h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          {{ getReportTypeForExport()?.title || ('playgroundSteps.finalReview.reportReady' | translate) }}
-                        </p>
-                      </div>
-                      <div class="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          (click)="downloadReportPdf()"
-                          [disabled]="downloadingReportPdf || downloadingReportDocx"
-                          class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
-                          <ng-container *ngIf="!downloadingReportPdf; else reportPdfLoading">
-                            <svg class="h-3.5 w-3.5 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zm-3 9v4h-1v-4H8l2-2 2 2h-1zm6 0v4h-1v-4h-1l2-2 2 2h-1z"/>
-                            </svg>
-                            PDF
-                          </ng-container>
-                          <ng-template #reportPdfLoading>
-                            <svg class="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            PDF
-                          </ng-template>
-                        </button>
-                        <button
-                          type="button"
-                          (click)="downloadReportDocx()"
-                          [disabled]="downloadingReportPdf || downloadingReportDocx"
-                          class="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-700 dark:hover:bg-slate-600">
-                          <ng-container *ngIf="!downloadingReportDocx; else reportDocxLoading">
-                            <svg class="h-3.5 w-3.5 text-blue-400" fill="currentColor" viewBox="0 0 24 24">
-                              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM9.5 13l1.5 6 1.5-6h1l1.5 6 1.5-6h1l-2 8h-1l-1.5-6-1.5 6h-1l-2-8h1z"/>
-                            </svg>
-                            Word
-                          </ng-container>
-                          <ng-template #reportDocxLoading>
-                            <svg class="h-3.5 w-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            Word
-                          </ng-template>
-                        </button>
-                      </div>
-                      <p
-                        *ngIf="reportDownloadStatus"
-                        class="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
-                        {{ reportDownloadStatus }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Presentation Panel -->
-                  <div *ngIf="studioActivePanel === 'presentation'" class="p-5 space-y-4 animate-fadeIn">
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                        Create Presentation
-                      </p>
-                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                      Generate an editable deck and PowerPoint export.
-                    </p>
-
-                    <button
-                      type="button"
-                      (click)="generateAiPresentation()"
-                      [disabled]="presentationLoading || !(currentSolution.solutionId || id)"
-                      class="w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-teal-500/25 transition hover:from-teal-400 hover:to-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed">
-                      <ng-container *ngIf="!presentationLoading; else presentationLoadingTpl">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25h16.5m-16.5 0A1.5 1.5 0 005.25 3.75h13.5a1.5 1.5 0 011.5 1.5m-16.5 0v10.5a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5V5.25M9 20.25h6m-3-3v3m-3.75-9h7.5M8.25 8.25h7.5" />
-                        </svg>
-                        Generate Presentation
-                      </ng-container>
-                      <ng-template #presentationLoadingTpl>
-                        <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>{{ presentationStatus || 'Creating presentation...' }}</span>
-                      </ng-template>
-                    </button>
-
-                    <p *ngIf="presentationStatus && !presentationLoading" class="text-xs text-center text-teal-600 dark:text-teal-400">
-                      {{ presentationStatus }}
-                    </p>
-                    <p *ngIf="presentationError" class="text-xs font-medium text-red-600 dark:text-red-400">{{ presentationError }}</p>
-
-                    <div *ngIf="presentationReady || presentationGoogleSlidesUrl || presentationPptxUrl" class="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                      <a
-                        *ngIf="presentationGoogleSlidesUrl"
-                        [href]="presentationGoogleSlidesUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                        <svg class="h-3.5 w-3.5 text-amber-500" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M5 3h9l5 5v13H5V3zm8 1.75V9h4.25L13 4.75zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15z" />
-                        </svg>
-                        Slides
-                      </a>
-                      <a
-                        *ngIf="presentationPptxUrl"
-                        [href]="presentationPptxUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                        <svg class="h-3.5 w-3.5 text-orange-500" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zm-4 8h4a2.5 2.5 0 010 5h-2v3H9v-8zm2 2v1h2a.5.5 0 000-1h-2z" />
-                        </svg>
-                        PPTX
-                      </a>
-                      <a
-                        [routerLink]="['/document-files', currentSolution.solutionId || id]"
-                        class="flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600"
-                        [class.col-span-3]="!presentationGoogleSlidesUrl && !presentationPptxUrl">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5A2.5 2.5 0 015.5 5h4l2 2h7A2.5 2.5 0 0121 9.5v7A2.5 2.5 0 0118.5 19h-13A2.5 2.5 0 013 16.5v-9z" />
-                        </svg>
-                        Docs
-                      </a>
-                    </div>
-                  </div>
-
-                  <!-- Infographic Panel -->
-                  <div *ngIf="studioActivePanel === 'infographic'" class="p-5 space-y-4 animate-fadeIn">
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
-                        Create Infographic
-                      </p>
-                      <button type="button" (click)="closeStudioTool()" [attr.aria-label]="fr ? 'Fermer' : 'Close tool'">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                      {{ fr ? 'Résumez votre stratégie en une image.' : 'Summarize your strategy in one image.' }}
-                    </p>
-
-                    <!-- Generate Button -->
-                    <button
-                      type="button"
-                      (click)="generateInfographic()"
-                      [disabled]="infographicLoading || !currentDraftText"
-                      class="w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-teal-500/25 transition hover:from-teal-400 hover:to-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed">
-                      <ng-container *ngIf="!infographicLoading; else infographicLoadingTpl">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
-                        </svg>
-                        Generate Infographic
-                      </ng-container>
-                      <ng-template #infographicLoadingTpl>
-                        <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>{{ infographicStatus || 'Creating your infographic...' }}</span>
-                      </ng-template>
-                    </button>
-
-                    <p *ngIf="infographicStatus && !infographicLoading" class="text-xs text-center text-teal-600 dark:text-teal-400">
-                      {{ infographicStatus }}
-                    </p>
-                    <p *ngIf="infographicError" class="text-xs font-medium text-red-600 dark:text-red-400">{{ infographicError }}</p>
-                  </div>
-                </div>
-
-                <!-- Results Section (AI Feedback - toggleable) -->
-                <div *ngIf="aiFeedbackText" class="studio-result">
-                  <!-- Toggle Header -->
-                  <button
-                    type="button"
-                    [attr.aria-expanded]="showFeedbackResults" (click)="showFeedbackResults = !showFeedbackResults"
-                    class="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <div class="flex items-center gap-3">
-                      <img
-                        [src]="selectedAiEvaluator.avatarPath"
-                        [alt]="selectedAiEvaluator.name"
-                        class="h-8 w-8 rounded-full object-cover ring-2 ring-teal-200 dark:ring-teal-600" />
-                      <div class="text-left">
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ 'playgroundSteps.finalReview.aiFeedback' | translate }}</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">{{ selectedAiEvaluator.name }}</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showFeedbackResults ? (fr ? 'Masquer' : 'Hide') : (fr ? 'Afficher' : 'Show') }}</span>
-                      <svg
-                        class="h-4 w-4 text-slate-400 transition-transform"
-                        [class.rotate-180]="showFeedbackResults"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </button>
-
-                  <!-- Expandable Content -->
-                  <div *ngIf="showFeedbackResults" class="px-5 pb-5 animate-fadeIn">
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
-                      <ng-container *ngIf="hasStructuredFeedback; else fallbackFeedbackCompact">
-                        <div *ngIf="aiFeedbackParsed.scores.length" class="mb-4">
-                          <div class="grid gap-2 sm:grid-cols-2">
-                            <div
-                              *ngFor="let score of aiFeedbackParsed.scores"
-                              class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
-                              <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ score.label }}</p>
-                              <div class="flex items-baseline gap-1">
-                                <span class="text-xl font-bold text-slate-900 dark:text-white">{{ score.scoreValue || '—' }}</span>
-                                <span class="text-xs text-slate-500">/{{ score.scoreMax || '10' }}</span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div *ngIf="aiFeedbackParsed.improvements.length" class="space-y-2">
-                          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            {{ 'playgroundSteps.finalReview.improvements' | translate }}
-                          </p>
-                          <ul class="space-y-1.5">
-                            <li
-                              *ngFor="let tip of aiFeedbackParsed.improvements; let idx = index"
-                              class="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-                              <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-semibold text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">{{ idx + 1 }}</span>
-                              <span>{{ tip }}</span>
-                            </li>
-                          </ul>
-                        </div>
-
-                        <div *ngIf="aiFeedbackParsed.readinessLevel" class="mt-4 rounded-lg bg-gradient-to-r from-teal-50 to-emerald-50 p-3 dark:from-teal-500/10 dark:to-emerald-500/10">
-                          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ 'playgroundSteps.finalReview.readinessLevel' | translate }}</p>
-                          <p class="text-lg font-bold text-teal-700 dark:text-teal-300">{{ aiFeedbackParsed.readinessLevel }}</p>
-                        </div>
-                      </ng-container>
-
-                      <ng-template #fallbackFeedbackCompact>
-                        <div class="text-xs leading-relaxed text-slate-700 dark:text-slate-300" [innerHTML]="aiFeedbackFormatted"></div>
-                      </ng-template>
-
-                      <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                        <button
-                          type="button"
-                          (click)="downloadSolutionPdf()"
-                          [disabled]="downloadingFeedbackPdf"
-                          class="w-full flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-700 dark:hover:bg-slate-600">
-                          <ng-container *ngIf="!downloadingFeedbackPdf; else feedbackPdfLoading">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            {{ 'playgroundSteps.finalReview.downloadSolution' | translate }}
-                          </ng-container>
-                          <ng-template #feedbackPdfLoading>
-                            <svg class="h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <span>Preparing...</span>
-                          </ng-template>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Results Section (Infographic - toggleable) -->
-                <div *ngIf="infographicImageUrl" class="studio-result">
-                  <!-- Toggle Header -->
-                  <button
-                    type="button"
-                    [attr.aria-expanded]="showInfographicResults" (click)="showInfographicResults = !showInfographicResults"
-                    class="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <div class="flex items-center gap-3">
-                      <div class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 shadow">
-                        <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                        </svg>
-                      </div>
-                      <div class="text-left">
-                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Infographic</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">Visual summary of your strategy</p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-medium text-teal-600 dark:text-teal-400">{{ showInfographicResults ? (fr ? 'Masquer' : 'Hide') : (fr ? 'Afficher' : 'Show') }}</span>
-                      <svg
-                        class="h-4 w-4 text-slate-400 transition-transform"
-                        [class.rotate-180]="showInfographicResults"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </button>
-
-                  <!-- Expandable Content -->
-                  <div *ngIf="showInfographicResults" class="px-5 pb-5 animate-fadeIn">
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
-                      <!-- Infographic Image -->
-                      <div class="relative overflow-hidden rounded-lg bg-white dark:bg-slate-900">
-                        <img
-                          [src]="infographicImageUrl"
-                          alt="Strategy Infographic"
-                          class="w-full h-auto object-contain max-h-96" />
-                      </div>
-
-                      <!-- Download Button -->
-                      <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                        <button
-                          type="button"
-                          (click)="downloadInfographic()"
-                          [disabled]="downloadingInfographic"
-                          class="w-full flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-700 dark:hover:bg-slate-600">
-                          <ng-container *ngIf="!downloadingInfographic; else infographicDownloadLoading">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Download Infographic
-                          </ng-container>
-                          <ng-template #infographicDownloadLoading>
-                            <svg class="h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <span>Downloading...</span>
-                          </ng-template>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              <a class="studio-launch" [routerLink]="['/solution-launch', currentSolution.solutionId || id]">
-                <span class="studio-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 13c1-5 6.5-11 13-10 1 6.5-5 12-10 13zM10 8H6l-4 5h6M16 14v4l-5 4v-6M7 17c-2 0-3 1-4 4 3-1 4-2 4-4Z"/>
-                    <circle cx="15.5" cy="8.5" r="1.7"/>
-                  </svg>
-                </span>
-                <span>
-                  <strong>{{ fr ? 'Lancer la solution' : 'Solution Launch' }}</strong>
-                  <small>{{ fr ? 'Publiez votre projet et trouvez des financements et des partenaires.' : 'Publish your work, find funding and connect with partners.' }}</small>
-                </span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
-              </a>
+              <nav class="studio-publish" [attr.aria-label]="fr ? 'Lancement' : 'Solution Launch'">
+                <a class="studio-launch" [routerLink]="['/solution-launch', solutionId]">
+                  <span class="studio-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 13c1-5 6.5-11 13-10 1 6.5-5 12-10 13zM10 8H6l-4 5h6M16 14v4l-5 4v-6M7 17c-2 0-3 1-4 4 3-1 4-2 4-4Z"/>
+                      <circle cx="15.5" cy="8.5" r="1.7"/>
+                    </svg>
+                  </span>
+                  <span>
+                    <strong>{{ fr ? 'Lancer la solution' : 'Solution Launch' }}</strong>
+                    <small>{{ fr ? 'Préparer votre publication' : 'Prepare your solution for publication' }}</small>
+                  </span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+                </a>
+                <div class="launch-links">
+                  <a [routerLink]="['/solution-launch', solutionId, 'fund']">{{ fr ? 'Financement' : 'Funding' }}</a>
+                  <a [routerLink]="['/solution-launch', solutionId, 'partner']">{{ fr ? 'Partenaires' : 'Partners' }}</a>
+                  <a [routerLink]="['/solution-launch', solutionId, 'reach']">{{ fr ? 'Diffusion' : 'Outreach' }}</a>
+                </div>
+              </nav>
             </section>
           </div>
         </ng-container>
@@ -1191,157 +881,3 @@
       </div>
     </main>
   </div>
-
-<!-- Report Modal -->
-<div *ngIf="showReportModal" class="fixed inset-0 z-[9999] flex items-center justify-center px-4">
-  <div class="absolute inset-0 bg-black/30 backdrop-blur-[2px]" (click)="closeReportModal()"></div>
-
-  <div class="report-modal relative flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_-12px_rgba(0,0,0,0.25)] dark:bg-slate-900 dark:shadow-[0_24px_80px_-12px_rgba(0,0,0,0.6)]"
-       style="max-height: min(88vh, 760px)">
-
-    <!-- Header -->
-    <div class="flex items-center justify-between border-b border-slate-100 px-7 py-5 dark:border-slate-800">
-      <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-500/10">
-          <svg class="h-[18px] w-[18px] text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-          </svg>
-        </div>
-        <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
-          {{ 'playgroundSteps.finalReview.reportModal.title' | translate }}
-        </h2>
-      </div>
-      <button
-        type="button"
-        (click)="closeReportModal()"
-        class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200">
-        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-
-    <!-- Scrollable Body -->
-    <div class="flex-1 overflow-y-auto px-7 py-6">
-
-      <!-- Format Section -->
-      <p class="mb-3 text-[13px] font-medium text-slate-500 dark:text-slate-400">Format</p>
-      <div class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <button
-          *ngFor="let report of getPrimaryReports()"
-          type="button"
-          [disabled]="reportLoading"
-          (click)="selectReportType(report)"
-          class="report-card group relative rounded-xl border p-4 text-left transition-all"
-          [ngClass]="selectedReportTypeId === report.id
-            ? 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-400/30 dark:border-emerald-500/60 dark:bg-emerald-500/10 dark:ring-emerald-500/20'
-            : 'border-slate-200 bg-stone-50 hover:border-slate-300 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-          <div class="mb-3 flex items-start justify-between">
-            <div class="min-w-0">
-              <p class="text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ report.title }}</p>
-              <span
-                *ngIf="report.badge"
-                class="mt-2 inline-flex rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white dark:bg-emerald-400 dark:text-slate-950">
-                {{ report.badge }}
-              </span>
-            </div>
-            <svg *ngIf="selectedReportTypeId === report.id" class="ml-1 mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
-            </svg>
-          </div>
-          <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{{ report.summary }}</p>
-        </button>
-      </div>
-
-      <!-- Suggested Format Section -->
-      <p class="mb-3 text-[13px] font-medium text-slate-500 dark:text-slate-400">Suggested Format</p>
-      <div class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <button
-          *ngFor="let report of getSuggestedReports()"
-          type="button"
-          [disabled]="reportLoading"
-          (click)="selectReportType(report)"
-          class="report-card group relative rounded-xl border p-4 text-left transition-all"
-          [ngClass]="selectedReportTypeId === report.id
-            ? 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-400/30 dark:border-emerald-500/60 dark:bg-emerald-500/10 dark:ring-emerald-500/20'
-            : 'border-slate-200 bg-stone-50 hover:border-slate-300 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-slate-600 dark:hover:bg-slate-800'">
-          <div class="mb-3 flex items-start justify-between">
-            <p class="text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ report.title }}</p>
-            <svg *ngIf="selectedReportTypeId === report.id" class="ml-1 mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
-            </svg>
-          </div>
-          <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{{ report.summary }}</p>
-        </button>
-      </div>
-
-      <section *ngIf="selectedReportTypeId === 'policy-brief'" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-800 dark:bg-emerald-950/30" aria-labelledby="policy-context-heading">
-        <h3 id="policy-context-heading" class="text-sm font-semibold text-slate-900 dark:text-white">Turn your strategy into policy action</h3>
-        <p class="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">Your brief covers the whole strategy by default, connecting its major parts to policy decisions, responsibilities, funding, and implementation. Unconfirmed details remain clearly identified.</p>
-        <label class="mt-4 block text-xs font-medium text-slate-700 dark:text-slate-200">
-          Scope of the brief
-          <select [(ngModel)]="policyBriefScope" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-            <option value="whole-strategy">Whole strategy — coordinated policy package</option>
-            <option value="selected-component">Focus on a selected component</option>
-          </select>
-        </label>
-        <label *ngIf="policyBriefScope === 'selected-component'" class="mt-4 block text-xs font-medium text-slate-700 dark:text-slate-200">
-          Component to focus on
-          <input [(ngModel)]="policyBriefFocus" maxlength="500" required placeholder="Name the part of your strategy this brief should address" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-        </label>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-200">
-            Target decision-maker or institution
-            <input [(ngModel)]="policyBriefContext.audience" maxlength="300" placeholder="For example, a city council or ministry of health" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-          </label>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-200">
-            Jurisdiction or location
-            <input [(ngModel)]="policyBriefContext.jurisdiction" maxlength="300" placeholder="City, region, or country" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-          </label>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-200 sm:col-span-2">
-            Decision or coordinated actions you want the brief to support (optional)
-            <input [(ngModel)]="policyBriefContext.decision" maxlength="650" placeholder="For example, develop a funded programme with standards, delivery partners, and phased implementation" class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
-          </label>
-        </div>
-        <p class="mt-4 text-xs leading-5 text-emerald-800 dark:text-emerald-200">Includes a strategy coverage review, current evidence, comparable policy options, and practical next steps. Research, writing, and review can take several minutes.</p>
-      </section>
-
-      <!-- Custom Instructions -->
-      <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-800/40">
-        <label class="mb-2 block text-[12px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          {{ 'playgroundSteps.finalReview.reportModal.instructionLabel' | translate }}
-        </label>
-        <textarea
-          [(ngModel)]="reportInstruction"
-          rows="4"
-          placeholder="Customize the AI instruction for this report..."
-          class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-700 placeholder-slate-400 shadow-sm transition-colors focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:placeholder-slate-500 dark:focus:ring-emerald-900/40">
-        </textarea>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="flex items-center justify-end gap-3 border-t border-slate-100 px-7 py-4 dark:border-slate-800">
-      <button
-        type="button"
-        (click)="closeReportModal()"
-        class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-        {{ 'playgroundSteps.finalReview.reportModal.cancel' | translate }}
-      </button>
-      <button
-        type="button"
-        (click)="generateReport()"
-        [disabled]="reportLoading"
-        class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:hover:bg-emerald-400">
-        <svg *ngIf="!reportLoading" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 0 0-2.455 2.456Z" />
-        </svg>
-        <svg *ngIf="reportLoading" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-        </svg>
-        {{ 'playgroundSteps.finalReview.reportModal.generate' | translate }}
-      </button>
-    </div>
-  </div>
-</div>

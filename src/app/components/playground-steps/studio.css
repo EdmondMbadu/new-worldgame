@@ -185,70 +185,30 @@
   height: 13px;
   stroke-width: 2.5;
 }
-.studio-options,
-.studio-result {
-  border-top: 1px solid var(--lab-line);
-  scroll-margin-top: 110px;
-}
-.studio-options:focus {
-  outline: none;
-}
-.studio-options > div > :first-child > p {
-  color: var(--lab-ink);
-  font: 550 18px/1.3 var(--lab-sans);
-  letter-spacing: -0.02em;
-}
-.studio-options > div > p,
-.studio-result > button p + p {
-  font-size: 13px;
-  line-height: 1.5;
-}
-.studio-options > div > :first-child > button {
-  display: grid;
-  place-items: center;
-  background: var(--lab-soft);
-  width: 32px;
-  height: 32px;
-  color: var(--lab-copy);
-  border-radius: 50%;
-  flex: none;
-}
-.studio-options > div > button:not(:disabled) {
-  color: var(--lab-paper);
-  background: var(--lab-teal);
-  box-shadow: none;
-  font: 550 14px/1.45 var(--lab-sans);
-  border-radius: 12px;
-}
-.studio-options > div > button:not(:disabled):hover {
-  background: var(--lab-ink);
-}
-.studio-result > button {
-  border-radius: 0 0 20px 20px;
-  gap: 8px;
-}
-.studio-result > button > div:last-child {
-  flex: none;
-}
-.studio-result > button p:first-child {
-  font-size: 15px;
-  color: var(--lab-ink);
-}
-.studio-result > button p + p {
-  color: var(--lab-muted);
-}
-.studio-launch {
+.studio-publish {
   margin-top: 16px;
-  padding: 19px;
-  gap: 14px;
-  color: #fff;
   background: linear-gradient(115deg, #0d4b45, #13675d);
   border-radius: 18px;
-  transition: box-shadow 0.2s;
+  color: white;
 }
-.studio-launch:hover {
-  box-shadow: var(--lab-shadow);
+.studio-publish a:focus-visible { outline-color: white; outline-offset: -4px; }
+.studio-launch {
+  padding: 19px;
+  gap: 14px;
+  border-radius: 18px 18px 0 0;
 }
+.studio-publish a:hover { background-color: #ffffff12; }
+.launch-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+  text-align: center;
+  border-top: 1px solid #ffffff32;
+}
+.launch-links a { padding: 13px 3px; }
+.launch-links a:first-child { border-bottom-left-radius: 18px; }
+.launch-links a:last-child { border-bottom-right-radius: 18px; }
+.launch-links a + a { border-left: 1px solid #ffffff24; }
 .studio-launch .studio-icon {
   color: #edfff7;
   background: #ffffff1a;

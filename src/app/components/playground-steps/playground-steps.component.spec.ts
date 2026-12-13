@@ -411,14 +411,32 @@ describe('Collaborative writing', () => {
       '/solution-launch/demo/site',
     );
     expect(root.querySelector('.studio-launch')?.getAttribute('href')).toContain('/solution-launch/demo');
+    expect(Array.from(root.querySelectorAll('.launch-links a'), a => a.getAttribute('href'))).toEqual(
+      ['fund', 'partner', 'reach'].map(lane => '/solution-launch/demo/' + lane),
+    );
+    const studio = root.querySelector<HTMLDialogElement>('#studio-options')!;
     for (const tool of page.studioTools.filter(tool => tool.id !== 'export')) {
       root.querySelector<HTMLButtonElement>('#studio-' + tool.id)!.click();
       fixture.detectChanges();
+      expect(studio.open).toBeTrue();
       expect(page.studioActivePanel).toBe(tool.id);
       expect(root.querySelectorAll('.studio-tool[aria-expanded="true"]').length).toBe(1);
       expect(root.querySelector('#studio-options')?.getAttribute('aria-labelledby')).toBe(
         'studio-' + tool.id,
       );
+      if (tool.id === 'report') {
+        expect(studio.querySelectorAll('.format-list button').length).toBe(page.reportTypes.length);
+        const writer = page.playgroundStepComponents.first;
+        spyOn(writer, 'canLeave').and.resolveTo(false);
+        const send = spyOn(page, 'generateReport');
+        await page.createStudioResult();
+        expect(send).not.toHaveBeenCalled();
+        expect(page.studioSaveError).toBeTruthy();
+      }
+      studio.querySelector<HTMLButtonElement>('.tool-close')!.click();
+      fixture.detectChanges();
+      expect(studio.open).toBeFalse();
+      expect(page.studioActivePanel).toBeNull();
     }
     const review = spyOn(page.playgroundStepComponents.first, 'focusStrategySyncPanel');
     root.querySelector<HTMLButtonElement>('.studio-source button')!.click();

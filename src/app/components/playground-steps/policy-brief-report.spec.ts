@@ -29,7 +29,9 @@ describe('Policy brief report integration', () => {
   afterEach(() => {
     (component as any).reportDocSub?.unsubscribe();
     (component as any).solutionSub?.unsubscribe();
-    clearTimeout((component as any).reportTimeoutHandle);
+    (component as any).aiFeedbackDocSub?.unsubscribe();
+    (component as any).presentationRequestSub?.unsubscribe();
+    (component as any).infographicDocSub?.unsubscribe();
   });
 
   it('places Policy Brief third in the primary list and selects its dedicated instructions', () => {
@@ -139,5 +141,70 @@ describe('Policy brief report integration', () => {
     updates.next({ status: { state: 'COMPLETED' }, response: 'A clear executive summary.' });
     expect(component.reportText).toBe('A clear executive summary.');
     expect(component.policyBrief).toBeNull();
+  });
+
+  it('offers every format once and remembers the instructions for each one', async () => {
+    const ids = component.reportCollections.flatMap(group => group.formats.map(format => format.id));
+    expect(ids.sort()).toEqual(component.reportTypes.map(format => format.id).sort());
+    const first = component.getSelectedReportType()!;
+    component.reportFocus = 'Explain maintenance costs.';
+    component.selectReportType(component.reportTypes.find(type => type.id === 'business-plan')!);
+    expect(component.reportFocus).toBe('');
+    component.selectReportType(first);
+    await component.generateReport();
+    expect(set.calls.mostRecent().args[0].prompt).toContain('Explain maintenance costs.');
+  });
+
+  it('keeps a successful report when the next request fails, and never interrupts another tool', async () => {
+    await component.generateReport();
+    await component.generateReport();
+    expect(set).toHaveBeenCalledTimes(1);
+    component.studioActivePanel = 'infographic';
+    updates.next({ status: { state: 'COMPLETED' }, response: 'Our strategy:\nPower for clinics.\nNext steps:\nTrain technicians.' });
+    expect(component.studioActivePanel).toBe('infographic');
+    expect(component.editingReport).toBeFalse();
+    expect(component.reportSections).toEqual(['Our strategy', 'Next steps']);
+    const previous = component.reportFormatted;
+    component.selectReportType(component.reportTypes.find(type => type.id === 'business-plan')!);
+    await component.generateReport();
+    updates.next({ status: { state: 'ERRORED', message: 'Try again' } });
+    expect(component.reportError).toBe('Try again');
+    expect(component.reportLoading).toBeFalse();
+    expect(component.reportFormatted).toBe(previous);
+    expect(component.getReportTypeForExport()?.id).toBe('executive-summary');
+    await component.generateReport();
+    updates.next({ status: { state: 'COMPLETED' }, response: '   ' });
+    expect(component.reportError).toBeTruthy();
+    expect(component.reportFormatted).toBe(previous);
+  });
+
+  it('pins feedback to the reviewer and keeps it if the next review fails', async () => {
+    const original = component.selectedAiEvaluator;
+    await component.requestAiFeedback();
+    component.selectedAiEvaluator = component.aiEvaluatorOptions[1];
+    updates.next({ status: { state: 'COMPLETED' }, response: '**Scores:**\nImpact: 8/10 (Clear)\nImprovements:\n1. Add costs.' });
+    expect(component.feedbackEvaluator).toBe(original);
+    expect(component.aiFeedbackParsed.scores[0].scoreValue).toBe('8');
+    expect(component.aiFeedbackParsed.improvements).toEqual(['Add costs.']);
+    await component.requestAiFeedback();
+    updates.error(new Error('Disconnected'));
+    expect(component.aiFeedbackLoading).toBeFalse();
+    expect(component.aiFeedbackError).toBeTruthy();
+    expect(component.feedbackEvaluator).toBe(original);
+    expect(component.aiFeedbackFormatted).toContain('Add costs.');
+  });
+
+  it('supports a PowerPoint-only deck and keeps earlier artwork after an empty reply', async () => {
+    await component.generateAiPresentation();
+    updates.next({ status: { state: 'COMPLETED' }, response: { slideCount: 6, downloadUrl: 'https://example.org/demo.pptx' } });
+    expect(component.presentationCount).toBe(6);
+    expect(component.presentationPptxUrl).toContain('demo.pptx');
+    expect(component.presentationPresentUrl).toBe('');
+    component.infographicImageUrl = 'https://example.org/previous.png';
+    await component.generateInfographic();
+    updates.next({ status: { state: 'COMPLETED' } });
+    expect(component.infographicLoading).toBeFalse();
+    expect(component.infographicError).toBeTruthy();
+    expect(component.infographicImageUrl).toContain('previous.png');
   });
 });
