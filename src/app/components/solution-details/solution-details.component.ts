@@ -4,9 +4,10 @@ import { NavbarModule } from 'src/app/shared/navbar.module';
 import { Component, ChangeDetectorRef, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Subscription, firstValueFrom, take, timeout } from 'rxjs';
+import { Subscription, firstValueFrom, timeout } from 'rxjs';
 import { Admin, Solution } from 'src/app/models/solution';
 import { User } from 'src/app/models/user';
+import { directoryMatches } from 'src/app/services/user-directory-search';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { PresenceService } from 'src/app/services/presence.service';
@@ -147,7 +148,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   filteredUsers: User[] = [];
   showUserSuggestions = false;
   selectedUser: User | null = null;
-  private inviteSearchTimeout?: ReturnType<typeof setTimeout>;
   isSearchingUsers = false;
   invitedParticipants: Array<{
     email: string;
@@ -397,7 +397,6 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   }
 
   private cancelSearch(): void {
-    clearTimeout(this.inviteSearchTimeout);
     this.searchSub?.unsubscribe();
     this.isSearchingUsers = false;
   }
@@ -410,35 +409,33 @@ export class SolutionDetailsComponent implements OnInit, OnDestroy {
   private searchDirectory(value: string, transfer: boolean): void {
     this.cancelSearch();
     this.workspaceAccessError = '';
-    const term = normalizeSolutionEmail(value);
+    const term = normalizeSolutionEmail(value).replace(/\s+/g, ' ');
     const apply = (users: User[]) => {
       if (transfer) {
         this.transferCandidates = users;
         this.refreshTransferOwnerResults();
       } else {
-        this.filteredUsers = term ? users.filter(user =>
-          normalizeSolutionEmail(this.nameOf(user) + ' ' + user.email).includes(term)
-        ).slice(0, 12) : [];
+        this.filteredUsers = term ? directoryMatches(users, term, 12) : [];
         this.selectedUser = this.filteredUsers.find(user => normalizeSolutionEmail(user.email) === term) || null;
         this.showUserSuggestions = this.filteredUsers.length > 0;
       }
     };
     apply(this.profiles);
     if (!term) return;
-    this.isSearchingUsers = true;
-    this.inviteSearchTimeout = setTimeout(() => {
-      this.searchSub = this.auth.searchUsers(term, 15).pipe(take(1)).subscribe({
-        next: results => {
-          const users = new Map([...this.profiles, ...results].map(user => [normalizeSolutionEmail(user.email), user]));
-          apply([...users.values()]);
-          this.isSearchingUsers = false;
-        },
-        error: () => {
-          this.workspaceAccessError = 'Couldn’t search the directory. Please try again.';
-          this.isSearchingUsers = false;
-        },
-      });
-    }, 250);
+    this.isSearchingUsers = transfer ? !this.transferOwnerResults.length : !this.showUserSuggestions;
+    this.searchSub = this.auth.searchUsers(term, 15).subscribe({
+      next: results => {
+        const users = new Map([...this.profiles, ...results].map(user => [normalizeSolutionEmail(user.email), user]));
+        apply([...users.values()]);
+        this.isSearchingUsers = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.workspaceAccessError = 'Couldn’t search the directory. Please try again.';
+        this.isSearchingUsers = false;
+        this.changeDetector.markForCheck();
+      },
+    });
   }
 
   selectUser(user: User) {

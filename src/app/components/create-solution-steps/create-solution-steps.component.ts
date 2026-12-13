@@ -2,7 +2,7 @@ import { Component, ElementRef, inject, Input, OnDestroy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule, FormControl, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { Subscription, switchMap, take, timeout, timer } from 'rxjs';
+import { Subscription, timeout } from 'rxjs';
 import { User } from '../../models/user';
 import { AuthService } from '../../services/auth.service';
 
@@ -73,12 +73,8 @@ export class CreateSolutionStepsComponent implements OnDestroy {
     if (list.error || term.length < 2 || /[,;]/.test(term) || (term.includes('@') && /\s/.test(term))) return;
     this.activeRole = role;
     this.message = 'looking';
-    this.lookup = timer(220)
-      .pipe(
-        switchMap(() => this.auth.searchUsers(term, 8)),
-        take(1),
-        timeout(5000),
-      )
+    this.lookup = this.auth.searchUsers(term, 8)
+      .pipe(timeout(5000))
       .subscribe({
         next: (users) => {
           const unique = new Map<string, Contact>();
@@ -86,7 +82,9 @@ export class CreateSolutionStepsComponent implements OnDestroy {
             const person = memberContact(user);
             if (person.email && !this.conflict(role, person.email)) unique.set(person.email, person);
           }
+          const highlighted = this.matches[this.highlighted]?.email;
           this.matches = [...unique.values()].slice(0, 5);
+          this.highlighted = this.matches.findIndex(person => person.email === highlighted);
           this.message = this.conflict(role, term) || (this.validEmail(term) ? 'byEmail' : 'noMatch');
         },
         error: () => (this.message = 'searchFailed'),
@@ -188,7 +186,7 @@ export class CreateSolutionStepsComponent implements OnDestroy {
       this.select(role, this.matches[this.highlighted]);
     } else if (key === 'Enter' && this.matches.length && !text.includes('@')) {
       // Do not silently choose between people with similar names.
-      if (this.matches.length === 1) this.select(role, this.matches[0]);
+      if (this.matches.length === 1 && this.lookup?.closed) this.select(role, this.matches[0]);
       else this.highlighted = 0;
     } else this.add(role);
   }

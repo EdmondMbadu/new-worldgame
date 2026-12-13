@@ -15,6 +15,7 @@ import {
   combineLatest,
   filter,
   firstValueFrom,
+  from,
   map,
   of,
   shareReplay,
@@ -25,7 +26,11 @@ import {
 import { NewUser, PlanKey, PRICE_BOOK, School, User } from '../models/user';
 import { TimeService } from './time.service';
 import { DemoBooking, GslPrepEmailTemplate } from '../models/tournament';
-import { serverTimestamp } from 'firebase/firestore';
+import { Compat, getModularInstance } from '@firebase/util';
+import {
+  Firestore, and, collection, getDocsFromServer, limit, or, query, serverTimestamp, where,
+} from 'firebase/firestore';
+import { UserDirectorySearch } from './user-directory-search';
 import firebase from 'firebase/compat/app';
 import { PresenceService } from './presence.service';
 import { hasPendingClassSetup, rememberClassSetup } from '../components/create-class/class-setup-intent';
@@ -501,90 +506,34 @@ export class AuthService {
       .valueChanges();
   }
 
-  /**
-   * Combined search - searches email and returns results
-   * For full-text search across multiple fields, consider Algolia/Typesense at scale
-   */
-  searchUsers(searchTerm: string, limitCount: number = 15) {
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) {
-      return of([]);
-    }
-
-    const prefixTerm = term.split(/\s+/)[0];
-    const variants = this.getUserSearchTermVariants(prefixTerm);
-    const perFieldLimit = Math.min(Math.max(limitCount, 5), 10);
-
-    const searches = [
-      this.searchUsersByPrefixField('email', term, perFieldLimit),
-      this.searchUsersByPrefixField('emailLower', term, perFieldLimit),
-      this.searchUsersByPrefixField('firstNameLower', prefixTerm, perFieldLimit),
-      this.searchUsersByPrefixField('lastNameLower', prefixTerm, perFieldLimit),
-      ...variants.map((variant) =>
-        this.searchUsersByPrefixField('firstName', variant, perFieldLimit)
-      ),
-      ...variants.map((variant) =>
-        this.searchUsersByPrefixField('lastName', variant, perFieldLimit)
-      ),
-    ];
-
-    return combineLatest(searches).pipe(
-      map((groups) => {
-        const unique = new Map<string, User>();
-
-        for (const user of groups.flat()) {
-          const haystack = [
-            user.email || '',
-            user.firstName || '',
-            user.lastName || '',
-            `${user.firstName || ''} ${user.lastName || ''}`,
-            user.profileCredential || '',
-            user.profileDescription || '',
-          ]
-            .join(' ')
-            .toLowerCase();
-
-          if (!haystack.includes(term)) continue;
-
-          const key = user.uid || user.email || `${user.firstName}|${user.lastName}`;
-          if (key && !unique.has(key)) {
-            unique.set(key, user);
-          }
-        }
-
-        return Array.from(unique.values()).slice(0, limitCount);
-      })
+  private readonly directory = new UserDirectorySearch((field, prefix, size) => {
+    // Reuse AngularFire's connection, credentials, and any configured emulator.
+    const db = getModularInstance(this.afs.firestore as unknown as Compat<Firestore>);
+    // Group legacy casing variants in a single range query on the same indexed field.
+    const variants = field.endsWith('Lower') || field === 'email'
+      ? [prefix]
+      : [...new Set([prefix, prefix[0].toUpperCase() + prefix.slice(1), prefix.toUpperCase()])];
+    const ranges = variants.map(value => and(
+      where(field, '>=', value), where(field, '<=', value + '\uf8ff')
+    ));
+    const request = query(collection(db, 'users'), or(...ranges), limit(size));
+    return from(getDocsFromServer(request)).pipe(
+      map(snapshot => snapshot.docs.map(doc => {
+        const user = doc.data() as User & { displayName?: string };
+        return {
+          uid: user.uid || doc.id,
+          email: user.email || user.emailLower,
+          firstName: user.firstName || (!user.lastName ? user.displayName : undefined),
+          lastName: user.lastName,
+          profilePicture: user.profilePicture,
+          profilePicPath: user.profilePicPath,
+        };
+      }))
     );
-  }
+  });
 
-  private searchUsersByPrefixField(
-    field: string,
-    term: string,
-    limitCount: number
-  ): Observable<User[]> {
-    const normalized = term.trim();
-    if (!normalized) return of([]);
-
-    const endTerm = normalized + '\uf8ff';
-    return this.afs
-      .collection<User>(`users`, (ref) =>
-        ref
-          .where(field, '>=', normalized)
-          .where(field, '<=', endTerm)
-          .limit(limitCount)
-      )
-      .valueChanges();
-  }
-
-  private getUserSearchTermVariants(term: string): string[] {
-    const trimmed = term.trim();
-    const lower = trimmed.toLowerCase();
-    const firstUpper = lower.charAt(0).toUpperCase() + lower.slice(1);
-    const upper = trimmed.toUpperCase();
-
-    return Array.from(new Set([trimmed, lower, firstUpper, upper])).filter(
-      Boolean
-    );
+  searchUsers(searchTerm: string, limitCount = 15): Observable<User[]> {
+    return this.directory.search(searchTerm, limitCount);
   }
 
   getUserFromEmail(email: string) {
@@ -1177,6 +1126,7 @@ export class AuthService {
       const nextUid = authUser?.uid ?? null;
       this.currentAuthUid = nextUid;
       if (nextUid !== this.activeUid) {
+        this.directory.clear();
         this.activeUid = nextUid;
         this.lastActiveWriteAtMs = 0;
       }

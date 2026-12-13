@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
-import { BehaviorSubject, of, NEVER } from 'rxjs';
+import { BehaviorSubject, of, NEVER, Subject } from 'rxjs';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
@@ -117,6 +117,23 @@ describe('Collaborative writing', () => {
     };
   }
   afterEach(() => sessionStorage.removeItem('gsl:drafts:' + JSON.stringify(['abc', 'demo'])));
+
+  it('discards stale evaluator suggestions and stops looking once selected', () => {
+    const { page } = setup();
+    const first = new Subject<any[]>();
+    const second = new Subject<any[]>();
+    TestBed.inject(AuthService).searchUsers = jasmine.createSpy().and.returnValues(first, second);
+    page.evaluatorInviteInput = 'ar';
+    page.onEvaluatorInviteInputChange();
+    page.evaluatorInviteInput = 'alex';
+    page.onEvaluatorInviteInputChange();
+    expect(first.observed).toBeFalse();
+    second.next([{email: 'alex@example.test'}]);
+    page.selectEvaluatorSuggestion(page.evaluatorInviteSuggestions[0]);
+    expect(second.observed).toBeFalse();
+    expect(page.evaluatorInviteInput).toBe('alex@example.test');
+    expect(page.showEvaluatorSuggestions).toBeFalse();
+  });
 
   it('lets people read the original cards without switching steps or saving the draft', async () => {
     const { fixture, page, step, calls } = setup();

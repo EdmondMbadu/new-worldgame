@@ -49,7 +49,7 @@ describe('Challenge people', () => {
     type(input, 'Alex Green');
     tick(225);
     fixture.detectChanges();
-    expect(search).toHaveBeenCalledOnceWith('alex green', 8);
+    expect(search.calls.mostRecent().args).toEqual(['alex green', 8]);
     expect(fixture.nativeElement.querySelector('[role=option]').textContent).toContain('Alex Green');
     for (const key of ['ArrowDown', 'Enter']) input.dispatchEvent(new KeyboardEvent('keydown', { key }));
     tick();
@@ -60,6 +60,21 @@ describe('Challenge people', () => {
     expect(fixture.nativeElement.querySelector('.address').textContent).toContain(profile.email);
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(lookup).not.toHaveBeenCalled();
+  }));
+
+  it('keeps the highlighted invitation on the same person as results arrive', fakeAsync(() => {
+    tick();
+    const stream = new Subject<(typeof profile)[]>();
+    search.and.returnValue(stream);
+    const input = fixture.nativeElement.querySelector('#team');
+    type(input, 'Alex');
+    stream.next([profile]);
+    input.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown'}));
+    stream.next([{...profile, email: 'other@example.test'}, profile]);
+    input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    expect(people.lists.team.members[0].email).toBe(profile.email);
+    expect(stream.observed).toBeFalse();
+    tick();
   }));
 
   it('cancels stale searches, filters unavailable people and supports reviewer selection', fakeAsync(() => {

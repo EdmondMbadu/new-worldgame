@@ -180,7 +180,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     message?: string;
   }> = [];
   evaluatorInviteSendingState: Record<string, boolean> = {};
-  private evaluatorInviteSearchTimeout: any;
+  private evaluatorSearchSub?: Subscription;
   private teamPresenceSub?: Subscription;
   private teamTypingSub?: Subscription;
   private discussionUnreadSub?: Subscription;
@@ -2018,55 +2018,35 @@ STYLE REQUIREMENTS:
   }
 
   onEvaluatorInviteInputChange() {
-    if (this.evaluatorInviteSearchTimeout) {
-      clearTimeout(this.evaluatorInviteSearchTimeout);
-    }
-
+    this.hideEvaluatorSuggestions();
     this.evaluatorInviteError = '';
     this.evaluatorInviteStatus = '';
     this.selectedEvaluatorUser = null;
-
-    const searchTerm = this.evaluatorInviteInput.toLowerCase().trim();
-    if (!searchTerm) {
-      this.evaluatorInviteSuggestions = [];
-      this.showEvaluatorSuggestions = false;
-      this.isSearchingEvaluators = false;
-      return;
-    }
-
+    const term = this.evaluatorInviteInput.toLowerCase().trim();
+    if (!term) return;
     this.isSearchingEvaluators = true;
-    this.evaluatorInviteSearchTimeout = setTimeout(() => {
-      this.auth.searchUsers(searchTerm, 12).subscribe({
-        next: (users) => {
-          this.evaluatorInviteSuggestions = users || [];
-          this.showEvaluatorSuggestions =
-            this.evaluatorInviteSuggestions.length > 0;
-          const exact = this.evaluatorInviteSuggestions.find(
-            (user) => user.email?.toLowerCase() === searchTerm
-          );
-          if (exact) {
-            this.selectedEvaluatorUser = exact;
-          }
-          this.isSearchingEvaluators = false;
-        },
-        error: (err) => {
-          console.error('Evaluator search failed:', err);
-          this.isSearchingEvaluators = false;
-        },
-      });
-    }, 250);
+    this.evaluatorSearchSub = this.auth.searchUsers(term, 12).subscribe({
+      next: users => {
+        this.evaluatorInviteSuggestions = users;
+        this.showEvaluatorSuggestions = users.length > 0;
+        this.selectedEvaluatorUser = users.find(user => user.email?.toLowerCase() === term) || null;
+        this.isSearchingEvaluators = false;
+      },
+      error: () => { this.isSearchingEvaluators = false; },
+    });
   }
 
   hideEvaluatorSuggestions() {
-    this.evaluatorInviteSearchTimeout = setTimeout(() => {
-      this.showEvaluatorSuggestions = false;
-    }, 200);
+    this.evaluatorSearchSub?.unsubscribe();
+    this.evaluatorInviteSuggestions = [];
+    this.showEvaluatorSuggestions = false;
+    this.isSearchingEvaluators = false;
   }
 
   selectEvaluatorSuggestion(user: User) {
+    this.hideEvaluatorSuggestions();
     this.evaluatorInviteInput = user.email || '';
     this.selectedEvaluatorUser = user;
-    this.showEvaluatorSuggestions = false;
   }
 
   get canInviteEvaluator(): boolean {
@@ -2271,6 +2251,7 @@ STYLE REQUIREMENTS:
       this.evaluatorInviteStatus = this.sendEvaluatorEmailNow
         ? 'Evaluator added and invite email sent successfully.'
         : 'Evaluator added to the list. No email was sent.';
+      this.hideEvaluatorSuggestions();
       this.evaluatorInviteInput = '';
       this.selectedEvaluatorUser = null;
     } catch (error) {
@@ -4341,6 +4322,7 @@ Infographic requirements:
   }
 
   ngOnDestroy(): void {
+    this.evaluatorSearchSub?.unsubscribe();
     this.teamRosterRequestId++;
     this.workspaceSub?.unsubscribe();
     this.writing.complete();

@@ -96,12 +96,22 @@ describe('Shared navigation', () => {
     tick(100);
     nav.searchControl.setValue('garden');
     tick(230);
-    expect(people).toHaveBeenCalledOnceWith('garden', 6);
+    expect(solutions).toHaveBeenCalledOnceWith('garden', 6);
+    expect(people.calls.mostRecent().args).toEqual(['garden', 6]);
     nav.clearSearch();
     late.next([member]);
     expect(nav.filteredItems).toEqual([]);
     expect(nav.searchOpen).toBeFalse();
     expect(late.observed).toBeFalse();
+  }));
+
+  it('shows people while solutions load and preserves the active person', fakeAsync(() => {
+    nav.searchControl.setValue('Jo');
+    expect(nav.filteredItems[0].route).toEqual(['/profile']);
+    nav.activeIndex = 0;
+    tick(200);
+    expect(nav.filteredItems.length).toBe(2);
+    expect(nav.filteredItems[nav.activeIndex].route).toEqual(['/profile']);
   }));
 
   it('keeps people results usable when solution search fails', fakeAsync(() => {

@@ -29,7 +29,7 @@ describe('Solution dashboard', () => {
         { provide: ActivatedRoute, useValue: {
           snapshot: { paramMap: convertToParamMap({id:'example'}) }, queryParams: of({})
         }},
-        { provide: AuthService, useValue: {currentUser:{uid:'owner'}, getALlUsers: () => of([])} },
+        { provide: AuthService, useValue: {currentUser:{uid:'owner'}, getALlUsers: jasmine.createSpy('unfiltered'), searchUsers: jasmine.createSpy()} },
         { provide: AngularFireFunctions, useValue: {} },
         { provide: DataService, useValue: {} },
         { provide: SolutionService, useValue: {getSolution: read} },
@@ -74,8 +74,29 @@ describe('Solution dashboard', () => {
     root.querySelector<HTMLButtonElement>('.invite')!.click();
     const dialog = root.querySelector('dialog')!;
     expect(dialog.open).toBeTrue();
+    expect(TestBed.inject(AuthService).getALlUsers).not.toHaveBeenCalled();
     expect(fixture.componentInstance.showInviteModal).toBeFalse();
     dialog.close();
+  });
+
+  it('cancels old directory searches and keeps an exact match on blur', () => {
+    const first = new Subject<any[]>();
+    const second = new Subject<any[]>();
+    (TestBed.inject(AuthService).searchUsers as jasmine.Spy).and.returnValues(first, second);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    page.openTeamDialog();
+    const input = root.querySelector<HTMLInputElement>('#teamMemberInput')!;
+    input.value = 'al';
+    input.dispatchEvent(new Event('input'));
+    input.value = 'Alex@example.test';
+    input.dispatchEvent(new Event('input'));
+    expect(first.observed).toBeFalse();
+    second.next([{email: 'alex@example.test'}]);
+    input.dispatchEvent(new Event('blur'));
+    expect(second.observed).toBeFalse();
+    expect(page.selectedUser?.email).toBe('alex@example.test');
+    expect(page.showUserSuggestions).toBeFalse();
   });
 
   it('asks for confirmation before changing visibility', () => {

@@ -73,14 +73,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   visibilityMessage = '';
   visibilityError = '';
 
-  // Invite team member modal (hybrid: client-side + server fallback)
+  // Invite team member modal
   @ViewChild('teamDialog', { static: true }) teamDialog!: ElementRef<HTMLDialogElement>;
   newTeamMember: string = '';
-  allUsers: User[] = [];
   filteredUsers: User[] = [];
   showUserSuggestions = false;
   selectedUser: User | null = null;
-  private userSearchTimeout: any;
   isSearchingUsers = false;
   invitedParticipants: Array<{
     email: string;
@@ -158,7 +156,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.teamPresenceSub?.unsubscribe();
     this.routeQuerySub?.unsubscribe();
     this.inviteUsersSub?.unsubscribe();
-    clearTimeout(this.userSearchTimeout);
   }
   toggleHover(event: boolean) {
     this.isHovering = event;
@@ -577,128 +574,45 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Invite team member methods
   openTeamDialog(): void {
     this.teamDialog.nativeElement.showModal();
-    this.loadInviteUsers();
   }
 
   resetTeamDialog(): void {
     this.newTeamMember = '';
-    this.showUserSuggestions = false;
+    this.hideUserSuggestions();
     this.selectedUser = null;
     this.invitedParticipants = [];
     this.pendingParticipants = [];
     this.isAddingParticipant = false;
-    this.isSearchingUsers = false;
-    clearTimeout(this.userSearchTimeout);
   }
 
-  private loadInviteUsers(): void {
-    if (this.inviteUsersSub) return;
-    this.inviteUsersSub = this.auth.getALlUsers().subscribe({
-      next: (users) => {
-        this.allUsers = users;
-        if (this.newTeamMember && !this.selectedUser) this.onTeamMemberInputChange();
-      },
-      error: (error) => console.warn('Unable to load invite autocomplete cache:', error),
-    });
-  }
-
-  /**
-   * Hybrid search: Instant client-side filter + server-side fallback
-   * - Immediately filters from cached users (instant feedback)
-   * - If few/no results, also queries Firestore with debounce
-   */
   onTeamMemberInputChange() {
-    // Clear any pending server search
-    if (this.userSearchTimeout) {
-      clearTimeout(this.userSearchTimeout);
-    }
-
-    // Reset selected user if input changes
+    this.hideUserSuggestions();
     this.selectedUser = null;
-
-    const searchTerm = this.newTeamMember.toLowerCase().trim();
-    
-    if (searchTerm.length === 0) {
-      this.filteredUsers = [];
-      this.showUserSuggestions = false;
-      this.isSearchingUsers = false;
-      return;
-    }
-
-    // STEP 1: Instant client-side filter from cached users
-    this.filteredUsers = this.filterUsersLocally(searchTerm);
-    this.showUserSuggestions = this.filteredUsers.length > 0;
-
-    // Check if the current input matches an existing user
-    const exactMatch = this.allUsers.find(
-      (user) => user.email?.toLowerCase() === searchTerm
-    );
-    if (exactMatch) {
-      this.selectedUser = exactMatch;
-    }
-
-    // STEP 2: If few results OR searching by email, also query server (debounced)
-    if (this.filteredUsers.length < 5 || searchTerm.includes('@')) {
-      this.isSearchingUsers = true;
-      this.userSearchTimeout = setTimeout(() => {
-        this.searchUsersFromServer(searchTerm);
-      }, 300);
-    }
-  }
-
-  /**
-   * Filter users from local cache (instant)
-   */
-  private filterUsersLocally(searchTerm: string): User[] {
-    return this.allUsers
-      .filter((user) => {
-        const firstName = user.firstName?.toLowerCase() || '';
-        const lastName = user.lastName?.toLowerCase() || '';
-        const email = user.email?.toLowerCase() || '';
-        const fullName = `${firstName} ${lastName}`.trim();
-        return (
-          firstName.includes(searchTerm) ||
-          lastName.includes(searchTerm) ||
-          fullName.includes(searchTerm) ||
-          email.includes(searchTerm)
-        );
-      })
-      .slice(0, 10);
-  }
-
-  /**
-   * Search users from Firestore (scalable server-side search)
-   */
-  private searchUsersFromServer(searchTerm: string): void {
-    this.auth.searchUsers(searchTerm, 15).subscribe({
-      next: (serverUsers) => {
-        if (this.destroyed || this.newTeamMember.trim().toLowerCase() !== searchTerm) return;
-        // Merge server results with client results, avoiding duplicates
-        const existingEmails = new Set(this.filteredUsers.map(u => u.email?.toLowerCase()));
-        
-        const newResults = serverUsers.filter((user) => {
-          const email = (user.email || '').toLowerCase();
-          return !existingEmails.has(email);
-        });
-        
-        // Combine results (client results first, then server additions)
-        this.filteredUsers = [...this.filteredUsers, ...newResults].slice(0, 12);
-        this.showUserSuggestions = this.filteredUsers.length > 0;
+    const term = this.newTeamMember.toLowerCase().trim();
+    if (!term) return;
+    this.isSearchingUsers = true;
+    this.inviteUsersSub = this.auth.searchUsers(term, 12).subscribe({
+      next: users => {
+        this.filteredUsers = users;
+        this.showUserSuggestions = users.length > 0;
+        this.selectedUser = users.find(user => user.email?.toLowerCase() === term) || null;
         this.isSearchingUsers = false;
       },
-      error: (err) => {
-        console.error('Server search failed:', err);
-        this.isSearchingUsers = false;
-      }
+      error: () => { this.isSearchingUsers = false; },
     });
+  }
+
+  hideUserSuggestions() {
+    this.inviteUsersSub?.unsubscribe();
+    this.filteredUsers = [];
+    this.showUserSuggestions = false;
+    this.isSearchingUsers = false;
   }
 
   selectUser(user: User) {
-    // Just select the user, don't add to pending automatically
-    // User can then choose to "Add to List" or "Add Participant"
+    this.hideUserSuggestions();
     this.newTeamMember = user.email || '';
     this.selectedUser = user;
-    this.showUserSuggestions = false;
   }
 
   addEmailToPending() {
@@ -739,7 +653,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Clear input
     this.newTeamMember = '';
     this.selectedUser = null;
-    this.showUserSuggestions = false;
+    this.hideUserSuggestions();
   }
 
   removePendingParticipant(email: string) {
@@ -748,12 +662,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     );
   }
 
-  hideUserSuggestions() {
-    // Delay hiding to allow click events on suggestions to fire
-    this.userSearchTimeout = setTimeout(() => {
-      this.showUserSuggestions = false;
-    }, 200);
-  }
 
   async addAllPendingParticipants() {
     if (this.pendingParticipants.length === 0 || this.isAddingParticipant) {
@@ -869,7 +777,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Store the email before clearing
     this.newTeamMember = '';
     this.selectedUser = null;
-    this.showUserSuggestions = false;
+    this.hideUserSuggestions();
 
     let participants: any = [];
     participants = this.currentSolution.participants || [];

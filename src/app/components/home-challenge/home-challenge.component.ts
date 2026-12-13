@@ -33,6 +33,8 @@ import {
 import { PlaygroundQuestionTemplateService } from 'src/app/services/playground-question-template.service';
 import { filterChallengeLinksForPage } from 'src/app/utils/challenge-page-links';
 
+type InviteCandidate = { email: string; displayName: string; photoUrl?: string; uid?: string };
+
 @Component({
     selector: 'app-home-challenge',
     templateUrl: './home-challenge.component.html',
@@ -209,15 +211,13 @@ export class HomeChallengeComponent implements OnDestroy {
   customUrlValid = true;
   private customUrlCheckTimeout: any;
 
-  // User search for adding participants (hybrid: client-side + server fallback)
+  // User search for adding participants
   userSearchQuery = '';
-  userSearchResults: { email: string; displayName: string; photoUrl?: string; uid?: string }[] = [];
+  userSearchResults: InviteCandidate[] = [];
   isSearchingUsers = false;
-  selectedUserToAdd: { email: string; displayName: string; photoUrl?: string; uid?: string } | null = null;
-  allUsers: any[] = [];  // Cached users for instant client-side filtering
-  private allUsersLoadPromise?: Promise<void>;
-  showUserSuggestions = false;
-  private userSearchTimeout: any;  // For debouncing server-side search
+  selectedUserToAdd: InviteCandidate | null = null;
+  private participantSearch?: Subscription;
+  private adminSearch?: Subscription;
   bulkParticipantsText = '';
   bulkParticipantsFileName = '';
   bulkParticipantEmails: string[] = [];
@@ -228,9 +228,9 @@ export class HomeChallengeComponent implements OnDestroy {
 
   // Admin search for adding admins
   adminSearchQuery = '';
-  adminSearchResults: { email: string; displayName: string; photoUrl?: string; uid?: string }[] = [];
+  adminSearchResults: InviteCandidate[] = [];
   isSearchingAdmins = false;
-  selectedAdminToAdd: { email: string; displayName: string; photoUrl?: string; uid?: string } | null = null;
+  selectedAdminToAdd: InviteCandidate | null = null;
 
   // Remove admin search
   removeAdminSearchQuery = '';
@@ -320,6 +320,8 @@ export class HomeChallengeComponent implements OnDestroy {
       });
   }
   ngOnDestroy(): void {
+    this.participantSearch?.unsubscribe();
+    this.adminSearch?.unsubscribe();
     this.pageLoadToken += 1;
     this.routeSub?.unsubscribe();
     this.languageSub?.unsubscribe();
@@ -330,6 +332,8 @@ export class HomeChallengeComponent implements OnDestroy {
     this.questionTemplateSub?.unsubscribe();
   }
   private resetPageState(): void {
+    this.clearSelectedUser();
+    this.clearSelectedAdmin();
     this.pageReady = this.pageFailed = this.linksFailed = this.linksLoading = false;
     this.showClassWelcome = this.showJoinPrompt = this.hasHandledJoinPrompt = false;
     this.challengePageId = '';
@@ -1762,9 +1766,7 @@ ${sources}`;
   ) {
     this[property] = !this[property];
     
-    // Load the large user directory only when an admin opens a people picker.
-    if (property === 'showAddTeamMember' && this.showAddTeamMember) {
-      void this.loadAllUsersForSearch();
+    if (property === 'showAddTeamMember') {
       this.clearSelectedUser();
       this.clearBulkParticipants();
     }
@@ -1775,8 +1777,7 @@ ${sources}`;
       this.teamMemberToDelete = '';
     }
 
-    if (property === 'showAddAdmin' && this.showAddAdmin) {
-      void this.loadAllUsersForSearch();
+    if (property === 'showAddAdmin') {
       this.clearSelectedAdmin();
     }
 
@@ -1787,154 +1788,58 @@ ${sources}`;
     }
   }
 
-  private loadAllUsersForSearch(): Promise<void> {
-    if (this.allUsers.length) {
-      return Promise.resolve();
-    }
-    if (this.allUsersLoadPromise) {
-      return this.allUsersLoadPromise;
-    }
-
-    this.allUsersLoadPromise = firstValueFrom(this.auth.getALlUsers())
-      .then((users) => {
-        this.allUsers = users || [];
-      })
-      .catch((error) => {
-        console.warn('Could not preload the user search directory', error);
-      })
-      .finally(() => {
-        this.allUsersLoadPromise = undefined;
-      });
-    return this.allUsersLoadPromise;
-  }
   get adminEmailsToRender(): string[] {
     const list = this.visibleAdminEmails || [];
     return this.showAllAdmins ? list : list.slice(0, 5);
   }
 
-  /**
-   * Hybrid search: Instant client-side filter + server-side fallback
-   * - Immediately filters from cached users (instant feedback)
-   * - If few/no results, also queries Firestore with debounce (catches users not in cache)
-   * - Scales well: works fast for small datasets, falls back to server for large ones
-   */
+  private inviteCandidates(term: string, excluded: string[]) {
+    const existing = new Set(excluded.map(email => this.normalizeEmail(email)));
+    return this.auth.searchUsers(term, 15).pipe(
+      map(users => users
+        .filter(user => user.email && !existing.has(this.normalizeEmail(user.email)))
+        .slice(0, 12)
+        .map(user => ({
+          email: user.email!,
+          displayName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email!,
+          photoUrl: user.profilePicture?.downloadURL || user.profilePicPath || '',
+          uid: user.uid,
+        }))
+      )
+    );
+  }
+
   onUserSearchChange(): void {
-    // Reset selected user if input changes
+    this.participantSearch?.unsubscribe();
     this.selectedUserToAdd = null;
-    
-    // Clear any pending server search
-    if (this.userSearchTimeout) {
-      clearTimeout(this.userSearchTimeout);
-    }
-    
-    const searchTerm = this.userSearchQuery.toLowerCase().trim();
-    
-    if (searchTerm.length === 0) {
-      this.userSearchResults = [];
-      this.showUserSuggestions = false;
-      this.isSearchingUsers = false;
-      return;
-    }
-    
-    // STEP 1: Instant client-side filter from cached users
-    const clientResults = this.filterUsersLocally(searchTerm);
-    this.userSearchResults = clientResults;
-    this.showUserSuggestions = clientResults.length > 0;
-    
-    // STEP 2: If few results OR searching by email, also query server (debounced)
-    if (clientResults.length < 5 || searchTerm.includes('@')) {
-      this.isSearchingUsers = true;
-      this.userSearchTimeout = setTimeout(() => {
-        this.searchUsersFromServer(searchTerm);
-      }, 300); // 300ms debounce for server query
-    }
-  }
-
-  /**
-   * Filter users from local cache (instant)
-   */
-  private filterUsersLocally(searchTerm: string): { email: string; displayName: string; photoUrl?: string; uid?: string }[] {
-    return this.allUsers
-      .filter((user: any) => {
-        const firstName = (user.firstName || '').toLowerCase();
-        const lastName = (user.lastName || '').toLowerCase();
-        const email = (user.email || '').toLowerCase();
-        const fullName = `${firstName} ${lastName}`.trim();
-        const displayName = (user.displayName || '').toLowerCase();
-        
-        // Don't show users already in participants
-        if (this.participants.some(p => this.normalizeEmail(p) === this.normalizeEmail(email))) {
-          return false;
-        }
-        
-        return (
-          firstName.includes(searchTerm) ||
-          lastName.includes(searchTerm) ||
-          fullName.includes(searchTerm) ||
-          email.includes(searchTerm) ||
-          displayName.includes(searchTerm)
-        );
-      })
-      .slice(0, 10)
-      .map((user: any) => ({
-        email: user.email || '',
-        displayName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.displayName || user.email || '',
-        photoUrl: user.profilePicture?.downloadURL || user.profilePicPath || '',
-        uid: user.uid
-      }));
-  }
-
-  /**
-   * Search users from Firestore (scalable server-side search)
-   */
-  private searchUsersFromServer(searchTerm: string): void {
-    this.auth.searchUsers(searchTerm, 15).subscribe({
-      next: (serverUsers) => {
-        // Merge server results with client results, avoiding duplicates
-        const existingEmails = new Set(this.userSearchResults.map(u => u.email.toLowerCase()));
-        
-        const newResults = serverUsers
-          .filter((user: any) => {
-            const email = (user.email || '').toLowerCase();
-            // Skip duplicates and existing participants
-            if (existingEmails.has(email)) return false;
-            if (this.participants.some(p => this.normalizeEmail(p) === this.normalizeEmail(email))) return false;
-            return true;
-          })
-          .map((user: any) => ({
-            email: user.email || '',
-            displayName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.displayName || user.email || '',
-            photoUrl: user.profilePicture?.downloadURL || user.profilePicPath || '',
-            uid: user.uid
-          }));
-        
-        // Combine results (client results first, then server additions)
-        this.userSearchResults = [...this.userSearchResults, ...newResults].slice(0, 12);
-        this.showUserSuggestions = this.userSearchResults.length > 0;
-        this.isSearchingUsers = false;
+    this.userSearchResults = [];
+    const term = this.userSearchQuery.trim();
+    this.isSearchingUsers = !!term;
+    if (!term) return;
+    this.participantSearch = this.inviteCandidates(term, this.participants).subscribe({
+      next: users => {
+        this.userSearchResults = users;
+        if (users.length) this.isSearchingUsers = false;
       },
-      error: (err) => {
-        console.error('Server search failed:', err);
-        this.isSearchingUsers = false;
-        // Keep showing client results even if server fails
-      }
+      complete: () => { this.isSearchingUsers = false; },
+      error: () => { this.isSearchingUsers = false; },
     });
   }
 
-  selectUserToAdd(user: { email: string; displayName: string; photoUrl?: string; uid?: string }): void {
+  selectUserToAdd(user: InviteCandidate): void {
+    this.clearSelectedUser();
     this.selectedUserToAdd = user;
     this.userSearchQuery = user.email || '';
-    this.userSearchResults = [];
-    this.showUserSuggestions = false;
     this.newParticipant = user.email;
   }
 
   clearSelectedUser(): void {
+    this.participantSearch?.unsubscribe();
+    this.isSearchingUsers = false;
     this.selectedUserToAdd = null;
     this.userSearchQuery = '';
     this.newParticipant = '';
     this.userSearchResults = [];
-    this.showUserSuggestions = false;
   }
 
   onBulkParticipantsTextChange(): void {
@@ -2010,117 +1915,33 @@ ${sources}`;
     );
   }
 
-  // Admin search methods (hybrid: client-side + server fallback)
-  showAdminSuggestions = false;
-  private adminSearchTimeout: any;
-  
   onAdminSearchChange(): void {
-    // Reset selected admin if input changes
+    this.adminSearch?.unsubscribe();
     this.selectedAdminToAdd = null;
-    
-    // Clear any pending server search
-    if (this.adminSearchTimeout) {
-      clearTimeout(this.adminSearchTimeout);
-    }
-    
-    const searchTerm = this.adminSearchQuery.toLowerCase().trim();
-    
-    if (searchTerm.length === 0) {
-      this.adminSearchResults = [];
-      this.showAdminSuggestions = false;
-      this.isSearchingAdmins = false;
-      return;
-    }
-    
-    // STEP 1: Instant client-side filter from cached users
-    const clientResults = this.filterAdminsLocally(searchTerm);
-    this.adminSearchResults = clientResults;
-    this.showAdminSuggestions = clientResults.length > 0;
-    
-    // STEP 2: If few results OR searching by email, also query server (debounced)
-    if (clientResults.length < 5 || searchTerm.includes('@')) {
-      this.isSearchingAdmins = true;
-      this.adminSearchTimeout = setTimeout(() => {
-        this.searchAdminsFromServer(searchTerm);
-      }, 300);
-    }
-  }
-
-  /**
-   * Filter admins from local cache (instant)
-   */
-  private filterAdminsLocally(searchTerm: string): { email: string; displayName: string; photoUrl?: string; uid?: string }[] {
-    return this.allUsers
-      .filter((user: any) => {
-        const firstName = (user.firstName || '').toLowerCase();
-        const lastName = (user.lastName || '').toLowerCase();
-        const email = (user.email || '').toLowerCase();
-        const fullName = `${firstName} ${lastName}`.trim();
-        const displayName = (user.displayName || '').toLowerCase();
-        
-        // Don't show users already in admins
-        if ((this.adminEmails || []).some(e => this.normalizeEmail(e) === this.normalizeEmail(email))) {
-          return false;
-        }
-        
-        return (
-          firstName.includes(searchTerm) ||
-          lastName.includes(searchTerm) ||
-          fullName.includes(searchTerm) ||
-          email.includes(searchTerm) ||
-          displayName.includes(searchTerm)
-        );
-      })
-      .slice(0, 10)
-      .map((user: any) => ({
-        email: user.email || '',
-        displayName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.displayName || user.email || '',
-        photoUrl: user.profilePicture?.downloadURL || user.profilePicPath || '',
-        uid: user.uid
-      }));
-  }
-
-  /**
-   * Search admins from Firestore (scalable server-side search)
-   */
-  private searchAdminsFromServer(searchTerm: string): void {
-    this.auth.searchUsers(searchTerm, 15).subscribe({
-      next: (serverUsers) => {
-        const existingEmails = new Set(this.adminSearchResults.map(u => u.email.toLowerCase()));
-        
-        const newResults = serverUsers
-          .filter((user: any) => {
-            const email = (user.email || '').toLowerCase();
-            if (existingEmails.has(email)) return false;
-            if ((this.adminEmails || []).some(e => this.normalizeEmail(e) === this.normalizeEmail(email))) return false;
-            return true;
-          })
-          .map((user: any) => ({
-            email: user.email || '',
-            displayName: [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.displayName || user.email || '',
-            photoUrl: user.profilePicture?.downloadURL || user.profilePicPath || '',
-            uid: user.uid
-          }));
-        
-        this.adminSearchResults = [...this.adminSearchResults, ...newResults].slice(0, 12);
-        this.showAdminSuggestions = this.adminSearchResults.length > 0;
-        this.isSearchingAdmins = false;
+    this.adminSearchResults = [];
+    const term = this.adminSearchQuery.trim();
+    this.isSearchingAdmins = !!term;
+    if (!term) return;
+    this.adminSearch = this.inviteCandidates(term, this.adminEmails || []).subscribe({
+      next: users => {
+        this.adminSearchResults = users;
+        if (users.length) this.isSearchingAdmins = false;
       },
-      error: (err) => {
-        console.error('Server search failed:', err);
-        this.isSearchingAdmins = false;
-      }
+      complete: () => { this.isSearchingAdmins = false; },
+      error: () => { this.isSearchingAdmins = false; },
     });
   }
 
-  selectAdminToAdd(user: { email: string; displayName: string; photoUrl?: string; uid?: string }): void {
+  selectAdminToAdd(user: InviteCandidate): void {
+    this.clearSelectedAdmin();
     this.selectedAdminToAdd = user;
     this.adminSearchQuery = user.displayName || user.email;
-    this.adminSearchResults = [];
     this.newAdminEmail = user.email;
   }
 
   clearSelectedAdmin(): void {
+    this.adminSearch?.unsubscribe();
+    this.isSearchingAdmins = false;
     this.selectedAdminToAdd = null;
     this.adminSearchQuery = '';
     this.newAdminEmail = '';
@@ -2171,11 +1992,7 @@ ${sources}`;
       console.error('Error adding participant:', error);
     }
     
-    // Reset state
-    this.newParticipant = '';
-    this.selectedUserToAdd = null;
-    this.userSearchQuery = '';
-    this.userSearchResults = [];
+    this.clearSelectedUser();
   }
 
   async addBulkParticipants(): Promise<void> {
@@ -3186,10 +3003,7 @@ ${sources}`;
       this.toast.error('Could not add admin—try again.');
     } finally {
       this.isLoading = false;
-      this.newAdminEmail = '';
-      this.selectedAdminToAdd = null;
-      this.adminSearchQuery = '';
-      this.adminSearchResults = [];
+      this.clearSelectedAdmin();
     }
   }
 

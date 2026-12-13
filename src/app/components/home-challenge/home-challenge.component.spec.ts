@@ -32,6 +32,8 @@ describe('HomeChallengeComponent', () => {
     };
     const auth = {
       currentUser: {},
+      searchUsers: jasmine.createSpy(),
+      getALlUsers: jasmine.createSpy(),
       getUserFromEmail: jasmine
         .createSpy('getUserFromEmail')
         .and.callFake((email: string) =>
@@ -63,6 +65,33 @@ describe('HomeChallengeComponent', () => {
 
     return { component, router, auth };
   }
+
+  it('only looks up typed names, excludes existing roles and unsubscribes on close', () => {
+    const { component, auth } = createComponent(jasmine.createSpy());
+    const people = new Subject<any[]>();
+    auth.searchUsers.and.returnValue(people);
+    component.participants = ['member@example.test'];
+    component.adminEmails = ['may@example.test'];
+    const hits = [{email: 'Member@example.test'}, {email: 'may@example.test'}];
+    component.toggle('showAddTeamMember');
+    expect(auth.getALlUsers).not.toHaveBeenCalled();
+    expect(auth.searchUsers).not.toHaveBeenCalled();
+    component.userSearchQuery = 'm';
+    component.onUserSearchChange();
+    people.next(hits);
+    expect(component.userSearchResults.map(u => u.email)).toEqual(['may@example.test']);
+    component.selectUserToAdd(component.userSearchResults[0]);
+    expect(people.observed).toBeFalse();
+    component.toggle('showAddTeamMember');
+    component.toggle('showAddAdmin');
+    component.adminSearchQuery = 'm';
+    component.onAdminSearchChange();
+    people.next(hits);
+    expect(component.adminSearchResults.map(u => u.email)).toEqual(['Member@example.test']);
+    component.toggle('showAddAdmin');
+    expect(people.observed).toBeFalse();
+    expect(auth.getALlUsers).not.toHaveBeenCalled();
+  });
 
   it('shows link cards on the first live emission even if another solution fails', () => {
     const {component} = createComponent(jasmine.createSpy());

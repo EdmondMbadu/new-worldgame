@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
@@ -22,6 +22,7 @@ interface SolutionMember {
   lastActiveAt?: string;
 }
 
+const SOLUTION_BATCH_SIZE = 18;
 type SolutionFilter = 'all' | 'pending' | 'submitted';
 
 @Component({
@@ -38,7 +39,23 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   @ViewChild('confirmDialog', { static: true }) confirmDialog!: ElementRef<HTMLDialogElement>;
   readonly filters = ['all', 'pending', 'submitted'] as const;
   visibleSolutions: Solution[] = [];
-  private limit = 18;
+  private limit = SOLUTION_BATCH_SIZE;
+  readonly autoLoad = typeof IntersectionObserver !== 'undefined';
+  private moreObserver?: IntersectionObserver;
+
+  @ViewChild('moreSolutions')
+  set moreSolutions(trigger: ElementRef<HTMLElement> | undefined) {
+    this.moreObserver?.disconnect();
+    this.moreObserver = undefined;
+    if (!trigger || !this.autoLoad) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (this.moreObserver === observer && entry.isIntersecting) {
+        this.zone.run(() => this.showMore());
+      }
+    }, { rootMargin: '0px 0px 360px 0px' });
+    this.moreObserver = observer;
+    observer.observe(trigger.nativeElement);
+  }
   private shareDialog?: HTMLDialogElement;
   private presenceTimer?: ReturnType<typeof setTimeout>;
   private readonly cards = new WeakMap<Solution, {
@@ -109,7 +126,9 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   private solutionMemberUids = new Map<string, string[]>();
   private memberLastActiveByUid = new Map<string, string | undefined>();
   private solutionsSub?: Subscription;
-  private presenceSub?: Subscription;
+  private presenceSub = new Subscription();
+  private watchedUids = new Set<string>();
+  private onlineUids = new Set<string>();
   private readonly pageSubscriptions = new Subscription();
   private presenceRequest = 0;
   private rosterKey = '';
@@ -122,7 +141,8 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
     private router: Router,
     private afs: AngularFirestore,
     private route: ActivatedRoute,
-    private presence: PresenceService
+    private presence: PresenceService,
+    private zone: NgZone
   ) {}
 
   loadSolutions(): void {
@@ -136,11 +156,8 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
       next: (solutions) => {
         this.solutions = solutions;
         this.findPendingSolutions();
-        this.applySolutionFilters();
         this.loadingSolutions = false;
-        // Coalesce the four progressive queries before looking up member profiles.
-        clearTimeout(this.presenceTimer);
-        this.presenceTimer = setTimeout(() => void this.refreshPresenceForSolutions(), 180);
+        this.applySolutionFilters();
       },
       error: (error) => {
         console.warn('Unable to load your solutions:', error);
@@ -167,11 +184,12 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.moreSolutions = undefined;
     clearTimeout(this.presenceTimer);
     this.shareDialog?.close();
     this.pageSubscriptions.unsubscribe();
     this.solutionsSub?.unsubscribe();
-    this.presenceSub?.unsubscribe();
+    this.presenceSub.unsubscribe();
   }
 
   isOwnerOfSolution(solution: Solution): boolean {
@@ -262,16 +280,25 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
         !t || (solution.title || '').toLowerCase().includes(t);
       return matchesStatus && matchesSearch;
     });
+    this.updateVisibleSolutions();
+  }
+
+  private updateVisibleSolutions(): void {
     this.visibleSolutions = this.filteredSolutions.slice(0, this.limit);
+    if (this.loadingSolutions) return;
+    // Coalesce live updates and typing before resolving profiles for rendered cards.
+    clearTimeout(this.presenceTimer);
+    this.presenceTimer = setTimeout(() => void this.refreshPresenceForSolutions(), 180);
   }
 
   showMore(): void {
-    this.limit += 18;
-    this.visibleSolutions = this.filteredSolutions.slice(0, this.limit);
+    if (this.visibleSolutions.length >= this.filteredSolutions.length) return;
+    this.limit += SOLUTION_BATCH_SIZE;
+    this.updateVisibleSolutions();
   }
 
   onSearchTermChange(value: string) {
-    this.limit = 18;
+    this.limit = SOLUTION_BATCH_SIZE;
     this.searchTerm = value;
     this.applySolutionFilters();
   }
@@ -281,7 +308,7 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
 
   setSolutionFilter(filter: SolutionFilter) {
-    this.limit = 18;
+    this.limit = SOLUTION_BATCH_SIZE;
     this.solutionFilter = filter;
     this.applySolutionFilters();
   }
@@ -583,7 +610,7 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
   }
 
   private async refreshPresenceForSolutions(): Promise<void> {
-    const roster = this.solutions.map((solution) => ({
+    const roster = this.visibleSolutions.map((solution) => ({
       solution,
       key: this.solutionKey(solution),
       emails: this.solutionMemberEmails(solution).sort(),
@@ -628,23 +655,37 @@ export class ProblemListViewComponent implements OnInit, OnDestroy {
       uidList.forEach((uid) => allUids.add(uid));
     });
 
-    this.presenceSub?.unsubscribe();
-    this.presenceSub = this.presence
-      .watchOnlineUids$(Array.from(allUids), this.memberLastActiveByUid)
-      .subscribe((onlineUids) => {
-        this.onlineCountBySolutionId.clear();
-        this.onlineMembersBySolutionId.clear();
+    // Scrolling only adds cards, so keep existing connections. Rebuild on removals.
+    if ([...this.watchedUids].some(uid => !allUids.has(uid))) {
+      this.presenceSub.unsubscribe();
+      this.presenceSub = new Subscription();
+      this.watchedUids.clear();
+      this.onlineUids.clear();
+    }
+    const added = [...allUids].filter(uid => !this.watchedUids.has(uid));
+    this.watchedUids = allUids;
+    this.updateOnlineMembers();
+    if (!added.length) return;
+    this.presenceSub.add(this.presence.watchOnlineUids$(added, this.memberLastActiveByUid)
+      .subscribe(online => {
+        for (const uid of added) {
+          if (online.has(uid)) this.onlineUids.add(uid);
+          else this.onlineUids.delete(uid);
+        }
+        this.updateOnlineMembers();
+      }));
+  }
 
-        this.solutions.forEach((solution) => {
-          const key = this.solutionKey(solution);
-          const members = (this.solutionMemberUids.get(key) || [])
-            .filter((uid) => onlineUids.has(uid))
-            .map((uid) => this.memberByUid.get(uid))
-            .filter((member): member is SolutionMember => !!member);
-          this.onlineCountBySolutionId.set(key, members.length);
-          this.onlineMembersBySolutionId.set(key, members);
-        });
-      });
+  private updateOnlineMembers(): void {
+    this.onlineCountBySolutionId.clear();
+    this.onlineMembersBySolutionId.clear();
+    this.solutionMemberUids.forEach((uids, key) => {
+      const members = uids.filter(uid => this.onlineUids.has(uid))
+        .map(uid => this.memberByUid.get(uid))
+        .filter((member): member is SolutionMember => !!member);
+      this.onlineCountBySolutionId.set(key, members.length);
+      this.onlineMembersBySolutionId.set(key, members);
+    });
   }
 
   private solutionMemberEmails(solution: Solution): string[] {

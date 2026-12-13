@@ -2,7 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { DataService } from '../../services/data.service';
 import { PresenceService } from '../../services/presence.service';
@@ -43,7 +43,7 @@ describe('Solution details', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({id: 'demo'}) } } },
         { provide: AuthService, useValue: auth },
         { provide: PresenceService, useValue: { watchOnlineUids$: presence } },
-        { provide: DataService, useValue: { sdgsPaths: { 'SDG4   Quality Education-link': 'https://sdgs.un.org/goals/goal4' } } },
+        { provide: DataService, useValue: { isValidEmail: DataService.prototype.isValidEmail, sdgsPaths: { 'SDG4   Quality Education-link': 'https://sdgs.un.org/goals/goal4' } } },
         { provide: SolutionService, useValue: { getSolution: () => stream, updateSolutionReadMe: update } },
       ]
     }).overrideComponent(SolutionDetailsComponent, {
@@ -122,6 +122,32 @@ describe('Solution details', () => {
     designers.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
     fixture.detectChanges();
     expect(designers.querySelectorAll('.person').length).toBe(9);
+  });
+
+  it('shows roster matches immediately, updates suggestions, and cancels on selection', async () => {
+    await render();
+    const first = new Subject<any[]>();
+    const second = new Subject<any[]>();
+    auth.searchUsers = jasmine.createSpy().and.returnValues(first, second);
+    component.openPanel('invite', 'designer');
+    const input = root.querySelector<HTMLInputElement>('#invite')!;
+    input.value = 'mem';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelector('.choices')?.textContent).toContain(member.email);
+    input.value = 'alex';
+    input.dispatchEvent(new Event('input'));
+    expect(first.observed).toBeFalse();
+    const person = { email: 'alex@example.test', firstName: 'Alex' };
+    second.next([{ email: 'alexis@example.test' }]);
+    second.next([{ email: 'alexis@example.test' }, person]);
+    fixture.detectChanges();
+    const option = root.querySelector<HTMLButtonElement>('.choices button')!;
+    expect(option.textContent).toContain(person.email);
+    option.click();
+    expect(second.observed).toBeFalse();
+    expect(component.selectedUser).toEqual(person);
+    component.closePanel();
   });
 
   it('allows staging a group invitation without sending it and clears it on reopen', async () => {

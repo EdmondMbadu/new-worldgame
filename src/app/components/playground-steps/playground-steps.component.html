@@ -648,7 +648,7 @@
                           <input
                             type="text"
                             [(ngModel)]="evaluatorInviteInput"
-                            (input)="onEvaluatorInviteInputChange()"
+                            (ngModelChange)="onEvaluatorInviteInputChange()"
                             (focus)="onEvaluatorInviteInputChange()"
                             (blur)="hideEvaluatorSuggestions()"
                             placeholder="evaluator@example.com"

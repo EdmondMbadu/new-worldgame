@@ -22,6 +22,8 @@ import {
   tap,
   fromEvent,
   distinctUntilChanged,
+  filter,
+  startWith,
   map,
   of,
   switchMap,
@@ -238,26 +240,30 @@ export class NavbarComponent implements OnInit, OnDestroy {
         this.searchFailed = false;
         this.searchOpen = this.isSearching = term.length >= 2;
         if (!this.searchOpen) return of([]);
-        return timer(220).pipe(
-          switchMap(() => combineLatest([
-            this.solution.searchPublishedSolutions(term, 6).pipe(catchError(() => {
-              this.searchFailed = true;
-              return of([]);
-            })),
-            this.auth.searchUsers(term, 6).pipe(catchError(() => {
-              this.searchFailed = true;
-              return of([]);
-            })),
-          ])),
+        const failed = () => {
+          this.searchFailed = true;
+          return of([]);
+        };
+        return combineLatest([
+          timer(180).pipe(
+            switchMap(() => this.solution.searchPublishedSolutions(term, 6)),
+            catchError(failed),
+            startWith(null),
+          ),
+          this.auth.searchUsers(term, 6).pipe(catchError(failed), startWith(null)),
+        ]).pipe(
+          // Show either source as soon as it has hits. Wait for both before declaring no results.
+          filter(([solutions, users]) => !!solutions?.length || !!users?.length || (!!solutions && !!users)),
           map(([solutions, users]) => [
-            ...solutions.filter(s => s.solutionId).map(s => this.toSolutionSearchItem(s)),
-            ...users.filter(u => u.uid).map(u => this.toPersonSearchItem(u)),
+            ...(solutions || []).filter(s => s.solutionId).map(s => this.toSolutionSearchItem(s)),
+            ...(users || []).filter(u => u.uid).map(u => this.toPersonSearchItem(u)),
           ].slice(0, 8)),
         );
       }),
       takeUntil(this.destroy$)
     ).subscribe(items => {
-      if (this.activeIndex >= items.length) this.activeIndex = -1;
+      const active = this.filteredItems[this.activeIndex];
+      this.activeIndex = active ? items.findIndex(item => item.type === active.type && item.id === active.id) : -1;
       this.filteredItems = items;
       this.isSearching = false;
       this.change.markForCheck();

@@ -1313,7 +1313,7 @@
             id="teamMemberInput"
             type="text"
             [(ngModel)]="newTeamMember"
-            (input)="onTeamMemberInputChange()"
+            (ngModelChange)="onTeamMemberInputChange()"
             (focus)="onTeamMemberInputChange()"
             (blur)="hideUserSuggestions()"
             class="block w-full px-4 py-4 text-base text-gray-900 bg-gray-50 dark:bg-slate-800 rounded-xl border-2 border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 transition-all shadow-sm focus:shadow-md"

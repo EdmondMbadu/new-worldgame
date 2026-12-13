@@ -34,6 +34,8 @@ footer button {position:relative;flex:none}
 .as-list h2 {font-size:28px}
 .as-list .summary {-webkit-line-clamp:1}
 .more,.feedback {text-align:center;margin:22px 0}
+.more.automatic {min-height:1px}
+.more.automatic button:not(:focus) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
 .lab-dialog {position:fixed;inset:0;margin:auto;width:min(510px,92vw);max-height:88dvh;overflow:auto;background:var(--lab-panel);color:var(--lab-ink);padding:clamp(20px,5vw,32px);border-radius:22px;border:1px solid var(--lab-line);font:400 15px/1.5 var(--lab-sans);overflow-wrap:anywhere}
 .lab-dialog::backdrop {background:#061f2180}
 .lab-dialog h2 {font:400 36px/1.08 var(--lab-serif);margin:10px 0 14px}

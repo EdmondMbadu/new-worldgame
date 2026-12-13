@@ -2073,7 +2073,7 @@
             <input
               type="text"
               [(ngModel)]="userSearchQuery"
-              (input)="onUserSearchChange()"
+              (ngModelChange)="onUserSearchChange()"
               placeholder="Start typing a name or email..."
               class="block w-full pl-10 pr-10 py-3 text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 dark:text-white transition"
             />
@@ -2119,7 +2119,7 @@
 
           <!-- No Results Message -->
           <div
-            *ngIf="userSearchQuery.length >= 1 && userSearchResults.length === 0 && !showUserSuggestions"
+            *ngIf="userSearchQuery.length >= 1 && userSearchResults.length === 0 && !isSearchingUsers"
             class="absolute z-10 w-full mt-2 p-4 bg-white dark:bg-slate-800 rounded-lg shadow-lg ring-1 ring-black/5 dark:ring-white/10 text-center"
           >
             <p class="text-sm text-gray-500 dark:text-gray-400">No users found matching "{{ userSearchQuery }}"</p>
@@ -3100,7 +3100,7 @@
             <input
               type="text"
               [(ngModel)]="adminSearchQuery"
-              (input)="onAdminSearchChange()"
+              (ngModelChange)="onAdminSearchChange()"
               placeholder="Start typing a name or email..."
               class="block w-full pl-10 pr-4 py-3 text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-2 focus:ring-fuchsia-500 focus:border-fuchsia-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 dark:text-white transition"
             />

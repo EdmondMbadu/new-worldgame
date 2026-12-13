@@ -122,7 +122,7 @@
           </article>
         }
       </div>
-      <div *ngIf="visibleSolutions.length < filteredSolutions.length" class="more">
+      <div #moreSolutions *ngIf="visibleSolutions.length < filteredSolutions.length" class="more" [class.automatic]="autoLoad">
         <button class="lab-action" type="button" (click)="showMore()">{{ 'home.community.showMore' | translate }}</button>
       </div>
     }
