@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { prepareStudioContent } from './studio-content';
+import { prepareStudioContent, studioPhoto } from './studio-content';
 
 interface StudioDocument {
   title: string;
@@ -59,7 +59,9 @@ function inline(node: Node, face?: Face, url?: string): Run[] {
 export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob; missingImages: number }> {
   const pdf = new jsPDF({unit: 'pt', format: 'letter', compress: true, putOnlyUsedFonts: true});
   pdf.setProperties({title: doc.title, author: doc.byline, subject: doc.label, creator: 'Global Solutions Lab'});
-  const [{root, photos, missingImages}] = await Promise.all([prepareStudioContent(doc.html), installFonts(pdf)]);
+  const [{root, photos, missingImages}, logo] = await Promise.all([
+    prepareStudioContent(doc.html), studioPhoto('/assets/img/gsl-logo.png', 96), installFonts(pdf),
+  ]);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   let y = top;
@@ -314,12 +316,12 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
   const footer = wrap([{text:doc.title}], width - 70, 'sans', 9);
   for (let number = 1; number <= pages; number++) {
     pdf.setPage(number);
-    pdf.setDrawColor(teal).setLineWidth(.75);
-    pdf.circle(left + 8, 45, 8);
-    pdf.ellipse(left + 8, 45, 3.7, 8);
-    pdf.line(left, 45, left + 16, 45);
-    text('Global Solutions Lab', left + 24, 48.5, 'sans', 11, teal);
-    font('sans', 9.5).setTextColor(muted).text(doc.label, right, 48, {align:'right'});
+    // One shared image object across all pages, at 288 dpi in print.
+    if (logo) pdf.addImage(logo.data, 'JPEG', left, 29, 24, 24, 'gsl-logo');
+    const brandX = left + (logo ? 30 : 0);
+    text('Global Solutions ', brandX, 46, 'display', 16, ink);
+    text('Lab', brandX + pdf.getTextWidth('Global Solutions '), 46, 'display', 16, teal);
+    font('sans', 9.5).setTextColor(muted).text(doc.label, right, 44.5, {align:'right'});
     if (number > 1) rule(60);
     rule(742);
     if (footer.length === 1) drawLine(footer[0], left, 761, 9, muted);

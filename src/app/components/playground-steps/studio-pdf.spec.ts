@@ -15,7 +15,10 @@ describe('Studio PDF', () => {
     expect(stream.match(/\/Type \/Page\b/g)?.length).toBeGreaterThan(1);
     expect(stream).toContain('/FontFile2');
     expect(stream).toContain('https://example.org/pilot');
-    expect(stream).not.toContain('/Subtype /Image');
+    // The only image is the compact navbar logo, reused on every sheet.
+    expect(stream.match(/\/Subtype \/Image\b/g)?.length).toBe(1);
+    expect(stream).toContain('/Width 96');
+    expect(stream).toContain('/Height 96');
     expect(result.blob.size).toBeLessThan(350000);
   });
 });

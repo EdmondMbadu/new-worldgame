@@ -1,4 +1,4 @@
-async function photo(src: string) {
+export async function studioPhoto(src: string, maxPixels = 1500) {
   if (!/^(?:https?:|blob:|data:image\/|\/|assets\/)/i.test(src)) return;
   const image = new Image();
   image.crossOrigin = 'anonymous';
@@ -8,7 +8,7 @@ async function photo(src: string) {
     image.src = src;
     await image.decode();
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1500 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(1, maxPixels / Math.max(image.naturalWidth, image.naturalHeight));
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
     const context = canvas.getContext('2d')!;
@@ -31,12 +31,12 @@ export async function prepareStudioContent(html: string) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const root = template.content;
-  const photos = new Map<string, Awaited<ReturnType<typeof photo>>>();
+  const photos = new Map<string, Awaited<ReturnType<typeof studioPhoto>>>();
   const sources = [...new Set(Array.from(root.querySelectorAll('img'), img => img.getAttribute('src') || ''))];
   async function loadPhotos() {
     while (sources.length) {
       const src = sources.shift()!;
-      photos.set(src, await photo(src));
+      photos.set(src, await studioPhoto(src));
     }
   }
   await Promise.all([loadPhotos(), loadPhotos(), loadPhotos()]);
