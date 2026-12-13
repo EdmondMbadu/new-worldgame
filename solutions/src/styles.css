@@ -839,9 +839,9 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
   .e4c-hub .e4c-bar small { display: block; font-size: 11px; }
 }
 /* the two reading guides, signposted in the library's hero */
-.hero-guides { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 220px) repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule); }
-.hero-guides-l { align-self: center; padding-right: 12px; }
-.hero-guides-l h2 { margin: 0 0 8px; font: 500 11.5px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.hero-guides { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.hero-guides-l { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero-guides-l h2 { margin: 0; font: 500 11.5px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .hero-guides-l p { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
 .hero-guides a { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px 18px; border: 1px solid var(--rule); border-radius: 18px; background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s var(--ease); }
 .hero-guides .hg-t { display: flex; align-items: center; gap: 10px; font: 400 25px/1.1 var(--serif); letter-spacing: -.005em; }
@@ -851,12 +851,47 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 .hero-guides .hg-go svg { transition: transform .2s var(--ease); }
 .hero-guides a:hover, .hero-guides a:focus-visible { border-color: var(--area); box-shadow: var(--shadow); }
 .hero-guides a:hover .hg-go svg { transform: translateX(3px); }
-@media (max-width: 980px) {
-  .hero-guides { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; }
-  .hero-guides-l { grid-column: 1 / -1; padding: 0; }
+@media (max-width: 1180px) {
+  .hero-guides { margin-top: 32px; }
+  .hero-guides .hg-t { font-size: 23px; }
+}
+@media (max-width: 860px) {
+  .hero-guides { grid-template-columns: 1fr; gap: 12px; }
 }
 @media (max-width: 640px) {
   .hero-guides { grid-template-columns: 1fr; gap: 12px; padding-top: 24px; }
   .hero-guides a { padding: 18px 18px 16px; }
   .hero-guides .hg-t { font-size: 23px; }
 }
+
+/* ------------------------------------------------------------------ Granary of Solutions, in brief */
+.dd-features .gr-feature { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: end; }
+.dd-feature .gr-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gr-bar a { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-top: 8px; border-top: 4px solid var(--area); font: 400 12px/1.2 var(--sans); color: var(--ink-2); text-decoration: none; transition: color .2s; }
+.gr-bar a:hover { color: var(--ink); }
+.gr-bar a:hover small { text-decoration: underline; text-underline-offset: 3px; }
+.text .gr-bar { margin: 4px 0 26px; }
+.text .gr-bar a, .text .gr-bar a:hover { text-decoration: none; }
+.text .gr-obj .dd-tier-h { flex-wrap: wrap; row-gap: 2px; }
+.gr-obj-n { font: 500 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.text .gr-banks { margin-top: 2.6em; padding-top: 1.1em; border-top: 2px solid var(--area); }
+.text .gr-banks > .dd-tier-h { margin-bottom: .5em; }
+.text .gr-b h3 { font-size: 22px; }
+.gr-b .dd-note { font-size: 17px !important; }
+.gr-kind[data-kind="D"]::before { background: var(--water); }
+.gr-kind[data-kind="C"]::before { background: var(--food); }
+.gr-kind[data-kind="G"]::before { background: var(--economy); }
+.gr-kind[data-kind="N"]::before { background: var(--education); }
+.gr-s .dd-fig { margin-top: 8px; }
+@media (max-width: 820px) {
+  .dd-features .gr-feature { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .gr-bar small { display: none; }
+  .dd-feature .gr-bar small, .text .gr-bar small { display: block; font-size: 11px; }
+  .text .gr-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
+  .text .gr-b h3 { font-size: 20px; }
+}
+.hero-guides .hg-t { text-wrap: balance; }
+.gr-b .dd-fig > .e4c-flag:first-child { margin-left: 0; }
+.gr-obj-n::after { content: "·"; margin-left: 9px; color: var(--rule-2); }

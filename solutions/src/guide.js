@@ -104,7 +104,8 @@ function render() {
     ui.status.innerHTML = '';
     const b = document.createElement('b');
     const noun = ui.tools.dataset.noun || 'solution';
-    b.textContent = shown ? `${shown} ${shown === 1 ? noun : `${noun}s`}` : `No ${noun}s`;
+    const nouns = ui.tools.dataset.nouns || `${noun}s`;
+    b.textContent = shown ? `${shown} ${shown === 1 ? noun : nouns}` : `No ${nouns}`;
     const all = document.createElement('button');
     all.type = 'button';
     all.className = 'dd-reset';

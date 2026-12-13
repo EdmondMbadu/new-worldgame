@@ -127,3 +127,18 @@ test('recruitment details come from the team and appear only when open in Discov
   assert.match(render(true),/Two hours a month/);
   assert.doesNotMatch(render(false),/Two hours a month/);
 });
+
+test('a self-test can show the real layout without sources, without weakening recipient checks',async()=>{
+  const renderer=loadRenderer({
+    functions:{https:{HttpsError:class extends Error {constructor(code,message){super(message);this.code=code;}}}},
+    generateSolutionAIContent:async()=>({...content,validNewsCount:0,validFundersCount:0,selectedUrls:[],history:[]}),
+    hydrateBriefExtras:async data=>({...data,briefVideo:video})
+  });
+  const result=await renderer.build({...payload,testToSelf:true});
+  assert.equal(result.layoutOnly,true);
+  assert.match(result.html,/A message from Medard/);
+  assert.match(result.html,/The weekly video/);
+  assert.match(result.html,/Invite a teammate/);
+  assert.doesNotMatch(result.html,/Verified funder|Verified article|Featured articles|Funding opportunities/);
+  await assert.rejects(renderer.build({...payload,testToSelf:false}),e=>e.code==='failed-precondition');
+});

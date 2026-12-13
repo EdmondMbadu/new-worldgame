@@ -246,6 +246,7 @@ export class UserManagementComponent implements OnInit {
   aiInsightsSelectedSolution: Solution | null = null;
   aiInsightsSending = false;
   aiInsightsSentTo = '';
+  aiInsightsLayoutOnly = false;
   aiInsightsError = '';
   usersWithInProgressSolutions: { user: User; solutions: Solution[] }[] = [];
   aiInsightsMode: 'single' | 'bulk' = 'single';
@@ -3499,6 +3500,7 @@ ${solutionSources}`;
         })
       );
 
+      this.aiInsightsLayoutOnly = testToSelf && result.layoutOnly === true;
       this.aiInsightsSentTo = result.recipientEmail || user.email;
     } catch (error: any) {
       console.error('Error sending AI insights email:', error);

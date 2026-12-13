@@ -69,6 +69,19 @@ test('research pipeline reuses fresh structured cache, revalidates stale pages, 
     docs.get(cachePath).checkedAt=Date.now()-31*24*60*60*1000;
     await prepareBriefContent('test','solution','water'); assert.equal(fetches,13); assert.equal(searches,3);
     assert.deepEqual(docs.get(`ai_insights_content_snapshots/${first.quality.snapshotId}`),immutable);
+    // An old rejection must be re-reviewed even inside the retry cooldown.
+    const confused=docs.get(cachePath);
+    delete confused.reviewVersion;
+    confused.refilledAt=Date.now();
+    for (const item of confused.sources.filter(item=>item.kind==='news')) {
+      item.status='rejected'; item.reason='No open application call'; item.score=20;
+    }
+    const checked=await prepareBriefContent('test','solution','water',false,
+      (items,kind)=>!items.some(item=>item.kind===kind && item.status==='verified'));
+    assert.equal(checked.usage.calls,3);
+    assert.equal(checked.usage.groundedCalls,0);
+    assert.equal(checked.validNewsCount,3);
+    assert.equal(checked.validFundersCount,3);
     docs.set('solutions/solution/weeklyBrief/settings',{excludedUrls:['https://news0.org/program']});
     const excluded=await prepareBriefContent('test','solution','water'); assert.equal(excluded.validNewsCount,2);
     assert.ok(!excluded.newsHtml.includes('https://news0.org/program'));

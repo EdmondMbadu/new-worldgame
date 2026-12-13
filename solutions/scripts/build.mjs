@@ -197,7 +197,7 @@ function ddAreaLink(dd, chapter) {
   return `<a class="dd-link" href="${href}"><span class="dd-link-k">Project Drawdown, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
 }
 
-function libraryPage(solutions, beyond, dd, e4c, S, assets) {
+function libraryPage(solutions, beyond, dd, e4c, gr, S, assets) {
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   const words = solutions.reduce((n, s) => n + s.words, 0);
@@ -227,11 +227,11 @@ function libraryPage(solutions, beyond, dd, e4c, S, assets) {
   const groups = byArea.map((g) => `<section class="group" id="${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue})">
   <header class="group-h"><h2><i aria-hidden="true"></i>${esc(g.name)}</h2><span class="count">${g.items.length} ${g.items.length === 1 ? 'solution' : 'solutions'}</span><p>${esc(AREAS[g.name].blurb)}</p></header>
   <div class="grid">${g.items.map((s) => card(s)).join('\n')}</div>
-${guideLinks(dd, e4c, g.name)}
+${guideLinks(dd, e4c, gr, g.name)}
 </section>`).join('\n');
 
   const beyondHtml = beyond.groups.map((g) => `<div class="b-col"><h3>${esc(g.name)}</h3><ul>${g.links.map((l) => (l.guide
-    ? `<li><a href="${esc(l.guide)}">${esc(l.name)}${ICON.arrow}</a><span>${esc(l.note)} <a class="b-out" href="${esc(l.url)}" target="_blank" rel="noopener">Explorer${ICON.out}</a></span></li>`
+    ? `<li><a href="${esc(l.guide)}">${esc(l.name)}${ICON.arrow}</a><span>${esc(l.note)} <a class="b-out" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.out || 'Explorer')}${ICON.out}</a></span></li>`
     : `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}${ICON.out}</a><span>${esc(l.note)}</span></li>`)).join('')}</ul></div>`).join('');
   // A compact list of the Drawdown guide's solutions, so a search here can point into it.
   const ddIndex = dd.solutions.map((s) => [s.anchor.slice(3), s.name, s.variants.map((v) => v.label).filter(Boolean).join(' '), s.verdict[0]]);
@@ -270,9 +270,10 @@ ${bar()}
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
   <nav class="hero-guides" aria-labelledby="guides-h">
-    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Two more libraries, every entry summarised in plain words.</p></div>
+    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Three more libraries, every entry summarised in plain words.</p></div>
     <a href="${DD_URL}" style="--area:var(--climate)"><span class="hg-t"><i aria-hidden="true"></i>Project Drawdown, in brief</span><span class="hg-d">${dd.solutions.length} climate solutions, each with Drawdown’s verdict and impact.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
     <a href="${E4C_URL}" style="--area:var(--water)"><span class="hg-t"><i aria-hidden="true"></i>Engineering for Change, in brief</span><span class="hg-d">${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
+    <a href="${GR_URL}" style="--area:var(--environment)"><span class="hg-t"><i aria-hidden="true"></i>Granary of Solutions, in brief</span><span class="hg-d">The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
   </nav>
 </section>
 
@@ -322,6 +323,10 @@ ${groups}
       <a class="dd-feature" href="${E4C_URL}">
         <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Engineering for Change, in brief</strong><span>${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming, shelter and more, each in a plain line with a link to its full E4C report.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
         ${e4cBar(e4c)}
+      </a>
+      <a class="dd-feature gr-feature" href="${GR_URL}">
+        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Granary of Solutions, in brief</strong><span>The ${gr.solutions.length} priority solutions of the COP30 Action Agenda and ${gr.banks.length} banks of proven climate action it points to, from case-study libraries to open databases, each in plain words with a link to the source.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
+        ${grBar(gr)}
       </a>
     </div>
     <div class="b-grid">${beyondHtml}</div>
@@ -910,8 +915,172 @@ ${foot()}
 </html>`;
 }
 
+// ---------------------------------------------------------------- Granary of Solutions, in brief
+// A reading guide to the COP30 Action Agenda's Granary of Solutions: its priority solutions and
+// its banks of solutions, on one page by axis, each in our own words and linked to the source.
+const GR_SLUG = 'granary';
+const GR_URL = `${BASE}/${GR_SLUG}/`;
+const GR_KINDS = ['D', 'C', 'G', 'N'];
+// Library areas that a Granary axis speaks to.
+const GR_AREA = { Energy: 'energy', Transportation: 'energy', Environment: 'nature', Climate: '', Food: 'food', Shelter: 'cities', Water: 'cities', Education: 'people', Health: 'people', Poverty: 'people', 'Human Rights': 'people', Economy: 'enablers', Governance: 'enablers' };
+
+export function loadGranary() {
+  const gr = JSON.parse(readFileSync(at('data/granary/granary.json'), 'utf8'));
+  const axisOf = new Map(gr.axes.map((a) => [a.n, a]));
+  const seen = new Set();
+  const anchor = (prefix, name) => {
+    let a = `${prefix}-${name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '')}`;
+    while (seen.has(a)) a += '-2';
+    seen.add(a);
+    return a;
+  };
+  const rows = (file, n) => readFileSync(at('data/granary', file), 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((line, k) => {
+    const f = line.split('|').map((x) => x.trim());
+    if (f.length !== n) throw new Error(`Granary ${file} line ${k + 1} has ${f.length} fields.`);
+    return f;
+  });
+  gr.solutions = rows('solutions.txt', 6).map(([ax, ob, cases, p, name, note]) => {
+    const axis = axisOf.get(Number(ax));
+    if (!axis || !gr.objectives[ob] || !note || !/^[a-z0-9/-]+\/$/.test(p)) throw new Error(`Bad Granary solution: ${name}`);
+    return { axis: axis.id, objective: Number(ob), cases: Number(cases) || 0, url: gr.source.base + p, name, note, anchor: anchor('gr', name) };
+  });
+  gr.banks = rows('banks.txt', 6).map(([ax, kind, name, org, url, note]) => {
+    const axis = axisOf.get(Number(ax));
+    if (!axis || !GR_KINDS.includes(kind) || !note || !/^https?:\/\//.test(url)) throw new Error(`Bad Granary bank: ${name}`);
+    return { axis: axis.id, kind, name, org, url, note, anchor: anchor('grb', name) };
+  });
+  for (const a of gr.axes) {
+    const sols = gr.solutions.filter((s) => s.axis === a.id);
+    a.objectives = [...new Set(sols.map((s) => s.objective))].sort((x, y) => x - y).map((n) => ({ n, name: gr.objectives[n], items: sols.filter((s) => s.objective === n) }));
+    a.solutions = sols;
+    a.banks = gr.banks.filter((b) => b.axis === a.id).sort((x, y) => x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
+  }
+  gr.total = gr.solutions.length + gr.banks.length;
+  return gr;
+}
+
+const grCount = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function grSolution(s) {
+  const find = fold([s.name, s.note].join(' '));
+  return `<article class="dd-s gr-s" id="${s.anchor}" data-v="sol" data-f="${esc(find)}">
+<button type="button" class="gsl-share-text dd-share" aria-label="Share ${esc(s.name)}" title="Share" aria-haspopup="dialog" data-share>${shareIcon}</button>
+<h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}${ICON.out}</a></h3>
+<p class="dd-note">${esc(s.note)}</p>
+${s.cases ? `<p class="dd-fig"><span>${grCount(s.cases, 'case study', 'case studies')} on the solution’s page</span></p>` : ''}
+</article>`;
+}
+
+function grBank(b, gr) {
+  const find = fold([b.name, b.org, b.note].join(' '));
+  return `<article class="dd-s e4c-s gr-b" id="${b.anchor}" data-v="k${b.kind}" data-f="${esc(find)}">
+<h3><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.name)}${ICON.out}</a></h3>
+<p class="dd-note">${esc(b.note)}</p>
+<p class="dd-fig">${b.org ? `<span>${esc(b.org)}</span>` : ''}<span class="e4c-flag gr-kind" data-kind="${b.kind}">${esc(gr.kinds[b.kind])}</span></p>
+</article>`;
+}
+
+function grBar(gr, { links = false } = {}) {
+  const seg = (a) => {
+    const inner = `<b>${a.solutions.length + a.banks.length}</b><small>${esc(a.short)}</small>`;
+    const style = `--area:var(--${a.hue});flex:${a.solutions.length + a.banks.length} 1 0`;
+    return links ? `<a href="#${a.id}" style="${style}">${inner}</a>` : `<span style="${style}">${inner}</span>`;
+  };
+  return `<div class="e4c-bar gr-bar" ${links ? 'role="navigation" aria-label="Axes"' : `role="img" aria-label="${gr.axes.map((a) => `${a.solutions.length + a.banks.length} for ${a.short.toLowerCase()}`).join(', ')}"`}>${gr.axes.map(seg).join('')}</div>`;
+}
+
+function granaryPage(gr, S, assets) {
+  const read = new Date(`${gr.source.read}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const words = [...gr.solutions.map((s) => s.note), ...gr.banks.map((b) => b.note), ...gr.axes.map((a) => a.intro)].join(' ').split(/\s+/).length + 400;
+  const minutes = Math.round(words / 230);
+  const cases = gr.solutions.reduce((n, s) => n + s.cases, 0);
+  const toc = [['how', 'How to read this guide'], ...gr.axes.map((a) => [a.id, a.name]), ['credits', 'About this guide']].map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('');
+  const chapters = gr.axes.map((a) => `<section class="sec dd-ch" id="${a.id}" data-kind="dd" style="--area:var(--${a.hue})">
+<h2><a class="anchor" href="#${a.id}" aria-hidden="true" tabindex="-1">#</a>${esc(a.name)}</h2>
+<p class="dd-count">Axis ${a.n} · ${grCount(a.solutions.length, 'priority solution')} · ${grCount(a.banks.length, 'bank')} of solutions</p>
+<p>${esc(a.intro)}</p>
+${a.objectives.map((o) => `<div class="dd-tier gr-obj"><h4 class="dd-tier-h" style="--v:var(--area)"><i aria-hidden="true"></i><span class="gr-obj-n">Objective ${o.n}</span>${esc(o.name)} <span class="dd-tier-n">${o.items.length}</span></h4>${o.items.map(grSolution).join('\n')}</div>`).join('\n')}
+<div class="dd-tier gr-banks"><h4 class="dd-tier-h" style="--v:var(--area)"><i aria-hidden="true"></i>Banks of solutions <span class="dd-tier-n">${a.banks.length}</span></h4>${a.banks.map((b) => grBank(b, gr)).join('\n')}</div>
+</section>`).join('\n');
+  const kindCount = (k) => gr.banks.filter((b) => b.kind === k).length;
+  const filters = [['', 'All', gr.total], ['sol', 'Priority solutions', gr.solutions.length], ...GR_KINDS.map((k) => [`k${k}`, gr.kinds[k], kindCount(k)])]
+    .map(([v, l, c]) => `<button class="chip${v ? '' : ' is-on'}" type="button" data-filter="${v}" data-label="${l.toLowerCase()}" aria-pressed="${v ? 'false' : 'true'}">${l} <b>${c}</b></button>`).join('');
+  const description = `A plain-language guide to the COP30 Granary of Solutions: all ${gr.solutions.length} priority solutions of the Global Climate Action Agenda and ${gr.banks.length} banks of solutions, each summarised and linked to the source.`;
+  return `${head({
+    title: 'Granary of Solutions, in brief · Solutions Library', description, url: GR_URL, css: assets.css, type: 'article', image: `${SITE}%S%/images/climate.jpg`,
+    fonts: ['instrument-serif-400', 'source-serif-400', 'dm-sans-400'],
+    jsonld: {
+      '@context': 'https://schema.org', '@type': 'Article', headline: 'Granary of Solutions, in brief', description, url: `${SITE}${GR_URL}`, inLanguage: 'en',
+      author: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE }, publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE },
+      isBasedOn: { '@type': 'WebPage', name: 'Granary of Solutions', url: gr.source.url, publisher: { '@type': 'Organization', name: 'Climate High-Level Champions' } },
+    },
+  })}
+<body class="read guide gr" style="--area:var(--environment)">
+<a class="skip" href="#text">Skip to the guide</a>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+${bar({ back: true })}
+<article class="doc">
+  <header class="doc-h">
+    <p class="crumbs"><a href="${BASE}/#beyond" class="area"><i aria-hidden="true"></i>Beyond our library</a><span class="kind">A reading guide</span></p>
+    <h1>Granary of Solutions, in brief</h1>
+    <p class="subtitle">The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action, each in plain words, with a link to the source.</p>
+    <p class="meta"><span>${gr.solutions.length} solutions</span><span>${gr.banks.length} banks</span><span>${gr.axes.length} axes</span><span>${minutes} min read</span><a href="${esc(gr.source.url)}" target="_blank" rel="noopener">Open the Granary${ICON.out}</a></p>
+  </header>
+  <figure class="doc-cover"><img src="%S%/images/environment.jpg" width="960" height="640" alt="" decoding="async" fetchpriority="high"><figcaption>Illustration from the Solutions Library’s environment collection.</figcaption></figure>
+  <div class="doc-body">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-in">
+        <p class="toc-l">Contents</p>
+        <ol id="toc">${toc}</ol>
+        <a class="toc-build" href="${esc(gr.source.url)}" target="_blank" rel="noopener">The Granary ${ICON.out}</a>
+      </div>
+    </aside>
+    <div class="text" id="text">
+      <section class="brief" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" class="brief-l">How to read this guide</h2>
+        <p>The <a href="${esc(gr.source.url)}" target="_blank" rel="noopener">Granary of Solutions</a> is the COP30 Presidency’s and the UN Climate Change High-Level Champions’ store of climate action that already works, built so governments, businesses and communities can copy it instead of starting from scratch. It is arranged on the Global Climate Action Agenda’s six axes and thirty key objectives, and it holds two kinds of thing, both covered here.</p>
+        <p><b>Priority solutions</b> are the ${gr.solutions.length} areas of action the Agenda singles out, from power grids to methane. Each links to its page on the Champions’ site, which explains why it matters and lists real case studies, ${cases} in all. <b>Banks of solutions</b> are the ${gr.banks.length} outside collections the Granary points to: databases and maps, case-study libraries, guides and reports, and networks and programmes run by UN agencies, governments, cities, companies and NGOs. Each links straight to that collection.</p>
+        <p class="dd-small">Each bank is listed once, under the axis it serves most; many reach further. Use the buttons to see one kind at a time, or search for a word.</p>
+      </section>
+      ${grBar(gr, { links: true })}
+      <div class="dd-tools" id="dd-tools" data-noun="entry" data-nouns="entries">
+        <div class="e4c-filters" role="group" aria-label="Show">${filters}</div>
+        <form class="dd-find" role="search" id="dd-find">
+          <label class="sr" for="dd-q">Find a solution or bank in this guide</label>
+          ${ICON.search}
+          <input id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a solution or bank — try “methane” or “FAO”" enterkeyhint="search">
+          <button class="clear" type="button" id="dd-clear" hidden>Clear</button>
+        </form>
+        <p class="dd-status" id="dd-status" aria-live="polite" hidden></p>
+      </div>
+${chapters}
+      <p class="dd-none" id="dd-none" hidden>Nothing in the guide matches. Try a broader word, or <a href="${GR_URL}">show everything</a>.</p>
+      <section class="sec dd-credits" id="credits" aria-labelledby="credits-h">
+        <h2 id="credits-h">About this guide</h2>
+        <p>The solutions, banks, axes, objectives and links come from the <a href="${esc(gr.source.url)}" target="_blank" rel="noopener">Granary of Solutions</a> and its <a href="${esc(gr.source.banks)}" target="_blank" rel="noopener">banks of solutions</a>, read in ${read}. The summaries and introductions are the Global Solutions Lab’s own, written to help you find your way in. Where the Granary listed the same bank twice we show it once, and where a bank’s title did not match the page it links to we name the page. The Granary keeps growing, so open the source before you rely on a detail.</p>
+        <p>Ready to use one of these in a strategy of your own? <a href="/start-a-solution">Start a solution</a> in the Global Solutions Lab builder, or see how Lab teams have done it in the <a href="${BASE}/">Solutions Library</a>.</p>
+      </section>
+    </div>
+  </div>
+</article>
+${foot()}
+<button class="toc-fab" id="toc-fab" type="button" aria-controls="toc-sheet" aria-expanded="false">${ICON.list}<span>Contents</span></button>
+<div class="sheet" id="toc-sheet" hidden><div class="sheet-in"><p class="toc-l">Contents</p><ol>${toc}</ol></div></div>
+<script type="module" src="${assets.guide}"></script>
+</body>
+</html>`;
+}
+
+function grAreaLink(gr, area) {
+  const a = gr.axes.find((x) => x.id === GR_AREA[area]);
+  const line = a
+    ? `${a.solutions.length} priority solutions and ${a.banks.length} banks of proven climate action for ${a.short.toLowerCase()}, from the COP30 Action Agenda.`
+    : `All ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action from the COP30 Action Agenda.`;
+  return `<a class="dd-link" href="${GR_URL}${a ? `#${a.id}` : ''}" style="--area:var(--${a ? a.hue : 'environment'})"><span class="dd-link-k">Granary of Solutions, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
+}
+
 // The guides at the foot of a library area: Drawdown's chapter and E4C's sectors that speak to it.
-function guideLinks(dd, e4c, area) {
+function guideLinks(dd, e4c, gr, area) {
   const links = [];
   if (area in DD_AREA_CHAPTER) links.push(ddAreaLink(dd, DD_AREA_CHAPTER[area]));
   for (const [id, chapter] of E4C_AREA[area] || []) {
@@ -921,6 +1090,7 @@ function guideLinks(dd, e4c, area) {
     const what = ch ? `${ch.name.toLowerCase()} tools` : `${sec.name.toLowerCase()} technologies`;
     links.push(`<a class="dd-link" href="${sec.url}${ch ? `#${ch.id}` : ''}" style="--area:var(--${sec.hue})"><span class="dd-link-k">Engineering for Change, in brief</span><span class="dd-link-t">${count} ${esc(what)} from the E4C library, each summarised in a line.</span>${ICON.arrow}</a>`);
   }
+  if (area in GR_AREA) links.push(grAreaLink(gr, area));
   return links.length ? `<div class="dd-links">${links.join('')}</div>` : '';
 }
 
@@ -958,7 +1128,8 @@ export async function buildSolutions({ quiet = false } = {}) {
   const beyond = JSON.parse(readFileSync(at('data/beyond.json'), 'utf8'));
   const dd = loadDrawdown();
   const e4c = loadE4C();
-  const guideSlugs = [DD_SLUG, E4C_SLUG, ...e4c.sectors.map((s) => `${E4C_SLUG}-${s.id}`)];
+  const gr = loadGranary();
+  const guideSlugs = [DD_SLUG, E4C_SLUG, GR_SLUG, ...e4c.sectors.map((s) => `${E4C_SLUG}-${s.id}`)];
   for (const s of solutions) if (guideSlugs.includes(s.slug)) throw new Error(`A solution's slug clashes with a reading guide at ${BASE}/${s.slug}/.`);
   const dist = at('dist');
   rmSync(dist, { recursive: true, force: true });
@@ -978,6 +1149,7 @@ export async function buildSolutions({ quiet = false } = {}) {
   hash.update(fullJson);
   hash.update(readFileSync(at('data/e4c/e4c.json')));
   for (const f of readdirSync(at('data/e4c')).sort()) hash.update(readFileSync(at('data/e4c', f)));
+  for (const f of readdirSync(at('data/granary')).sort()) hash.update(readFileSync(at('data/granary', f)));
   const S = `${BASE}/s-${hash.digest('hex').slice(0, 10)}`;
   const sdir = path.join(dist, S.slice(BASE.length + 1));
   cpSync(at('public'), sdir, { recursive: true });
@@ -994,13 +1166,15 @@ export async function buildSolutions({ quiet = false } = {}) {
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
   // The E4C products, so a library search can point into that guide; fetched on first search.
   writeFileSync(path.join(sdir, 'e4c-index.json'), JSON.stringify(e4c.all.map((p) => [p.anchor, p.sector, p.name, fold(`${p.category} ${p.maker}`)])));
+  // The Granary's solutions and banks, for the same purpose.
+  writeFileSync(path.join(sdir, 'granary-index.json'), JSON.stringify([...gr.solutions, ...gr.banks].map((x) => [x.anchor, x.name, fold(x.org || gr.axes.find((a) => a.id === x.axis).short)])));
 
   const result = await build({
     entryPoints: { library: at('src/library.js'), reader: at('src/reader.js'), guide: at('src/guide.js') },
     bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020',
     outdir: path.join(dist, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'shared-[hash]',
     legalComments: 'none', metafile: true, logLevel: 'warning',
-    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`) },
+    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`), __GR_INDEX__: JSON.stringify(`${S}/granary-index.json`) },
   });
   const out = Object.keys(result.metafile.outputs);
   const pick = (name) => `${BASE}/assets/${path.basename(out.find((f) => path.basename(f).startsWith(`${name}-`) && f.endsWith('.js')))}`;
@@ -1010,13 +1184,15 @@ export async function buildSolutions({ quiet = false } = {}) {
   const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader'), guide: pick('guide') };
 
   const fill = (html) => html.replaceAll('%S%', S);
-  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, e4c, S, assets)));
+  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, e4c, gr, S, assets)));
   mkdirSync(path.join(dist, E4C_SLUG), { recursive: true });
   writeFileSync(path.join(dist, E4C_SLUG, 'index.html'), fill(e4cHubPage(e4c, S, assets)));
   for (const sec of e4c.sectors) {
     mkdirSync(path.join(dist, `${E4C_SLUG}-${sec.id}`), { recursive: true });
     writeFileSync(path.join(dist, `${E4C_SLUG}-${sec.id}`, 'index.html'), fill(e4cSectorPage(e4c, sec, S, assets)));
   }
+  mkdirSync(path.join(dist, GR_SLUG), { recursive: true });
+  writeFileSync(path.join(dist, GR_SLUG, 'index.html'), fill(granaryPage(gr, S, assets)));
   mkdirSync(path.join(dist, DD_SLUG), { recursive: true });
   writeFileSync(path.join(dist, DD_SLUG, 'index.html'), fill(drawdownPage(dd, S, assets)));
   for (const s of solutions) {
@@ -1033,7 +1209,7 @@ ${foot()}
 </html>`));
 
   // Search engines: a sitemap of every page.
-  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
+  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, `${SITE}${GR_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
   writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   if (!quiet) {
@@ -1042,6 +1218,7 @@ ${foot()}
     console.log(`Solutions Library built: ${solutions.length} solutions`);
     console.log(`  library page ${gz(path.join(dist, 'index.html'))} KiB gzip · css ${gz(path.join(dist, 'assets', cssName))} KiB · library js ${gz(path.join(dist, assets.library.slice(BASE.length)))} KiB · reader js ${gz(path.join(dist, assets.reader.slice(BASE.length)))} KiB`);
     console.log(`  E4C guide ${e4c.total} products · hub ${gz(path.join(dist, E4C_SLUG, 'index.html'))} KiB · sector pages ${e4c.sectors.map((s) => gz(path.join(dist, `${E4C_SLUG}-${s.id}`, 'index.html'))).join(' / ')} KiB gzip`);
+    console.log(`  granary guide ${gr.solutions.length} solutions + ${gr.banks.length} banks · ${gz(path.join(dist, GR_SLUG, 'index.html'))} KiB gzip`);
     console.log(`  drawdown guide ${gz(path.join(dist, DD_SLUG, 'index.html'))} KiB gzip · ${dd.solutions.length} solutions · guide js ${gz(path.join(dist, assets.guide.slice(BASE.length)))} KiB`);
     console.log(`  solution pages ${Math.min(...sizes).toFixed(1)}–${Math.max(...sizes).toFixed(1)} KiB gzip · search text ${gz(path.join(sdir, 'fulltext.json'))} KiB gzip (loaded on first search)`);
   }

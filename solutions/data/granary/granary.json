@@ -1,0 +1,63 @@
+{
+  "source": {
+    "name": "Granary of Solutions",
+    "publisher": "COP30 Presidency and the UN Climate Change High-Level Champions",
+    "url": "https://www.climatechampions.net/media/resources/granary-of-solutions/",
+    "banks": "https://www.climatechampions.net/media/resources/granary-of-solutions/banks-of-solutions/",
+    "cases": "https://www.climatechampions.net/media/resources/granary-of-solutions/explore-case-studies/",
+    "base": "https://www.climatechampions.net/our-work/action-agenda/",
+    "read": "2026-12-12"
+  },
+  "kinds": {
+    "D": "Databases and maps",
+    "C": "Case studies",
+    "G": "Guides and reports",
+    "N": "Networks and programmes"
+  },
+  "axes": [
+    { "n": 1, "id": "energy", "short": "Energy", "name": "Energy, industry and transport", "hue": "energy",
+      "intro": "The axis that does the most to cut emissions directly: tripling renewable power and doubling efficiency, cleaning up heavy industry, shipping and flying, bringing electricity and clean cooking to everyone who lacks them, and moving away from fossil fuels in a way that is fair to the workers and countries that depend on them." },
+    { "n": 2, "id": "nature", "short": "Nature", "name": "Forests, oceans and biodiversity", "hue": "environment",
+      "intro": "Stopping deforestation and paying for forests to stand, protecting and restoring land, coasts and seas, and putting money and rights in the hands of Indigenous Peoples and local communities, who look after much of what is left." },
+    { "n": 3, "id": "food", "short": "Food", "name": "Agriculture and food systems", "hue": "food",
+      "intro": "Restoring degraded farmland, growing food in ways that rebuild soil and cut emissions, and making sure everyone can get enough nutritious food in a climate that is already making harvests less certain." },
+    { "n": 4, "id": "cities", "short": "Cities and water", "name": "Cities, infrastructure and water", "hue": "shelter",
+      "intro": "Making cities, roads, buildings and water systems strong enough for floods, heat and drought, getting every level of government to plan together, and closing the loop on waste so less ends up rotting in landfills." },
+    { "n": 5, "id": "people", "short": "People", "name": "Human and social development", "hue": "education",
+      "intro": "Climate action measured by what it does for people: protecting the poorest from shocks, treating climate migrants fairly, keeping children in school, training workers for new jobs, safeguarding health and culture, and telling stories that move people to act." },
+    { "n": 6, "id": "enablers", "short": "Finance and enablers", "name": "Finance, technology and capacity", "hue": "economy",
+      "intro": "What every other axis depends on: money, rules, skills and data. Country investment platforms, green finance standards, carbon markets, public procurement, fast cuts in methane and other non-CO₂ gases, stronger public institutions, digital public goods, support for small businesses, and trustworthy information." }
+  ],
+  "objectives": {
+    "1": "Tripling renewables and doubling efficiency",
+    "2": "Zero- and low-emission technologies in hard-to-abate sectors",
+    "3": "Universal access to energy",
+    "4": "A just, orderly and equitable transition away from fossil fuels",
+    "5": "Halting and reversing deforestation",
+    "6": "Conserving and restoring nature",
+    "7": "Oceans and coastal ecosystems",
+    "8": "Landscape restoration and sustainable agriculture",
+    "9": "Resilient, sustainable and circular food systems",
+    "10": "Nutrition and food security for all",
+    "11": "Multilevel governance",
+    "12": "Sustainable and resilient buildings",
+    "13": "Resilient urban development, mobility and infrastructure",
+    "14": "Resilient water and sanitation",
+    "15": "Zero waste and circular economy",
+    "16": "Resilient health systems",
+    "17": "Well-being for all, including ending hunger and poverty",
+    "18": "Education, skills and jobs",
+    "19": "Culture and cultural heritage",
+    "20": "Climate finance, investment and insurance",
+    "21": "Net-zero climate action",
+    "22": "Climate-integrated public procurement",
+    "23": "Carbon markets and carbon accounting",
+    "24": "Climate and trade",
+    "25": "Reducing non-CO₂ gases",
+    "26": "Governance and state capacity",
+    "27": "AI, digital public infrastructure and digital technology",
+    "28": "Innovation, entrepreneurship and small businesses",
+    "29": "Bioeconomy and biotechnology",
+    "30": "Information integrity"
+  }
+}

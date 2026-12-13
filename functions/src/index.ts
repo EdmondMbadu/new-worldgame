@@ -2829,7 +2829,7 @@ const generateSolutionAIContent = async (
   const profile = buildBriefSolutionProfile({userEmail: email, solutionId, solutionTitle,
     solutionDescription, solutionArea, sdgs, location});
   const select = (sources: BriefSource[]) => personalizeBriefContent(sources, profile, solutionTitle,
-    solutionId, email || solutionId, history);
+    solutionId, email || solutionId, history, Date.now(), [], solutionDescription);
   const result = await prepareBriefContent(GEMINI_KEY, solutionId, context, force,
     (sources, kind) => !select(sources).selectedUrls.some(item => item.kind === kind));
   const selection = select(result.sources || []);
@@ -3233,19 +3233,19 @@ const buildAIInsightsEmail = async (data: AIInsightsPayload & { testToSelf?: boo
     data.solutionArea,
     data.sdgs, false, data.location, data.testToSelf ? '' : data.userEmail
   );
-  if (!cachedContent.validFundersCount && !cachedContent.validNewsCount) {
-    const verified = cachedContent.quality?.verified || 0;
-    const reason = verified
-      ? `${verified} verified source(s) found, but none matched the project topic, location and recent-send rules.`
-      : 'No current article or funding opportunity passed the source checks.';
+  const layoutOnly = !cachedContent.validFundersCount && !cachedContent.validNewsCount;
+  if (layoutOnly && data.testToSelf !== true) {
+    const reasons = [...new Set((cachedContent.review || [])
+      .filter((_, index) => cachedContent.sources?.[index].status === 'verified')
+      .map(item => item.reason))];
     throw new functions.https.HttpsError(
       'failed-precondition',
-      `Brief not sent. ${reason} Open Preview email & review sources for details or use Find fresh sources.`
+      `No new recommendations for this recipient. ${reasons.join(' ') || 'No current sources passed verification.'} Use Find fresh sources or Send test to me to review the layout.`
     );
   }
 
   // Build the email HTML using cached content
-  return { ...buildAIInsightsEmailFromCache(enriched, cachedContent), quality: cachedContent.quality, history: cachedContent.history, selected: cachedContent.selectedUrls };
+  return { ...buildAIInsightsEmailFromCache(enriched, cachedContent), layoutOnly, quality: cachedContent.quality, history: cachedContent.history, selected: cachedContent.selectedUrls };
 };
 
 const AI_INSIGHTS_TEAM_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -3626,8 +3626,8 @@ export const sendAIInsightsEmail = functions.runWith({ timeoutSeconds: 540, memo
         teamMembers,
         joinOpportunities,
       };
-      const { html, subject: briefSubject, quality, history, selected } = await buildAIInsightsEmail({ ...enrichedData, testToSelf });
-      const subject = testToSelf ? `[Test] ${briefSubject}` : briefSubject;
+      const { html, subject: briefSubject, quality, history, selected, layoutOnly } = await buildAIInsightsEmail({ ...enrichedData, testToSelf });
+      const subject = testToSelf ? (layoutOnly ? `[Layout test · no matching sources] ${briefSubject}` : `[Test] ${briefSubject}`) : briefSubject;
 
       const msg = {
         to: userEmail,
@@ -3663,7 +3663,7 @@ export const sendAIInsightsEmail = functions.runWith({ timeoutSeconds: 540, memo
         failureCount: 0,
       });
 
-      return { success: true, recipientEmail: userEmail };
+      return { success: true, recipientEmail: userEmail, layoutOnly: !!layoutOnly };
     } catch (error: any) {
       if (error instanceof functions.https.HttpsError) throw error;
       console.error('Error in sendAIInsightsEmail:', error);
@@ -4102,9 +4102,17 @@ async function prepareSharedBriefPack(
       .doc(briefInternalDocId('pack_latest', pack.id)).get()).data();
     const priorTitles = (previous?.sources || []).filter((s: BriefSource) => s.status === 'verified')
       .slice(0, 10).map((s: BriefSource) => s.title.slice(0, 75));
+    // Queue entries created by older schedulers also embed a funding-only
+    // instruction. Category-specific instructions belong to the reviewer.
+    let cohort = pack.context;
+    if (cohort.trim().startsWith('{')) {
+      const details = JSON.parse(cohort);
+      delete details.instructions;
+      cohort = JSON.stringify(details);
+    }
     const context = previous?.editionKey !== pack.editionKey && priorTitles.length
-      ? 'Find different sources than these previous titles: ' + JSON.stringify(priorTitles) + '\n' + pack.context
-      : pack.context;
+      ? 'Find different sources than these previous titles: ' + JSON.stringify(priorTitles) + '\n' + cohort
+      : cohort;
     content = await prepareBriefContent(GEMINI_KEY, `cohort_${pack.id}`, context);
     researchUsage = content.usage;
     succeeded = !!(content.validFundersCount || content.validNewsCount);
@@ -4528,14 +4536,14 @@ export const processAIInsightsBulkJob = functions
           loadBriefHistory(userEmail),
           db.doc(`solutions/${solutionId}/weeklyBrief/settings`).get(),
         ]);
-        const profile = recipient.briefProfile || buildBriefSolutionProfile(recipient);
+        const profile = recipient.briefProfile?.concepts ? recipient.briefProfile : buildBriefSolutionProfile(recipient);
         const renderedContent = personalizeBriefContent(
           [...(cachedContent.sources || []), ...Object.values(editionPacks)
             .filter(p => p.id !== packId && (p.topic === profile.primaryTopic || p.topic === profile.secondaryTopic))
             .flatMap(p => related.get(p.id) || contentCache.get(p.id)?.sources || [])],
           profile, solutionTitle, packId,
           `${userEmail}:${recipient.briefEditionKey || ''}`, history, Date.now(),
-          settings.data()?.excludedUrls || []
+          settings.data()?.excludedUrls || [], recipient.solutionDescription
         );
         const selectedHistory = renderedContent.selectedUrls;
         const personalizedQuality = renderedContent.quality;

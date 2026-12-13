@@ -1187,7 +1187,7 @@
                 <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <p class="text-sm text-emerald-700 dark:text-emerald-300">Intelligence brief sent to {{ aiInsightsSentTo }}</p>
+                <p class="text-sm text-emerald-700 dark:text-emerald-300">{{ aiInsightsLayoutOnly ? 'Layout test without recommendations sent to' : 'Intelligence brief sent to' }} {{ aiInsightsSentTo }}</p>
               </div>
             </div>
 
@@ -1340,7 +1340,7 @@
             <p *ngIf="briefPreviewQuality" role="status" class="text-sm">
               <span *ngIf="briefPreviewQuality.articles != null">{{ briefPreviewQuality.articles }} articles · {{ briefPreviewQuality.funding }} funding opportunities · </span>
               {{ briefPreviewQuality.accepted }} selected · {{ briefPreviewQuality.rejected }} rejected or unverified · checked {{ briefPreviewQuality.checkedAt | date:'short' }}</p>
-            <p *ngIf="briefPreviewQuality?.accepted === 0" role="status" class="text-sm text-amber-700 dark:text-amber-300">Layout preview only. No matching sources were selected. Review the reasons below or try Find fresh sources before sending.</p>
+            <p *ngIf="briefPreviewQuality?.accepted === 0" role="status" class="text-sm text-amber-700 dark:text-amber-300">No sources matched. Send test to me can still deliver a layout preview. Use Find fresh sources before sending to a recipient.</p>
             <p *ngIf="briefPreviewOmittedLinks" class="text-sm text-amber-700">{{ briefPreviewOmittedLinks }} additional link(s) could not be verified and were omitted.</p>
             <details *ngIf="briefPreviewSources.length" class="rounded border p-3">
               <summary class="cursor-pointer font-semibold">Source quality review</summary>

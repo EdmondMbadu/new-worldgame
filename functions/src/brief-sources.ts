@@ -15,7 +15,8 @@ export type SourceStatus = 'verified' | 'dead' | 'unverified' | 'rejected';
 export interface BriefSource {
   kind: SourceKind; title: string; url: string; publisher: string;
   relevance: string; evidence: string; topicEvidence?: string; date: string; deadline: string;
-  eligibility: string; eligibilityEvidence?: string; nextAction: string; score: number;
+  eligibility: string; eligibilityEvidence?: string; geographyEvidence?: string;
+  projectEvidence?: string; nextAction: string; score: number;
   status: SourceStatus; reason: string; checkedAt: number;
 }
 export interface SourcePage { url: string; status: number; text: string; title: string; }

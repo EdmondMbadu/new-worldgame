@@ -6,7 +6,7 @@
       "links": [
         { "name": "Project Drawdown", "url": "https://drawdown.org/explorer", "guide": "/solutions/drawdown/", "note": "Science-based climate solutions. Read our guide to every one, or open the" },
         { "name": "Systems Change Lab", "url": "https://systemschangelab.org/shifts", "note": "World Resources Institute’s 70+ critical shifts for systemwide transformation." },
-        { "name": "UN Granary of Solutions", "url": "https://www.climatechampions.net/action-agenda/existing-banks-of-solutions/", "note": "Climate solutions from over 300 initiatives and coalitions." },
+        { "name": "Granary of Solutions", "url": "https://www.climatechampions.net/media/resources/granary-of-solutions/", "guide": "/solutions/granary/", "out": "Granary", "note": "The COP30 Action Agenda’s proven climate solutions and banks of case studies. Read our guide to every one, or open the" },
         { "name": "SDSN Global Climate Hub", "url": "https://unsdsn.globalclimatehub.org", "note": "Science-based recommendations for tackling the climate crisis." },
         { "name": "Climate Solutions that Work", "url": "https://www.worldbank.org/en/news/immersive-story/2023/12/01/climate-solutions-that-work", "note": "The World Bank’s “gamechangers” for developing countries." },
         { "name": "Climate & Health Evidence Bank", "url": "https://climatehealthevidence.org/case-studies", "note": "Case studies and a data explorer on mitigation with large health benefits." },
@@ -29,7 +29,7 @@
     {
       "name": "Technology and innovation",
       "links": [
-        { "name": "Engineering for Change", "url": "https://www.engineeringforchange.org/solutions-library/", "guide": "/solutions/e4c/", "note": "Over a thousand technologies for resource-constrained settings. Read our guide to every one, or open the" },
+        { "name": "Engineering for Change", "url": "https://www.engineeringforchange.org/solutions-library/", "guide": "/solutions/e4c/", "out": "E4C library", "note": "Over a thousand technologies for resource-constrained settings. Read our guide to every one, or open the" },
         { "name": "WIPO GREEN Database", "url": "https://wipogreen.wipo.int/wipogreen-database/database", "note": "Green technologies and the needs they can meet." },
         { "name": "WIPO Green Technology Book", "url": "https://www.wipo.int/en/web/green-technology-book", "note": "Technologies for climate challenges, with adaptation and migration editions." },
         { "name": "Green Technology Book: Energy", "url": "https://www.wipo.int/web-publications/green-technology-book-energy-solutions-for-climate-change/en/index.html", "note": "The energy edition of WIPO’s Green Technology Book." },

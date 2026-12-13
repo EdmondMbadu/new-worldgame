@@ -2,6 +2,7 @@ import { countryCodes, geographyFits } from './brief-geography';
 import { createHash } from 'node:crypto';
 import {
   BriefSource,
+  evidenceInPage,
   eligibleSource,
   normalizeSourceUrl,
   renderBriefSources,
@@ -162,6 +163,8 @@ const CONCEPTS = [
   ['clinic', 'clinics', 'health centre', 'health center', 'health facilities', 'hospital', 'hospitals'],
   ['electricity', 'electrification', 'electric power', 'power supply'],
   ['agriculture', 'agricultural', 'farming', 'farmers', 'smallholders'],
+  ['food access', 'food inequity', 'food equity', 'food insecurity', 'food security', 'access to fresh food', 'food justice', 'hunger relief'],
+  ['food waste', 'food recovery', 'food rescue', 'surplus food', 'food loss', 'wasted food'],
   ['cold storage', 'cold chain', 'refrigeration'],
   ['drinking water', 'potable water', 'safe water'],
   ['sanitation', 'wastewater', 'sewage'],
@@ -290,7 +293,6 @@ export function buildBriefEditionPlan<T extends BriefRecipientInput>(
         researchCohort: topic.label,
         geography: regionLabel,
         focusTerms: topic.terms,
-        instructions: 'Cover different representative project needs and countries. Find official funding calls open worldwide or explicitly covering those exact countries, never assume an entire region qualifies. Prefer specific research, programs, and organizations that address the representative needs.',
         representativeNeeds: representativeContext(items),
       }),
     };
@@ -340,7 +342,8 @@ function urlKey(input: string): string {
 
 export function personalizeBriefContent(
   sources: BriefSource[], profile: BriefSolutionProfile, solutionTitle: string, packId: string,
-  recipientSeed: string, history: BriefHistoryItem[] = [], now = Date.now(), excluded: string[] = []
+  recipientSeed: string, history: BriefHistoryItem[] = [], now = Date.now(), excluded: string[] = [],
+  projectDescription = ''
 ): PersonalizedBriefContent {
   const recent = history.filter(item => item.sentAt >= now - BRIEF_HISTORY_WINDOW_MS);
   const urls = new Set([...recent.map(item => urlKey(item.url)), ...excluded.map(urlKey)]);
@@ -358,7 +361,7 @@ export function personalizeBriefContent(
     // A generated explanation is never evidence of geography or subject matter.
     const evidence = [source.title, source.evidence, source.topicEvidence].join(' ');
     const text = normalize(evidence);
-    const scope = funding ? (source.eligibilityEvidence || source.eligibility) : evidence;
+    const scope = funding ? [source.eligibilityEvidence || source.eligibility, source.geographyEvidence].join(' ').trim() : evidence;
     decision.reason = 'The project location does not match the documented geographic scope.';
     if (!scope || !geographyFits(profile.location, profile.regionId, scope, funding)) return [];
     const matches = anchors.filter(term => containsTerm(text, term) ||
@@ -372,17 +375,21 @@ export function personalizeBriefContent(
     const distinct = new Set(matches.map(term => CONCEPTS.find(group => group.includes(term))?.[0] || term));
     const exactFit = distinct.size >= 2 || (specific.length === 1 && direct.length === 1 &&
       (terms.length || anchors.length === 1));
-    if (!exactFit && shared.length < 2) return [];
+    // Verify the quoted need against this exact project, even in shared research.
+    const paired = !!source.projectEvidence && !!source.topicEvidence && source.score >= 85 &&
+      (evidenceInPage(source.projectEvidence, solutionTitle, 16) ||
+       evidenceInPage(source.projectEvidence, projectDescription, 16));
+    if (!exactFit && shared.length < 2 && !paired) return [];
     const signals = [...new Set([...matches, ...shared])];
     const weight = direct.length * 12 + matches.length * 5 + Math.min(3, terms.length) * 3 +
       source.score / 4 + (!funding && now - Date.parse(source.date) < 7 * DAY_MS ? 7 : 0);
-    return [{ source, decision, weight: weight + shared.length * 6, matches: signals, tie: hashNumber(recipientSeed + source.url) }];
+    return [{ source, decision, paired, weight: weight + shared.length * 6 + (paired ? 8 : 0), matches: signals, tie: hashNumber(recipientSeed + source.url) }];
   }).sort((a,b) => b.weight - a.weight || a.tie - b.tie);
 
   const selected: BriefSource[] = [];
   const hosts = new Set<string>();
   const keywords = new Set<string>();
-  for (const {source, matches, decision} of candidates) {
+  for (const {source, matches, decision, paired} of candidates) {
     const key = urlKey(source.url);
     const title = storyKey(source.title);
     const host = new URL(source.url).hostname.replace(/^www\./, '');
@@ -392,7 +399,9 @@ export function personalizeBriefContent(
     if (hosts.has(source.kind + ':' + host)) continue;
     if (selected.filter(s => s.kind === source.kind).length >= 3) continue;
     decision.selected = true;
-    decision.reason = 'Matched on ' + matches.join(', ') + '.';
+    decision.reason = paired
+      ? 'Matched the source passage to “' + source.projectEvidence + '”.'
+      : 'Matched on ' + matches.join(', ') + '.';
     urls.add(key);
     titles.add(title);
     hosts.add(source.kind + ':' + host);

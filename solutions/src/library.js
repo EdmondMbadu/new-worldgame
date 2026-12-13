@@ -38,6 +38,22 @@ function loadE4C() {
   }
   return e4cLoading;
 }
+// The Granary of Solutions guide's solutions and banks, likewise.
+let gr = null;
+let grLoading = null;
+function loadGranary() {
+  if (!grLoading) {
+    grLoading = fetch(__GR_INDEX__)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((rows) => {
+        gr = rows.map(([anchor, name, extra]) => ({ anchor, name, f: fold(name), x: extra }));
+        if (state.q) render();
+      })
+      .catch(() => { grLoading = null; });
+  }
+  return grLoading;
+}
+const GR = `${BASE}/granary/`;
 
 const ui = {
   q: $('#q'), form: $('#search-form'), clear: $('#clear'), status: $('#status'), flat: $('#flat'),
@@ -237,6 +253,7 @@ function render() {
   renderGuides(ts, q.trim());
   if (ts.length && !full) loadFull();
   if (ts.length && !e4c) loadE4C();
+  if (ts.length && !gr) loadGranary();
 }
 
 // Matches in the reading guides (Project Drawdown, Engineering for Change), shown above the results.
@@ -259,6 +276,11 @@ function renderGuides(ts, q) {
         const more = sectors.length === 1 ? `${BASE}/e4c-${sectors[0]}/?q=${encodeURIComponent(q)}` : `${BASE}/e4c/`;
         rows.push(guideLine('Engineering for Change, in brief', `${BASE}/e4c/`, found, (d) => `${BASE}/e4c-${d.sector}/#${d.anchor}`, more, ts));
       }
+    }
+    if (gr) {
+      let found = gr.filter((d) => ts.every((term) => hits(term.rx, d.f)));
+      if (!found.length) found = gr.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
+      if (found.length) rows.push(guideLine('Granary of Solutions, in brief', GR, found, (d) => `${GR}#${d.anchor}`, `${GR}?q=${encodeURIComponent(q)}`, ts));
     }
   }
   ui.ddHits.hidden = !rows.length;
@@ -306,7 +328,7 @@ ui.q.addEventListener('input', () => {
   render();
   typing = setTimeout(() => writeUrl(false), 300);
 });
-ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); }, { once: true });
+ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); loadGranary(); }, { once: true });
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   writeUrl(true);

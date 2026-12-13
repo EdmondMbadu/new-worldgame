@@ -177,3 +177,22 @@ test('only verified passages can add topical evidence to a source', () => {
   assert.equal(reviewedSource(source(),page,review,now).topicEvidence,topicEvidence);
   assert.equal(reviewedSource(source(),page,{...review,topicEvidence:'AI researchers worked with school teachers worldwide.'},now).topicEvidence,'');
 });
+
+test('articles and funders have independent review instructions and fields', () => {
+  const {reviewPrompt} = require('../lib/brief-research');
+  const page={url:source().url,title:'Report',text:source().evidence};
+  const news = reviewPrompt(source(),page,'clean water');
+  const grant = reviewPrompt(source({kind:'funding'}),page,'clean water');
+  assert.match(news,/publication date/);
+  assert.doesNotMatch(news,/deadline|grant|eligibility|funding|rolling intake/i);
+  assert.match(grant,/eligibilityEvidence/);
+  assert.match(grant,/deadlineEvidence/);
+  assert.doesNotMatch(grant,/publication date|dateEvidence/);
+  const input=source();
+  const review={accept:true,pageMatches:true,authoritative:true,score:90,evidence:input.evidence,date:input.date,
+    dateEvidence:input.date,deadline:'2020-01-01',eligibility:'noise'};
+  const article=reviewedSource(input,{...page,text:page.text+' '+input.date},review,now);
+  assert.equal(article.status,'verified');
+  assert.equal(article.deadline,'');
+  assert.equal(article.eligibility,'');
+});

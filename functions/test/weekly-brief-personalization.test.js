@@ -205,3 +205,30 @@ test('Socratic Lens keeps evidenced AI education matches without relaxing geogra
   assert.match(result.review[1].reason,/topic/);
   assert.equal(pick(result.selectedUrls).selectedUrls.length,0);
 });
+
+test('grounded synonyms only travel with the project that actually contains the quoted need', () => {
+  const input=recipient({solutionTitle:'Longer journeys',solutionDescription:'Keeping produce chilled in transit',sdgs:[],location:''});
+  const grant=source(88,'funding',{title:'Transport equipment grants',
+    evidence:'Refrigerated delivery vehicles for perishable goods.',
+    topicEvidence:'Funding mobile refrigeration on rural delivery routes.',
+    projectEvidence:'Keeping produce chilled in transit',
+    eligibilityEvidence:'Cooperatives and nonprofits may apply.',
+    geographyEvidence:'Open to applicants worldwide.'});
+  const pick=(description,source)=>personalizeBriefContent([source],buildBriefSolutionProfile(input),
+    input.solutionTitle,'shared','seed',[],now,[],description);
+  assert.equal(pick(input.solutionDescription,grant).validFundersCount,1);
+  assert.equal(pick('A different project in the same cohort',grant).validFundersCount,0);
+  assert.equal(pick(input.solutionDescription,{...grant,geographyEvidence:'Canadian residents only'}).validFundersCount,0);
+  assert.equal(pick(input.solutionDescription,{...grant,geographyEvidence:''}).validFundersCount,0);
+  assert.equal(pick(input.solutionDescription,{...grant,status:'rejected'}).validFundersCount,0);
+});
+
+test('food recovery coverage can match a waste reduction project without endorsing broad local grants', () => {
+  const input=recipient({solutionTitle:'Addressing food inequity and waste reduction',solutionDescription:'Food inequity in urban Philadelphia',sdgs:['SDG2'],location:''});
+  const result=personalizeBriefContent([
+    source(10,'news',{title:'Expanding food recovery at a market',evidence:'Growers and nonprofits are finding practical solutions to reduce food waste.'}),
+    source(11,'funding',{title:'City improvement awards',evidence:'Neighborhood revitalization and local projects.', eligibilityEvidence:'Only eligible organizations in Philadelphia may apply.'})
+  ],buildBriefSolutionProfile(input),input.solutionTitle,'shared','seed',[],now);
+  assert.equal(result.validNewsCount,1);
+  assert.equal(result.validFundersCount,0);
+});
