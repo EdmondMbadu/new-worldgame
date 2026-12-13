@@ -25,6 +25,15 @@ export async function studioPhoto(src: string, maxPixels = 1500) {
   }
 }
 
+// Only reuse the public logo. Content images must reflect the current draft.
+let logo: ReturnType<typeof studioPhoto> | undefined;
+export function studioLogo() {
+  return logo ??= studioPhoto('/assets/img/gsl-logo.png', 96).then(photo => {
+    if (!photo) logo = undefined;
+    return photo;
+  });
+}
+
 // Parse into an inert template. The only resources loaded are the pictures we
 // actually embed, with a small concurrency limit for long, photo-heavy drafts.
 export async function prepareStudioContent(html: string) {

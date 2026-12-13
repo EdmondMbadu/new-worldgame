@@ -58,7 +58,6 @@ export class DocumentFilesComponent implements OnInit, OnDestroy {
       this.currentSolution = data;
       if (this.currentSolution.documents) {
         this.documents = this.currentSolution.documents;
-        console.log('Documents:', this.documents);
       }
     });
     this.presentationsSub = this.data.getPresentations(this.id).subscribe((p) => {
@@ -595,20 +594,6 @@ export class DocumentFilesComponent implements OnInit, OnDestroy {
     }
 
     return '';
-  }
-
-  downloadPresentationPptx(p: Presentation, e: Event) {
-    e.stopPropagation();
-    if (!p.pptxDownloadURL) {
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = p.pptxDownloadURL;
-    link.download = p.pptxFileName || `${this.stripExt(p.name || 'presentation')}.pptx`;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
   }
 
   deletePresentation(pid: string, e: Event) {

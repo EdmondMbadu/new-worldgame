@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, ViewChild, ViewChildren, QueryList } from '@angular/core';
 import { Router, NavigationEnd, Route } from '@angular/router';
 import { formatStudioReport } from './studio-report';
-import { prepareStudioContent, studioPhoto, type StudioContent } from './studio-content';
+import { prepareStudioContent, studioLogo, type StudioContent } from './studio-content';
 import { PolicyBrief, PolicyBriefContext, PolicyBriefScope, POLICY_BRIEF_REPORT, parsePolicyBrief, policyBriefToText } from '../../../../functions/src/shared/policy-brief';
 import { buildPolicyBriefSource } from 'src/app/utils/policy-brief-source';
 import { AuthService } from 'src/app/services/auth.service';
@@ -428,8 +428,8 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     },
     {
       id: 'presentation',
-      en: { title: 'Slide deck', hint: 'Slides & PPTX' },
-      fr: { title: 'Diaporama', hint: 'Slides & PPTX' },
+      en: { title: 'Slide deck', hint: 'PPTX & PDF' },
+      fr: { title: 'Diaporama', hint: 'PPTX et PDF' },
       icon: 'M2 4h20M4 4v12h16V4M12 16v5m-4 0h8M8 12l3-3 2 2 3-3',
     },
     {
@@ -465,11 +465,17 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       this.downloadDialog?.nativeElement.showModal();
       return;
     }
+    if (tool === 'presentation' && !this.presentationLoading) this.restoreSavedDeck();
     this.studioActivePanel = tool;
     this.infographicZoom = false;
     this.studioSaveError = '';
     const dialog = this.studioOptions?.nativeElement;
     if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  // Returning false from an Angular click binding cancels descendant links.
+  closeOnBackdrop(event: MouseEvent, dialog: HTMLDialogElement): void {
+    if (event.target === dialog) dialog.close();
   }
 
   closeStudioTool() {
@@ -542,16 +548,56 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   presentationStatus = '';
   presentationError = '';
   presentationGoogleSlidesUrl = '';
+  presentationGoogleId = '';
   presentationPptxUrl = '';
   presentationReady = false;
   private presentationRequestSub?: Subscription;
+  private deckMetadataSub?: Subscription;
+
+  // Reuse the last Studio export on refresh. The original file is available
+  // immediately, even if the additional slide count and Google links are offline.
+  private restoreSavedDeck() {
+    const solutionId = this.currentSolution.solutionId || this.id;
+    if (!solutionId) return;
+    let latest: { url: string; id: string; title: string; date: number } | undefined;
+    for (const doc of this.currentSolution.documents || []) {
+      if (!doc.downloadURL || (latest && latest.date >= (doc.dateSorted || 0))) continue;
+      try {
+        const url = new URL(doc.downloadURL);
+        if (url.origin !== 'https://firebasestorage.googleapis.com') continue;
+        const path = decodeURIComponent(url.pathname);
+        const match = path.match(/^\/v0\/b\/[^/]+\/o\/ai-presentations\/[^/]+\/([^/]+)\/([\w-]+)\.pptx$/);
+        if (!match || match[1] !== solutionId) continue;
+        latest = { url: doc.downloadURL, id: match[2], title: doc.name || '', date: doc.dateSorted || 0 };
+      } catch { /* Ignore malformed or unrelated attachments. */ }
+    }
+    if (!latest || latest.url === this.presentationPptxUrl) return;
+    const { url, id, title } = latest;
+    this.presentationReady = true;
+    this.presentationPptxUrl = url;
+    this.presentationTitle = title || this.currentSolution.title || '';
+    this.presentationCount = 0;
+    this.presentationGoogleId = this.presentationGoogleSlidesUrl = this.presentationPresentUrl = '';
+    this.deckMetadataSub?.unsubscribe();
+    this.deckMetadataSub = this.data.getPresentationById(solutionId, id).pipe(take(1)).subscribe({
+      next: deck => {
+        if (!deck || this.presentationPptxUrl !== url || deck.pptxDownloadURL !== url) return;
+        this.presentationCount = deck.slideCount || deck.slides?.length || 0;
+        this.presentationGoogleId = deck.googleSlidesId || '';
+        this.presentationGoogleSlidesUrl = deck.googleSlidesEditUrl || deck.googleSlidesUrl || '';
+        this.presentationPresentUrl = deck.googleSlidesPresentUrl || '';
+      },
+      error: () => { /* The document remains downloadable. */ },
+    });
+  }
 
   // Infographic generation state
   infographicLoading = false;
   infographicStatus = '';
   infographicError = '';
   infographicImageUrl = '';
-  downloadingInfographic = false;
+  infographicFile?: { href: string; filename: string; format: string };
+  private infographicFetch?: AbortController;
   private infographicDocSub?: Subscription;
   @ViewChild('teamPresenceMenuRef') teamPresenceMenuRef?: ElementRef;
   @ViewChild('teamPresenceDragHandleRef', { static: true })
@@ -2749,16 +2795,16 @@ STYLE REQUIREMENTS:
     const docRef: AngularFirestoreDocument<any> = this.afs.doc(collectionPath);
 
     this.infographicDocSub?.unsubscribe();
-    this.infographicDocSub = this.watchStudioRequest(docRef, 140000, () => {}, snapshot => {
-      this.infographicLoading = false;
-      this.infographicStatus = '';
-      if (!/^https?:\/\//i.test(snapshot.imageUrl)) {
+    this.infographicDocSub = this.watchStudioRequest(docRef, 140000, message => {
+      if (message && !this.fr) this.infographicStatus = message;
+    }, snapshot => {
+      if (!/^https:\/\//i.test(snapshot.imageUrl)) {
+        this.infographicLoading = false;
+        this.infographicStatus = '';
         this.infographicError = this.fr ? 'Image indisponible. Réessayez.' : 'No image was returned. Please try again.';
         return;
       }
-      this.infographicZoom = false;
-      this.infographicUnavailable = false;
-      this.infographicImageUrl = snapshot.imageUrl;
+      void this.loadInfographic(snapshot.imageUrl);
     }, error => {
       this.infographicLoading = false;
       this.infographicStatus = '';
@@ -2814,6 +2860,7 @@ STYLE REQUIREMENTS:
       this.presentationReady = true;
       this.presentationTitle = deck?.title || this.currentSolution.title || '';
       this.presentationCount = deck?.slideCount || 0;
+      this.presentationGoogleId = deck?.googleSlidesId || '';
       this.presentationGoogleSlidesUrl = deck?.googleSlidesEditUrl || deck?.googleSlidesUrl || '';
       this.presentationPresentUrl = deck?.googleSlidesPresentUrl || '';
       this.presentationPptxUrl = deck?.downloadUrl || deck?.pptxDownloadURL || '';
@@ -2841,52 +2888,47 @@ STYLE REQUIREMENTS:
   }
 
   private buildInfographicPrompt(): string {
-    const title = this.currentSolution.title || 'Strategy';
-    const description = this.currentSolution.description || '';
-
-    // Use the currentDraftText which contains the full solution content
-    const strategyContent = this.currentDraftText.substring(0, 4000);
-
-    return `Create a magnificent, information-rich infographic for this strategy.
-
-TITLE: ${title}
-
-OVERVIEW: ${description}
-
-STRATEGY CONTENT:
-${strategyContent}
-
-Infographic requirements:
-- Decide one big takeaway and make the whole design serve it.
-- Use one strong hero visual, not a generic chart.
-- Choose the best structure: timeline, flow, comparison, hierarchy, cycle, map, anatomy, ranking, isotype, or big-number.
-- Translate any numbers into human-scale comparisons. If numbers are missing, mark them [VERIFY] instead of inventing facts.
-- Keep the design cohesive: one palette, one icon style, one clear reading path.
-- Do not put text, letters, numbers, headings, labels, captions, signs, or pseudo-text inside the generated image.
-- Communicate with icons, arrows, scale, layout, color, and visual metaphor. Text can be handled outside the image.
-- Make it beautiful, concise, credible, and legible at thumbnail size.
-- Use teal/emerald with one warm accent, but avoid clutter and decorative chartjunk.`;
+    const overview = this.toPlainTextWithBreaks(this.currentSolution.description || '').slice(0, 600);
+    return [overview, this.currentDraftText.slice(0, 4300)].filter(Boolean).join('\n\n');
   }
 
-  async downloadInfographic() {
-    if (!this.infographicImageUrl || this.downloadingInfographic) {
-      return;
-    }
-
-    this.downloadingInfographic = true;
+  // Keep one in-memory copy for both the preview and native download link.
+  // It stays valid when the Studio panel closes and reopens, even when offline.
+  async loadInfographic(url: string) {
+    if (this.infographicFetch) return;
+    this.infographicLoading = true;
+    this.infographicStatus = this.fr ? 'Chargement de l’image…' : 'Loading your image…';
     this.infographicError = '';
+    const request = this.infographicFetch = new AbortController();
+    const timer = window.setTimeout(() => request.abort(), 25000);
     try {
-      // A cross-origin <a download> can navigate instead of saving the file.
-      const response = await fetch(this.infographicImageUrl, { referrerPolicy: 'no-referrer' });
+      const response = await fetch(url, { signal: request.signal, referrerPolicy: 'no-referrer' });
+      if (!response.ok) throw new Error('Image unavailable');
       const image = await response.blob();
-      if (!response.ok || !image.type.startsWith('image/') || !image.size) throw new Error('Image unavailable');
-      const title = (this.currentSolution.title || 'strategy').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-      this.triggerDownload(image, title + '-infographic.png');
+      const format = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[image.type];
+      if (!format || !image.size) throw new Error('Invalid image');
+      if (this.infographicFetch !== request) return;
+      const title = (this.currentSolution.title || 'strategy').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+      const href = URL.createObjectURL(image);
+      if (this.infographicFile) URL.revokeObjectURL(this.infographicFile.href);
+      this.infographicFile = { href, filename: title + '-infographic.' + format, format: format.toUpperCase() };
     } catch {
-      this.infographicError = this.fr ? 'Ouvrez l’original pour enregistrer l’image.'
-        : 'Use “Open original” to save the image directly.';
+      if (this.infographicFetch !== request) return;
+      if (this.infographicFile) URL.revokeObjectURL(this.infographicFile.href);
+      this.infographicFile = undefined;
+      this.infographicError = this.fr
+        ? 'L’image est créée. Rechargez-la ou ouvrez l’original pour l’enregistrer.'
+        : 'Your image was created. Retry loading it or open the original to save it.';
     } finally {
-      this.downloadingInfographic = false;
+      clearTimeout(timer);
+      if (this.infographicFetch === request) {
+        this.infographicFetch = undefined;
+        this.infographicLoading = false;
+        this.infographicStatus = '';
+        this.infographicZoom = false;
+        this.infographicUnavailable = false;
+        this.infographicImageUrl = url;
+      }
     }
   }
 
@@ -3008,7 +3050,7 @@ Infographic requirements:
         blob = result.blob;
         missingImages = result.missingImages;
       } else {
-        const [{ Packer }, content] = await Promise.all([this.loadDocx(), prepareStudioContent(html)]);
+        const [{ Packer }, content] = await Promise.all([this.loadDocx(), prepareStudioContent(html), studioLogo()]);
         missingImages = content.missingImages;
         const blocks = this.buildStudioWordBlocks(content);
         blob = await Packer.toBlob(await this.buildDraftDocument(title, blocks, label, byline, date));
@@ -3030,7 +3072,7 @@ Infographic requirements:
   private async buildDraftDocument(
     title: string, contentBlocks: DraftDocxBlock[], label: string, byline: string, date: string
   ): Promise<Document> {
-    const logo = await studioPhoto('/assets/img/gsl-logo.png', 96);
+    const logo = await studioLogo();
     const blocks = contentBlocks.length
       ? contentBlocks
       : [this.draftBodyParagraph('No draft content is available yet.', { italic: true, color: '6B7280' })];
@@ -3447,12 +3489,17 @@ Infographic requirements:
           const { createStudioPdf } = await import('./studio-pdf');
           blob = (await createStudioPdf(input)).blob;
         }
+      } else if (policy) {
+        const [{ Packer }, { buildPolicyBriefDocx }] = await Promise.all([
+          this.loadDocx(), import('src/app/utils/policy-brief-export'),
+        ]);
+        blob = await Packer.toBlob(buildPolicyBriefDocx(policy));
       } else {
-        const { Packer } = await this.loadDocx();
-        const doc = policy
-          ? (await import('src/app/utils/policy-brief-export')).buildPolicyBriefDocx(policy)
-          : await this.buildDraftDocument(input.title, this.buildStudioWordBlocks(await prepareStudioContent(input.html)),
-              input.label, input.byline, input.date);
+        const [{ Packer }, content] = await Promise.all([
+          this.loadDocx(), prepareStudioContent(input.html), studioLogo(),
+        ]);
+        const doc = await this.buildDraftDocument(input.title, this.buildStudioWordBlocks(content),
+          input.label, input.byline, input.date);
         blob = await Packer.toBlob(doc);
       }
       this.triggerDownload(blob, filename);
@@ -3476,7 +3523,11 @@ Infographic requirements:
     this.aiFeedbackDocSub?.unsubscribe();
     this.reportDocSub?.unsubscribe();
     this.infographicDocSub?.unsubscribe();
+    this.infographicFetch?.abort();
+    this.infographicFetch = undefined;
+    if (this.infographicFile) URL.revokeObjectURL(this.infographicFile.href);
     this.presentationRequestSub?.unsubscribe();
+    this.deckMetadataSub?.unsubscribe();
     this.insertRequestSub?.unsubscribe();
     this.solutionSub?.unsubscribe();
     this.questionTemplateSub?.unsubscribe();

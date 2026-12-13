@@ -23,6 +23,7 @@ import { ChallengeStarterComponent } from '../components/challenge-starter/chall
 import { StartChallengeComponent } from '../components/start-challenge/start-challenge.component';
 import { GenerateChallengesComponent } from '../components/generate-challenges/generate-challenges.component';
 import { DocumentFilesComponent } from '../components/document-files/document-files.component';
+import { DeckFilesComponent } from '../components/playground-steps/deck-files.component';
 import { SolutionEvaluationComponent } from '../components/solution-evaluation/solution-evaluation.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
 import { WhiteboardComponent } from '../components/whiteboard/whiteboard.component';
@@ -97,6 +98,7 @@ import { ProblemListCardModule } from './problem-list-card.module';
   ],
   imports: [
     CommonModule,
+    DeckFilesComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterModule,

@@ -1,0 +1,24 @@
+:host { display: block; min-width: 0; max-width: 100%; cursor: auto; }
+.formats, header { display: flex; align-items: center; gap: 8px; }
+.formats { flex-wrap: wrap; }
+.lab-action { white-space: nowrap; }
+.compact .lab-action { padding: 6px 9px; min-height: 36px; border-radius: 7px; gap: 5px; font-size: 12px; }
+:host(.viewer-files) .formats .lab-action { color: #f1f5f9; border-color: #ffffff40; background: #ffffff0d; }
+:host(.viewer-files) .formats .lab-action:hover { background: #ffffff20; }
+:host(.viewer-files) [role=status].failed { color: #ffaea5; }
+button:disabled { opacity: .65; cursor: wait; }
+svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+[role=status]:not(:empty) { margin-top: 10px; font: 400 13px/1.5 var(--lab-sans); }
+[role=status].failed { color: var(--lab-danger); }
+[role=status] a { font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+dialog { margin: auto; padding: 0; width: min(1150px, 96vw); height: 94dvh; border: 0; border-radius: 18px; color: var(--lab-ink); background: var(--lab-panel); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #091d1c96; }
+header { padding: 10px 12px 10px 20px; }
+header strong { flex: 1; font: 550 15px/1.4 var(--lab-sans); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+header button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--lab-paper); }
+header button:hover { background: var(--lab-soft); }
+iframe { display: block; width: 100%; flex: 1; border: none; }
+@media (max-width: 440px) {
+  .lab-action { padding-inline: 12px; gap: 6px; font-size: 13px; }
+}

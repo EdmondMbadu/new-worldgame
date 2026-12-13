@@ -1,0 +1,44 @@
+<div class="formats" [class.compact]="compact" [attr.aria-busy]="!!busy">
+  <button type="button" class="lab-action" [class.primary]="!compact" (click)="open('pptx')"
+    [attr.aria-label]="fr ? 'Télécharger le PowerPoint' : 'Download PowerPoint'" [disabled]="!!busy">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    {{ compact ? (fileName('pptx').endsWith('.ppt') ? 'PPT' : 'PPTX') : 'PowerPoint' }}
+  </button>
+  @if (googlePdf) {
+    <a class="lab-action" [href]="googlePdf" rel="noopener noreferrer" target="_blank">PDF ↗</a>
+  } @else if (generated) {
+    <button type="button" class="lab-action" (click)="open('pdf')" [disabled]="!!busy"
+      [attr.aria-label]="canPreview ? (fr ? 'Ouvrir le PDF' : 'Open PDF') : (fr ? 'Télécharger le PDF' : 'Download PDF')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></svg>
+      {{ compact ? 'PDF' : canPreview ? (fr ? 'Ouvrir le PDF' : 'Open PDF') : (fr ? 'Enregistrer' : 'Save') + ' PDF' }}
+    </button>
+  }
+</div>
+<a #save hidden></a>
+<div role="status" [class.failed]="error">
+  @if (busy) {
+    {{ busy === 'pdf' ? (fr ? 'Préparation du PDF…' : 'Preparing PDF…') :
+      (fr ? 'Téléchargement du PowerPoint…' : 'Downloading PowerPoint…') }}
+  } @else if (error) {
+    {{ error }}
+    <a [href]="url" [download]="fileName('pptx')" rel="noreferrer">{{ fr ? 'Lien direct PowerPoint' : 'Direct PowerPoint link' }}</a>
+  } @else if (saved) {
+    {{ fr ? 'Consultez vos téléchargements.' : 'Check your Downloads.' }}
+    <a [href]="links[saved]" [download]="fileName(saved)">{{ fr ? 'Enregistrer à nouveau' : 'Save again' }}</a>
+  }
+</div>
+<dialog #preview [attr.aria-label]="name + ' · PDF'" (close)="previewSrc = undefined"
+  (click)="$event.target === preview ? preview.close() : null">
+  <header>
+    <strong>{{ name }}</strong>
+    <a [href]="links.pdf" [download]="fileName('pdf')" class="lab-action primary">
+      {{ fr ? 'Enregistrer le PDF' : 'Save PDF' }}
+    </a>
+    <button type="button" (click)="preview.close()" [attr.aria-label]="fr ? 'Fermer le PDF' : 'Close PDF'">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+    </button>
+  </header>
+  @if (previewSrc) {
+    <iframe [src]="previewSrc" [title]="name + ' · PDF'"></iframe>
+  }
+</dialog>

@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { prepareStudioContent, studioPhoto } from './studio-content';
+import { prepareStudioContent, studioLogo } from './studio-content';
 
 interface StudioDocument {
   title: string;
@@ -25,17 +25,27 @@ type Line = Part[];
 const ink = '#182D2A', body = '#253430', muted = '#536861', teal = '#11695D', hairline = '#CBD8D3';
 const left = 66, width = 480, right = left + width, top = 76, bottom = 724;
 
+// Cache the static font data, never a document or its per-export font subsets.
+const fontData = new Map<string, string>();
+async function readFont(file: string) {
+  const cached = fontData.get(file);
+  if (cached) return cached;
+  const response = await fetch('/assets/fonts/solution-reader/' + file);
+  if (!response.ok) throw new Error('Could not load ' + file);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  const encoded = btoa(binary);
+  fontData.set(file, encoded);
+  return encoded;
+}
+
 async function installFonts(pdf: jsPDF) {
   await Promise.all(Object.entries(faces).map(async ([key, face]) => {
     const file = face + '.ttf';
-    const response = await fetch('/assets/fonts/solution-reader/' + file);
-    if (!response.ok) throw new Error('Could not load ' + file);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 8192) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    }
-    pdf.addFileToVFS(file, btoa(binary));
+    pdf.addFileToVFS(file, await readFont(file));
     pdf.addFont(file, key, 'normal');
   }));
 }
@@ -61,7 +71,7 @@ export async function createStudioPdf(doc: StudioDocument): Promise<{ blob: Blob
   const pdf = new jsPDF({unit: 'pt', format: 'letter', compress: true, putOnlyUsedFonts: true});
   pdf.setProperties({title: doc.title, author: doc.byline, subject: doc.label, creator: 'Global Solutions Lab'});
   const [{root, photos, missingImages}, logo] = await Promise.all([
-    prepareStudioContent(doc.html), studioPhoto('/assets/img/gsl-logo.png', 96), installFonts(pdf),
+    prepareStudioContent(doc.html), studioLogo(), installFonts(pdf),
   ]);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;

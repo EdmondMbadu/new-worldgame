@@ -8,6 +8,7 @@ import { PlaygroundChatComponent } from '../components/playground-step/playgroun
 import { StrategyUpdatesComponent } from '../components/playground-step/strategy-updates.component';
 import { PlaygroundStepComponent } from '../components/playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from '../components/playground-steps/playground-steps.component';
+import { DeckFilesComponent } from '../components/playground-steps/deck-files.component';
 import { AuthGuard } from '../services/auth.guard';
 import { NavbarModule } from '../shared/navbar.module';
 
@@ -20,6 +21,7 @@ import { NavbarModule } from '../shared/navbar.module';
     CKEditorModule,
     TranslateModule,
     PlaygroundChatComponent,
+    DeckFilesComponent,
     StrategyUpdatesComponent,
     NavbarModule,
     RouterModule.forChild([{

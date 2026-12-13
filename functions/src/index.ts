@@ -43,6 +43,7 @@ import { generatePolicyBrief, policyBriefFailureMessage } from './policy-brief-g
 import { createPolicyBriefModels } from './policy-brief-models';
 import { policyBriefToText } from './shared/policy-brief';
 import { GoogleGenAI } from '@google/genai';
+import { generateInfographicImage, InfographicError } from './infographic';
 import { createHash, randomUUID } from 'crypto'; // Node‑built‑in: no uuid pkg needed
 import { Buffer } from 'node:buffer';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -7928,14 +7929,6 @@ const PRESENTATION_IMAGE_MODELS = [
   'gemini-3.1-flash-image',
   'gemini-2.5-flash-image',
 ];
-const INFOGRAPHIC_IMAGE_MODELS = [
-  'gemini-2.5-flash-image-preview',
-  'gemini-2.0-flash-preview-image-generation',
-];
-const INFOGRAPHIC_IMAGEN_MODELS = [
-  'imagen-4.0-generate-001',
-  'imagen-3.0-generate-002',
-];
 const PRESENTATION_MAX_GENERATED_IMAGES = 8;
 const PRESENTATION_DRIVE_FOLDER_ID = '1Rib4RlYsv-PsL1QOhlAoht-fw0tUHLEy';
 const PRESENTATION_VISUAL_STYLE =
@@ -12827,203 +12820,57 @@ export const createGoogleMeet = functions.https.onCall(
   }
 );
 
-/**
- * Infographic Generation Function
- * Triggered when a document is created in users/{uid}/infographics/{docId}
- * Generates a beautiful visual infographic summarizing the user's strategy
- */
+/** Create the Studio image in a single model call, then return its private download link. */
 export const onInfographicRequest = functions
   .region('us-central1')
   .runWith({ timeoutSeconds: 120, memory: '1GB' })
   .firestore.document('users/{uid}/infographics/{docId}')
-  .onCreate(async (snap) => {
+  .onCreate(async (snap, context) => {
+    const data = snap.data();
+    const prompt = typeof data.prompt === 'string' ? data.prompt.trim() : '';
+    const title = typeof data.solutionTitle === 'string' ? data.solutionTitle.trim().slice(0, 180) : '';
+    if (!prompt) {
+      await snap.ref.update({ status: { state: 'ERRORED', message: 'Add some details to the draft first.' } });
+      return;
+    }
+
+    const started = Date.now();
+    await snap.ref.update({
+      status: { state: 'PROCESSING', message: 'Creating your infographic…' },
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
     try {
-      const data = snap.data();
-      const prompt: string = (data?.prompt || '').trim();
-      const solutionTitle: string = data?.solutionTitle || 'Strategy';
-
-      if (!prompt) {
-        await snap.ref.update({
-          status: { state: 'ERRORED', message: 'No prompt provided' },
-        });
-        return;
-      }
-
-      // Mark as processing
-      await snap.ref.update({
-        status: { state: 'PROCESSING' },
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
-      // Step 1: Use a text model to turn the strategy into an infographic brief.
-      const genAI = new GoogleGenerativeAI(GEMINI_KEY);
-      const strategyText = prompt.slice(0, 4500);
-
-      let infographicBrief = '';
-      try {
-        const textModel = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-        const cleanupResult = await textModel.generateContent(
-          `You are an award-winning information designer. Turn this solution into a concise infographic design brief.
-
-Rules:
-- Choose ONE big takeaway sentence.
-- Choose ONE structure: timeline, flow, comparison, hierarchy, cycle, map, anatomy, ranking, isotype, or big-number.
-- Include a hero visual concept, 3 supporting sections, and one human-scale comparison.
-- Use only facts present in the source. If a number is missing, say [VERIFY] rather than inventing it.
-- This will become a text-free image. Describe visual metaphors, icons, arrows, shapes, and spatial layout instead of labels.
-- Keep it concrete, visual, and concise.
-- Return plain text only. No markdown.
-
-${strategyText}
-
-Respond in this shape:
-TAKEAWAY: ...
-STRUCTURE: ...
-HERO VISUAL: ...
-SUPPORTING SECTIONS: ...
-HUMAN-SCALE COMPARISON: ...
-SOURCE NOTE: Current solution draft.`
-        );
-        infographicBrief = cleanupResult.response.text().trim();
-        console.log('Infographic brief:', infographicBrief);
-      } catch (cleanupError: any) {
-        console.log('Text cleanup failed, using simplified fallback:', cleanupError?.message?.slice(0, 100));
-        infographicBrief = `TAKEAWAY: ${solutionTitle} creates a clearer path from problem to action.
-STRUCTURE: Flow.
-HERO VISUAL: A central pathway from community problem to measurable impact.
-SUPPORTING SECTIONS: problem, solution, action steps, outcomes.
-HUMAN-SCALE COMPARISON: Use [VERIFY] placeholder comparison only if the source includes numbers.
-SOURCE NOTE: Current solution draft.`;
-      }
-
-      // Step 2: Create a real infographic prompt. Keep the raster text-free because
-      // image models often distort typography; app-rendered text can be added later.
-      const infographicPrompt = `Create a magnificent text-free editorial infographic-style visual based on this brief:
-
-${infographicBrief}
-
-Design direction:
-- Visually express one clear takeaway without writing it as text.
-- One dominant custom hero visual, not generic clip art.
-- Clear reading path with 3 supporting visual sections, using arrows, icons, scale, position, and color.
-- Include a human-scale comparison as imagery only.
-- Cohesive information design inspired by Nicholas Felton, David McCandless, and The Pudding.
-- Premium civic/editorial style, crisp grid, generous whitespace, strong hierarchy.
-- Palette: paper white, near-black, slate, teal, emerald, one warm amber accent.
-- Consistent icon style; flat/vector editorial shapes mixed with polished depth.
-- Honest proportions; no 3D charts, no decorative chartjunk.
-- ABSOLUTELY NO TEXT: no words, letters, numbers, captions, headings, labels, signs, interface text, pseudo-text, scribbles, charts with axis text, or tiny glyph marks.
-- No logos, no watermarks, no fake UI.
-- High quality, polished, inspiring, immediately understandable at thumbnail size.`;
-
-      console.log('Generating visual infographic:', {
-        title: solutionTitle,
-        brief: infographicBrief.slice(0, 300),
-      });
-
-      let imgB64 = '';
-
-      // Step 3: Try Gemini image generation first for infographic composition,
-      // then fall back to Imagen.
-      const ai = new GoogleGenAI({ apiKey: GEMINI_KEY });
-      for (const modelName of INFOGRAPHIC_IMAGE_MODELS) {
-        if (imgB64) break;
-        try {
-          console.log(`Trying infographic Gemini image model: ${modelName}`);
-          const response = await ai.models.generateContent({
-            model: modelName,
-            contents: infographicPrompt,
-            config: {
-              responseModalities: ['Image'],
-              responseFormat: {
-                image: {
-                  aspectRatio: '16:9',
-                  imageSize: '1K',
-                },
-              },
-            },
-          } as any);
-
-          imgB64 = getInlineImageBase64(response);
-          if (imgB64) {
-            console.log(`Infographic generated with ${modelName}`);
-          }
-        } catch (modelError: any) {
-          console.log(`${modelName} failed:`, modelError?.message?.slice(0, 150));
-        }
-      }
-
-      for (const modelName of INFOGRAPHIC_IMAGEN_MODELS) {
-        if (imgB64) break;
-        try {
-          console.log(`Trying infographic Imagen model: ${modelName}`);
-          const imageResult = await ai.models.generateImages({
-            model: modelName,
-            prompt: infographicPrompt,
-            config: {
-              numberOfImages: 1,
-              aspectRatio: '16:9',
-              includeRaiReason: true,
-            },
-          } as any);
-
-          if (imageResult.generatedImages?.[0]?.image?.imageBytes) {
-            imgB64 = imageResult.generatedImages[0].image.imageBytes;
-            console.log(`Infographic generated with ${modelName}`);
-          }
-        } catch (modelError: any) {
-          console.log(`${modelName} failed:`, modelError?.message?.slice(0, 150));
-        }
-      }
-
-      if (imgB64) {
-        // Upload to Cloud Storage
-        const imageBuffer = Buffer.from(imgB64, 'base64');
-        const fileName = `infographics/${snap.ref.parent.parent?.id}/${snap.id}.png`;
-        const file = bucket.file(fileName);
-        const downloadToken = randomUUID();
-
-        await file.save(imageBuffer, {
-          metadata: {
-            contentType: 'image/png',
-            metadata: {
-              solutionTitle,
-              createdAt: new Date().toISOString(),
-              firebaseStorageDownloadTokens: downloadToken,
-            },
-          },
-        });
-        // Use Firebase download URL format for better browser compatibility.
-        const encodedFileName = encodeURIComponent(fileName);
-        const imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodedFileName}?alt=media&token=${downloadToken}`;
-
-        // Update document with success
-        await snap.ref.update({
-          status: { state: 'COMPLETED' },
-          imageUrl,
-          brief: infographicBrief,
-          completedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-
-        console.log('Infographic generated successfully:', imageUrl);
-        return;
-      }
-
-      // No image generated after all attempts
-      await snap.ref.update({
-        status: {
-          state: 'ERRORED',
-          message: 'Image generation is temporarily unavailable. Please try again later.',
+      const image = await generateInfographicImage(new GoogleGenAI({ apiKey: GEMINI_KEY }), title, prompt);
+      const generated = Date.now();
+      const path = `infographics/${context.params.uid}/${snap.id}.${image.extension}`;
+      const token = randomUUID();
+      const file = bucket.file(path);
+      await file.save(image.bytes, {
+        resumable: false,
+        metadata: {
+          contentType: image.mime,
+          cacheControl: 'private, max-age=3600, immutable',
+          metadata: { solutionTitle: title, createdAt: new Date().toISOString(), firebaseStorageDownloadTokens: token },
         },
       });
-    } catch (error: any) {
-      console.error('Infographic generation error:', error?.message || error);
-
+      const imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
       await snap.ref.update({
-        status: {
-          state: 'ERRORED',
-          message: 'Could not generate the infographic. Please try again later.',
-        },
+        status: { state: 'COMPLETED' },
+        imageUrl,
+        imageType: image.mime,
+        model: image.model,
+        completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      console.log('Infographic ready', {
+        model: image.model, bytes: image.bytes.length,
+        generationMs: generated - started, saveMs: Date.now() - generated,
+      });
+    } catch (error) {
+      // Never log strategy content, provider response bodies, or storage tokens.
+      const failure = error instanceof InfographicError ? error : new InfographicError('storage');
+      console.error('Infographic request failed', { reason: failure.reason });
+      await snap.ref.update({
+        status: { state: 'ERRORED', code: failure.reason, message: failure.message },
       });
     }
   });

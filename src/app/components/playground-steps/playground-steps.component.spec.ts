@@ -14,6 +14,7 @@ import type { StudioContent } from './studio-content';
 import { createStrategyReviewSyncMetadata, reconcileStrategyReview } from '../../utils/strategy-review-sync';
 import { PlaygroundStepComponent } from '../playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from './playground-steps.component';
+import { DeckFilesComponent } from './deck-files.component';
 import { AuthService } from '../../services/auth.service';
 import { ActivityService } from '../../services/activity.service';
 import { SolutionService } from '../../services/solution.service';
@@ -59,7 +60,7 @@ describe('Collaborative writing', () => {
     TestBed.configureTestingModule({
       declarations: [PlaygroundStepComponent, PlaygroundStepsComponent],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
-      imports: [StrategyUpdatesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
+      imports: [StrategyUpdatesComponent, DeckFilesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         provideRouter([]),
@@ -393,6 +394,86 @@ describe('Collaborative writing', () => {
     expect(trigger).toHaveBeenCalledTimes(1);
     expect((trigger.calls.mostRecent().args[0] as Blob).type).toBe('application/pdf');
     expect(page.downloadError).toBeFalse();
+  });
+
+  it('previews and saves one local copy of the infographic across Studio visits', async () => {
+    const { fixture, page } = setup();
+    const url = 'https://example.org/strategy.png';
+    const png = await (await fetch('/assets/img/gsl-logo.png')).blob();
+    const fetchImage = spyOn(window, 'fetch').and.resolveTo(new Response(png));
+    const revoke = spyOn(URL, 'revokeObjectURL').and.callThrough();
+    page.toggleStudio('infographic');
+    await page.loadInfographic(url);
+    const original = page.infographicFile!.href;
+    expect(original).toMatch(/^blob:/);
+    for (let visit = 0; visit < 2; visit++) {
+      fixture.detectChanges();
+      const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('#studio-options');
+      expect(dialog.querySelector('img[referrerpolicy]')?.getAttribute('src')).toBe(original);
+      const save = dialog.querySelector<HTMLAnchorElement>('a[download]')!;
+      expect(save.href).toBe(original);
+      expect(save.download).toMatch(/-infographic\.png$/);
+      page.closeStudioTool();
+      fixture.detectChanges();
+      page.toggleStudio('infographic');
+    }
+    expect(fetchImage).toHaveBeenCalledTimes(1);
+    expect(revoke).not.toHaveBeenCalledWith(original);
+    fixture.destroy();
+    expect(revoke).toHaveBeenCalledWith(original);
+  });
+
+  it('lets people reload a saved image after a network failure without requesting another generation', async () => {
+    const { page, fixture } = setup();
+    const url = 'https://example.org/strategy.jpg';
+    const generate = spyOn(page, 'generateInfographic');
+    spyOn(window, 'fetch').and.returnValues(
+      Promise.resolve(new Response('bad gateway', { status: 502 })),
+      Promise.resolve(new Response(new Blob(['fixture'], {type: 'image/jpeg'}))),
+    );
+    await page.loadInfographic(url);
+    expect(page.infographicImageUrl).toBe(url);
+    expect(page.infographicFile).toBeUndefined();
+    expect(page.infographicError).toContain('Retry');
+    await page.loadInfographic(url);
+    expect(page.infographicFile?.filename).toMatch(/-infographic\.jpg$/);
+    expect(page.infographicLoading).toBeFalse();
+    expect(page.infographicError).toBe('');
+    expect(generate).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('reopens the latest generated deck for this solution and allows links inside the dialog', async () => {
+    const { fixture, page, solution } = setup();
+    const url = (path: string) => 'https://firebasestorage.googleapis.com/v0/b/example/o/' +
+      encodeURIComponent('ai-presentations/user/' + path + '.pptx') + '?alt=media';
+    const current = url('demo/newer');
+    const metadata = jasmine.createSpy().and.returnValue(of({
+      pptxDownloadURL: current, slides: [{}, {}], googleSlidesEditUrl: 'https://docs.google.com/',
+    }));
+    page.data.getPresentationById = metadata;
+    solution.next({ ...solution.value, documents: [
+      { dateSorted: 4, downloadURL: url('elsewhere/other') },
+      { dateSorted: 3, downloadURL: 'https://example.org/upload.pptx' },
+      { dateSorted: 2, downloadURL: current, name: 'Latest' },
+      { dateSorted: 1, downloadURL: url('demo/older') },
+    ] });
+    await page.goBackAndForthTimeLine(4);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    page.toggleStudio('presentation');
+    fixture.detectChanges();
+    expect(metadata).toHaveBeenCalledOnceWith('demo', 'newer');
+    expect(page.presentationPptxUrl).toBe(current);
+    expect(page.presentationCount).toBe(2);
+    const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('#studio-options');
+    expect(dialog.querySelector('app-deck-files')?.textContent).toContain('PDF');
+    const link = dialog.querySelector<HTMLAnchorElement>('.deck-files > a')!;
+    link.removeAttribute('href');
+    expect(link.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }))).toBeTrue();
+    expect(dialog.open).toBeTrue();
+    dialog.click();
+    expect(dialog.open).toBeFalse();
   });
 
   it('opens one Studio tool at a time and keeps feedback, launch and review actions available', async () => {

@@ -108,7 +108,7 @@
     <dialog #studioOptions id="studio-options" class="lab-dialog studio-dialog"
       [attr.aria-labelledby]="studioActivePanel ? 'studio-' + studioActivePanel : null"
       (close)="!studioOptions.open && closeStudioTool()"
-      (click)="$event.target === studioOptions && closeStudioTool()">
+      (click)="closeOnBackdrop($event, studioOptions)">
       @if (studioActivePanel; as tool) {
         @let report = tool === 'report';
         @let feedback = tool === 'feedback';
@@ -414,7 +414,8 @@
               @if (!infographicUnavailable) {
                 <button type="button" [class.zoomed]="infographicZoom" (click)="infographicZoom = !infographicZoom"
                   [attr.aria-label]="infographicZoom ? (fr ? 'Réduire' : 'Zoom out') : (fr ? 'Agrandir' : 'Zoom in')">
-                  <img [src]="infographicImageUrl" (error)="infographicUnavailable = true" [alt]="project">
+                  <img [src]="infographicFile?.href || infographicImageUrl" referrerpolicy="no-referrer"
+                    (error)="infographicUnavailable = true" [alt]="project">
                 </button>
               } @else {
                 <p>{{ fr ? 'Aperçu indisponible. Essayez d’ouvrir l’image.' : 'Preview unavailable. Try opening the original image.' }}</p>
@@ -423,9 +424,18 @@
             <footer class="tool-foot">
               @if (studioError) { <p class="tool-error" role="alert">{{ studioError }}</p> }
               <div class="tool-buttons">
-                <button type="button" class="tool-link" (click)="createStudioResult()" [disabled]="!!savingFor || downloadingInfographic || !currentDraftText">{{ fr ? 'Recréer' : 'Create another' }}</button>
+                <button type="button" class="tool-link" (click)="createStudioResult()" [disabled]="!!savingFor || !currentDraftText">{{ fr ? 'Recréer' : 'Create another' }}</button>
                 <a [href]="infographicImageUrl" target="_blank" rel="noopener noreferrer" class="tool-link">{{ fr ? 'Ouvrir' : 'Open original' }} ↗</a>
-                <button type="button" class="lab-action primary" (click)="downloadInfographic()" [disabled]="downloadingInfographic">{{ downloadingInfographic ? '…' : (fr ? 'Télécharger' : 'Download PNG') }}</button>
+                @if (infographicFile; as file) {
+                  <a class="lab-action primary" [href]="file.href" [download]="file.filename">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                    {{ fr ? 'Télécharger' : 'Download' }} {{ file.format }}
+                  </a>
+                } @else {
+                  <button type="button" class="lab-action primary" (click)="loadInfographic(infographicImageUrl)">
+                    {{ fr ? 'Recharger l’image' : 'Retry loading image' }}
+                  </button>
+                }
               </div>
             </footer>
           } @else {
@@ -461,7 +471,7 @@
               </div>
               <div class="form-body">
                 <p class="lab-kicker">{{ ready ? (fr ? 'Enregistré dans Documents' : 'Saved to Documents') :
-                  deck ? 'PowerPoint' : (fr ? 'Résumé visuel' : 'Visual summary') }}</p>
+                  deck ? (fr ? 'PowerPoint et PDF' : 'PowerPoint & PDF') : (fr ? 'Résumé visuel' : 'Visual summary') }}</p>
                 <h3>{{ ready ? presentationTitle : project }}</h3>
                 @if (ready) {
                   @if (presentationCount) { <p>{{ presentationCount }} {{ fr ? 'diapositives' : 'slides' }}</p> }
@@ -473,7 +483,8 @@
                       <a class="lab-action" [href]="presentationGoogleSlidesUrl" target="_blank" rel="noopener noreferrer">Google Slides ↗</a>
                     }
                     @if (presentationPptxUrl) {
-                      <a class="lab-action" [class.primary]="!presentationPresentUrl" [href]="presentationPptxUrl" target="_blank" rel="noopener noreferrer">↓ PowerPoint</a>
+                      <app-deck-files [url]="presentationPptxUrl" [name]="presentationTitle"
+                        [googleId]="presentationGoogleId" [fr]="fr" />
                     }
                   </div>
                 } @else {
@@ -502,7 +513,7 @@
     </dialog>
 
     <dialog #downloadDialog id="studio-download" class="lab-dialog studio-download"
-      aria-labelledby="download-title" (click)="$event.target === downloadDialog && downloadDialog.close()">
+      aria-labelledby="download-title" (click)="closeOnBackdrop($event, downloadDialog)">
       <div>
         <header>
           <h2 id="download-title">{{ fr ? 'Télécharger' : 'Download' }}</h2>
@@ -563,7 +574,7 @@
     </dialog>
 
     <dialog #poster class="lab-dialog step-poster" aria-labelledby="poster-title"
-      (close)="posterIndex = null" (click)="$event.target === poster && poster.close()">
+      (close)="posterIndex = null" (click)="closeOnBackdrop($event, poster)">
       @if (posterIndex !== null) {
         <div class="poster-body">
           <header>
