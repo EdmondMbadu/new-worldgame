@@ -7925,12 +7925,8 @@ const PRESENTATION_TEXT_MODELS = [
   'gemini-2.5-flash',
 ];
 const PRESENTATION_IMAGE_MODELS = [
-  'gemini-2.5-flash-image-preview',
-  'gemini-2.0-flash-preview-image-generation',
-];
-const PRESENTATION_IMAGEN_MODELS = [
-  'imagen-3.0-generate-002',
-  'imagen-4.0-generate-001',
+  'gemini-3.1-flash-image',
+  'gemini-2.5-flash-image',
 ];
 const INFOGRAPHIC_IMAGE_MODELS = [
   'gemini-2.5-flash-image-preview',
@@ -7942,8 +7938,6 @@ const INFOGRAPHIC_IMAGEN_MODELS = [
 ];
 const PRESENTATION_MAX_GENERATED_IMAGES = 8;
 const PRESENTATION_DRIVE_FOLDER_ID = '1Rib4RlYsv-PsL1QOhlAoht-fw0tUHLEy';
-const PRESENTATION_SERVICE_ACCOUNT_EMAIL =
-  'new-worldgame@appspot.gserviceaccount.com';
 const PRESENTATION_VISUAL_STYLE =
   'premium editorial presentation image, authentic and dignified local problem-solving, cinematic but realistic, strong human-scale context, clean 16:9 composition, generous negative space for editable slide text, deep teal and warm amber accents, paper-white and near-black visual system, no words, no letters, no numbers, no labels, no UI text, no logos, no watermark, no poverty-porn stereotypes';
 
@@ -7993,226 +7987,50 @@ function extractImageUrlsFromHtml(value: unknown): string[] {
   return urls;
 }
 
-function firstMatchingSentence(sourceText: string, words: string[], fallback: string): string {
-  const normalizedWords = words.map((word) => word.toLowerCase());
-  const sentences = sourceText
-    .split(/\n+/)
-    .flatMap((line) => {
-      const cleanedLine = cleanPresentationText(line, 2400)
-        .replace(/^Title:\s*[^.?!\n]{1,120}$/i, '')
-        .replace(/^([A-Za-z0-9 .&()/\-]{1,54}):\s*/i, '');
-      return cleanedLine.split(/(?<=[.!?])\s+/);
-    })
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.length > 36 && sentence.length < 260);
-  const found = sentences.find((sentence) => {
-    const lower = sentence.toLowerCase();
-    return normalizedWords.some((word) => lower.includes(word));
-  });
-  return cleanPresentationText(found || fallback, 180);
-}
-
+// If planning is unavailable, make an editable outline from this solution's
+// own material. Never insert an unrelated example or invented project facts.
 function buildContentAwareFallbackDeckPlan(
   sourceText: string,
   fallbackTitle: string
 ): GeneratedDeckPlan {
-  const title = cleanPresentationText(fallbackTitle || 'AI Presentation', 90);
-  const problem = firstMatchingSentence(
-    sourceText,
-    ['problem', 'chatbot', 'spoon-feed', 'critical thinking', 'reasoning'],
-    'Students are relying on direct-answer chatbots instead of building reasoning and deep understanding.'
-  );
-  const stakes = firstMatchingSentence(
-    sourceText,
-    ['superficial', 'retention', 'misinformation', 'workforce', 'passive'],
-    'The cost is a generation of passive learners who struggle to transfer knowledge into new contexts.'
-  );
-  const solution = firstMatchingSentence(
-    sourceText,
-    ['adaptive questioning', 'socratic', 'learning companion', 'guided dialogues', 'reasoning gaps'],
-    'SocraticLens uses adaptive questioning and Socratic dialogue to detect reasoning gaps and strengthen understanding.'
-  );
-  const scope = firstMatchingSentence(
-    sourceText,
-    ['google classroom', 'whatsapp', 'offline', 'low-resource', 'parents'],
-    'The product can support students and parents through guided dialogues, progress insights, classroom integrations, and offline use.'
-  );
-  const cost = firstMatchingSentence(
-    sourceText,
-    ['$30,000', '$70,000', 'proof-of-concept', 'mvp', 'pilot'],
-    'A lean proof-of-concept can validate the core mechanism before full-scale investment.'
-  );
-
+  const slides: GeneratedDeckSlide[] = [];
+  const seen = new Set<string>();
+  const labels: Record<string, string> = {
+    S1: 'The problem', S2: 'Preferred outcome', S3: 'Proposed solution',
+    S4: 'Implementation', S5: 'Strategy review',
+  };
+  for (const line of sourceText.split('\n')) {
+    const match = line.match(/^([^:]{1,60}):\s*(.*)$/);
+    if (match && /^(Title|Document|Relevant SDGs|Solution Area|Evaluation \d+)$/.test(match[1])) continue;
+    const label = match?.[1].replace(/^status\./, '') || 'Supporting material';
+    const heading = labels[label.split('-')[0]] || label;
+    const sentences = (match ? match[2] : line).split(/(?<=[.!?])\s+/);
+    const bullets: string[] = [];
+    for (const sentence of sentences) {
+      const text = cleanPresentationText(sentence, 500);
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      bullets.push(text.length <= 120 ? text : text.slice(0, 117).replace(/\s+\S*$/, '') + '…');
+      if (bullets.length === 4) break;
+    }
+    if (!bullets.length) continue;
+    slides.push({title: heading, layout: 'signal', bullets, kicker: 'Solution outline'});
+    if (slides.length === 12) break;
+  }
+  if (!slides.length) throw new Error('No solution material for a presentation outline.');
   return {
-    title,
-    subtitle: cleanPresentationText(
-      'An adaptive AI learning companion that teaches by questioning, not answering.',
-      160
-    ),
-    audience: 'Educators, funders, product partners, and implementation teams',
-    narrative:
-      'SocraticLens reframes AI tutoring from answer delivery into guided reasoning practice.',
-    slides: [
-      {
-        title: 'Answers Are Too Easy',
-        kicker: 'Hook',
-        layout: 'hero',
-        bullets: [problem],
-        notes: 'Open with the learning tension: convenience is replacing cognitive struggle.',
-        visualCue: 'A learner pauses before a difficult question while an answer stream waits in the background.',
-        imageSearchQuery: 'student thinking with AI',
-        imagePrompt:
-          'A thoughtful student at a desk facing a laptop, pausing before a difficult learning problem, subtle AI glow in the room, no visible screen text, warm editorial lighting, deep teal and amber palette, dignified and hopeful mood, clean negative space on the left',
-      },
-      {
-        title: 'The Hidden Cost',
-        kicker: 'Stakes',
-        layout: 'split',
-        bullets: [
-          stakes,
-          'Critical analysis weakens when struggle is bypassed.',
-          'Students can recall answers without explaining reasoning.',
-          'Misinformation risk rises without stronger judgment habits.',
-        ],
-        notes: 'Frame the issue as cognitive development, not anti-technology.',
-        visualCue: 'Large warning signal with four consequence cards.',
-        imageSearchQuery: 'passive AI learning classroom',
-        imagePrompt:
-          'A cinematic classroom study scene showing a student surrounded by easy digital answers but looking uncertain, no screen text, thoughtful rather than dystopian, editorial realism, deep teal shadows with warm amber highlights, wide 16:9 with negative space',
-      },
-      {
-        title: 'The Reframe',
-        kicker: 'Insight',
-        layout: 'quote',
-        bullets: ['The better AI tutor should ask the next question, not give the final answer.'],
-        notes: 'This is the core thesis the audience should remember.',
-        visualCue: 'Minimal quote treatment, high contrast, no decorative clutter.',
-      },
-      {
-        title: 'SocraticLens',
-        kicker: 'Solution',
-        layout: 'split',
-        bullets: [
-          solution,
-          'Adapts questions to each learner’s reasoning level.',
-          'Offers guided dialogues instead of instant answers.',
-          'Shows parents how reasoning improves over time.',
-        ],
-        notes: 'Describe the product as a mentor pattern, not another chatbot.',
-        visualCue: 'Product concept beside mentor-like learning scene.',
-        imageSearchQuery: 'adaptive learning dialogue',
-        imagePrompt:
-          'An optimistic scene of a student and parent reviewing a learning journey together near a tablet, abstract AI question path visualized as soft light arcs, no readable UI text, modern home learning setting, deep teal and warm amber palette, clean space for slide copy',
-      },
-      {
-        title: 'How It Works',
-        kicker: 'Mechanism',
-        layout: 'steps',
-        bullets: [
-          'Diagnose the learner’s reasoning gap.',
-          'Ask a targeted next question.',
-          'Observe the explanation, not just the answer.',
-          'Adapt the path until understanding improves.',
-        ],
-        notes: 'Make the mechanism simple enough for a funder or educator to repeat.',
-        visualCue: 'Four-step loop: diagnose, question, explain, adapt.',
-      },
-      {
-        title: 'Built For Daily Learning',
-        kicker: 'Use Cases',
-        layout: 'image',
-        bullets: [
-          scope,
-          'Students practice reasoning in everyday study moments.',
-          'Parents see progress without replacing teachers.',
-          'Low-resource settings can still use guided support.',
-        ],
-        notes: 'Show breadth without overclaiming maturity.',
-        visualCue: 'Bento grid showing student, parent, classroom, and offline contexts.',
-        imageSearchQuery: 'community learning technology',
-        imagePrompt:
-          'A warm community learning environment with students using shared tablets and notebooks, educator nearby as facilitator, realistic low-resource classroom but dignified and optimistic, no text on devices, cinematic natural light, deep teal accents and amber warmth, wide 16:9 composition',
-      },
-      {
-        title: 'Measure Reasoning',
-        kicker: 'Proof',
-        layout: 'comparison',
-        bullets: [
-          'Old metric: final-answer correctness.',
-          'Better metric: explanation quality.',
-          'Old behavior: instant chatbot dependency.',
-          'Better behavior: independent problem attempts.',
-        ],
-        notes: 'Shift evaluation from answer output to reasoning process.',
-        visualCue: 'Two-up comparison: answer culture versus reasoning culture.',
-      },
-      {
-        title: 'Pilot Economics',
-        kicker: 'Feasibility',
-        layout: 'split',
-        bullets: [
-          cost,
-          'Build only the core question engine first.',
-          'Test with a small learner cohort.',
-          'Iterate from explanation data and teacher feedback.',
-        ],
-        notes: 'Use the cost range as a practical proof-of-concept frame.',
-        visualCue: 'Budget cards for build, pilot, testing, iteration.',
-        imageSearchQuery: 'education startup pilot planning',
-        imagePrompt:
-          'A small interdisciplinary education technology team planning a pilot around a table with sticky notes, laptop, and notebooks, no readable text, practical optimistic startup energy, deep teal and warm amber palette, clean editorial composition with space for cost cards',
-      },
-      {
-        title: 'Why It Matters',
-        kicker: 'Impact',
-        layout: 'image',
-        bullets: [
-          'Supports SDG 4: Quality Education.',
-          'Builds deeper learning habits, not answer consumption.',
-          'Strengthens judgment in an AI-saturated world.',
-        ],
-        notes: 'Connect the product to learning quality and long-term agency.',
-        visualCue: 'Editorial image with concise SDG4 impact caption.',
-        imageSearchQuery: 'quality education reasoning skills',
-        imagePrompt:
-          'A hopeful editorial image of diverse learners collaboratively solving a challenging problem on paper, with a subtle abstract question-mark light pattern, no text, no logos, respectful classroom context, deep teal paper-white and amber palette, strong negative space',
-      },
-      {
-        title: 'The First Six Months',
-        kicker: 'Roadmap',
-        layout: 'roadmap',
-        bullets: [
-          'Prototype adaptive dialogue engine.',
-          'Recruit educator and learner pilot partners.',
-          'Run guided learning sessions.',
-          'Measure reasoning growth and retention.',
-        ],
-        notes: 'Turn the idea into an executable pilot path.',
-        visualCue: 'Six-month milestone ladder with clear gates.',
-      },
-      {
-        title: 'What We Need',
-        kicker: 'Ask',
-        layout: 'closing',
-        bullets: [
-          'Pilot partners with real learner cohorts.',
-          'Funding for MVP build and testing.',
-          'Educators to validate question quality.',
-        ],
-        notes: 'Close with a concrete request rather than a general aspiration.',
-        visualCue: 'Clear ask slide with three commitment cards.',
-      },
-    ],
+    title: fallbackTitle, subtitle: 'Solution outline', slides,
+    narrative: slides[0].bullets?.[0] || '',
   };
 }
 
 function buildSlideImagePrompt(slide: GeneratedDeckSlide, title: string): string {
-  const slideTitle = cleanPresentationText(slide.title || title || 'learning transformation', 90);
+  const slideTitle = cleanPresentationText(slide.title || title || 'project', 90);
   const slidePoint = cleanPresentationText((slide.bullets || [])[0] || slide.visualCue || slide.notes || '', 180);
   return [
-    `A single coherent editorial photograph representing "${slideTitle}" for an education and AI presentation`,
+    `A single coherent editorial photograph representing "${slideTitle}" for a presentation about "${title}"`,
     slidePoint ? `Core idea: ${slidePoint}` : '',
-    'Show authentic human learning, reflection, collaboration, or mentorship through environment and body language',
+    'Show the real setting and people involved in the proposed solution',
     'No computer screens, phone screens, signs, posters, papers with writing, books with readable marks, magnifying glasses, speech bubbles, icons, letters, numbers, or symbolic labels',
     'Deep teal and warm amber palette, dignified optimistic mood, clean 16:9 composition with negative space',
   ].filter(Boolean).join('. ');
@@ -8250,13 +8068,15 @@ async function uploadPresentationGeneratedImage(
   index: number,
   imageBase64: string
 ): Promise<string> {
-  const storagePath = `ai-presentations/${uid}/${solutionId}/${requestId}/generated-${index}.png`;
+  const bytes = Buffer.from(imageBase64, 'base64');
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+  const storagePath = `ai-presentations/${uid}/${solutionId}/${requestId}/generated-${index}.${jpeg ? 'jpg' : 'png'}`;
   const file = bucket.file(storagePath);
   const downloadToken = randomUUID();
 
-  await file.save(Buffer.from(imageBase64, 'base64'), {
+  await file.save(bytes, {
     metadata: {
-      contentType: 'image/png',
+      contentType: jpeg ? 'image/jpeg' : 'image/png',
       metadata: {
         firebaseStorageDownloadTokens: downloadToken,
         solutionId,
@@ -8589,7 +8409,7 @@ async function generatePresentationDeckPlan(
         },
       } as any);
 
-      const result = await model.generateContent(buildDeckPlanPrompt(sourceText, fallbackTitle));
+      const result = await model.generateContent(buildDeckPlanPrompt(sourceText, fallbackTitle), { timeout: 35000 });
       const text = result.response.text();
       plan = extractDeckPlanJson(text, fallbackTitle);
       if (plan) {
@@ -8612,13 +8432,14 @@ async function generatePresentationDeckPlan(
       'Using content-aware fallback deck plan after all presentation planning models failed.',
       lastError instanceof Error ? lastError.message : String(lastError || '')
     );
-    plan = buildContentAwareFallbackDeckPlan(sourceText, fallbackTitle);
+    return buildContentAwareFallbackDeckPlan(sourceText, fallbackTitle);
   }
 
   plan.title = cleanPresentationText(plan.title || fallbackTitle, 90);
   plan.subtitle = cleanPresentationText(plan.subtitle || 'Presentation draft', 160);
   plan.narrative = cleanPresentationText(plan.narrative || '', 240);
   plan.slides = (plan.slides || [])
+    .filter(slide => slide && typeof slide === 'object' && (slide.title || slide.bullets?.length))
     .slice(0, 12)
     .map((slide) => {
       const imagePrompt = cleanPresentationText(slide.imagePrompt || '', 500);
@@ -8644,18 +8465,8 @@ async function generatePresentationDeckPlan(
     .filter((slide) => slide.title || slide.bullets.length);
   ensureImagePromptsForVisibleImageSlides(plan);
 
-  if (!plan.slides.length) {
-    const fallbackPlan = buildContentAwareFallbackDeckPlan(sourceText, fallbackTitle);
-    ensureImagePromptsForVisibleImageSlides(fallbackPlan);
-    return fallbackPlan;
-  }
-  if (plan.slides.length < 8) {
-    console.warn(`Generated deck plan had only ${plan.slides.length} slides; using content-aware fallback.`);
-    const fallbackPlan = buildContentAwareFallbackDeckPlan(sourceText, fallbackTitle);
-    ensureImagePromptsForVisibleImageSlides(fallbackPlan);
-    return fallbackPlan;
-  }
-  return plan;
+  // A valid shorter plan is preferable to replacing the user's material.
+  return plan.slides.length ? plan : buildContentAwareFallbackDeckPlan(sourceText, fallbackTitle);
 }
 
 async function savePresentationPptx(
@@ -8695,7 +8506,8 @@ async function generatePresentationVisuals(
   plan: GeneratedDeckPlan,
   uid: string,
   solutionId: string,
-  requestId: string
+  requestId: string,
+  deadline: number
 ): Promise<string[]> {
   const promptEntries = (plan.slides || [])
     .map((slide, slideIndex) => ({
@@ -8711,6 +8523,8 @@ async function generatePresentationVisuals(
   const ai = new GoogleGenAI({ apiKey: GEMINI_KEY });
   const generatedUrls: string[] = [];
   const usedPrompts = new Set<string>();
+  // A failed optional model should not be retried for every slide.
+  const available = new Set(PRESENTATION_IMAGE_MODELS);
 
   for (const [imageIndex, entry] of promptEntries.entries()) {
     const normalizedPrompt = entry.prompt.toLowerCase();
@@ -8726,57 +8540,25 @@ async function generatePresentationVisuals(
     ].join('. ');
     let imageBase64 = '';
 
-    for (const modelName of PRESENTATION_IMAGEN_MODELS) {
-      try {
-        const imageResult = await ai.models.generateImages({
-          model: modelName,
-          prompt: fullPrompt,
-          config: {
-            numberOfImages: 1,
-            aspectRatio: '16:9',
-            includeRaiReason: true,
-          },
-        } as any);
-        imageBase64 = imageResult.generatedImages?.[0]?.image?.imageBytes || '';
-        if (imageBase64) {
-          console.log(`Presentation image generated with ${modelName}`);
-          break;
-        }
-      } catch (error: any) {
-        console.warn(
-          `Presentation Imagen model ${modelName} failed:`,
-          String(error?.message || error).slice(0, 180)
-        );
-      }
-    }
-
-    for (const modelName of PRESENTATION_IMAGE_MODELS) {
-      if (imageBase64) break;
+    for (const modelName of available) {
+      const remaining = deadline - Date.now();
+      if (remaining < 5000) return generatedUrls;
       try {
         const response = await ai.models.generateContent({
           model: modelName,
           contents: fullPrompt,
           config: {
-            responseModalities: ['Image'],
-            responseFormat: {
-              image: {
-                aspectRatio: '16:9',
-                imageSize: modelName.includes('3-pro') ? '2K' : '1K',
-              },
-            },
+            responseModalities: ['IMAGE'],
+            imageConfig: { aspectRatio: '16:9' },
+            httpOptions: { timeout: Math.min(remaining, 30000), retryOptions: { attempts: 1 } },
           },
-        } as any);
-
+        });
         imageBase64 = getInlineImageBase64(response);
-        if (imageBase64) {
-          console.log(`Presentation image generated with ${modelName}`);
-          break;
-        }
+        if (imageBase64) break;
       } catch (error: any) {
-        console.warn(
-          `Presentation image model ${modelName} failed:`,
-          String(error?.message || error).slice(0, 180)
-        );
+        console.warn('Presentation image unavailable:', modelName, error?.status || error?.code || 'request failed');
+        available.delete(modelName);
+        if (error?.status === 429 || !available.size) return generatedUrls;
       }
     }
 
@@ -8806,8 +8588,9 @@ function buildPresentationViewerSlides(
   sourceTitle: string
 ): PresentationViewerSlide[] {
   const plannedSlides = (plan.slides || []).slice(0, 12);
-  const imageFor = (index: number): string | undefined =>
-    imageUrls.length ? imageUrls[index % imageUrls.length] : undefined;
+  // Firestore rejects undefined values, including nested ones inside slides.
+  const imageFor = (index: number): string =>
+    imageUrls.length ? imageUrls[index % imageUrls.length] : '';
 
   const slides: PresentationViewerSlide[] = [
     {
@@ -9109,9 +8892,12 @@ async function buildPresentationImageUrlPool(imageUrls: string[]): Promise<strin
     ...imageUrls,
     PRESENTATION_FALLBACK_IMAGE,
   ]).slice(0, PRESENTATION_MAX_GENERATED_IMAGES + 4);
+  const signal = AbortSignal.timeout(10000);
   for (const url of candidateUrls) {
+    if (signal.aborted) break;
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {signal});
+      await response.body?.cancel();
       if (!response.ok) continue;
       const contentType = response.headers.get('content-type') || '';
       const contentLength = Number(response.headers.get('content-length') || 0);
@@ -9129,15 +8915,23 @@ async function buildPowerPointImageAssets(imageUrls: string[]): Promise<{
   dataByUrl: Map<string, string>;
   dataUris: string[];
 }> {
-  const validUrls = await buildPresentationImageUrlPool(imageUrls);
+  // A native PowerPoint needs the bytes, so validate during the same request.
+  const validUrls = uniquePresentationStrings([...imageUrls, PRESENTATION_FALLBACK_IMAGE])
+    .slice(0, PRESENTATION_MAX_GENERATED_IMAGES + 2);
+  const signal = AbortSignal.timeout(15000);
   const dataByUrl = new Map<string, string>();
   const dataUris: string[] = [];
 
   for (const url of validUrls) {
+    if (signal.aborted) break;
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {signal});
       if (!response.ok) continue;
-      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      const contentType = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+      if (Number(response.headers.get('content-length') || 0) > 50 * 1024 * 1024) {
+        await response.body?.cancel();
+        continue;
+      }
       if (!['image/png', 'image/jpeg', 'image/jpg'].includes(contentType)) continue;
       const buffer = Buffer.from(await response.arrayBuffer());
       const dataUri = `data:${contentType};base64,${buffer.toString('base64')}`;
@@ -10051,8 +9845,10 @@ async function createGoogleSlidesDeck(
     ],
   });
   const authClient = await auth.getClient();
-  const slidesService = google.slides({ version: 'v1', auth: authClient as any });
-  const driveService = google.drive({ version: 'v3', auth: authClient as any });
+  // Keep time for a native PowerPoint export if Google Slides stalls.
+  const options = { auth: authClient as any, signal: AbortSignal.timeout(40000), retry: false };
+  const slidesService = google.slides({ version: 'v1', ...options });
+  const driveService = google.drive({ version: 'v3', ...options });
   const title = cleanPresentationText(plan.title || sourceTitle || 'AI Presentation', 120);
 
   const folder = await driveService.files.get({
@@ -10140,6 +9936,8 @@ export const onPresentationRequest = functions
       return;
     }
 
+    let failureMessage = 'Could not read the solution. Please try again.';
+    const startedAt = Date.now();
     try {
       await snap.ref.update({
         status: { state: 'PROCESSING', message: 'Reading solution content...' },
@@ -10176,6 +9974,7 @@ export const onPresentationRequest = functions
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
+      failureMessage = 'Could not prepare the slide outline. Please try again.';
       const plan = await generatePresentationDeckPlan(sourceText, title);
 
       await snap.ref.update({
@@ -10193,8 +9992,12 @@ export const onPresentationRequest = functions
         plan,
         uid,
         solutionId,
-        requestId
-      );
+        requestId,
+        Math.min(startedAt + 175000, Date.now() + 60000)
+      ).catch(() => {
+        console.warn('Presentation visuals unavailable. Continuing with solution images.');
+        return [];
+      });
       const presentationImageUrls = uniquePresentationStrings([
         ...generatedImageUrls,
         ...imageUrls,
@@ -10215,6 +10018,7 @@ export const onPresentationRequest = functions
       let pptxBuffer: Buffer;
       let googleSlidesError = '';
 
+      failureMessage = 'Could not build the PowerPoint file. Please try again.';
       try {
         slidesDeck = await createGoogleSlidesDeck(
           plan,
@@ -10222,24 +10026,18 @@ export const onPresentationRequest = functions
           title,
           requestId
         );
+        if (!slidesDeck.pptxBuffer.length) throw new Error('Empty Google Slides export');
         pptxBuffer = slidesDeck.pptxBuffer;
-      } catch (error: any) {
-        const errorMsg = error instanceof Error ? error.message : String(error);
-        const normalizedError = errorMsg.toLowerCase();
-        const isDriveQuotaError =
-          normalizedError.includes('drive storage quota') ||
-          normalizedError.includes('storage quota has been exceeded');
-
-        if (!isDriveQuotaError) {
-          throw error;
-        }
-
-        googleSlidesError = errorMsg;
-        console.warn('Google Slides creation hit Drive quota; creating PPTX fallback.');
+      } catch (error) {
+        // Drive creation, Slides editing and export are all optional. Never rely
+        // on a provider's wording to decide whether a local PPTX can be built.
+        slidesDeck = null;
+        googleSlidesError = 'Google Slides was unavailable. Use the PowerPoint file instead.';
+        console.warn('Creating PowerPoint without Google Slides:', error instanceof Error ? error.message : String(error));
         await snap.ref.update({
           status: {
             state: 'PROCESSING',
-            message: 'Google Drive quota blocked Slides creation. Building PowerPoint fallback...',
+            message: 'Building your PowerPoint file…',
           },
           googleSlidesError,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -10261,6 +10059,7 @@ export const onPresentationRequest = functions
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
+      failureMessage = 'Could not save the PowerPoint file. Please try again.';
       const saved = await savePresentationPptx(
         uid,
         solutionId,
@@ -10295,6 +10094,7 @@ export const onPresentationRequest = functions
         formattedDateCreated,
       };
 
+      failureMessage = 'Could not add this presentation to Documents. Please try again.';
       await solutionRef.set(
         {
           documents: admin.firestore.FieldValue.arrayUnion(documentEntry),
@@ -10334,7 +10134,7 @@ export const onPresentationRequest = functions
           state: 'COMPLETED',
           message: slidesDeck
             ? 'Presentation generated.'
-            : 'PowerPoint presentation generated. Google Slides was blocked by Drive storage quota.',
+            : 'PowerPoint is ready and saved in Documents. Google Slides was unavailable.',
         },
         response: {
           ...saved,
@@ -10357,27 +10157,10 @@ export const onPresentationRequest = functions
         },
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    } catch (error: any) {
-      console.error('onPresentationRequest error:', error?.message || error);
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      const normalizedError = errorMsg.toLowerCase();
-      const isFolderAccessError =
-        normalizedError.includes('file not found') &&
-        errorMsg.includes(PRESENTATION_DRIVE_FOLDER_ID);
-      const isPermissionError =
-        normalizedError.includes('permission') ||
-        normalizedError.includes('insufficient authentication') ||
-        normalizedError.includes('insufficient permission');
+    } catch (error) {
+      console.error('onPresentationRequest error:', failureMessage, error instanceof Error ? error.message : String(error));
       await snap.ref.update({
-        status: {
-          state: 'ERRORED',
-          message: isPermissionError || isFolderAccessError
-            ? `Share the Google Drive presentation folder with ${PRESENTATION_SERVICE_ACCOUNT_EMAIL} as Editor, then try again.`
-            : normalizedError.includes('quota') || normalizedError.includes('429')
-              ? 'The AI service is temporarily busy. Please try again shortly.'
-              : 'Could not generate the presentation. Please try again.',
-          technicalError: errorMsg,
-        },
+        status: { state: 'ERRORED', message: failureMessage },
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     }
