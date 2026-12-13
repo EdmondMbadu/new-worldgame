@@ -73,8 +73,18 @@
   padding: 9px 11px;
 }
 .team-trigger {
+  position: relative;
   gap: 14px;
   margin-bottom: 4px;
+  touch-action: manipulation;
+}
+/* A changing avatar or a small chevron must hit the same stable button. */
+.team-trigger > * {
+  pointer-events: none;
+}
+.team-trigger[aria-expanded="true"] {
+  color: var(--lab-teal);
+  background: var(--lab-tint);
 }
 .team-trigger:hover,
 .team-presence-menu .team-close:hover,
@@ -243,10 +253,10 @@
 .team-popover:not([hidden]) {
   position: absolute;
   display: block;
-  top: 0;
+  top: var(--team-panel-top, 72px);
   right: -1px;
   width: min(362px, calc(100vw - 32px));
-  max-height: min(570px, calc(100dvh - var(--team-menu-top, 94px) - 18px));
+  max-height: min(570px, var(--team-panel-space, 65dvh));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 16px;
@@ -255,13 +265,7 @@
   background: var(--lab-panel);
   box-shadow: 0 14px 42px #122e2924;
   z-index: 5;
-  animation: reveal-team 0.16s ease;
-}
-@keyframes reveal-team {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+  scroll-padding: 8px;
 }
 .team-popover header {
   justify-content: space-between;
@@ -369,10 +373,19 @@
 }
 .team-presence-menu--open-up .team-popover {
   top: auto;
-  bottom: 0;
-  max-height: calc(var(--team-menu-top) - 20px);
+  bottom: calc(100% - var(--team-panel-top));
 }
 @media (min-width: 1051px) {
+  .team-trigger::before {
+    content: '';
+    position: absolute;
+    inset: -6px -6px -3px;
+  }
+  /* Keep the covered shortcuts out of the tab order while the list opens down. */
+  .team-presence-menu:not(.team-presence-menu--open-up):has(.team-popover:not([hidden]))
+    :is(.writer-status, .open-discussion) {
+    visibility: hidden;
+  }
   .writing .side-column {
     position: fixed;
     top: auto;
@@ -385,9 +398,7 @@
     padding: 0;
     background: none;
   }
-  .writing .team-popover {
-    top: auto;
-    bottom: 0;
+  .writing .team-presence-menu:not(.team-presence-menu--dragged) .team-popover {
     right: auto;
     left: 0;
   }
@@ -479,11 +490,11 @@
   }
   .team-presence-menu .team-popover {
     position: absolute;
-    bottom: 0;
+    bottom: calc(100% + 8px);
     top: auto;
     left: 0;
     right: auto;
-    max-height: calc(100dvh - 115px);
+    max-height: calc(100dvh - 145px - max(20px, env(safe-area-inset-bottom)));
     width: min(360px, calc(100vw - 106px));
   }
 }
@@ -526,7 +537,7 @@
   color: var(--lab-teal);
 }
 .team-presence-menu:has(.team-popover:not([hidden])) .move-team {
-  opacity: 0;
+  visibility: hidden;
 }
 .step-outline button.has-writer > span:first-child {
   box-shadow: 0 0 0 2px #35af93;

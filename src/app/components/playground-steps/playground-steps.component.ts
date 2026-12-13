@@ -148,6 +148,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
   showPopUpContributors: boolean[] = [];
   showPopUpEvaluators: boolean[] = [];
   showTeamPresencePanel = false;
+  teamProfilesLoading = false;
   onlineTeamUids = new Set<string>();
   visibleTeamMembers: User[] = [];
   onlineTeamCount = 0;
@@ -532,7 +533,8 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     }
 
     if (this.showTeamPresencePanel && this.teamPresenceMenuRef) {
-      const clickedInside = this.teamPresenceMenuRef.nativeElement.contains(event.target);
+      // A presence update may replace an avatar before this click bubbles.
+      const clickedInside = event.composedPath().includes(this.teamPresenceMenuRef.nativeElement);
       if (!clickedInside) {
         this.showTeamPresencePanel = false;
       }
@@ -580,21 +582,23 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       
       // Update solution data
       this.currentSolution = data;
+      const previousRoles = this.roles;
       this.roles = this.currentSolution.roles || {};
       this.refreshStepProgress();
       this.updateDiscussionPreview(this.currentSolution.discussion);
       this.updateCurrentDraftText();
 
-      const nextTeamRosterSignature = JSON.stringify({
-        emails: this.getSolutionTeamEmails().sort(),
-        roles: this.roles,
-      });
+      const nextTeamRosterSignature = JSON.stringify(this.getSolutionTeamEmails().sort());
       const teamRosterChanged =
         nextTeamRosterSignature !== this.teamRosterSignature;
       this.teamRosterSignature = nextTeamRosterSignature;
 
       if (teamRosterChanged) {
         void this.getMembers();
+      } else if (this.roles.teamLeader !== previousRoles.teamLeader ||
+                 this.roles.facilitator !== previousRoles.facilitator ||
+                 this.roles.factChecker !== previousRoles.factChecker) {
+        this.updateTeamRoles();
       }
       
       if (isFirstLoad) {
@@ -664,14 +668,10 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
         'team-presence-menu--align-left',
         left + menuWidth / 2 < window.innerWidth / 2
       );
-      menu.classList.toggle(
-        'team-presence-menu--open-up',
-        top + triggerHeight + 320 > window.innerHeight
-      );
       menu.style.left = `${left}px`;
       menu.style.top = `${top}px`;
       menu.style.right = 'auto';
-      menu.style.setProperty('--team-menu-top', `${top}px`);
+      if (this.showTeamPresencePanel) this.positionTeamPanel();
 
       if (persist) {
         try {
@@ -689,13 +689,12 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       menu.classList.remove(
         'team-presence-menu--dragged',
         'team-presence-menu--dragging',
-        'team-presence-menu--align-left',
-        'team-presence-menu--open-up'
+        'team-presence-menu--align-left'
       );
       menu.style.removeProperty('left');
       menu.style.removeProperty('top');
       menu.style.removeProperty('right');
-      menu.style.removeProperty('--team-menu-top');
+      if (this.showTeamPresencePanel) this.positionTeamPanel();
       if (clearSavedPosition) {
         try {
           window.localStorage.removeItem(this.teamPresencePositionStorageKey);
@@ -790,6 +789,10 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       );
     };
 
+    const onWindowScroll = () => {
+      if (this.showTeamPresencePanel && window.innerWidth > 1050) this.positionTeamPanel();
+    };
+
     const onWindowResize = () => {
       this.scrollToStep();
       if (window.innerWidth <= 1050) {
@@ -801,6 +804,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
         setMenuPosition(currentRect.left, currentRect.top, false);
       } else {
         restoreSavedPosition();
+        if (this.showTeamPresencePanel) this.positionTeamPanel();
       }
     };
 
@@ -812,6 +816,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       handle.addEventListener('dblclick', onDoubleClick);
       handle.addEventListener('keydown', onKeyDown);
       window.addEventListener('resize', onWindowResize);
+      window.addEventListener('scroll', onWindowScroll, { passive: true });
       window.requestAnimationFrame(restoreSavedPosition);
     });
 
@@ -823,6 +828,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
       handle.removeEventListener('dblclick', onDoubleClick);
       handle.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onWindowResize);
+      window.removeEventListener('scroll', onWindowScroll);
     };
   }
 
@@ -1390,79 +1396,84 @@ STYLE REQUIREMENTS:
     this.isHovering = event;
   }
   async getMembers() {
-    this.clearTeamSignals();
     const requestId = ++this.teamRosterRequestId;
     const emails = this.getSolutionTeamEmails();
+    const me = this.normalizeTeamEmail(this.auth.currentUser?.email);
+    const profiles = new Map(this.teamMembers.filter(m => m.uid).map(m => [this.normalizeTeamEmail(m.email), m]));
+    if (me && this.myUid) profiles.set(me, { ...this.auth.currentUser, uid: this.myUid });
 
-    const members = await Promise.all(
-      emails.map(async (email): Promise<User> => {
-        try {
-          if (this.normalizeTeamEmail(this.auth.currentUser?.email) === email) {
-            return { ...this.auth.currentUser, uid: this.myUid };
-          }
-          const users = await firstValueFrom(this.auth.getUserFromEmail(email));
-          return users?.find(member => this.normalizeTeamEmail(member.email) === email) || { email };
-        } catch {
-          // Keep invited participants visible even if a profile cannot be loaded.
-          return { email };
-        }
-      })
-    );
+    // Use the authorized roster immediately. A profile lookup never blocks opening Team.
+    this.clearTeamSignals();
+    this.teamAccess = !!this.myUid && emails.includes(me);
+    if (!this.teamAccess) this.showTeamPresencePanel = false;
+    const missing = emails.filter(email => !profiles.has(email));
+    this.teamProfilesLoading = missing.length > 0;
+    const applyRoster = () => {
+      this.teamMembers = emails.map(email => profiles.get(email) || { email })
+        .sort((a, b) => this.getTeamMemberName(a).localeCompare(this.getTeamMemberName(b)));
+      this.updateTeamRoles();
+      this.popupStyles = this.teamMembers.map(() => ({}));
+      this.updateTeamPresenceSummary();
+    };
+    applyRoster();
 
-    if (requestId !== this.teamRosterRequestId) return;
-
-    this.teamMembers = members
-      .filter(
-        (member, index, all) =>
-          !!member.email &&
-          all.findIndex(
-            (candidate) =>
-              this.normalizeTeamEmail(candidate.email) ===
-              this.normalizeTeamEmail(member.email)
-          ) === index
-      )
-      .sort((a, b) => this.getTeamMemberName(a).localeCompare(this.getTeamMemberName(b)));
-
-    this.teamMembers.forEach((member) => {
-      const email = this.normalizeTeamEmail(member.email);
-      if (this.normalizeTeamEmail(this.roles.facilitator) === email) {
-        this.facilitator = member;
-        this.currentUserIsFacilitator =
-          this.normalizeTeamEmail(this.currentUser.email) === email;
+    if (missing.length) {
+      const users = await this.auth.getUsersByEmailsOnce(missing).catch(() => []);
+      if (requestId !== this.teamRosterRequestId) return;
+      for (const member of users) {
+        const email = this.normalizeTeamEmail(member.email);
+        if (email && !profiles.has(email)) profiles.set(email, member);
       }
-      if (this.normalizeTeamEmail(this.roles.teamLeader) === email) {
-        this.teamLeader = member;
-        this.currentUserIsTeamleader =
-          this.normalizeTeamEmail(this.currentUser.email) === email;
-      }
-      if (this.normalizeTeamEmail(this.roles.factChecker) === email) {
-        this.factChecker = member;
-        this.currentUserIsFactChecker =
-          this.normalizeTeamEmail(this.currentUser.email) === email;
-      }
-    });
-
-    this.popupStyles = this.teamMembers.map(() => ({}));
+      this.teamProfilesLoading = false;
+      applyRoster();
+    }
     this.refreshTeamPresence();
   }
 
+  private updateTeamRoles() {
+    const lookup = (email?: string) => this.teamMembers.find(
+      member => this.normalizeTeamEmail(member.email) === this.normalizeTeamEmail(email)
+    ) ?? {};
+    this.facilitator = lookup(this.roles.facilitator);
+    this.teamLeader = lookup(this.roles.teamLeader);
+    this.factChecker = lookup(this.roles.factChecker);
+    const isMe = (member: User) => !!member.email &&
+      this.normalizeTeamEmail(member.email) === this.normalizeTeamEmail(this.auth.currentUser?.email);
+    this.currentUserIsFacilitator = isMe(this.facilitator);
+    this.currentUserIsTeamleader = isMe(this.teamLeader);
+    this.currentUserIsFactChecker = isMe(this.factChecker);
+  }
+
   toggleTeamPresencePanel() {
-    this.showTeamPresencePanel = !this.showTeamPresencePanel;
+    if (!this.teamAccess) return;
     if (this.showTeamPresencePanel) {
-      this.dismissDiscussionToast();
-      const menu = this.teamPresenceMenuRef?.nativeElement as HTMLElement;
-      if (!menu.classList.contains('team-presence-menu--dragged')) {
-        menu.style.setProperty('--team-menu-top', Math.max(94, menu.getBoundingClientRect().top) + 'px');
-      }
-      requestAnimationFrame(() => {
-        if (this.showTeamPresencePanel) menu.querySelector<HTMLElement>('.team-close')?.focus({preventScroll:true});
-      });
+      this.closeTeam();
+      return;
     }
+    this.dismissDiscussionToast();
+    this.positionTeamPanel();
+    this.showTeamPresencePanel = true;
+  }
+
+  private positionTeamPanel() {
+    const menu = this.teamPresenceMenuRef?.nativeElement as HTMLElement | undefined;
+    const trigger = this.teamPresenceTriggerRef?.nativeElement;
+    if (!menu || !trigger || window.innerWidth <= 1050) return;
+    // Keep the original button reachable. Focus mode and moved cards can be at
+    // the bottom of the screen, where the list needs to open above the button.
+    const rect = trigger.getBoundingClientRect();
+    const above = rect.top - 90;
+    const below = window.innerHeight - rect.bottom - 24;
+    const up = below < 360 && above > below;
+    const offset = trigger.offsetTop + (up ? -8 : trigger.offsetHeight + 8);
+    menu.style.setProperty('--team-panel-top', offset + 'px');
+    menu.style.setProperty('--team-panel-space', Math.max(120, up ? above : below) + 'px');
+    menu.classList.toggle('team-presence-menu--open-up', up);
   }
 
   closeTeam() {
     this.showTeamPresencePanel = false;
-    requestAnimationFrame(() => this.teamPresenceTriggerRef?.nativeElement.focus({preventScroll: true}));
+    this.teamPresenceTriggerRef?.nativeElement.focus({preventScroll: true});
   }
 
   openUnreadDiscussion() {
@@ -1670,21 +1681,16 @@ STYLE REQUIREMENTS:
     this.workspaceSub?.unsubscribe();
     this.teamTypingSub?.unsubscribe();
     this.teamPresenceSub?.unsubscribe();
-    this.teamAccess = false;
-    this.showTeamPresencePanel = false;
     this.jumpWhenReady = undefined;
     this.visitors = null;
     this.discussionWriters = [];
     this.legacyWriters = [];
     this.onlineTeamUids.clear();
-    this.updateTeamPresenceSummary();
   }
 
   private refreshTeamPresence(): void {
     const uids = this.teamMembers.map(member => member.uid).filter((uid): uid is string => !!uid);
-    this.teamAccess = !!this.myUid && uids.includes(this.myUid);
-    if (!this.teamAccess) return;
-    this.updateTeamPresenceSummary();
+    if (!this.teamAccess || !this.myUid || !uids.includes(this.myUid)) return;
 
     this.teamPresenceSub = this.presence.watchOnlineUids$(uids).subscribe(online => {
       this.ngZone.run(() => {
@@ -1765,6 +1771,7 @@ STYLE REQUIREMENTS:
   }
 
   getTeamMemberPresenceLabel(user: User): string {
+    if (!user.uid && this.teamProfilesLoading) return this.fr ? 'Chargement…' : 'Loading…';
     if (!user.uid) return this.fr ? 'Invité' : 'Invited';
     if (this.discussionWriters.some(writer => writer.uid === user.uid)) return this.fr ? 'Discussion' : 'In chat';
     if (this.here.has(user.uid)) return this.fr ? 'Ici' : 'Here';

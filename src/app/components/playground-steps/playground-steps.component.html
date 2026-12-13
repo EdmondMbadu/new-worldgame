@@ -186,7 +186,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/></svg>
             </button>
             <button type="button" #teamPresenceTriggerRef class="team-trigger" data-testid="team-presence-trigger"
-              [attr.aria-expanded]="showTeamPresencePanel" [attr.inert]="showTeamPresencePanel ? '' : null" aria-controls="team-presence-panel"
+              [attr.aria-expanded]="showTeamPresencePanel" aria-controls="team-presence-panel"
               (click)="toggleTeamPresencePanel()">
               <span class="team-faces" aria-hidden="true">
                 @for (person of visibleTeamMembers; track person.email) {
@@ -200,32 +200,6 @@
               <svg class="chevron" [class.up]="showTeamPresencePanel" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m6 9 6 6 6-6"/>
               </svg>
-            </button>
-
-            <div role="status" class="writer-status" [attr.inert]="showTeamPresencePanel ? '' : null">
-              @if (primaryWriter; as person) {
-                <button type="button" (click)="followWriter(person)" [title]="person.displayName + ' · ' + person.locationLabel">
-                  <span class="typing-pulse" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="writer-name">{{ person.displayName.split(' ')[0] }}</span>
-                  @if (typingTeamMembers.length > 1) { <span>+{{typingTeamMembers.length-1}}</span> }
-                  <span class="writing-word">{{ typingTeamMembers.length > 1 ? (fr ? 'écrivent' : 'writing') : (fr ? 'écrit' : 'is writing') }}</span>
-                  @if (writerLocation(person.uid); as loc) {
-                    <span class="where"><span>{{fr ? 'Étape' : 'Step'}} </span>{{loc.step}} · Q{{loc.question}}</span>
-                  }
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                </button>
-              }
-            </div>
-            <button type="button" class="open-discussion" [attr.inert]="showTeamPresencePanel ? '' : null" data-testid="team-discussion-open"
-              [attr.aria-label]="(fr ? 'Discussion d’équipe' : 'Team discussion') + (discussionUnreadCount ? ', ' + discussionUnreadCount + (fr ? ' non lus' : ' unread') : '')"
-              (click)="openUnreadDiscussion()">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.4-5.7A8 8 0 0 1 3 11a9 8 0 1 1 18 0ZM8 10h8m-8 4h5"/>
-              </svg>
-              <span>{{ discussionTypingLabel || (fr ? 'Discussion d’équipe' : 'Team discussion') }}</span>
-              @if (discussionUnreadCount) { <b>{{ discussionUnreadCount > 99 ? '99+' : discussionUnreadCount }}</b> }
-              @else if (discussionTypingLabel) { <span class="typing-pulse"><i></i><i></i><i></i></span> }
-              @else { <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12h14m-6-6 6 6-6 6"/></svg> }
             </button>
 
             <section id="team-presence-panel" class="team-popover" data-testid="team-presence-panel"
@@ -283,6 +257,32 @@
                 }
               </div>
             </section>
+
+            <div role="status" class="writer-status">
+              @if (primaryWriter; as person) {
+                <button type="button" (click)="followWriter(person)" [title]="person.displayName + ' · ' + person.locationLabel">
+                  <span class="typing-pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="writer-name">{{ person.displayName.split(' ')[0] }}</span>
+                  @if (typingTeamMembers.length > 1) { <span>+{{typingTeamMembers.length-1}}</span> }
+                  <span class="writing-word">{{ typingTeamMembers.length > 1 ? (fr ? 'écrivent' : 'writing') : (fr ? 'écrit' : 'is writing') }}</span>
+                  @if (writerLocation(person.uid); as loc) {
+                    <span class="where"><span>{{fr ? 'Étape' : 'Step'}} </span>{{loc.step}} · Q{{loc.question}}</span>
+                  }
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </button>
+              }
+            </div>
+            <button type="button" class="open-discussion" data-testid="team-discussion-open"
+              [attr.aria-label]="(fr ? 'Discussion d’équipe' : 'Team discussion') + (discussionUnreadCount ? ', ' + discussionUnreadCount + (fr ? ' non lus' : ' unread') : '')"
+              (click)="openUnreadDiscussion()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 21l1.4-5.7A8 8 0 0 1 3 11a9 8 0 1 1 18 0ZM8 10h8m-8 4h5"/>
+              </svg>
+              <span>{{ discussionTypingLabel || (fr ? 'Discussion d’équipe' : 'Team discussion') }}</span>
+              @if (discussionUnreadCount) { <b>{{ discussionUnreadCount > 99 ? '99+' : discussionUnreadCount }}</b> }
+              @else if (discussionTypingLabel) { <span class="typing-pulse"><i></i><i></i><i></i></span> }
+              @else { <svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12h14m-6-6 6 6-6 6"/></svg> }
+            </button>
           </div>
 
           <ng-template #face let-member>

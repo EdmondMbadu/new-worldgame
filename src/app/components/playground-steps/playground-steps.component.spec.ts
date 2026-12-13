@@ -26,7 +26,7 @@ import { LanguageService } from '../../services/language.service';
 import { PlaygroundQuestionTemplateService } from '../../services/playground-question-template.service';
 
 describe('Collaborative writing', () => {
-  function setup() {
+  function setup(loadProfiles?: (emails: string[]) => Promise<any[]>) {
     spyOn(PlaygroundStepComponent.prototype, 'loadEditor').and.resolveTo();
     const user = { firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org', uid: 'abc' };
     const teammate = { firstName: 'Sam', email: 'sam@example.org', uid: 'other' };
@@ -68,7 +68,11 @@ describe('Collaborative writing', () => {
             snapshot: { paramMap: convertToParamMap({ id: 'demo' }), queryParamMap: convertToParamMap({}) },
           },
         },
-        { provide: AuthService, useValue: { currentUser: user, getUserFromEmail: () => of([teammate]) } },
+        { provide: AuthService, useValue: {
+          currentUser: user,
+          getUserFromEmail: () => of([teammate]),
+          getUsersByEmailsOnce: loadProfiles ?? (async () => [teammate]),
+        } },
         { provide: SolutionService, useValue: db },
         { provide: ActivityService, useValue: { startEditing() {}, stopEditing() {}, beat() {} } },
         { provide: TimeService, useValue: { formatDate: () => 'Today' } },
@@ -336,6 +340,74 @@ describe('Collaborative writing', () => {
     root.querySelector<HTMLButtonElement>('.studio-source button')!.click();
     expect(review).toHaveBeenCalled();
     expect(page.studioActivePanel).toBeNull();
+  });
+
+  it('opens Team on the first click while profiles load and keeps it open during roster changes', async () => {
+    let resolve!: (users: any[]) => void;
+    const load = jasmine.createSpy('profiles').and.callFake(() => new Promise<any[]>(done => resolve = done));
+    const { fixture, page, solution, visitors } = setup(load);
+    const root: HTMLElement = fixture.nativeElement;
+    const trigger = root.querySelector<HTMLButtonElement>('.team-trigger')!;
+    const panel = root.querySelector<HTMLElement>('.team-popover')!;
+    expect(trigger.closest('.team-anchor')?.hasAttribute('hidden')).toBeFalse();
+    trigger.querySelector('.chevron')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(panel.hidden).toBeFalse();
+    expect(panel.textContent).toContain('Loading…');
+    expect(load).toHaveBeenCalledOnceWith(['sam@example.org']);
+    resolve([{ firstName: 'Sam', email: 'sam@example.org', uid: 'other' }]);
+    await fixture.whenStable();
+    visitors.next([{ uid: 'other', writing: { step: 1, question: 1 } }]);
+    solution.next({ ...solution.value, roles: { teamLeader: 'sam@example.org' } });
+    fixture.detectChanges();
+    expect(panel.textContent).toContain('Sam');
+    expect(panel.textContent).toContain('Team lead');
+    expect(panel.querySelector('.writer-link')).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    solution.next({ ...solution.value, participants: [...solution.value.participants, 'lee@example.org', 'new@example.org'] });
+    fixture.detectChanges();
+    expect(load.calls.mostRecent().args[0]).toEqual(['lee@example.org', 'new@example.org']);
+    expect(panel.hidden).toBeFalse();
+    expect(panel.textContent).toContain('Sam');
+    const stale = resolve;
+    solution.next({ ...solution.value, participants: ['sam@example.org'] });
+    stale([{ firstName: 'Lee', email: 'lee@example.org', uid: 'new' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.teamAccess).toBeFalse();
+    expect(panel.hidden).toBeTrue();
+    expect(page.orderedTeam).toEqual([]);
+    expect(page.teamMembers.map(m => m.email)).toEqual(['sam@example.org']);
+  });
+
+  it('keeps the Team button usable and closes the panel on toggle, Escape, close or an outside click', async () => {
+    const { fixture } = setup();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const trigger = root.querySelector<HTMLButtonElement>('.team-trigger')!;
+    const panel = root.querySelector<HTMLElement>('.team-popover')!;
+    for (const close of [
+      () => trigger.click(),
+      () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+      () => root.querySelector<HTMLButtonElement>('.team-close')!.click(),
+      () => document.body.click(),
+    ]) {
+      trigger.click();
+      fixture.detectChanges();
+      expect(trigger.inert).toBeFalse();
+      expect(panel.hidden).toBeFalse();
+      expect(getComputedStyle(panel).opacity).toBe('1');
+      panel.querySelector('h2')!.click();
+      fixture.detectChanges();
+      expect(panel.hidden).toBeFalse();
+      close();
+      fixture.detectChanges();
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(panel.hidden).toBeTrue();
+    }
   });
 
   it('shows activity from this roster only and drops a removed teammate immediately', async () => {
