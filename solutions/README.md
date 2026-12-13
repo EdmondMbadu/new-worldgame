@@ -22,6 +22,15 @@ work. Report pages still open as standalone documents.
 
 Every page is finished HTML, so it reads with scripts off and search engines see the full text. `dist/sitemap.xml` lists every page.
 
+### Reading guide cards
+
+Add a card to `readingGuides()` in `scripts/build.mjs`. The row sizes itself to the available space and only shows arrows when there are more cards to see. The optional `logo` names a local file in `public/guides/`. These marks identify the sources of the guides.
+
+- [Project Drawdown site icon](https://drawdown.org/themes/custom/pdtwentyfour/icons/apple-icon-180x180.png)
+- [Engineering for Change site icon](https://www.engineeringforchange.org/wp-content/uploads/2023/08/cropped-e4c_logo_m_w-300x300.png)
+- [COP30 header logo](https://cop30.br/static/media/logo-header-desktop.961cb6f4.svg) for the Granary of Solutions
+- [UNDP Design System logo](https://cdn.jsdelivr.net/npm/@undp/design-system-assets@2.0.4/images/undp-logo-blue.svg)
+
 ## Size
 
 `npm run build` prints the numbers. At 83 solutions:

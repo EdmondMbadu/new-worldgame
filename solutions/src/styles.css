@@ -838,31 +838,57 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
   .e4c-hub .e4c-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; }
   .e4c-hub .e4c-bar small { display: block; font-size: 11px; }
 }
-/* the two reading guides, signposted in the library's hero */
-.hero-guides { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule); }
-.hero-guides-l { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.hero-guides-l h2 { margin: 0; font: 500 11.5px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
-.hero-guides-l p { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
-.hero-guides a { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px 18px; border: 1px solid var(--rule); border-radius: 18px; background: var(--card); color: var(--ink); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s var(--ease); }
-.hero-guides .hg-t { display: flex; align-items: center; gap: 10px; font: 400 25px/1.1 var(--serif); letter-spacing: -.005em; }
-.hero-guides .hg-t i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--area); }
-.hero-guides .hg-d { font: 400 14.5px/1.5 var(--sans); color: var(--ink-2); }
-.hero-guides .hg-go { display: inline-flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 4px; font: 500 14px/1 var(--sans); color: var(--accent); }
-.hero-guides .hg-go svg { transition: transform .2s var(--ease); }
-.hero-guides a:hover, .hero-guides a:focus-visible { border-color: var(--area); box-shadow: var(--shadow); }
-.hero-guides a:hover .hg-go svg { transform: translateX(3px); }
-@media (max-width: 1180px) {
-  .hero-guides { margin-top: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hero-guides .hg-t { font-size: 23px; }
+/* Reading guides. Keep every card readable even when the library is embedded. */
+.hero-guides {
+  grid-column: 1 / -1; min-width: 0; container-type: inline-size;
+  margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule);
 }
-@media (max-width: 860px) {
-  .hero-guides { grid-template-columns: 1fr; gap: 12px; }
+.hero-guides-l { display: flex; align-items: center; min-height: 42px; gap: 16px; margin-bottom: 14px; }
+.hero-guides-l h2 { margin: 0; font: 400 clamp(27px, 3vw, 32px)/1.1 var(--serif); }
+.hero-guides-l p { margin: 4px 0 0; font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
+.hg-controls { display: flex; gap: 8px; margin-left: auto; }
+.hg-controls button {
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border: 1px solid var(--rule-2); border-radius: 50%; background: var(--card); color: var(--accent); cursor: pointer;
 }
-@media (max-width: 640px) {
-  .hero-guides { grid-template-columns: 1fr; gap: 12px; padding-top: 24px; }
-  .hero-guides a { padding: 18px 18px 16px; }
-  .hero-guides .hg-t { font-size: 23px; }
+.hg-controls svg { width: 21px; height: 21px; }
+.hg-controls button:first-child svg { transform: rotate(180deg); }
+.hg-controls button:hover { border-color: var(--accent); }
+.hg-controls button:disabled { visibility: hidden; }
+.hg-rail {
+  --gap: 16px; --columns: 4;
+  display: grid; grid-auto-flow: column; gap: var(--gap);
+  grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent;
 }
+.hg-rail a {
+  scroll-snap-align: start; display: flex; flex-direction: column; gap: 12px;
+  padding: 20px; border: 1px solid var(--rule); border-radius: 18px;
+  background: var(--card); color: var(--ink); text-decoration: none;
+  transition: border-color .2s, background-color .2s;
+}
+.hg-t { min-height: 56px; display: flex; align-items: center; gap: 13px; font: 400 25px/1.04 var(--serif); letter-spacing: -.01em; text-wrap: balance; }
+.hg-logo { flex: none; display: grid; place-items: center; width: 54px; height: 58px; border-radius: 11px; background: white; }
+.hg-logo img { width: 50px; height: 52px; object-fit: contain; }
+.hg-d { color: var(--ink-2); font: 400 14.5px/1.5 var(--sans); }
+.hg-go { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 4px; font: 500 14px/1 var(--sans); color: var(--accent); }
+.hg-go svg { transition: transform .2s var(--ease); }
+.hg-rail a:hover, .hg-rail a:focus-visible { border-color: var(--area); background: color-mix(in srgb, var(--area) 4%, var(--card)); }
+.hg-rail a:focus-visible { outline-offset: -3px; }
+.hg-rail a:hover .hg-go svg { transform: translateX(3px); }
+.hg-rail.has-controls { scrollbar-width: none; }
+.hg-rail.has-controls::-webkit-scrollbar { display: none; }
+@container (max-width: 1079px) { .hg-rail { --columns: 3; } }
+@container (max-width: 799px) { .hg-rail { --columns: 2; } .hero-guides-l p { display: none; } }
+@container (max-width: 535px) {
+  .hg-rail { grid-auto-columns: min(88%, 350px); --gap: 12px; }
+  .hg-rail a { padding: 17px; }
+  .hg-t { font-size: 23px; }
+  .hero-guides-l { gap: 8px; }
+}
+@container (max-width: 319px) { .hg-rail { grid-auto-columns: 100%; } }
+@media print { .hg-controls { display: none; } .hg-rail { grid-template-columns: repeat(2, 1fr); grid-auto-flow: row; overflow: visible; } }
 
 /* ------------------------------------------------------------------ Granary of Solutions, in brief */
 
@@ -892,7 +918,6 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
   .text .gr-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
   .text .gr-b h3 { font-size: 20px; }
 }
-.hero-guides .hg-t { text-wrap: balance; }
 .gr-b .dd-fig > .e4c-flag:first-child { margin-left: 0; }
 .gr-obj-n::after { content: "·"; margin-left: 9px; color: var(--rule-2); }
 

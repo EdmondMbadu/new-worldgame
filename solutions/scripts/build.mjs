@@ -197,6 +197,46 @@ function ddAreaLink(dd, chapter) {
   return `<a class="dd-link" href="${href}"><span class="dd-link-k">Project Drawdown, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
 }
 
+function readingGuides(dd, e4c, gr, un) {
+  const guides = [
+    {
+      title: 'Project Drawdown', href: DD_URL, logo: 'drawdown.png', hue: 'climate',
+      description: `${dd.solutions.length} climate solutions, each with Drawdown’s verdict and estimated impact.`,
+    },
+    {
+      title: 'Engineering for Change', href: E4C_URL, logo: 'e4c.png', hue: 'water',
+      description: `${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.`,
+    },
+    {
+      title: 'Granary of Solutions', href: GR_URL, logo: 'cop30.svg', hue: 'environment',
+      description: `The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action.`,
+    },
+    {
+      title: 'UNDP Solutions Mapping', href: UN_URL, logo: 'undp.svg', hue: 'governance',
+      description: `${un.items.length} grassroots solutions and experiments from UNDP’s Accelerator Labs in ${un.places} countries.`,
+    },
+  ];
+  const cards = guides.map(({ title, href, logo, hue, description }) => {
+    if (logo && !existsSync(at('public/guides', logo))) throw new Error(`Missing guide logo: ${logo}`);
+    return `<a href="${esc(href)}" style="--area:var(--${hue})">
+      <span class="hg-t">${logo ? `<span class="hg-logo"><img src="%S%/guides/${logo}" alt="" width="52" height="52" decoding="async"></span>` : ''}<span>${esc(title)}</span></span>
+      <span class="hg-d">${esc(description)}</span>
+      <span class="hg-go">Read the guide ${ICON.arrow}</span>
+    </a>`;
+  });
+  return `<nav class="hero-guides" aria-labelledby="guides-h">
+    <div class="hero-guides-l">
+      <h2 id="guides-h">Reading guides</h2>
+      <p>Other solution libraries, summarised in plain language.</p>
+      <div class="hg-controls" hidden>
+        <button type="button" aria-label="Previous reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
+        <button type="button" aria-label="Next reading guide" aria-controls="guide-rail">${ICON.arrow}</button>
+      </div>
+    </div>
+    <div class="hg-rail" id="guide-rail">${cards.join('')}</div>
+  </nav>`;
+}
+
 function libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets) {
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
@@ -269,13 +309,7 @@ ${bar()}
     <div class="spectrum" aria-label="Solutions by area">${spectrum}</div>
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
-  <nav class="hero-guides" aria-labelledby="guides-h">
-    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Four more libraries, every entry summarised in plain words.</p></div>
-    <a href="${DD_URL}" style="--area:var(--climate)"><span class="hg-t"><i aria-hidden="true"></i>Project Drawdown, in brief</span><span class="hg-d">${dd.solutions.length} climate solutions, each with Drawdown’s verdict and impact.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
-    <a href="${E4C_URL}" style="--area:var(--water)"><span class="hg-t"><i aria-hidden="true"></i>Engineering for Change, in brief</span><span class="hg-d">${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
-    <a href="${GR_URL}" style="--area:var(--environment)"><span class="hg-t"><i aria-hidden="true"></i>Granary of Solutions, in brief</span><span class="hg-d">The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
-    <a href="${UN_URL}" style="--area:var(--governance)"><span class="hg-t"><i aria-hidden="true"></i>UNDP Solutions Mapping, in brief</span><span class="hg-d">${un.items.length} grassroots solutions and experiments from UNDP’s Accelerator Labs in ${un.places} countries.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
-  </nav>
+  ${readingGuides(dd, e4c, gr, un)}
 </section>
 
 <nav class="area-explorer" aria-labelledby="explore-h">

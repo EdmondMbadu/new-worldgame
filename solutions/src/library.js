@@ -10,6 +10,53 @@ const html = document.documentElement;
 const embedded = html.classList.contains('member-library');
 const page = embedded ? parent : window;
 
+// Native scrolling still works by touch and trackpad, including without script.
+function setupGuideRail() {
+  const rail = $('#guide-rail');
+  const controls = $('.hg-controls');
+  const [previous, next] = $$('button', controls);
+
+  function update() {
+    const end = rail.scrollWidth - rail.clientWidth;
+    const focused = document.activeElement;
+    controls.hidden = end <= 1;
+    rail.classList.toggle('has-controls', !controls.hidden);
+    previous.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollLeft >= end - 1;
+    // Keep keyboard focus in the controls when the active arrow disappears.
+    if (!controls.hidden && controls.contains(focused) && focused.disabled) {
+      (previous.disabled ? next : previous).focus({ preventScroll: true });
+    }
+  }
+
+  function advance(direction) {
+    const [first, second] = rail.children;
+    if (!second) return;
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const index = direction > 0 ? Math.floor((rail.scrollLeft + 1) / step) + 1
+      : Math.ceil((rail.scrollLeft - 1) / step) - 1;
+    rail.scrollTo({ left: step * index, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+  previous.addEventListener('click', () => advance(-1));
+  next.addEventListener('click', () => advance(1));
+  rail.addEventListener('scroll', update, { passive: true });
+  rail.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const neighbor = event.key === 'ArrowRight' ? event.target.nextElementSibling
+      : event.key === 'ArrowLeft' ? event.target.previousElementSibling : null;
+    if (neighbor) {
+      event.preventDefault();
+      neighbor.focus();
+      neighbor.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(update).observe(rail);
+  else addEventListener('resize', update);
+  new MutationObserver(update).observe(rail, { childList: true });
+  update();
+}
+setupGuideRail();
+
 const idx = JSON.parse($('#idx').textContent);
 const cards = new Map($$('#groups .card-shell').map((c) => [Number(c.dataset.id), c]));
 const areaBySlug = new Map([...new Set(idx.map((d) => d.a))].map((a) => [areaSlug(a), a]));
