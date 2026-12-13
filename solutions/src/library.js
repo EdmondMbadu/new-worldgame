@@ -54,6 +54,22 @@ function loadGranary() {
   return grLoading;
 }
 const GR = `${BASE}/granary/`;
+// The UNDP solutions-mapping guide's posts, likewise.
+let un = null;
+let unLoading = null;
+function loadUndp() {
+  if (!unLoading) {
+    unLoading = fetch(__UN_INDEX__)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((rows) => {
+        un = rows.map(([anchor, name, extra]) => ({ anchor, name, f: fold(name), x: extra }));
+        if (state.q) render();
+      })
+      .catch(() => { unLoading = null; });
+  }
+  return unLoading;
+}
+const UN = `${BASE}/undp/`;
 
 const ui = {
   q: $('#q'), form: $('#search-form'), clear: $('#clear'), status: $('#status'), flat: $('#flat'),
@@ -254,6 +270,7 @@ function render() {
   if (ts.length && !full) loadFull();
   if (ts.length && !e4c) loadE4C();
   if (ts.length && !gr) loadGranary();
+  if (ts.length && !un) loadUndp();
 }
 
 // Matches in the reading guides (Project Drawdown, Engineering for Change), shown above the results.
@@ -281,6 +298,11 @@ function renderGuides(ts, q) {
       let found = gr.filter((d) => ts.every((term) => hits(term.rx, d.f)));
       if (!found.length) found = gr.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
       if (found.length) rows.push(guideLine('Granary of Solutions, in brief', GR, found, (d) => `${GR}#${d.anchor}`, `${GR}?q=${encodeURIComponent(q)}`, ts));
+    }
+    if (un) {
+      let found = un.filter((d) => ts.every((term) => hits(term.rx, d.f)));
+      if (!found.length) found = un.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
+      if (found.length) rows.push(guideLine('UNDP Solutions Mapping, in brief', UN, found, (d) => `${UN}#${d.anchor}`, `${UN}?q=${encodeURIComponent(q)}`, ts));
     }
   }
   ui.ddHits.hidden = !rows.length;
@@ -328,7 +350,7 @@ ui.q.addEventListener('input', () => {
   render();
   typing = setTimeout(() => writeUrl(false), 300);
 });
-ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); loadGranary(); }, { once: true });
+ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); loadGranary(); loadUndp(); }, { once: true });
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   writeUrl(true);

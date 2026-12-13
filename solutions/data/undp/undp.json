@@ -1,0 +1,40 @@
+{
+  "source": {
+    "name": "Solutions mapping",
+    "publisher": "UNDP Accelerator Labs",
+    "url": "https://www.undp.org/tag/solutions-mapping",
+    "labs": "https://www.undp.org/acceleratorlabs",
+    "base": "https://www.undp.org",
+    "read": "2026-12-12"
+  },
+  "themes": [
+    { "id": "C", "short": "Climate", "slug": "climate", "name": "Climate and disasters", "hue": "climate",
+      "intro": "Early warnings built with the people who live through floods, maps that help emergency services find unnamed places, adaptation that draws on grandparents’ knowledge as well as satellite data, and the islands for which climate change is already existential." },
+    { "id": "N", "short": "Nature", "slug": "nature", "name": "Nature, water and waste", "hue": "environment",
+      "intro": "The single biggest thread in the Labs’ work: the informal recyclers, pickers and upcyclers who already run much of the world’s waste system, experiments against plastic, rivers and forests looked after by the people who live by them, and fixes for water that is too scarce or too salty." },
+    { "id": "E", "short": "Energy", "slug": "energy", "name": "Energy", "hue": "energy",
+      "intro": "Most of this chapter comes from People Powered, the Labs’ hunt for grassroots energy inventors: bottle lights, home-made wind turbines, solar water heaters, clean cookstoves and turbines for slow rivers, along with the lessons of reaching the last homes without power." },
+    { "id": "F", "short": "Food", "slug": "food", "name": "Food and farming", "hue": "food",
+      "intro": "Farming with less water and fewer inputs, fighting pests and weeds with nature rather than chemicals, getting young people back onto the land, and keeping food moving when pandemics and wars break supply chains." },
+    { "id": "H", "short": "Health", "slug": "health", "name": "Health and the pandemic", "hue": "health",
+      "intro": "Much of this was written in 2020 and 2021, when the Labs were new and COVID-19 arrived: local makers sewing protective equipment, chatbots and games against rumours, vaccines taken to remote villages. The newest entry is a digital ambulance for mothers in South Sudan." },
+    { "id": "L", "short": "Work", "slug": "work", "name": "Work, enterprise and finance", "hue": "economy",
+      "intro": "Informal traders going online, savings boxes and women’s market networks, start-up ecosystems from Kenya to Guinea-Bissau, community tourism and the creative economy, and the money that small businesses and farmers struggle to reach." },
+    { "id": "Y", "short": "Youth", "slug": "youth", "name": "Young people, skills and learning", "hue": "education",
+      "intro": "Why so many young people cannot find work, and what has been tried: hackathons, bootcamps, incubators, design thinking in school, and getting more young women into science and technology." },
+    { "id": "G", "short": "Communities", "slug": "governance", "name": "Communities, governance and inclusion", "hue": "governance",
+      "intro": "Local recovery and decentralisation in Ukraine, shrinking populations in Serbia, migrants crossing the Darién, rights for women and people with disabilities, and the civic networks that step in when public services cannot." },
+    { "id": "D", "short": "Digital", "slug": "digital", "name": "Digital and data", "hue": "transport",
+      "intro": "Digital public infrastructure and the people it still leaves out, open mapping, free connectivity, rating government services, and what AI is and is not doing for development." },
+    { "id": "M", "short": "Method", "slug": "method", "name": "The practice of solutions mapping", "hue": "rights",
+      "intro": "How the Accelerator Labs work: why they look for what people have already invented, what a solutions mapper does, how they experiment, the Labs’ launches and anniversaries, and the research that tries to measure what grassroots innovation adds up to." }
+  ],
+  "regions": {
+    "africa": ["Africa", ["Cabo Verde", "Cameroon", "Eswatini", "Ethiopia", "Ghana", "Great Lakes region", "Guinea-Bissau", "Kenya", "Malawi", "Mozambique", "Namibia", "Sierra Leone", "South Africa", "South Sudan", "Tanzania", "Uganda", "Zambia", "Zimbabwe"]],
+    "arab": ["Arab States", ["Egypt", "Iraq", "Libya", "Palestine", "Somalia", "Sudan", "Syria"]],
+    "asia": ["Asia and the Pacific", ["Bangladesh", "Bhutan", "China", "Fiji", "Fiji and Vanuatu", "India", "Lao PDR", "Malaysia", "Maldives", "Nepal", "Pacific", "Pakistan", "Philippines", "Samoa", "Thailand", "Tuvalu", "Viet Nam"]],
+    "europe": ["Europe and Central Asia", ["Azerbaijan", "Europe and Central Asia", "Georgia", "Kazakhstan", "Kyrgyzstan", "North Macedonia", "Serbia", "Türkiye", "Ukraine", "Uzbekistan"]],
+    "latam": ["Latin America and the Caribbean", ["Argentina", "Barbados", "Caribbean", "Dominican Republic", "Ecuador", "El Salvador", "Panama", "Trinidad and Tobago"]],
+    "global": ["Global", ["Global"]]
+  }
+}

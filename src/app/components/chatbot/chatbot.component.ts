@@ -1409,7 +1409,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     }
   }
 
-  private typewriterEffect(
+  protected typewriterEffect(
     fullText: string,
     msg: DisplayMessage,
     done: () => void

@@ -1,0 +1,272 @@
+@if (!showBot) {
+  <button #launcher type="button" class="launcher" (click)="openBot()">
+    <img [src]="selectedAi.avatarPath" alt="">
+    {{ fr ? 'Demander à' : 'Ask' }} {{ getDisplayName(selectedAi) }}
+    <svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg>
+  </button>
+} @else {
+  <aside class="chat" [class.expanded]="isFullScreen" [cdkTrapFocus]="mobile || isFullScreen" [attr.aria-label]="fr ? 'Assistant IA' : 'AI assistant'">
+    <header class="toolbar">
+      <button type="button" class="pill" [disabled]="busy" (click)="startNewConversation(); message.focus()">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+        {{ fr ? 'Nouveau' : 'New chat' }}
+      </button>
+      <button type="button" (click)="showSheet('history')" [title]="fr ? 'Historique' : 'Chat history'" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2"/></svg>
+      </button>
+      <button type="button" class="resize" (click)="toggleFullScreen()" [attr.aria-pressed]="isFullScreen"
+        [title]="isFullScreen ? (fr ? 'Réduire' : 'Restore panel') : (fr ? 'Plein écran' : 'Full screen')">
+        <svg viewBox="0 0 24 24"><path [attr.d]="isFullScreen ? 'M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6' : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'"/></svg>
+      </button>
+      <button type="button" class="open-page" (click)="openFullPage()" [disabled]="previews.length > 0 || sending"
+        [title]="previews.length ? (fr ? 'Envoyez ou retirez les fichiers avant de continuer' : 'Send or remove attachments first') : (fr ? 'Ouvrir la page de discussion' : 'Open chat on its own page')">
+        <svg viewBox="0 0 24 24"><path d="M13 4h7v7M20 4 9 15M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      </button>
+      <button type="button" (click)="toggleBot()" [title]="fr ? 'Fermer' : 'Close chat'">
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </header>
+
+    @if (playgroundContext; as step) {
+      <div class="context" [title]="step.solutionTitle + ' · ' + step.currentStepName">
+        <svg viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>
+        <div><strong>{{ step.solutionTitle }}</strong><span>{{ step.currentStepName }}</span></div>
+      </div>
+    }
+
+    <div class="thread" #thread tabindex="-1" (scroll)="onThreadScroll()">
+      @if (isLoadingSession) {
+        <p role="status" class="loading">{{ fr ? 'Ouverture de la discussion…' : 'Restoring your chat…' }}</p>
+      } @else if (!responses.length) {
+        <section class="welcome">
+          <div class="portrait" aria-hidden="true">
+            <svg viewBox="0 0 380 104">
+              <g stroke-width=".8">
+                <path opacity=".4" d="M0 62 44 48 82 21 120 32 157 7 143 58 115 85 84 65 44 48 42 79 84 65 82 21 143 58 84 65 120 32 115 85 147 92M380 42 336 56 298 83 260 72 223 97 237 46 265 19 296 39 336 56 338 25 296 39 298 83 237 46 296 39 260 72 265 19 233 12"/>
+                <circle cx="190" cy="52" r="50" opacity=".38"/><circle cx="190" cy="52" r="45" stroke-dasharray="1 3"/>
+              </g>
+              <g stroke="none" fill="currentColor">
+                <circle cx="44" cy="48" r="2"/><circle cx="84" cy="65" r="2.6"/><circle cx="120" cy="32" r="2"/>
+                <circle cx="336" cy="56" r="2"/><circle cx="296" cy="39" r="2.6"/><circle cx="260" cy="72" r="2"/>
+                <circle cx="82" cy="21" r="2.7" fill="#ce9344"/><circle cx="298" cy="83" r="2.7" fill="#ce9344"/>
+              </g>
+            </svg>
+            <img [src]="selectedAi.avatarPath" alt="">
+          </div>
+          <h2>{{ fr ? 'Demander à' : 'Ask' }} <em>{{ getDisplayName(selectedAi) }}</em></h2>
+          <p>{{ fr ? 'Choisissez une question ou rédigez la vôtre.' : 'Pick a question below or ask your own.' }}</p>
+          <div class="links">
+            @if (selectedAiIntroVideo) {
+              <button type="button" (click)="showSheet('video')">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="m10 8 6 4-6 4z"/></svg>
+                {{ fr ? 'Découvrir' : 'Meet' }} {{ getDisplayName(selectedAi) }}
+              </button>
+            }
+            @if (introMessage.link; as help) {
+              <a [routerLink]="help.url" target="_blank" rel="noopener">{{ fr ? 'Conseils' : 'Chat tips' }} ↗</a>
+            }
+          </div>
+          @if (availableQuestions.length) {
+            <div class="label">
+              {{ fr ? 'Questions de cette étape' : 'Questions for this step' }}
+              @if (availableQuestions.length > 2) {
+                <button type="button" [class.only-compact]="availableQuestions.length === 3" (click)="showSheet('ask')">{{ fr ? 'Voir tout' : 'View all' }} ({{ availableQuestions.length }})</button>
+              }
+            </div>
+            @for (q of availableQuestions | slice:0:3; track q.key) {
+              <button class="question" type="button" (click)="askAbout(q)" [title]="questionText(q)">
+                <b>{{ getQuestionLabel(q.key) }}</b>
+                <span>{{ questionText(q) }}</span>
+                <svg viewBox="0 0 24 24"><path d="M18 18 6 6m0 10V6h10"/></svg>
+              </button>
+            }
+          }
+        </section>
+      } @else {
+        <section class="messages" role="log" aria-live="polite">
+          @if (currentSessionId) { <h3>{{ currentSessionTitle }}</h3> }
+          @for (item of responses; track item; let i = $index) {
+            @if (item.type === 'ATTACHMENT') {
+              <a class="attachment" [href]="item.src" target="_blank" rel="noopener" download>↗ {{ item.text }}</a>
+            } @else {
+              <article #article [class.mine]="item.type === 'PROMPT'">
+                @if (item.type !== 'PROMPT') {
+                  <div class="author"><img [src]="selectedAi.avatarPath" alt="">{{ getDisplayName(selectedAi) }} <small>{{ fr ? 'Guide IA' : 'AI guide' }}</small></div>
+                }
+                @if (item.type === 'IMAGE') {
+                  <button class="preview" type="button" (click)="showSheet('image', item)" [title]="fr ? 'Agrandir' : 'View full image'">
+                    <img [src]="item.src" [alt]="item.imagePrompt || (fr ? 'Image générée' : 'Generated image')" (load)="scrollToBottom('auto')">
+                    <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+                  </button>
+                } @else if (item.type === 'PROMPT' || item.streaming) {
+                  <div class="plain">{{ item.text }}</div>
+                } @else {
+                  <div class="reply" [innerHTML]="(item.text || '') | playgroundReply"></div>
+                  @if (item.sources?.length) {
+                    <details>
+                      <summary><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg> Sources ({{ item.sources?.length }})<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+                      @for (source of item.sources; track $index) {
+                        <a [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗<small>{{ source.url }}</small></a>
+                      }
+                    </details>
+                  }
+                }
+                @if (!item.streaming) {
+                  <div class="actions">
+                    @if (item.type === 'IMAGE') {
+                      <button type="button" (click)="downloadImage(item.src!, item.imagePrompt)">{{ fr ? 'Télécharger' : 'Download' }}</button>
+                    } @else {
+                      <button type="button" (click)="copyMessage(item, i, article)">
+                        <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>
+                        @switch (singleCopyStates[i]) {
+                          @case ('Copied!') { {{ fr ? 'Copié' : 'Copied' }} }
+                          @case ('error') { {{ fr ? 'Échec de copie' : 'Copy failed' }} }
+                          @default { {{ fr ? 'Copier' : 'Copy' }} }
+                        }
+                      </button>
+                    }
+                    @if (availableQuestions.length && (item.insertable || item.type === 'IMAGE')) {
+                      <button type="button" class="insert" [disabled]="!!insertingTo" (click)="showSheet('insert', item)">
+                        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+                        {{ fr ? 'Ajouter à une réponse' : 'Add to answer' }}
+                      </button>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          }
+          @if (uiPhase === 'thinking' || sending) {
+            <div class="loading" role="status">{{ thinkingLabel }}…</div>
+          }
+        </section>
+      }
+    </div>
+
+    <footer>
+      @if (insertFailed) {
+        <p role="alert">{{ fr ? 'Ajout impossible. Veuillez réessayer.' : 'Couldn’t save to the answer. Please try again.' }}</p>
+      } @else if (insertSuccess) {
+        <p class="success" role="status">✓ {{ fr ? 'Ajouté à' : 'Added to' }} {{ getQuestionLabel(insertSuccess) }}</p>
+      }
+      @if (sendFailed || errorMsg) {
+        <p role="alert">{{ fr ? 'Vérifiez votre connexion et réessayez.' : 'Couldn’t complete the request. Check your connection and try again.' }}</p>
+      }
+      @if (previews.length) {
+        <div class="files">
+          @for (file of previews; track file; let i = $index) {
+            <button type="button" (click)="removePreview(i)" [disabled]="file.uploading" [title]="file.file.name">
+              <span>{{ file.file.name }}</span>{{ file.uploading ? '…' : '×' }}
+            </button>
+          }
+        </div>
+      }
+      <div class="composer">
+        <textarea #message rows="1" [(ngModel)]="prompt" (keydown)="handleComposerKey($event)"
+          [attr.aria-label]="fr ? 'Message' : 'Chat message'"
+          [placeholder]="(fr ? 'Écrire à ' : 'Ask ') + getDisplayName(selectedAi) + (fr ? '…' : ' anything…')"></textarea>
+        <div class="tools">
+          <input #fileInput hidden type="file" (change)="handleFile($event); fileInput.value = ''" accept=".pdf,.doc,.docx,.txt">
+          <button type="button" (click)="fileInput.click()" [title]="fr ? 'Joindre un document' : 'Attach a document'">
+            <svg viewBox="0 0 24 24"><path d="m8 12 6.5-6.5a3.5 3.5 0 0 1 5 5l-9 9a5.5 5.5 0 0 1-7.8-7.8l9-9M8 12a1.5 1.5 0 0 0 2.1 2.1l6.4-6.4"/></svg>
+          </button>
+          <button type="button" (click)="insertImagePrompt(); message.focus()" [title]="fr ? 'Créer une image' : 'Create an image'">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m5 20 8-8a2 2 0 0 1 3 0l5 5"/></svg>
+          </button>
+          <button type="button" class="pill guide" (click)="showSheet('guides')" aria-haspopup="dialog" [title]="fr ? 'Changer de guide' : 'Change AI guide'">
+            <img [src]="selectedAi.avatarPath" alt=""><span>{{ getDisplayName(selectedAi) }}</span>
+            <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="send" [disabled]="busy || uploading || (!prompt.trim() && !previews.length)" (click)="submitPrompt()" [title]="fr ? 'Envoyer' : 'Send message'">
+            <svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </aside>
+
+  <dialog #sheet class="lab-dialog" [class.media]="sheetView === 'image' || sheetView === 'video'"
+    aria-labelledby="playground-chat-heading" (close)="resetSheet()" (click)="$event.target === sheet && sheet.close()">
+    @if (sheetView) {
+      <section>
+        <header>
+          <h2 id="playground-chat-heading">
+            @switch (sheetView) {
+              @case ('guides') { {{ fr ? 'Choisir un guide' : 'Choose a guide' }} }
+              @case ('history') { {{ fr ? 'Historique' : 'Chat history' }} }
+              @case ('insert') { {{ fr ? 'Ajouter à une réponse' : 'Add to answer' }} }
+              @case ('ask') { {{ fr ? 'Choisir une question' : 'Choose a question' }} }
+              @case ('video') { {{ selectedAiIntroVideo?.title || selectedAi.name }} }
+              @case ('image') { {{ fr ? 'Image générée' : 'Image preview' }} }
+            }
+          </h2>
+          <button type="button" (click)="sheet.close()" [title]="fr ? 'Fermer' : 'Close dialog'">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </header>
+        @switch (sheetView) {
+          @case ('guides') {
+            @if (selectedAiIntroVideo) {
+              <button class="pill" type="button" (click)="showSheet('video')">▶ {{ fr ? 'Découvrir' : 'Meet' }} {{ getDisplayName(selectedAi) }}</button>
+            }
+            @for (group of ['elder', 'colleague']; track group) {
+              <h3>{{ group === 'elder' ? (fr ? 'Visionnaires' : 'Visionary guides') : (fr ? 'Spécialistes des ODD' : 'SDG specialists') }}</h3>
+              @for (ai of group === 'elder' ? elderAvatars : colleagueAvatars; track ai.id) {
+                <button type="button" class="option" [attr.aria-pressed]="selectedAi.id === ai.id" [disabled]="busy"
+                  (click)="selectAi(ai); sheet.close()">
+                  <img [src]="ai.avatarPath" loading="lazy" alt="">
+                  <span>{{ ai.name }}<small>{{ ai.intro }}</small></span>
+                  @if (ai.id === selectedAi.id) { ✓ }
+                </button>
+              }
+            }
+          }
+          @case ('history') {
+            <p>{{ getDisplayName(selectedAi) }} · {{ playgroundContext?.solutionTitle }}</p>
+            @if (isLoadingHistory) {
+              <p class="loading">{{ fr ? 'Chargement…' : 'Loading chats…' }}</p>
+            } @else {
+              @for (session of sessions; track session.id) {
+                <div class="session">
+                  <button type="button" class="option" [attr.aria-pressed]="session.id === currentSessionId"
+                    [disabled]="busy" (click)="loadSession(session.id); sheet.close()">
+                    <span>{{ session.title }}<small>{{ session.latestPreview }}</small></span>
+                    <time>{{ fr ? (session.updatedAtMs | date:'dd/MM/yyyy') : formatSessionDate(session.updatedAtMs) }}</time>
+                  </button>
+                  <button type="button" [disabled]="busy" (click)="deleteSessionFromHistory(session.id, $event)"
+                    [title]="(fr ? 'Supprimer ' : 'Delete chat ') + session.title">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+                  </button>
+                </div>
+              } @empty {
+                <p>{{ fr ? 'Aucune discussion pour cette solution.' : 'No chats yet for this solution.' }}</p>
+              }
+            }
+          }
+          @case ('video') {
+            @if (showIntroVideoModal && selectedAiIntroVideo) {
+              <video #introVideoPlayer [src]="selectedAiIntroVideo.url" controls autoplay playsinline></video>
+            }
+          }
+          @case ('image') {
+            @if (imagePreview; as image) {
+              <img [src]="image.src" [alt]="image.promptText || 'AI'">
+              <button type="button" class="pill" (click)="downloadImage(image.src, image.promptText)">{{ fr ? 'Télécharger' : 'Download image' }}</button>
+            }
+          }
+          @default {
+            <p>{{ playgroundContext?.currentStepName }}</p>
+            @if (sheetView === 'insert') {
+              <p>{{ fr ? 'Le contenu sera ajouté à la fin de la réponse choisie.' : 'This will be added at the end of the answer you choose.' }}</p>
+            }
+            @for (q of availableQuestions; track q.key) {
+              <button class="question" type="button" (click)="sheetView === 'insert' ? addToAnswer(q.key) : askAbout(q)">
+                <b>{{ getQuestionLabel(q.key) }}</b><span>{{ questionText(q) }}</span>
+              </button>
+            }
+          }
+        }
+      </section>
+    }
+  </dialog>
+}

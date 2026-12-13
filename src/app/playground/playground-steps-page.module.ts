@@ -4,10 +4,10 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import { TranslateModule } from '@ngx-translate/core';
+import { PlaygroundChatComponent } from '../components/playground-step/playground-chat.component';
 import { PlaygroundStepComponent } from '../components/playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from '../components/playground-steps/playground-steps.component';
 import { AuthGuard } from '../services/auth.guard';
-import { ChatbotModule } from '../shared/chatbot.module';
 import { NavbarModule } from '../shared/navbar.module';
 
 @NgModule({
@@ -18,7 +18,7 @@ import { NavbarModule } from '../shared/navbar.module';
     ReactiveFormsModule,
     CKEditorModule,
     TranslateModule,
-    ChatbotModule,
+    PlaygroundChatComponent,
     NavbarModule,
     RouterModule.forChild([{
       path: '',

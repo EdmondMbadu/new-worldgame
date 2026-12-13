@@ -18,7 +18,7 @@
       "name": "Sustainable development",
       "links": [
         { "name": "SDG Acceleration Actions", "url": "https://sdgs.un.org/partnerships/action-networks/acceleration-actions", "note": "UN DESA’s registry of actions that speed up SDG implementation." },
-        { "name": "UNDP Accelerator Labs", "url": "https://www.undp.org/tag/solutions-mapping", "note": "Solutions mapping from the Accelerator Labs Network." },
+        { "name": "UNDP Accelerator Labs", "url": "https://www.undp.org/tag/solutions-mapping", "guide": "/solutions/undp/", "out": "UNDP", "note": "Grassroots solutions found by the Labs in over 60 countries. Read our guide to every post, or open them on" },
         { "name": "SDG Good Practices", "url": "https://sdgs.un.org/sites/default/files/2022-03/SDGs%20Good%20Practices%20-%20second%20edition%20-%20FINAL%20FEB092022.pdf", "note": "Success stories and lessons learned in SDG implementation (PDF)." },
         { "name": "SDG Report 2026: Success Stories", "url": "https://unstats.un.org/sdgs/report/2026/SDG_Report_2026_Success_Stories.pdf", "note": "Local actions, national policies and partnerships that are working (PDF)." },
         { "name": "UpLink", "url": "https://uplink.weforum.org/uplink/s/partners", "note": "The World Economic Forum’s platform for partners accelerating impact." },

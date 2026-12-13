@@ -1348,7 +1348,7 @@ STYLE REQUIREMENTS:
       console.log('Insert successful for:', questionKey);
       
       // Update the visible child component's content directly
-      this.updateChildComponentContent(questionKey, newContent, mode === 'append');
+      this.updateChildComponentContent(questionKey, newContent);
       
       // Notify chatbot of successful insert
       this.chatContext.notifyInsertComplete(questionKey, true);
@@ -1368,17 +1368,11 @@ STYLE REQUIREMENTS:
   /**
    * Update the visible child component's content directly
    */
-  private updateChildComponentContent(questionKey: string, content: string, append: boolean): void {
-    // Find the active child component (the one currently displayed)
-    const activeStepComponent = this.playgroundStepComponents?.find((comp, index) => this.display[index]);
-    
-    if (activeStepComponent) {
-      // Don't pass append=true since we already computed the final content
-      activeStepComponent.updateContentFromExternal(questionKey, content, false);
-      console.log('Updated child component content for:', questionKey);
-    } else {
-      console.warn('No active playground-step component found');
-    }
+  private updateChildComponentContent(questionKey: string, content: string): void {
+    // Only the visible step is mounted. Its QueryList position is always zero,
+    // and the user may have moved to another step while the save was pending.
+    const step = this.playgroundStepComponents?.find(child => child.questionsTitles.includes(questionKey));
+    step?.updateContentFromExternal(questionKey, content, false);
   }
 
   private async loadSavedFeedback() {

@@ -839,7 +839,7 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
   .e4c-hub .e4c-bar small { display: block; font-size: 11px; }
 }
 /* the two reading guides, signposted in the library's hero */
-.hero-guides { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.hero-guides { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--rule); }
 .hero-guides-l { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .hero-guides-l h2 { margin: 0; font: 500 11.5px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .hero-guides-l p { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
@@ -852,7 +852,7 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 .hero-guides a:hover, .hero-guides a:focus-visible { border-color: var(--area); box-shadow: var(--shadow); }
 .hero-guides a:hover .hg-go svg { transform: translateX(3px); }
 @media (max-width: 1180px) {
-  .hero-guides { margin-top: 32px; }
+  .hero-guides { margin-top: 32px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-guides .hg-t { font-size: 23px; }
 }
 @media (max-width: 860px) {
@@ -865,7 +865,7 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 }
 
 /* ------------------------------------------------------------------ Granary of Solutions, in brief */
-.dd-features .gr-feature { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; align-items: end; }
+
 .dd-feature .gr-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gr-bar a { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-top: 8px; border-top: 4px solid var(--area); font: 400 12px/1.2 var(--sans); color: var(--ink-2); text-decoration: none; transition: color .2s; }
 .gr-bar a:hover { color: var(--ink); }
@@ -895,3 +895,13 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 .hero-guides .hg-t { text-wrap: balance; }
 .gr-b .dd-fig > .e4c-flag:first-child { margin-left: 0; }
 .gr-obj-n::after { content: "·"; margin-left: 9px; color: var(--rule-2); }
+
+/* ------------------------------------------------------------------ UNDP Solutions Mapping, in brief */
+.dd-feature .un-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.text .un-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px; }
+.un-s .dd-fig > span { white-space: nowrap; }
+@media (max-width: 640px) {
+  .text .un-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 5px; }
+  .text .un-bar small { font-size: 10.5px; }
+  .dd-feature .un-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -250,6 +250,9 @@ export class ChatContextService {
         });
       }
 
+      prompt += `\nFor this solution, answer the actual question in the first sentence. Write in the user’s language. `;
+      prompt += `Use short paragraphs with one idea each. For longer replies, use descriptive Markdown headings and blank lines between sections. Use numbered lists for steps and bullets for alternatives. `;
+      prompt += `If asked for a draft, give the draft directly so the team can use it in their answer. Avoid greetings, restating the question, and generic conclusions. Keep any assumptions distinct from verified facts. `;
       prompt += `\nProvide helpful, specific answers related to this solution and step. If the user asks a general question, answer it but try to relate it back to their solution context when relevant.]\n\n`;
     }
     

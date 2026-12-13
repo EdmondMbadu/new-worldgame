@@ -1,9 +1,11 @@
-import { ChangeDetectorRef, Component, HostListener } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, ViewChild } from '@angular/core';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { ChatbotComponent } from 'src/app/components/chatbot/chatbot.component';
+import { NavbarComponent } from 'src/app/components/navbar/navbar.component';
+import { DataService } from 'src/app/services/data.service';
 import { AuthService } from 'src/app/services/auth.service';
 import {
   ChatContextService,
@@ -21,7 +23,14 @@ export class ChabotStandaloneComponent extends ChatbotComponent {
   /* ── UI flags ─────────────────────────────────────────────── */
   isDark = false;
   cameFromWidget = false;
-  signedIn = false; // real session or guest?
+  @ViewChild(NavbarComponent) navbar?: NavbarComponent;
+
+  get signedIn(): boolean {
+    const user = this.auth.currentUser;
+    return !!user?.uid && user.uid !== 'guest' && !!user.email?.trim();
+  }
+
+  isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
   returnTo = '';
   isWideLayout =
     typeof window === 'undefined' ? true : window.innerWidth > 880;
@@ -37,17 +46,14 @@ export class ChabotStandaloneComponent extends ChatbotComponent {
     private readonly route: ActivatedRoute,
     chatContext: ChatContextService,
     translate: TranslateService,
-    chatSession: ChatSessionService
+    chatSession: ChatSessionService,
+    private readonly themes: DataService
   ) {
     /* 1 ▪ real user present? */
     super(afs, ensureUser(auth), cd, storage, router, chatContext, translate, chatSession); // <— now safe
 
     /* 2 ▪ origin */
     this.cameFromWidget = route.snapshot.queryParamMap.get('from') === 'widget';
-    this.signedIn =
-      !!auth.currentUser &&
-      auth.currentUser.uid !== 'guest' &&
-      auth.currentUser.email?.trim().length;
   }
 
   override ngOnInit(): void {
@@ -105,62 +111,29 @@ export class ChabotStandaloneComponent extends ChatbotComponent {
     }
   }
 
-  private readonly starterPromptOptions = [
-    {
-      title: 'Design a solution',
-      subtitle: 'to reduce food waste in urban areas',
-    },
-    {
-      title: 'Create a platform',
-      subtitle: 'to connect volunteers with local NGOs',
-    },
-
-    {
-      title: 'Propose an initiative',
-      subtitle: 'to improve digital access in rural communities',
-    },
-    {
-      title: 'Latest news',
-      subtitle:
-        'to discover how recent events impact your community and the world',
-    },
+  readonly starterPrompts = [
+    { icon: 'leaf', question: 'How can my city waste less food?' },
+    { icon: 'people', question: 'How do I recruit local volunteers?' },
+    { icon: 'signal', question: 'How can rural schools get online?' },
+    { icon: 'sun', question: 'Could solar power run a clinic?' },
   ];
-  starterPrompts = this.starterPromptOptions.map((prompt) => ({ ...prompt }));
 
-  /* ▸ Masquage automatique après clic */
-  selectStarter(p: { title: string; subtitle: string }) {
-    this.prompt = `${p.title} ${p.subtitle}`;
-    this.starterPrompts = []; // ➜ fait disparaître le bloc
-    this.submitPrompt(); // (commente-la si tu
-  } //   veux juste pré-remplir)
-  /** Masquer les suggestions et envoyer la question */
-  override async submitPrompt(): Promise<void> {
-    if (!this.prompt?.trim() && !this.previews.length) return;
+  readonly solutionPrompts = [
+    { icon: 'leaf', question: 'What could make this solution simpler?' },
+    { icon: 'people', question: 'Who should we invite to the team?' },
+    { icon: 'signal', question: 'How could we measure our impact?' },
+    { icon: 'sun', question: 'What could we test this week?' },
+  ];
 
-    this.starterPrompts = []; // on cache le bloc
-    await super.submitPrompt(); // conserve la logique parent
-  }
-
-  override startNewConversation(): void {
-    super.startNewConversation();
-    this.starterPrompts = this.starterPromptOptions.map((prompt) => ({
-      ...prompt,
-    }));
+  selectStarter(question: string, input: HTMLTextAreaElement): void {
+    this.prompt = question;
+    input.focus();
   }
 
   handleComposerKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' || event.shiftKey) return;
-
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    void this.submitPrompt();
-  }
-
-  get historySidebarVisible(): boolean {
-    return this.showHistoryPanel;
-  }
-
-  override toggleHistoryPanel(): void {
-    super.toggleHistoryPanel();
+    if (!event.repeat) void this.submitPrompt();
   }
 
   toggleGeneralSidebar(): void {
@@ -170,6 +143,7 @@ export class ChabotStandaloneComponent extends ChatbotComponent {
   @HostListener('window:resize')
   syncResponsiveLayout(): void {
     this.isWideLayout = window.innerWidth > 880;
+    this.isMobile = window.innerWidth < 640;
   }
 
   /* ── Navigation back to bubble ────────────────────────────── */
@@ -190,20 +164,7 @@ export class ChabotStandaloneComponent extends ChatbotComponent {
   /* ── Dark / light toggle ──────────────────────────────────── */
   toggleTheme(): void {
     this.isDark = !this.isDark;
-    document.documentElement.classList.toggle('dark', this.isDark);
-  }
-
-  get solutionTitle(): string {
-    return this.playgroundContext?.solutionTitle || 'Solution workspace';
-  }
-
-  get contextLabel(): string {
-    return (
-      this.playgroundContext?.currentStepName ||
-      (this.route.snapshot.queryParamMap.get('solution')
-        ? 'Solution conversation'
-        : 'General conversation')
-    );
+    this.themes.setTheme(this.isDark ? 'dark' : 'light');
   }
 
   private resolveReturnDestination(solutionId: string | null): string {

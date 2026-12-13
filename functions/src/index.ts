@@ -16,6 +16,7 @@ import * as admin from 'firebase-admin';
 import { google } from 'googleapis';
 import { buildICS } from './ics';
 import { buildDemoEmails } from './demo-emails';
+import { buildWelcomeEmail } from './welcome-email';
 import { prepareBriefContent, BriefContent } from './brief-research';
 import { resolveBriefVideo, renderBriefVideo, BriefVideo } from './brief-video';
 import { loadNewsVideoWithThumbnail } from './news-video-thumbnail';
@@ -158,7 +159,6 @@ const twilio = require('twilio');
 // `.trim();
 
 const API_KEY = functions.config()['sendgrid'].key;
-const TEMPLATE_ID = functions.config()['sendgrid'].template;
 const TEMPLATE_ID_SOLUTION =
   functions.config()['sendgrid'].templatesolutioninvite;
 const TEMPLATE_ID_SOLUTION_NONUSER =
@@ -1334,16 +1334,9 @@ export const sendBrandedVerificationEmail = functions.https.onCall(
   }
 );
 
-export const welcomeEmail = functions.auth.user().onCreate((user: any) => {
-  const msg = {
-    to: user.email,
-    from: 'newworld@newworld-game.org',
-    templateId: TEMPLATE_ID,
-    // dynamic_template_data: {
-    //   name: user.displayName,
-    // },
-  };
-  return sgMail.send(msg);
+export const welcomeEmail = functions.auth.user().onCreate(async (user) => {
+  const message = buildWelcomeEmail(user);
+  if (message) await sgMail.send(message);
 });
 
 export const genericEmail = functions.https.onCall(

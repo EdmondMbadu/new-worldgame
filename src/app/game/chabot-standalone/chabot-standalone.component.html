@@ -1,10 +1,10 @@
-<div class="bucky-page" [class.dark]="isDark">
+<div class="bucky-page">
 
   <app-navbar
     *ngIf="signedIn"
     [sidebarOnly]="true"
     [sideBarBig]="generalSidebarExpanded && isWideLayout"
-    [sideBarSmall]="!generalSidebarExpanded || !isWideLayout"
+    [sideBarSmall]="!isMobile && (!generalSidebarExpanded || !isWideLayout)"
     [email]="auth.currentUser.email"
     [firstName]="auth.currentUser.firstName"
     [lastName]="auth.currentUser.lastName"
@@ -16,252 +16,193 @@
   <div
     class="bucky-frame"
     [class.with-general-sidebar-big]="signedIn && generalSidebarExpanded && isWideLayout"
-    [class.with-general-sidebar-small]="signedIn && (!generalSidebarExpanded || !isWideLayout)"
-    [class.without-general-sidebar]="!signedIn"
+    [class.with-general-sidebar-small]="signedIn && !isMobile && (!generalSidebarExpanded || !isWideLayout)"
   >
-  <header class="bucky-topbar">
-    <div class="bucky-topbar__left">
-      <button
-        *ngIf="returnTo"
-        type="button"
-        class="icon-button icon-button--back"
-        (click)="goBack()"
-        aria-label="Return to solution development"
-        data-tooltip="Return to solution development"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
-        </svg>
+    <header class="bucky-topbar">
+      <button *ngIf="signedIn && isMobile" type="button" class="icon-button" aria-label="Open menu"
+        aria-haspopup="dialog" (click)="$event.stopPropagation(); navbar?.openDrawer()">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
-
-      <button
-        type="button"
-        class="bucky-identity"
-        (click)="toggleAiSelector()"
-        [attr.aria-expanded]="showAiSelector"
-        aria-haspopup="dialog"
-      >
-        <span class="bucky-identity__avatar">
-          <img [src]="selectedAi.avatarPath" [alt]="selectedAi.name" />
-          <span aria-hidden="true"></span>
-        </span>
-        <span class="bucky-identity__copy">
-          <strong>{{ getDisplayName(selectedAi) }}</strong>
-          <small>{{ selectedAi.name }}</small>
-        </span>
-        <svg class="bucky-identity__chevron" [class.is-open]="showAiSelector" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-        </svg>
+      <!-- The desktop member sidebar already includes the linked Lab wordmark. -->
+      <a *ngIf="!signedIn || isMobile" class="brand" [routerLink]="signedIn ? '/home' : '/'"
+        aria-label="Global Solutions Lab home">
+        <img src="/assets/img/gsl-logo.png" width="40" height="40" alt="">
+        <span>Global Solutions <em>Lab</em></span>
+      </a>
+      <button *ngIf="returnTo" class="return-link" type="button" (click)="goBack()" aria-label="Return to solution development">
+        <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        <span>Back to solution</span>
       </button>
-    </div>
-
-    <div class="bucky-topbar__context">
-      <span class="context-eyebrow">Working with context</span>
-      <strong>{{ solutionTitle }}</strong>
-      <span class="context-divider" aria-hidden="true"></span>
-      <span>{{ contextLabel }}</span>
-    </div>
-
-    <div class="bucky-topbar__actions">
-      <button
-        type="button"
-        class="icon-button"
-        (click)="startNewConversation()"
-        aria-label="Start a new conversation"
-        data-tooltip="New conversation"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="icon-button"
-        [class.is-active]="historySidebarVisible"
-        (click)="toggleHistoryPanel()"
-        [attr.aria-label]="historySidebarVisible ? 'Hide conversation history' : 'Open conversation history'"
-        [attr.aria-expanded]="historySidebarVisible"
-        [attr.data-tooltip]="historySidebarVisible ? 'Hide conversation history' : 'Conversation history'"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5M12 7v5l3 2" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="icon-button"
-        (click)="toggleTheme()"
-        [attr.aria-label]="isDark ? 'Use light mode' : 'Use dark mode'"
-        [attr.data-tooltip]="isDark ? 'Light mode' : 'Dark mode'"
-      >
-        <svg *ngIf="!isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.64 5.64l1.06 1.06M17.3 17.3l1.06 1.06M18.36 5.64L17.3 6.7M6.7 17.3l-1.06 1.06" />
-          <circle cx="12" cy="12" r="4" />
-        </svg>
-        <svg *ngIf="isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.4 15.2A8.5 8.5 0 118.8 3.6a7 7 0 0011.6 11.6z" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <div *ngIf="showAiSelector" class="ai-picker-backdrop" (click)="toggleAiSelector()"></div>
-  <section *ngIf="showAiSelector" class="ai-picker" aria-label="Choose an AI guide">
-    <div class="ai-picker__heading">
-      <div>
-        <span>Your AI team</span>
-        <strong>Choose a guide</strong>
-      </div>
-      <button type="button" class="icon-button" (click)="toggleAiSelector()" aria-label="Close AI guide picker">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-    </div>
-
-    <p class="ai-picker__label">Visionary guides</p>
-    <div class="ai-picker__grid">
-      <button
-        *ngFor="let ai of elderAvatars"
-        type="button"
-        class="ai-option"
-        [class.is-selected]="selectedAi.id === ai.id"
-        (click)="selectAi(ai)"
-      >
-        <img [src]="ai.avatarPath" [alt]="ai.name" />
-        <span><strong>{{ ai.name }}</strong><small>{{ ai.intro }}</small></span>
-        <svg *ngIf="selectedAi.id === ai.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12l4 4 10-10" />
-        </svg>
-      </button>
-    </div>
-
-    <p class="ai-picker__label">SDG specialists</p>
-    <div class="ai-picker__grid">
-      <button
-        *ngFor="let ai of colleagueAvatars"
-        type="button"
-        class="ai-option"
-        [class.is-selected]="selectedAi.id === ai.id"
-        (click)="selectAi(ai)"
-      >
-        <img [src]="ai.avatarPath" [alt]="ai.name" />
-        <span><strong>{{ ai.name }}</strong><small>{{ ai.intro }}</small></span>
-        <svg *ngIf="selectedAi.id === ai.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 12l4 4 10-10" />
-        </svg>
-      </button>
-    </div>
-  </section>
-
-  <div class="bucky-workspace">
-    <div
-      *ngIf="showHistoryPanel"
-      class="history-backdrop"
-      (click)="toggleHistoryPanel()"
-    ></div>
-    <aside
-      class="history-panel"
-      [class.is-open]="historySidebarVisible"
-      [attr.aria-hidden]="!historySidebarVisible"
-      aria-label="Conversation history"
-    >
-      <div class="history-panel__header">
-        <div>
-          <span>Conversation history</span>
-          <small>{{ historyScopeLabel }}</small>
-        </div>
-        <button type="button" class="icon-button history-close" (click)="toggleHistoryPanel()" aria-label="Close history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+      <div class="bucky-topbar__actions">
+        <button class="icon-button" type="button" (click)="toggleTheme()"
+          [attr.aria-label]="isDark ? 'Use light mode' : 'Use dark mode'"
+          [title]="isDark ? 'Use light mode' : 'Use dark mode'">
+          <svg *ngIf="isDark" viewBox="0 0 24 24">
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+            <circle cx="12" cy="12" r="4"/>
           </svg>
+          <svg *ngIf="!isDark" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>
+        </button>
+        <button type="button" class="history-button" aria-label="Open conversation history" title="Conversation history"
+          aria-haspopup="dialog" (click)="historyDialog.showModal()">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2"/></svg>
+          <span>History</span>
+        </button>
+        <button type="button" class="new-chat" aria-label="Start a new conversation" title="New chat"
+          (click)="startNewConversation(); message.focus()">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New chat</span>
         </button>
       </div>
+    </header>
 
-      <button type="button" class="new-chat-button" (click)="startNewConversation()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" d="M12 5v14M5 12h14" />
-        </svg>
-        New conversation
-      </button>
-
-      <div *ngIf="isLoadingHistory" class="history-state">
-        <span class="loading-ring"></span>
-        Loading conversations…
-      </div>
-
-      <div *ngIf="!isLoadingHistory && !sessions.length" class="history-state history-state--empty">
-        <span>✦</span>
-        <strong>No conversations yet</strong>
-        <small>Your solution conversations will appear here.</small>
-      </div>
-
-      <div *ngIf="!isLoadingHistory && sessions.length" class="history-list">
-        <button
-          *ngFor="let session of sessions"
-          type="button"
-          class="history-item"
-          [class.is-active]="currentSessionId === session.id"
-          (click)="loadSession(session.id)"
-        >
-          <span class="history-item__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-8 7l1.2-3.1A8 8 0 114 12a7.9 7.9 0 001.9 5.2L5 19z" />
-            </svg>
-          </span>
-          <span class="history-item__copy">
-            <strong>{{ session.title }}</strong>
-            <small>{{ session.latestPreview }}</small>
-            <time>{{ formatSessionDate(session.updatedAtMs) }}</time>
-          </span>
-          <span
-            role="button"
-            tabindex="0"
-            class="history-item__delete"
-            (click)="deleteSessionFromHistory(session.id, $event)"
-            (keydown.enter)="deleteSessionFromHistory(session.id, $event)"
-            aria-label="Delete conversation"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0l-1 13H7L6 7m4 4v5m4-5v5" />
-            </svg>
-          </span>
-        </button>
-      </div>
-    </aside>
-
-    <main class="conversation-shell">
-      <div class="conversation-title" *ngIf="responses.length">
-        <span>{{ currentSessionTitle }}</span>
-        <small>
-          <span class="live-dot"></span>
-          Context stays connected to {{ solutionTitle }}
-        </small>
-      </div>
-
-      <section *ngIf="!responses.length && !isLoadingSession" class="welcome-state">
-        <div class="welcome-orbit" aria-hidden="true">
-          <div class="welcome-avatar">
-            <img [src]="selectedAi.avatarPath" [alt]="selectedAi.name" />
+    <dialog #guideDialog class="ai-picker lab-dialog" aria-label="Choose an AI guide"
+      (click)="$event.target === guideDialog && guideDialog.close()">
+      <section>
+        <div class="ai-picker__heading">
+          <div>
+            <span>Your AI team</span>
+            <strong>Choose a guide</strong>
           </div>
-        </div>
-        <span class="welcome-eyebrow">Your systems-thinking partner</span>
-        <h1>What should we work through?</h1>
-        <p>
-          I’m {{ getDisplayName(selectedAi) }}. I can use your current solution and
-          step as context while we research, reason, and improve the work together.
-        </p>
-
-        <div class="starter-grid">
-          <button *ngFor="let starter of starterPrompts" type="button" (click)="selectStarter(starter)">
-            <span>{{ starter.title }}</span>
-            <small>{{ starter.subtitle }}</small>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-5-5l5 5-5 5" />
+          <button type="button" class="icon-button" (click)="guideDialog.close()" aria-label="Close AI guide picker">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
         </div>
+
+        <p class="ai-picker__label">Visionary guides</p>
+        <div class="ai-picker__grid">
+          <button
+            *ngFor="let ai of elderAvatars"
+            type="button"
+            class="ai-option"
+            [class.is-selected]="selectedAi.id === ai.id"
+            (click)="selectAi(ai); guideDialog.close()"
+            [attr.aria-pressed]="selectedAi.id === ai.id"
+          >
+            <img [src]="ai.avatarPath" alt="" loading="lazy" />
+            <span><strong>{{ ai.name }}</strong><small>{{ ai.intro }}</small></span>
+            <svg *ngIf="selectedAi.id === ai.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12l4 4 10-10" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="ai-picker__label">SDG specialists</p>
+        <div class="ai-picker__grid">
+          <button
+            *ngFor="let ai of colleagueAvatars"
+            type="button"
+            class="ai-option"
+            [class.is-selected]="selectedAi.id === ai.id"
+            (click)="selectAi(ai); guideDialog.close()"
+            [attr.aria-pressed]="selectedAi.id === ai.id"
+          >
+            <img [src]="ai.avatarPath" alt="" loading="lazy" />
+            <span><strong>{{ ai.name }}</strong><small>{{ ai.intro }}</small></span>
+            <svg *ngIf="selectedAi.id === ai.id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12l4 4 10-10" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </dialog>
+
+    <dialog #historyDialog class="history-panel lab-dialog" aria-label="Conversation history"
+      (click)="$event.target === historyDialog && historyDialog.close()">
+      <section>
+        <div class="history-panel__header">
+          <div>
+            <span>Conversation history</span>
+            <small>{{ historyScopeLabel }}</small>
+          </div>
+          <button type="button" class="icon-button history-close" (click)="historyDialog.close()" aria-label="Close history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="new-chat-button" (click)="historyDialog.close(); startNewConversation(); message.focus()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+          </svg>
+          New conversation
+        </button>
+
+        <div *ngIf="isLoadingHistory" class="history-state">
+          <span class="loading-ring"></span>
+          Loading conversations…
+        </div>
+
+        <div *ngIf="!isLoadingHistory && !sessions.length" class="history-state history-state--empty">
+          <span>✦</span>
+          <strong>No conversations yet</strong>
+          <small>Your chats with {{ getDisplayName(selectedAi) }} will appear here.</small>
+        </div>
+
+        <div *ngIf="!isLoadingHistory && sessions.length" class="history-list">
+          <div *ngFor="let session of sessions" class="history-item" [class.is-active]="currentSessionId === session.id">
+            <button type="button" class="history-item__open" (click)="loadSession(session.id); historyDialog.close()">
+              <span class="history-item__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-8 7l1.2-3.1A8 8 0 114 12a7.9 7.9 0 001.9 5.2L5 19z" />
+                </svg>
+              </span>
+              <span class="history-item__copy">
+                <strong>{{ session.title }}</strong>
+                <small>{{ session.latestPreview }}</small>
+                <time>{{ formatSessionDate(session.updatedAtMs) }}</time>
+              </span>
+            </button>
+            <button type="button" class="history-item__delete" (click)="deleteSessionFromHistory(session.id, $event)"
+              [attr.aria-label]="'Delete conversation ' + session.title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0l-1 13H7L6 7m4 4v5m4-5v5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </dialog>
+
+    <main class="conversation-shell" [class.welcome]="!responses.length && !isLoadingSession">
+      <div class="conversation-title" *ngIf="responses.length">
+        <span>{{ currentSessionTitle }}</span>
+        <small *ngIf="playgroundContext as context">{{ context.solutionTitle }} · {{ context.currentStepName }}</small>
+      </div>
+
+      <section *ngIf="!responses.length && !isLoadingSession" class="welcome-state">
+        <div class="portrait" aria-hidden="true">
+          <svg viewBox="0 0 600 148" fill="none">
+            <defs>
+              <g id="bucky-mesh" stroke="currentColor" stroke-width=".85">
+                <path opacity=".35" d="M19 87 91 68 136 30 199 45 260 11 233 82 198 122 149 91 93 110 19 87M91 68 149 91 136 30M149 91 199 45 233 82 149 91M199 45 198 122M136 30 233 82M233 82 258 139 198 122"/>
+                <path opacity=".22" stroke-dasharray="2 4" d="M5 36 91 68 93 110 136 30 198 122 273 75M149 91 151 133M199 45 186 8"/>
+                <path opacity=".32" d="m149 91 50-46-1 77Z" fill="currentColor" fill-opacity=".12"/>
+                <g fill="currentColor" stroke="none">
+                  <circle cx="91" cy="68" r="3"/><circle cx="149" cy="91" r="3.5"/>
+                  <circle cx="199" cy="45" r="3"/><circle cx="198" cy="122" r="2"/>
+                  <circle cx="136" cy="30" r="3.4" fill="#ce9344"/>
+                </g>
+              </g>
+            </defs>
+            <use href="#bucky-mesh"/>
+            <use href="#bucky-mesh" transform="translate(600 148) rotate(180)"/>
+            <circle cx="300" cy="74" r="71" stroke="currentColor" opacity=".23"/>
+            <circle cx="300" cy="74" r="64" stroke="currentColor" stroke-dasharray="1 4" opacity=".55"/>
+          </svg>
+          <img [src]="selectedAi.avatarPath" alt="" width="112" height="112">
+        </div>
+        <h1>Ask <em>{{ getDisplayName(selectedAi) }}</em></h1>
+        <p *ngIf="playgroundContext as context; else introduction">
+          {{ context.solutionTitle }} · {{ context.currentStepName }}
+        </p>
+        <ng-template #introduction>
+          <p *ngIf="selectedAi.group === 'elder'; else specialist">Explore ideas with an AI guide inspired by {{ selectedAi.name }}.</p>
+          <ng-template #specialist><p>{{ selectedAi.intro }}</p></ng-template>
+        </ng-template>
       </section>
 
       <div *ngIf="isLoadingSession" class="conversation-loading">
@@ -379,38 +320,52 @@
         </div>
 
         <div class="composer">
-          <label class="composer__attach" title="Attach a document">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12.5l6.4-6.4a3 3 0 114.2 4.2l-8.1 8.1a5 5 0 11-7.1-7.1L12 2.7" />
-            </svg>
-            <input type="file" hidden (change)="handleFile($event)" accept=".pdf,.doc,.docx,.txt" />
-          </label>
-          <textarea
-            [(ngModel)]="prompt"
-            (keydown)="handleComposerKeydown($event)"
-            rows="1"
-            [placeholder]="'Message ' + getDisplayName(selectedAi) + '…'"
-            aria-label="Chat message"
-          ></textarea>
-          <button
-            type="button"
-            class="composer__send"
-            (click)="submitPrompt()"
-            [disabled]="uploading || (!prompt.trim() && !previews.length)"
-            aria-label="Send message"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-6 6l6-6 6 6" />
-            </svg>
+          <textarea #message [(ngModel)]="prompt" (keydown)="handleComposerKeydown($event)"
+            rows="1" [placeholder]="'Ask ' + getDisplayName(selectedAi) + ' anything…'" aria-label="Chat message"></textarea>
+          <div class="composer-tools">
+            <input #file type="file" hidden (change)="handleFile($event)" accept=".pdf,.doc,.docx,.txt" />
+            <button type="button" class="icon-button" (click)="file.click()" title="Attach a document" aria-label="Attach a document">
+              <svg viewBox="0 0 24 24"><path d="m8 12 6.5-6.5a3.5 3.5 0 0 1 5 5l-9 9a5.5 5.5 0 0 1-7.8-7.8l9-9M8 12a1.5 1.5 0 0 0 2.1 2.1l6.4-6.4"/></svg>
+            </button>
+            <button class="guide-button" type="button" aria-haspopup="dialog" (click)="guideDialog.showModal()"
+              [attr.aria-label]="'Change AI guide, currently ' + selectedAi.name" title="Change AI guide">
+              <img [src]="selectedAi.avatarPath" alt="" width="24" height="24">
+              <span>{{ getDisplayName(selectedAi) }}</span>
+              <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button
+              type="button"
+              class="composer__send"
+              (click)="submitPrompt()"
+              [disabled]="uploading || (!prompt.trim() && !previews.length)"
+              aria-label="Send message"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m-6 6l6-6 6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="composer-meta" *ngIf="responses.length">Enter to send · Shift + Enter for a new line</div>
+      </footer>
+
+      <section class="starters" *ngIf="!responses.length && !isLoadingSession" aria-label="Suggested questions">
+        <p>Try a question</p>
+        <div class="starter-grid">
+          <button *ngFor="let starter of playgroundContext ? solutionPrompts : starterPrompts"
+            type="button" (click)="selectStarter(starter.question, message)">
+            <span [class]="starter.icon" [ngSwitch]="starter.icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" *ngSwitchCase="'leaf'"><path d="M20 3c-3 3-10 0-14 5a7 7 0 0 0 10 10c4-4 4-10 4-15ZM3 21l11-11"/></svg>
+              <svg viewBox="0 0 24 24" *ngSwitchCase="'people'"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 4 5"/></svg>
+              <svg viewBox="0 0 24 24" *ngSwitchCase="'signal'"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0"/><circle cx="12" cy="20" r="1"/></svg>
+              <svg viewBox="0 0 24 24" *ngSwitchCase="'sun'"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+            </span>
+            {{ starter.question }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 6 6m0 10V6h10"/></svg>
           </button>
         </div>
-        <div class="composer-meta">
-          <span>Enter to send · Shift + Enter for a new line</span>
-          <button *ngIf="returnTo" type="button" (click)="goBack()">Return to solution development</button>
-        </div>
-      </footer>
+      </section>
     </main>
-  </div>
   </div>
 
   <div

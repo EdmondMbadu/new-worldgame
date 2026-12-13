@@ -23,7 +23,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { ActivityService } from 'src/app/services/activity.service';
 import { DataService } from 'src/app/services/data.service';
 import { LanguageService } from 'src/app/services/language.service';
-import { ChatbotComponent } from '../chatbot/chatbot.component';
+import { PlaygroundChatComponent } from './playground-chat.component';
 import { PresenceService } from 'src/app/services/presence.service';
 import {
   StrategyReviewConflict,
@@ -119,7 +119,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   @Input() questionsTitles: string[] = [];
   @Input() stepNumber: number = 0;
   @Output() buttonInfoEvent = new EventEmitter<number>();
-  @ViewChild('buckyChat') buckyChat?: ChatbotComponent;
+  @ViewChild('buckyChat') buckyChat?: PlaygroundChatComponent;
   contentsArray: string[] = [];
   public isUpdatingContent = false;
   public editorInstance: any;
@@ -1898,7 +1898,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       this.clickedDisplayPopups[index] = false;
       this.displayPopups[index] = false;
     }
-    this.buckyChat?.openBot();
+    this.buckyChat?.openBot(index);
   }
 
   onHoverChangeTitle() {

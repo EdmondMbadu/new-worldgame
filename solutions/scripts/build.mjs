@@ -197,7 +197,7 @@ function ddAreaLink(dd, chapter) {
   return `<a class="dd-link" href="${href}"><span class="dd-link-k">Project Drawdown, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
 }
 
-function libraryPage(solutions, beyond, dd, e4c, gr, S, assets) {
+function libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets) {
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
   byArea.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   const words = solutions.reduce((n, s) => n + s.words, 0);
@@ -227,7 +227,7 @@ function libraryPage(solutions, beyond, dd, e4c, gr, S, assets) {
   const groups = byArea.map((g) => `<section class="group" id="${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue})">
   <header class="group-h"><h2><i aria-hidden="true"></i>${esc(g.name)}</h2><span class="count">${g.items.length} ${g.items.length === 1 ? 'solution' : 'solutions'}</span><p>${esc(AREAS[g.name].blurb)}</p></header>
   <div class="grid">${g.items.map((s) => card(s)).join('\n')}</div>
-${guideLinks(dd, e4c, gr, g.name)}
+${guideLinks(dd, e4c, gr, un, g.name)}
 </section>`).join('\n');
 
   const beyondHtml = beyond.groups.map((g) => `<div class="b-col"><h3>${esc(g.name)}</h3><ul>${g.links.map((l) => (l.guide
@@ -270,10 +270,11 @@ ${bar()}
     <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
   <nav class="hero-guides" aria-labelledby="guides-h">
-    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Three more libraries, every entry summarised in plain words.</p></div>
+    <div class="hero-guides-l"><h2 id="guides-h">Reading guides</h2><p>Four more libraries, every entry summarised in plain words.</p></div>
     <a href="${DD_URL}" style="--area:var(--climate)"><span class="hg-t"><i aria-hidden="true"></i>Project Drawdown, in brief</span><span class="hg-d">${dd.solutions.length} climate solutions, each with Drawdown’s verdict and impact.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
     <a href="${E4C_URL}" style="--area:var(--water)"><span class="hg-t"><i aria-hidden="true"></i>Engineering for Change, in brief</span><span class="hg-d">${e4c.total.toLocaleString('en-US')} technologies for water, energy, health, farming and shelter.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
     <a href="${GR_URL}" style="--area:var(--environment)"><span class="hg-t"><i aria-hidden="true"></i>Granary of Solutions, in brief</span><span class="hg-d">The COP30 Action Agenda’s ${gr.solutions.length} priority solutions and ${gr.banks.length} banks of proven climate action.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
+    <a href="${UN_URL}" style="--area:var(--governance)"><span class="hg-t"><i aria-hidden="true"></i>UNDP Solutions Mapping, in brief</span><span class="hg-d">${un.items.length} grassroots solutions and experiments from UNDP’s Accelerator Labs in ${un.places} countries.</span><span class="hg-go">Read the guide ${ICON.arrow}</span></a>
   </nav>
 </section>
 
@@ -327,6 +328,10 @@ ${groups}
       <a class="dd-feature gr-feature" href="${GR_URL}">
         <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>Granary of Solutions, in brief</strong><span>The ${gr.solutions.length} priority solutions of the COP30 Action Agenda and ${gr.banks.length} banks of proven climate action it points to, from case-study libraries to open databases, each in plain words with a link to the source.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
         ${grBar(gr)}
+      </a>
+      <a class="dd-feature un-feature" href="${UN_URL}">
+        <span class="dd-feature-t"><span class="eyebrow">Reading guide</span><strong>UNDP Solutions Mapping, in brief</strong><span>${un.items.length} posts from UNDP’s Accelerator Labs on solutions people found for themselves, from ${un.places} countries, by theme, each in a plain line with a link to the original.</span><span class="dd-feature-go">Read the guide ${ICON.arrow}</span></span>
+        ${unBar(un)}
       </a>
     </div>
     <div class="b-grid">${beyondHtml}</div>
@@ -1079,8 +1084,144 @@ function grAreaLink(gr, area) {
   return `<a class="dd-link" href="${GR_URL}${a ? `#${a.id}` : ''}" style="--area:var(--${a ? a.hue : 'environment'})"><span class="dd-link-k">Granary of Solutions, in brief</span><span class="dd-link-t">${esc(line)}</span>${ICON.arrow}</a>`;
 }
 
+// ---------------------------------------------------------------- UNDP Solutions Mapping, in brief
+// A reading guide to what UNDP's Accelerator Labs have published under "solutions mapping":
+// one page by theme, every post summarised in our own words and linked to the original.
+const UN_SLUG = 'undp';
+const UN_URL = `${BASE}/${UN_SLUG}/`;
+// Library areas that a theme speaks to.
+const UN_AREA = { Climate: 'C', Environment: 'N', Water: 'N', Energy: 'E', Food: 'F', Health: 'H', Economy: 'L', Poverty: 'L', Education: 'Y', Governance: 'G', 'Human Rights': 'G' };
+
+export function loadUndp() {
+  const un = JSON.parse(readFileSync(at('data/undp/undp.json'), 'utf8'));
+  const themes = new Map(un.themes.map((t) => [t.id, t]));
+  const regionOf = new Map(Object.entries(un.regions).flatMap(([id, [, places]]) => places.map((p) => [p, id])));
+  const seen = new Set();
+  un.items = readFileSync(at('data/undp/items.txt'), 'utf8').split('\n').filter((l) => l.trim()).map((line, k) => {
+    const f = line.split('|').map((x) => x.trim());
+    if (f.length !== 7) throw new Error(`UNDP items.txt line ${k + 1} has ${f.length} fields.`);
+    const [theme, place, type, date, p, title, note] = f;
+    if (!themes.has(theme) || !regionOf.has(place) || !title || !note || !p.startsWith('/') || (date && !/^\d{4}-\d\d-\d\d$/.test(date))) throw new Error(`Bad UNDP entry on line ${k + 1}: ${title}`);
+    const anchor = `u-${p.replace(/\/$/, '').split('/').pop().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64)}`;
+    if (seen.has(anchor)) throw new Error(`UNDP entry listed twice: ${p}`);
+    seen.add(anchor);
+    return { theme, place, region: regionOf.get(place), type, date, url: un.source.base + p, title, note, anchor };
+  });
+  const when = (x) => x.date || '0000';
+  for (const t of un.themes) t.items = un.items.filter((x) => x.theme === t.id).sort((a, b) => when(b).localeCompare(when(a)) || a.title.localeCompare(b.title));
+  un.places = new Set(un.items.map((x) => x.place).filter((p) => p !== 'Global')).size;
+  un.years = [...new Set(un.items.map((x) => x.date.slice(0, 4)).filter(Boolean))].sort();
+  return un;
+}
+
+const unDate = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+
+function unEntry(x) {
+  const find = fold([x.title, x.place, x.note].join(' '));
+  const facts = [x.place, x.type, unDate(x.date)].filter(Boolean).map((s) => `<span>${esc(s)}</span>`).join('');
+  return `<article class="dd-s e4c-s un-s" id="${x.anchor}" data-v="${x.region}" data-f="${esc(find)}">
+<h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}${ICON.out}</a></h3>
+<p class="dd-note">${esc(x.note)}</p>
+<p class="dd-fig">${facts}</p>
+</article>`;
+}
+
+function unBar(un, { links = false } = {}) {
+  const seg = (t) => {
+    const inner = `<b>${t.items.length}</b><small>${esc(t.short)}</small>`;
+    const style = `--area:var(--${t.hue});flex:${t.items.length} 1 0`;
+    return links ? `<a href="#${t.slug}" style="${style}" title="${esc(t.name)}">${inner}</a>` : `<span style="${style}">${inner}</span>`;
+  };
+  return `<div class="e4c-bar gr-bar un-bar" ${links ? 'role="navigation" aria-label="Themes"' : `role="img" aria-label="${un.themes.map((t) => `${t.items.length} on ${t.name.toLowerCase()}`).join(', ')}"`}>${un.themes.map(seg).join('')}</div>`;
+}
+
+function undpPage(un, S, assets) {
+  const read = new Date(`${un.source.read}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const words = [...un.items.map((x) => x.note), ...un.themes.map((t) => t.intro)].join(' ').split(/\s+/).length + 400;
+  const minutes = Math.round(words / 230);
+  const toc = [['how', 'How to read this guide'], ...un.themes.map((t) => [t.slug, t.name]), ['credits', 'About this guide']].map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('');
+  const chapters = un.themes.map((t) => `<section class="sec dd-ch" id="${t.slug}" data-kind="dd" style="--area:var(--${t.hue})">
+<h2><a class="anchor" href="#${t.slug}" aria-hidden="true" tabindex="-1">#</a>${esc(t.name)}</h2>
+<p class="dd-count">${t.items.length} posts, newest first</p>
+<p>${esc(t.intro)}</p>
+<div class="dd-tier">${t.items.map(unEntry).join('\n')}</div>
+</section>`).join('\n');
+  const count = (r) => un.items.filter((x) => x.region === r).length;
+  const filters = [['', 'All', un.items.length], ...Object.entries(un.regions).map(([id, [name]]) => [id, name, count(id)])]
+    .map(([v, l, c]) => `<button class="chip${v ? '' : ' is-on'}" type="button" data-filter="${v}" data-label="${v === 'global' ? 'from the global network' : `in ${l}`}" aria-pressed="${v ? 'false' : 'true'}">${l} <b>${c}</b></button>`).join('');
+  const description = `A plain-language guide to ${un.items.length} posts from UNDP’s Accelerator Labs on solutions mapping: grassroots solutions and experiments from ${un.places} countries and regions, each summarised and linked to the original.`;
+  return `${head({
+    title: 'UNDP Solutions Mapping, in brief · Solutions Library', description, url: UN_URL, css: assets.css, type: 'article', image: `${SITE}%S%/images/governance.jpg`,
+    fonts: ['instrument-serif-400', 'source-serif-400', 'dm-sans-400'],
+    jsonld: {
+      '@context': 'https://schema.org', '@type': 'Article', headline: 'UNDP Solutions Mapping, in brief', description, url: `${SITE}${UN_URL}`, inLanguage: 'en',
+      author: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE }, publisher: { '@type': 'Organization', name: 'Global Solutions Lab', url: SITE },
+      isBasedOn: { '@type': 'WebPage', name: 'Solutions mapping', url: un.source.url, publisher: { '@type': 'Organization', name: 'United Nations Development Programme' } },
+    },
+  })}
+<body class="read guide un" style="--area:var(--governance)">
+<a class="skip" href="#text">Skip to the guide</a>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div>
+${bar({ back: true })}
+<article class="doc">
+  <header class="doc-h">
+    <p class="crumbs"><a href="${BASE}/#beyond" class="area"><i aria-hidden="true"></i>Beyond our library</a><span class="kind">A reading guide</span></p>
+    <h1>UNDP Solutions Mapping, in brief</h1>
+    <p class="subtitle">${un.items.length} posts from UNDP’s Accelerator Labs on solutions people found for themselves, from ${un.places} countries and regions, each in a plain line with a link to the original.</p>
+    <p class="meta"><span>${un.items.length} posts</span><span>${un.themes.length} themes</span><span>${un.years[0]}–${un.years[un.years.length - 1]}</span><span>${minutes} min read</span><a href="${esc(un.source.url)}" target="_blank" rel="noopener">Open on undp.org${ICON.out}</a></p>
+  </header>
+  <figure class="doc-cover"><img src="%S%/images/governance.jpg" width="960" height="640" alt="" decoding="async" fetchpriority="high"><figcaption>Illustration from the Solutions Library’s governance collection.</figcaption></figure>
+  <div class="doc-body">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-in">
+        <p class="toc-l">Contents</p>
+        <ol id="toc">${toc}</ol>
+        <a class="toc-build" href="${esc(un.source.labs)}" target="_blank" rel="noopener">Accelerator Labs ${ICON.out}</a>
+      </div>
+    </aside>
+    <div class="text" id="text">
+      <section class="brief" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" class="brief-l">How to read this guide</h2>
+        <p>UNDP’s <a href="${esc(un.source.labs)}" target="_blank" rel="noopener">Accelerator Labs</a>, a network of teams in more than a hundred countries, start from a simple idea: the people living with a problem have often already found a way round it. Each Lab has a <b>head of solutions mapping</b> whose job is to go out and find those fixes, from a farmer’s trick against a weed to a neighbourhood’s improvised internet network, and then help test and grow the promising ones.</p>
+        <p>UNDP tags what the Labs publish about this work “solutions mapping”: blogs, studies, stories and news from ${un.places} countries and regions, most written between 2020 and 2023. This guide sorts all ${un.items.length} posts into ${un.themes.length} themes and sums up each in a line, so you can find the grassroots solutions and the lessons worth following.</p>
+        <p class="dd-small">Some posts describe a single invention, some a whole system, and some the Labs’ own methods; a few press releases are only loosely about solutions. Use the buttons to see one region at a time, or search for a country or a word.</p>
+      </section>
+      ${unBar(un, { links: true })}
+      <div class="dd-tools" id="dd-tools" data-noun="post">
+        <div class="e4c-filters" role="group" aria-label="Show posts from">${filters}</div>
+        <form class="dd-find" role="search" id="dd-find">
+          <label class="sr" for="dd-q">Find a post in this guide</label>
+          ${ICON.search}
+          <input id="dd-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a post — try “plastic”, “Nepal” or “drought”" enterkeyhint="search">
+          <button class="clear" type="button" id="dd-clear" hidden>Clear</button>
+        </form>
+        <p class="dd-status" id="dd-status" aria-live="polite" hidden></p>
+      </div>
+${chapters}
+      <p class="dd-none" id="dd-none" hidden>Nothing in the guide matches. Try a broader word, or <a href="${UN_URL}">show every post</a>.</p>
+      <section class="sec dd-credits" id="credits" aria-labelledby="credits-h">
+        <h2 id="credits-h">About this guide</h2>
+        <p>The titles, places, types, dates and links are those of the posts UNDP lists under <a href="${esc(un.source.url)}" target="_blank" rel="noopener">solutions mapping</a>, read in ${read}. The summaries, themes and introductions are the Global Solutions Lab’s own, written to help you find your way in. Where UNDP lists the same post twice, or in a second language, we show it once; one listed page no longer opens and is left out. Several older posts now open on the Labs’ Medium blogs. Read the original before you rely on a detail.</p>
+        <p>Ready to use one of these in a strategy of your own? <a href="/start-a-solution">Start a solution</a> in the Global Solutions Lab builder, or see how Lab teams have done it in the <a href="${BASE}/">Solutions Library</a>.</p>
+      </section>
+    </div>
+  </div>
+</article>
+${foot()}
+<button class="toc-fab" id="toc-fab" type="button" aria-controls="toc-sheet" aria-expanded="false">${ICON.list}<span>Contents</span></button>
+<div class="sheet" id="toc-sheet" hidden><div class="sheet-in"><p class="toc-l">Contents</p><ol>${toc}</ol></div></div>
+<script type="module" src="${assets.guide}"></script>
+</body>
+</html>`;
+}
+
+function unAreaLink(un, area) {
+  const t = un.themes.find((x) => x.id === UN_AREA[area]);
+  return `<a class="dd-link" href="${UN_URL}#${t.slug}" style="--area:var(--${t.hue})"><span class="dd-link-k">UNDP Solutions Mapping, in brief</span><span class="dd-link-t">${t.items.length} grassroots solutions and experiments on ${esc(t.name.toLowerCase())} from UNDP’s Accelerator Labs.</span>${ICON.arrow}</a>`;
+}
+
 // The guides at the foot of a library area: Drawdown's chapter and E4C's sectors that speak to it.
-function guideLinks(dd, e4c, gr, area) {
+function guideLinks(dd, e4c, gr, un, area) {
   const links = [];
   if (area in DD_AREA_CHAPTER) links.push(ddAreaLink(dd, DD_AREA_CHAPTER[area]));
   for (const [id, chapter] of E4C_AREA[area] || []) {
@@ -1091,6 +1232,7 @@ function guideLinks(dd, e4c, gr, area) {
     links.push(`<a class="dd-link" href="${sec.url}${ch ? `#${ch.id}` : ''}" style="--area:var(--${sec.hue})"><span class="dd-link-k">Engineering for Change, in brief</span><span class="dd-link-t">${count} ${esc(what)} from the E4C library, each summarised in a line.</span>${ICON.arrow}</a>`);
   }
   if (area in GR_AREA) links.push(grAreaLink(gr, area));
+  if (area in UN_AREA) links.push(unAreaLink(un, area));
   return links.length ? `<div class="dd-links">${links.join('')}</div>` : '';
 }
 
@@ -1129,7 +1271,8 @@ export async function buildSolutions({ quiet = false } = {}) {
   const dd = loadDrawdown();
   const e4c = loadE4C();
   const gr = loadGranary();
-  const guideSlugs = [DD_SLUG, E4C_SLUG, GR_SLUG, ...e4c.sectors.map((s) => `${E4C_SLUG}-${s.id}`)];
+  const un = loadUndp();
+  const guideSlugs = [DD_SLUG, E4C_SLUG, GR_SLUG, UN_SLUG, ...e4c.sectors.map((s) => `${E4C_SLUG}-${s.id}`)];
   for (const s of solutions) if (guideSlugs.includes(s.slug)) throw new Error(`A solution's slug clashes with a reading guide at ${BASE}/${s.slug}/.`);
   const dist = at('dist');
   rmSync(dist, { recursive: true, force: true });
@@ -1150,6 +1293,7 @@ export async function buildSolutions({ quiet = false } = {}) {
   hash.update(readFileSync(at('data/e4c/e4c.json')));
   for (const f of readdirSync(at('data/e4c')).sort()) hash.update(readFileSync(at('data/e4c', f)));
   for (const f of readdirSync(at('data/granary')).sort()) hash.update(readFileSync(at('data/granary', f)));
+  for (const f of readdirSync(at('data/undp')).sort()) hash.update(readFileSync(at('data/undp', f)));
   const S = `${BASE}/s-${hash.digest('hex').slice(0, 10)}`;
   const sdir = path.join(dist, S.slice(BASE.length + 1));
   cpSync(at('public'), sdir, { recursive: true });
@@ -1167,6 +1311,7 @@ export async function buildSolutions({ quiet = false } = {}) {
   // The E4C products, so a library search can point into that guide; fetched on first search.
   writeFileSync(path.join(sdir, 'e4c-index.json'), JSON.stringify(e4c.all.map((p) => [p.anchor, p.sector, p.name, fold(`${p.category} ${p.maker}`)])));
   // The Granary's solutions and banks, for the same purpose.
+  writeFileSync(path.join(sdir, 'undp-index.json'), JSON.stringify(un.items.map((x) => [x.anchor, x.title, fold(x.place)])));
   writeFileSync(path.join(sdir, 'granary-index.json'), JSON.stringify([...gr.solutions, ...gr.banks].map((x) => [x.anchor, x.name, fold(x.org || gr.axes.find((a) => a.id === x.axis).short)])));
 
   const result = await build({
@@ -1174,7 +1319,7 @@ export async function buildSolutions({ quiet = false } = {}) {
     bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020',
     outdir: path.join(dist, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'shared-[hash]',
     legalComments: 'none', metafile: true, logLevel: 'warning',
-    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`), __GR_INDEX__: JSON.stringify(`${S}/granary-index.json`) },
+    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`), __GR_INDEX__: JSON.stringify(`${S}/granary-index.json`), __UN_INDEX__: JSON.stringify(`${S}/undp-index.json`) },
   });
   const out = Object.keys(result.metafile.outputs);
   const pick = (name) => `${BASE}/assets/${path.basename(out.find((f) => path.basename(f).startsWith(`${name}-`) && f.endsWith('.js')))}`;
@@ -1184,13 +1329,15 @@ export async function buildSolutions({ quiet = false } = {}) {
   const assets = { css: `${BASE}/assets/${cssName}`, library: pick('library'), reader: pick('reader'), guide: pick('guide') };
 
   const fill = (html) => html.replaceAll('%S%', S);
-  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, e4c, gr, S, assets)));
+  writeFileSync(path.join(dist, 'index.html'), fill(libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets)));
   mkdirSync(path.join(dist, E4C_SLUG), { recursive: true });
   writeFileSync(path.join(dist, E4C_SLUG, 'index.html'), fill(e4cHubPage(e4c, S, assets)));
   for (const sec of e4c.sectors) {
     mkdirSync(path.join(dist, `${E4C_SLUG}-${sec.id}`), { recursive: true });
     writeFileSync(path.join(dist, `${E4C_SLUG}-${sec.id}`, 'index.html'), fill(e4cSectorPage(e4c, sec, S, assets)));
   }
+  mkdirSync(path.join(dist, UN_SLUG), { recursive: true });
+  writeFileSync(path.join(dist, UN_SLUG, 'index.html'), fill(undpPage(un, S, assets)));
   mkdirSync(path.join(dist, GR_SLUG), { recursive: true });
   writeFileSync(path.join(dist, GR_SLUG, 'index.html'), fill(granaryPage(gr, S, assets)));
   mkdirSync(path.join(dist, DD_SLUG), { recursive: true });
@@ -1209,7 +1356,7 @@ ${foot()}
 </html>`));
 
   // Search engines: a sitemap of every page.
-  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, `${SITE}${GR_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
+  const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, `${SITE}${GR_URL}`, `${SITE}${UN_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
   writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
   if (!quiet) {
@@ -1218,6 +1365,7 @@ ${foot()}
     console.log(`Solutions Library built: ${solutions.length} solutions`);
     console.log(`  library page ${gz(path.join(dist, 'index.html'))} KiB gzip · css ${gz(path.join(dist, 'assets', cssName))} KiB · library js ${gz(path.join(dist, assets.library.slice(BASE.length)))} KiB · reader js ${gz(path.join(dist, assets.reader.slice(BASE.length)))} KiB`);
     console.log(`  E4C guide ${e4c.total} products · hub ${gz(path.join(dist, E4C_SLUG, 'index.html'))} KiB · sector pages ${e4c.sectors.map((s) => gz(path.join(dist, `${E4C_SLUG}-${s.id}`, 'index.html'))).join(' / ')} KiB gzip`);
+    console.log(`  undp guide ${un.items.length} posts · ${gz(path.join(dist, UN_SLUG, 'index.html'))} KiB gzip`);
     console.log(`  granary guide ${gr.solutions.length} solutions + ${gr.banks.length} banks · ${gz(path.join(dist, GR_SLUG, 'index.html'))} KiB gzip`);
     console.log(`  drawdown guide ${gz(path.join(dist, DD_SLUG, 'index.html'))} KiB gzip · ${dd.solutions.length} solutions · guide js ${gz(path.join(dist, assets.guide.slice(BASE.length)))} KiB`);
     console.log(`  solution pages ${Math.min(...sizes).toFixed(1)}–${Math.max(...sizes).toFixed(1)} KiB gzip · search text ${gz(path.join(sdir, 'fulltext.json'))} KiB gzip (loaded on first search)`);
