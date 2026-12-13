@@ -1,17 +1,73 @@
-<div class="dark:bg-slate-900 min-h-screen ">
-    <app-navbar></app-navbar>
-    <section class="bg-white dark:bg-gray-900 mt-24">
-        <div class="py-8 lg:py-16 px-4 mx-auto md:max-w-screen-md max-w-md ">
-            <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-center text-gray-900 dark:text-white">{{ 'contactPage.heading' | translate }}</h2>
-            <p class="mb-4 font-light text-center text-gray-500 dark:text-gray-400 sm:text-xl">
-                {{ 'contactPage.description' | translate }}
-            </p>
-            <p class="mb-8 lg:mb-16 font-light text-center text-gray-500 dark:text-gray-400 sm:text-xl">
-                {{ 'contactPage.emailPrompt' | translate }}
-                <a target="_blank" href="mailto:{{ourEmail}}" class="text-blue-400">{{ ourEmail }}</a>
-            </p>
-           
+<app-lab-public-page>
+  <div class="lab-wrap">
+    <div class="contact">
+      <section>
+        <p class="lab-kicker">{{ 'contactPage.kicker' | translate }}</p>
+        <h1>
+          {{ 'contactPage.heading' | translate }} <em>{{ 'contactPage.accent' | translate }}</em>
+        </h1>
+        <p class="description">{{ 'contactPage.description' | translate }}</p>
+        <div class="address">
+          <a href="mailto:{{ ourEmail }}">{{ ourEmail }}</a>
+          <button
+            (click)="copy()"
+            [attr.aria-label]="'contactPage.copy' | translate"
+            [title]="'contactPage.copy' | translate"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="13" rx="2" />
+              <path d="M5 16H4a1 1 0 0 1-1-1V5q0-2 2-2h9q2 0 2 2" />
+            </svg>
+          </button>
         </div>
-      </section>  
-<app-footer></app-footer>
-</div>
+        <p role="status">{{ feedback() | translate }}</p>
+      </section>
+      <section class="letter">
+        <header>
+          <h2>{{ 'contactPage.emailPrompt' | translate }}</h2>
+          <div class="stamp" aria-hidden="true">
+            <img src="/assets/img/gsl-logo.png" width="48" height="48" alt="" />
+            <svg viewBox="0 0 120 65">
+              <circle cx="85" cy="33" r="28" />
+              <circle cx="85" cy="33" r="23" />
+              <path d="M1 16q15-8 30 0t30 0t30 0M1 24q15-8 30 0t30 0t30 0M1 32q15-8 30 0t30 0t30 0" />
+            </svg>
+          </div>
+        </header>
+        @for (id of [0, 1, 2, 3]; track id) {
+          @let topic = 'contactPage.topics.' + id;
+          <a [href]="mailto(topic)">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              @switch (id) {
+                @case (0) {
+                  <circle cx="9" cy="8" r="3.5" />
+                  <path d="M2 20a7 7 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 7m1 2q5 1 5 6" />
+                }
+                @case (1) {
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M3 10h18M8 3v4m8-4v4m-8 8h3" />
+                }
+                @case (2) {
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="m5.5 5.5 3.6 3.6m5.8 5.8 3.6 3.6m0-13-3.6 3.6m-5.8 5.8-3.6 3.6" />
+                }
+                @default {
+                  <path d="M4 17a9 9 0 1 1 4 3l-5 1zM8 12h.2m3.8 0h.2m3.8 0h.2" />
+                }
+              }
+            </svg>
+            {{ topic | translate }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5H6m13 0v13" /></svg>
+          </a>
+        }
+      </section>
+    </div>
+    <nav>
+      <a routerLink="/our-team">{{ 'contactPage.team' | translate }} <span aria-hidden="true">→</span></a>
+      <a routerLink="/archive-pictures"
+        >{{ 'contactPage.photos' | translate }} <span aria-hidden="true">→</span></a
+      >
+    </nav>
+  </div>
+</app-lab-public-page>

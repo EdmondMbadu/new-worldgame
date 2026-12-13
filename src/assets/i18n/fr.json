@@ -2248,34 +2248,48 @@
   },
   "ourTeamPage": {
     "human": {
-      "heading": "Notre équipe humaine comprend",
+      "kicker": "Notre équipe",
+      "heading": "Les visages",
+      "accent": "du Lab",
+      "intro": "Nous créons les outils qui aident les équipes à transformer leurs idées en solutions concrètes.",
+      "bio": "Découvrir {{name}}",
+      "previous": "Personne précédente",
+      "next": "Personne suivante",
+      "more": "En savoir plus sur Medard",
       "members": {
         "medard": {
           "title": "Directeur d'EarthGame, concepteur du Global Solutions Lab",
-          "description": "Medard dirige l’organisation de recherche et développement à but non lucratif EarthGame et a cofondé le World Game Institute. Il pilote également BigPictureSmallWorld et le Global Solutions Lab, est auteur d’ouvrages sur l’énergie, l’alimentation, les multinationales et la planification stratégique, et éditeur de trois volumes consacrés aux options globales."
+          "description": "Medard dirige l’organisation de recherche et développement à but non lucratif EarthGame et a cofondé le World Game Institute. Il pilote également BigPictureSmallWorld et le Global Solutions Lab, est auteur d’ouvrages sur l’énergie, l’alimentation, les multinationales et la planification stratégique, et éditeur de trois volumes consacrés aux options globales.",
+          "role": "Directeur d’EarthGame"
         },
         "jim": {
           "title": "Responsable IA, concepteur du Global Solutions Lab",
-          "description": "Jim supervise l’ensemble des développements IA chez EarthGame et fait partie des esprits créatifs qui façonnent l’expérience Global Solutions Lab."
+          "description": "Jim supervise l’ensemble des développements IA chez EarthGame et fait partie des esprits créatifs qui façonnent l’expérience Global Solutions Lab.",
+          "role": "Responsable IA"
         },
         "edmond": {
           "title": "Développeur principal, concepteur du Global Solutions Lab",
-          "description": "Edmond dirige le développement logiciel, construit des architectures évolutives, soutient l’équipe et garantit des livraisons fiables et de haute qualité."
+          "description": "Edmond dirige le développement logiciel, construit des architectures évolutives, soutient l’équipe et garantit des livraisons fiables et de haute qualité.",
+          "role": "Développeur principal"
         },
         "rain": {
           "title": "Designer UI/UX et développeur logiciel",
-          "description": "Rain conçoit des interfaces intuitives et les transforme en logiciels fonctionnels et robustes afin que chaque interaction reste fluide."
+          "description": "Rain conçoit des interfaces intuitives et les transforme en logiciels fonctionnels et robustes afin que chaque interaction reste fluide.",
+          "role": "Design et développement UI/UX"
         },
         "baruch": {
           "title": "Développeur d’outils logiciels",
-          "description": "Baruch crée les outils internes – cartes interactives, équipes logicielles autonomes, recherches de partenaires – qui accélèrent la sensibilisation et le financement."
+          "description": "Baruch crée les outils internes – cartes interactives, équipes logicielles autonomes, recherches de partenaires – qui accélèrent la sensibilisation et le financement.",
+          "role": "Développeur d’outils"
         }
       }
     },
     "ai": {
-      "heading": "Notre équipe IA",
-      "subheading": "L’équipe d’IA de Global Solutions Lab",
-      "cta": "Discuter avec les IA",
+      "heading": "Découvrez nos",
+      "accent": "guides IA",
+      "subheading": "Choisissez un guide pour explorer une autre facette de votre projet.",
+      "cta": "Voir tous les guides IA",
+      "chat": "Discuter avec {{name}}",
       "members": {
         "zara": {
           "description": "{{name}} s’inspire de la philosophie sud-africaine d’ubuntu – « je suis parce que nous sommes ». Elle raconte des histoires humaines qui aident les joueurs à comprendre la pauvreté (ODD 1) et les inégalités (ODD 10)."
@@ -2302,19 +2316,38 @@
     }
   },
   "contactPage": {
-    "heading": "Contactez-nous",
-    "description": "Un problème technique ? Envie de nous faire part d’un retour sur une fonctionnalité bêta ? Besoin de précisions pour soutenir Global Solutions Lab ? Dites-le-nous.",
-    "emailPrompt": "Écrivez-nous à",
+    "heading": "Parlons",
+    "description": "Organisez un Solution-a-thon, demandez une démonstration ou posez une question. Choisissez un sujet pour écrire à notre équipe.",
+    "emailPrompt": "Écrire à l’équipe",
     "alerts": {
       "completeFields": "Remplissez tous les champs",
       "invalidEmail": "Saisissez une adresse courriel valide"
-    }
+    },
+    "kicker": "Contacter le Lab",
+    "accent": "ensemble.",
+    "copy": "Copier l’adresse",
+    "copied": "Adresse copiée",
+    "failed": "Sélectionnez l’adresse ci-dessus pour la copier.",
+    "topics": [
+      "Organiser un Solution-a-thon",
+      "Planifier une démonstration",
+      "Obtenir de l’aide",
+      "Poser une question générale"
+    ],
+    "team": "Découvrir l’équipe",
+    "photos": "Voir les archives photo"
   },
   "privacyPage": {
     "heading": "Politique de confidentialité",
     "paragraph1": "Global Solutions Lab ne divulguera, ne vendra ni ne mettra jamais à disposition des tiers les informations personnelles obtenues lors de vos interactions avec la plateforme.",
     "paragraph2": "Les solutions rédigées dans la plateforme seront rendues publiques afin que le monde entier puisse les consulter et les utiliser au bénéfice de tous.",
-    "imageAlt": "Illustration sur la confidentialité"
+    "imageAlt": "Illustration sur la confidentialité",
+    "title": "Politique de",
+    "accent": "confidentialité",
+    "personal": "Informations personnelles",
+    "solutions": "Solutions publiées",
+    "contact": "Poser une question",
+    "rights": "Propriété intellectuelle et code d’honneur"
   },
   "careersPage": {
     "heading": "Stage chez Global Solutions Lab",
@@ -2333,14 +2366,37 @@
     "imageAlt2": "Illustration d’équipe au travail"
   },
   "archivePictures": {
-    "eyebrow": "Archives",
-    "heading": "Archive photo du GSL",
-    "description": "Les participants précédents du Lab venaient de :",
+    "eyebrow": "Archives photo",
+    "heading": "Le Lab",
+    "description": "D’où viennent les participants",
     "countries": "Espagne, France, Allemagne, Angleterre, Irlande, Pologne, Géorgie, Lituanie, Ukraine, Tanzanie, Nigeria, Ghana, Cameroun, Soudan, Soudan du Sud, Sénégal, Côte d'Ivoire, Kenya, Ouganda, Zimbabwe, Afrique du Sud, RD Congo, Congo, Mozambique, Gabon, Togo, Haïti, Canada, Mexique, Honduras, Venezuela, Chine, Hong Kong, Vietnam, Singapour, Thaïlande, Japon, Nouvelle-Zélande, Australie, Inde, Pakistan, Bangladesh, Palestine, Émirats arabes unis, Arabie saoudite, Népal, Turquie, ainsi que de nombreux États américains.",
     "viewLabel": "Voir",
-    "galleryAlt": "Participant des archives",
+    "galleryAlt": "Photo des archives du Global Solutions Lab",
     "modalCloseLabel": "Fermer l'image plein écran",
-    "modalAlt": "Affichage plein écran des archives"
+    "modalAlt": "Affichage plein écran des archives",
+    "accent": "en images",
+    "intro": "Du World Game de 1969 au Global Solutions Lab d’aujourd’hui, découvrez les visages autour de la table.",
+    "browse": "Voir les photos",
+    "places": "Nos origines",
+    "collection": "La collection",
+    "slides": "Diaporama",
+    "pauseSlides": "Suspendre le diaporama",
+    "rotate": "Faire tourner le globe",
+    "pause": "Arrêter le globe",
+    "groups": {
+      "all": "Toutes",
+      "workshop": "En atelier",
+      "stage": "Sur scène",
+      "people": "Portraits",
+      "history": "World Game"
+    },
+    "loading": "Chargement des photos…",
+    "failed": "Impossible de charger la collection.",
+    "empty": "Il n’y a pas encore de photos.",
+    "retry": "Réessayer",
+    "close": "Fermer",
+    "previous": "Photo précédente",
+    "next": "Photo suivante"
   },
   "chatbot": {
     "imageGeneration": {

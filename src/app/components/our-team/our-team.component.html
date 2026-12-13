@@ -1,219 +1,244 @@
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-cyan-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-  <app-navbar></app-navbar>
+@let member = user();
+<app-navbar
+  [sideBarSmall]="true"
+  [sideBarBig]="false"
+  [showMoreOrLess]="false"
+  [email]="member?.email || ''"
+  [firstName]="member?.firstName || ''"
+  [lastName]="member?.lastName || ''"
+  [path]="member?.email ? 'home' : ''"
+  current=""
+/>
 
-  <!-- ── HUMAN TEAM ────────────────────────────────────────── -->
-  <section class="pt-28 pb-12">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="text-center">
-        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          {{ 'ourTeamPage.human.heading' | translate }}
-        </h2>
+<main class="lab-workspace" [class.guest]="!member?.email">
+  <div class="lab-wrap">
+    <header class="lab-mast">
+      <div>
+        <p class="lab-kicker">{{ 'ourTeamPage.human.kicker' | translate }}</p>
+        <h1>
+          {{ 'ourTeamPage.human.heading' | translate }} <em>{{ 'ourTeamPage.human.accent' | translate }}</em>
+        </h1>
+        <p class="intro">{{ 'ourTeamPage.human.intro' | translate }}</p>
       </div>
-
-      <div class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        <!-- Card -->
-        <div
-          *ngFor="let t of ourTeam"
-          class="group relative h-full overflow-hidden rounded-2xl border border-slate-200/60 bg-white/80 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800/60 dark:bg-slate-900/60 backdrop-blur supports-[backdrop-filter]:bg-white/60"
-        >
-         <!-- Media -->
-        <div
-          class="relative aspect-[4/3]"
-          [ngClass]="t.fit === 'contain' ? 'bg-white dark:bg-slate-900' : ''"
-        >
-          <img
-            [src]="t.profilePicPath"
-            [alt]="t.name"
-            class="absolute inset-0 h-full w-full"
-            [ngClass]="t.fit === 'contain' ? 'object-contain' : 'object-cover'"
-            loading="lazy"
+      <svg class="globe" viewBox="0 0 320 164" aria-hidden="true">
+        <circle cx="184" cy="82" r="72" fill="var(--lab-tint)" stroke="none" />
+        <g transform="rotate(-14 184 82)">
+          <path d="M112 82l10-36 26-26 36-10 36 10 26 26 10 36-10 36-26 26-36 10-36-10-26-26Z" />
+          <path
+            d="M112 82l39-18 33-54 33 54 39 18-39 21-33 51-33-51ZM122 46l29 18h66l29-18M122 118l29-15h66l29 15M148 20l3 44-29 54 26 26 3-41 33-39 33 39 3 41M220 20l-3 44 29 54M148 20l36 44 36-44M122 46l29 57 33 51 33-51 29-57M151 64l33 39 33-39M148 144l36-41 36 41"
           />
-          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/10 via-transparent"></div>
-        </div>
+          <g fill="currentColor">
+            <circle cx="151" cy="64" r="3" />
+            <circle cx="217" cy="103" r="3" />
+            <circle cx="148" cy="20" r="2.6" />
+            <circle cx="122" cy="118" r="2.6" />
+            <circle cx="246" cy="46" r="2.6" />
+          </g>
+        </g>
+        <path d="M4 122C94 186 324 66 303 32Q294 17 243 29" stroke-dasharray="3 5" />
+        <circle cx="75" cy="136" r="6" fill="#dea04e" stroke="none" />
+        <path d="M73 35v19m-9.5-9.5h19M281 116v12m-6-6h12" stroke-width="1.6" />
+      </svg>
+    </header>
 
+    <ng-template #portrait let-person>
+      <span class="portrait" aria-hidden="true">
+        {{ person.name[0] }}{{ person.name.split(' ')[1][0] }}
+        @if (person.contain) {
+          <img
+            class="backfill"
+            #backfill
+            [src]="person.profilePicPath"
+            alt=""
+            (error)="backfill.hidden = true"
+          />
+        }
+        <img
+          #photo
+          [src]="person.profilePicPath"
+          [class.contain]="person.contain"
+          alt=""
+          decoding="async"
+          (error)="photo.hidden = true"
+          (load)="photo.hidden = false"
+        />
+      </span>
+    </ng-template>
+    <ul class="people">
+      @for (person of ourTeam; track person.key; let i = $index) {
+        <li>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            (click)="openBio(i, biography)"
+            [attr.aria-label]="'ourTeamPage.human.bio' | translate: { name: person.name }"
+            [attr.aria-describedby]="person.key + '-role'"
+          >
+            <ng-container *ngTemplateOutlet="portrait; context: { $implicit: person }" />
+            <span class="caption">
+              <span class="name">{{ person.name }}</span>
+              <span class="role" [id]="person.key + '-role'">{{
+                'ourTeamPage.human.members.' + person.key + '.role' | translate
+              }}</span>
+            </span>
+            <span class="round"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg
+            ></span>
+          </button>
+        </li>
+      }
+    </ul>
 
-          <!-- Content (POLISHED TITLE STYLE) -->
-          <div class="p-6">
-            <!-- Eyebrow title -->
-            <p
-              *ngIf="t.title || t.titleKey"
-              class="text-[11px] md:text-xs font-semibold uppercase tracking-[0.14em]
-                     text-indigo-600 dark:text-indigo-400"
-            >
-              {{ t.titleKey ? (t.titleKey | translate) : t.title }}
-            </p>
-     
-
-
-            <!-- Name -->
-            <h3 class="mt-1 text-xl font-semibold leading-snug text-slate-900 dark:text-white">
-              {{ t.name }}
-            </h3>
-
-            <!-- micro accent -->
-            <span aria-hidden="true"
-                  class="mt-3 block h-0.5 w-10 rounded-full bg-gradient-to-r from-teal-500 to-indigo-600"></span>
-
-            <!-- Description -->
-            <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">
-              {{
-                t.descriptionKey
-                  ? (t.descriptionKey | translate : { name: t.name })
-                  : t.description
-              }}
-            </p>
-
-            <a
-              *ngIf="t.profileUrl"
-              [href]="t.profileUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="mt-4 inline-flex items-center text-sm font-semibold text-teal-700 transition hover:text-teal-800 hover:underline dark:text-teal-300 dark:hover:text-teal-200"
-            >
-              See more
-            </a>
-          </div>
-
-          <!-- subtle hover ring -->
-          <div
-            class="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-inset ring-indigo-500/0 transition-all duration-300 group-hover:ring-2 group-hover:ring-indigo-500/15"
-          ></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── AI TEAM ───────────────────────────────────────────── -->
-  <section id="ai-team" class="py-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="text-center">
-        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          {{ 'ourTeamPage.ai.heading' | translate }}
-        </h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-300">
-          {{ 'ourTeamPage.ai.subheading' | translate }}
-        </p>
-      </div>
-
-      <div class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        <!-- Card -->
-        <div
-          *ngFor="let t of aiOptions"
-          class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/60 bg-white/80 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800/60 dark:bg-slate-900/60 backdrop-blur supports-[backdrop-filter]:bg-white/60"
-        >
-          <!-- Media -->
-          <div class="relative aspect-[4/3]">
-            <img
-              [src]="t.profilePicPath"
-              [alt]="t.name"
-              class="absolute inset-0 h-full w-full object-cover"
-              loading="lazy"
-            />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/10 via-transparent"></div>
-          </div>
-
-          <!-- Content (AI unchanged) -->
-          <div class="flex flex-1 flex-col p-6">
-            <div class="flex items-center gap-2">
-              <span
-                *ngIf="t.title"
-                class="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                {{ t.title }}
-              </span>
-            </div>
-
-            <h3 class="mt-3 text-lg font-semibold leading-6 text-slate-900 dark:text-white">
-              {{ t.name }}
-            </h3>
-
-            <p class="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-300">
-              {{
-                t.descriptionKey
-                  ? (t.descriptionKey | translate : { name: t.name })
-                  : t.description
-              }}
-            </p>
-
-            <button
-              *ngIf="hasIntroVideo(t)"
-              type="button"
-              (click)="openIntroVideo(t)"
-              class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:border-teal-700/70 dark:bg-teal-900/25 dark:text-teal-200 dark:hover:bg-teal-900/40 dark:focus-visible:ring-offset-slate-900"
-              [attr.aria-label]="'Watch ' + t.name + ' introduction video'"
-            >
-              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-teal-600 text-white dark:bg-teal-400 dark:text-slate-950" aria-hidden="true">
-                <svg class="ml-px h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M6.3 3.7a1 1 0 0 1 1.05.08l7.1 5.3a1.15 1.15 0 0 1 0 1.84l-7.1 5.3A1 1 0 0 1 5.75 15.4V4.6a1 1 0 0 1 .55-.9Z" />
-                </svg>
-              </span>
-              Watch introduction
-            </button>
-          </div>
-
-          <div
-            class="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-inset ring-indigo-500/0 transition-all duration-300 group-hover:ring-2 group-hover:ring-indigo-500/15"
-          ></div>
-        </div>
-      </div>
-
-      <!-- CTA -->
-      <div class="mt-14 flex justify-center">
-        <a
-          routerLink="/other-ais"
-          class="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-teal-600 to-indigo-600 px-8 py-3 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:from-teal-700 hover:to-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
-        >
-          {{ 'ourTeamPage.ai.cta' | translate }}
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <app-footer></app-footer>
-
-  <div
-    *ngIf="showIntroVideoModal && selectedAi && selectedIntroVideo"
-    class="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="team-intro-video-title"
-    (click)="closeIntroVideo()"
-  >
-    <section
-      class="w-full max-w-5xl overflow-hidden rounded-2xl border border-white/20 bg-slate-950 text-white shadow-2xl"
-      (click)="$event.stopPropagation()"
-    >
-      <header class="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-6 sm:py-4">
-        <div class="min-w-0">
-          <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-300">AI character introduction</p>
-          <h2 id="team-intro-video-title" class="mt-1 truncate text-lg font-semibold sm:text-2xl">
-            {{ selectedIntroVideo.title || ('Meet ' + selectedAi.name) }}
+    <section class="ai-team" aria-labelledby="guide-title">
+      <span id="ai-team" aria-hidden="true"></span>
+      <header>
+        <div>
+          <h2 id="guide-title">
+            {{ 'ourTeamPage.ai.heading' | translate }} <em>{{ 'ourTeamPage.ai.accent' | translate }}</em>
           </h2>
+          <p class="intro">{{ 'ourTeamPage.ai.subheading' | translate }}</p>
         </div>
-        <button
-          type="button"
-          (click)="closeIntroVideo()"
-          class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
-          aria-label="Close introduction video"
-          title="Close"
-        >
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <a class="directory" routerLink="/other-ais">
+          {{ 'ourTeamPage.ai.cta' | translate }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+        </a>
       </header>
-      <video
-        #teamIntroVideoPlayer
-        class="aspect-video max-h-[78vh] w-full bg-black object-contain"
-        [src]="selectedIntroVideo.url"
-        controls
-        autoplay
-        playsinline
-        preload="metadata"
-        [attr.aria-label]="selectedIntroVideo.title || ('Meet ' + selectedAi.name)"
-      >
-        Your browser does not support video playback.
-      </video>
+
+      <div class="guides" role="group" aria-labelledby="guide-title">
+        @for (guide of guides; track guide.slug) {
+          <button
+            type="button"
+            [attr.aria-pressed]="guide === activeGuide"
+            [attr.aria-label]="guide.name"
+            aria-controls="guide-profile"
+            (click)="activeGuide = guide"
+          >
+            <img [src]="guide.portrait" alt="" loading="lazy" />
+            {{ guide.firstName }}
+          </button>
+        }
+      </div>
+      <article id="guide-profile" aria-live="polite">
+        <img [src]="activeGuide.avatarPath" loading="lazy" alt="" />
+        <div>
+          <p class="lab-kicker">{{ 'otherAis.avatars.' + activeGuide.guideKey + '.focus' | translate }}</p>
+          <h3>{{ activeGuide.name }}</h3>
+          <p class="copy">
+            {{
+              'ourTeamPage.ai.members.' + activeGuide.guideKey + '.description'
+                | translate: { name: activeGuide.name }
+            }}
+          </p>
+          <div class="actions">
+            <a class="lab-action primary" [routerLink]="['/avatar', activeGuide.slug]">
+              {{ 'ourTeamPage.ai.chat' | translate: { name: activeGuide.firstName } }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+            </a>
+            @if (videos()?.get(activeGuide.slug!); as video) {
+              @if (video.url) {
+                <button
+                  type="button"
+                  class="lab-action"
+                  aria-haspopup="dialog"
+                  (click)="watch(video, cinema)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 4 19 12 6 20Z" fill="currentColor" />
+                  </svg>
+                  {{ 'otherAis.chat.watch' | translate }}
+                </button>
+              }
+            }
+          </div>
+        </div>
+      </article>
     </section>
   </div>
-</div>
+
+  <dialog
+    class="lab-dialog"
+    #biography
+    aria-labelledby="person-name"
+    (click)="$event.target === biography && biography.close()"
+  >
+    @let person = ourTeam[bioIndex];
+    @let key = 'ourTeamPage.human.members.' + person.key;
+    <article class="bio">
+      <button
+        class="round close"
+        type="button"
+        [attr.aria-label]="'otherAis.chat.close' | translate"
+        (click)="biography.close()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+      </button>
+      <ng-container *ngTemplateOutlet="portrait; context: { $implicit: person }" />
+      <div aria-live="polite">
+        <h2 id="person-name">{{ person.name }}</h2>
+        <p class="title">{{ key + '.title' | translate }}</p>
+        <p class="copy">{{ key + '.description' | translate }}</p>
+        @if (person.profileUrl) {
+          <a class="directory" [href]="person.profileUrl" target="_blank" rel="noopener noreferrer">
+            {{ 'ourTeamPage.human.more' | translate }}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+          </a>
+        }
+      </div>
+      <footer>
+        <button
+          class="round"
+          type="button"
+          [attr.aria-label]="'ourTeamPage.human.previous' | translate"
+          (click)="changeBio(-1, biography)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        </button>
+        <span>{{ bioIndex + 1 }} / {{ ourTeam.length }}</span>
+        <button
+          class="round"
+          type="button"
+          [attr.aria-label]="'ourTeamPage.human.next' | translate"
+          (click)="changeBio(1, biography)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+        </button>
+      </footer>
+    </article>
+  </dialog>
+  <dialog
+    class="lab-dialog cinema"
+    #cinema
+    aria-labelledby="video-title"
+    (click)="$event.target === cinema && cinema.close()"
+    (close)="playing = undefined"
+  >
+    @if (playing) {
+      <section>
+        <header>
+          <h2 id="video-title">{{ playing.title || activeGuide.name }}</h2>
+          <button
+            class="round"
+            type="button"
+            [attr.aria-label]="'otherAis.chat.close' | translate"
+            (click)="cinema.close()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+          </button>
+        </header>
+        @if (videoError) {
+          <p role="alert">{{ 'otherAis.chat.videoError' | translate }}</p>
+        } @else {
+          <video
+            [src]="playing.url"
+            controls
+            playsinline
+            autoplay
+            (error)="videoError = true"
+            aria-labelledby="video-title"
+          ></video>
+        }
+      </section>
+    }
+  </dialog>
+</main>
+<app-footer />

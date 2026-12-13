@@ -1,91 +1,124 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
-import { Observable, from, map, mergeMap } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { archivePhoto, Group, groups, Photo } from './photo-catalog';
 
 @Component({
-    selector: 'app-archive-pictures',
-    templateUrl: './archive-pictures.component.html',
-    styleUrl: './archive-pictures.component.css',
-    standalone: false
+  selector: 'app-archive-pictures',
+  templateUrl: './archive-pictures.component.html',
+  styleUrls: ['./archive-pictures.component.css', './viewer.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
-export class ArchivePicturesComponent implements OnInit, OnDestroy {
-  /** These are the real images retrieved from Firebase **/
-  imageList: string[] = [];
+export class ArchivePicturesComponent implements OnDestroy {
+  private readonly storage = inject(AngularFireStorage);
+  private readonly destroy = inject(DestroyRef);
+  private readonly i18n = inject(TranslateService);
+  readonly photos = signal<Photo[]>([]);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
+  readonly group = signal<Group>('all');
+  readonly categories = computed(() =>
+    groups.filter((g) => g === 'all' || this.photos().some((p) => p.info?.group === g)),
+  );
+  readonly visible = computed(() =>
+    this.group() === 'all' ? this.photos() : this.photos().filter((p) => p.info?.group === this.group()),
+  );
+  readonly prints = computed(() => this.photos().slice(1, 4));
+  readonly index = signal(0);
+  readonly playing = signal(false);
+  readonly current = computed(() => this.sequence()[this.index()]);
+  readonly sequence = signal<Photo[]>([]);
+  readonly broken = signal(new Set<string>());
+  private timer?: ReturnType<typeof setInterval>;
+  private startX = 0;
 
-  /**
-   * This is the array used for the infinite loop.
-   * We will prepend the last image and append the first image.
-   */
-  slides: string[] = [];
+  constructor() {
+    this.load();
+  }
 
-  /** We start the carousel at index 1, so the first *real* image is visible. */
-  currentIndex = 1;
-
-  /** Controls the CSS transitions (we temporarily disable them when snapping). */
-  transitioning = true;
-
-  /** Interval reference for auto-play. */
-  autoPlayInterval: any;
-
-  constructor(private storage: AngularFireStorage) {}
-
-  ngOnInit(): void {
-    window.scroll(0, 0);
-
-    // Get the real images from Firebase
-    this.getFilesList().subscribe((imageUrlPromises) => {
-      Promise.all(imageUrlPromises).then((loadedUrls) => {
-        this.imageList = loadedUrls;
-
-        // Build the cloned slides array:
-        // [ lastImage, ...realImages..., firstImage ]
-        if (this.imageList.length > 0) {
-          this.slides = [
-            this.imageList[this.imageList.length - 1], // clone of last
-            ...this.imageList,
-            this.imageList[0], // clone of first
-          ];
-        }
+  load() {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.storage
+      .ref('archive-pictures-gsl')
+      .listAll()
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe({
+        next: (result) => {
+          const photos = result.items
+            .filter((ref) => /\.(jpe?g|png|webp|gif|avif)$/i.test(ref.name))
+            .map(archivePhoto)
+            .sort(
+              (a, b) => (a.info?.order ?? Infinity) - (b.info?.order ?? Infinity) || a.id.localeCompare(b.id),
+            );
+          this.photos.set(photos);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
       });
+  }
+
+  caption(photo: Photo) {
+    return photo.info
+      ? photo.info[this.i18n.currentLang === 'fr' ? 'fr' : 'en']
+      : this.i18n.instant('archivePictures.galleryAlt');
+  }
+
+  open(dialog: HTMLDialogElement, photos: Photo[], index = 0, play = false) {
+    this.sequence.set(photos);
+    this.index.set(index);
+    dialog.showModal();
+    if (play) this.toggle();
+  }
+
+  move(by: number) {
+    const count = this.sequence().length;
+    this.index.update((i) => (i + by + count) % count);
+  }
+
+  toggle() {
+    if (this.playing()) return this.stop();
+    this.playing.set(true);
+    this.timer = setInterval(() => this.move(1), 5000);
+  }
+
+  stop() {
+    clearInterval(this.timer);
+    this.playing.set(false);
+  }
+
+  swipeStart(event: TouchEvent) {
+    this.startX = event.touches[0].clientX;
+  }
+  swipeEnd(event: TouchEvent) {
+    const offset = event.changedTouches[0].clientX - this.startX;
+    if (Math.abs(offset) > 50) this.move(offset > 0 ? -1 : 1);
+  }
+
+  markBroken(photo: Photo) {
+    this.broken.update((urls) => new Set(urls).add(photo.url));
+  }
+  retry(photo: Photo) {
+    this.broken.update((urls) => {
+      const next = new Set(urls);
+      next.delete(photo.url);
+      return next;
     });
   }
-
-  ngOnDestroy(): void {
-    if (this.autoPlayInterval) {
-      clearInterval(this.autoPlayInterval);
-    }
-  }
-  // Helpful for Angular re-render performance
-  trackByUrl(index: number, url: string) {
-    return url;
-  }
-  /**
-   * Firebase: get references of all images in "archive-pictures-gsl"
-   * and convert them to download URLs.
-   */
-  private getFilesList() {
-    const storageRef = this.storage.ref('archive-pictures-gsl');
-    return storageRef.listAll().pipe(
-      map((result) => {
-        // sort by file name for stable order
-        const items = [...result.items].sort((a, b) =>
-          a.name.localeCompare(b.name)
-        );
-        return items.map((ref) => ref.getDownloadURL());
-      })
-    );
-  }
-
-  modalVisible = false;
-  modalImage: string | null = null;
-
-  openModal(imageUrl: string): void {
-    this.modalImage = imageUrl;
-    this.modalVisible = true;
-  }
-
-  closeModal(): void {
-    this.modalVisible = false;
-    this.modalImage = null;
+  ngOnDestroy() {
+    this.stop();
   }
 }

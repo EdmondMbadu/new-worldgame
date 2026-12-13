@@ -1,25 +1,42 @@
-
-<div class="dark:bg-slate-900 min-h-screen ">
-    <app-navbar></app-navbar>
-    <section class="bg-white dark:bg-gray-900 mt-24 ">
-        <div class="flex justify-between px-4 mx-auto md:max-w-screen-xl max-w-md">
-            <div class="gap-16 items-center py-8 px-4 mx-auto max-w-screen-xl lg:grid lg:grid-cols-2 lg:py-16 lg:px-6">
-                <div class="font-light text-gray-500 sm:text-lg dark:text-gray-400">
-                    <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white">{{ 'privacyPage.heading' | translate }}</h2>
-                    <p class="mb-4">
-                        {{ 'privacyPage.paragraph1' | translate }}
-                    </p>
-                    
-                    <p>{{ 'privacyPage.paragraph2' | translate }}</p>
-                   
-                </div>
-                <div class="grid grid-cols-2 gap-4 mt-8">
-                    <img class="w-full  rounded-lg mx-auto" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fprivacy.png?alt=media&token=e029a45e-0606-45f1-9b8e-799bf9159d37" [attr.alt]="'privacyPage.imageAlt' | translate">
-                    <!-- <img class="mt-4 w-full lg:mt-10 rounded-lg" src="https://firebasestorage.googleapis.com/v0/b/new-worldgame.appspot.com/o/others%2Fworking.png?alt=media&token=3a53ff53-6386-4b95-9d76-a5f2927b07bd" alt="office content 2"> -->
-                </div>
-            </div>
-        </div>
-        
+<app-lab-public-page>
+  <div class="lab-wrap">
+    <header class="mast">
+      <div>
+        <p class="lab-kicker">Global Solutions Lab</p>
+        <h1>
+          {{ 'privacyPage.title' | translate }} <em>{{ 'privacyPage.accent' | translate }}</em>
+        </h1>
+      </div>
+      <svg class="seal" viewBox="0 0 220 170" aria-hidden="true">
+        <circle cx="110" cy="85" r="70" fill="var(--lab-tint)" stroke="none" />
+        <circle cx="110" cy="85" r="80" stroke-dasharray="1 6" />
+        <g transform="rotate(-20 110 85)">
+          <ellipse cx="110" cy="85" rx="112" ry="32" />
+          <circle cx="205" cy="69" r="6" fill="#e9ae59" stroke="none" />
+        </g>
+        <g stroke-width="3">
+          <path d="M92 80V66a18 18 0 0 1 36 0v14" fill="var(--lab-tint)" />
+          <rect x="78" y="74" width="64" height="50" rx="9" fill="var(--lab-panel)" />
+          <circle cx="110" cy="96" r="4" fill="currentColor" />
+          <path d="M110 100v8" />
+        </g>
+      </svg>
+    </header>
+    <section>
+      <h2>{{ 'privacyPage.personal' | translate }}</h2>
+      <p>{{ 'privacyPage.paragraph1' | translate }}</p>
     </section>
-    <app-footer></app-footer>
-</div>
+    <section>
+      <h2>{{ 'privacyPage.solutions' | translate }}</h2>
+      <p>{{ 'privacyPage.paragraph2' | translate }}</p>
+    </section>
+    <nav>
+      <a routerLink="/intellectual-property"
+        >{{ 'privacyPage.rights' | translate }} <span aria-hidden="true">→</span></a
+      >
+      <a class="lab-action primary" routerLink="/contact"
+        >{{ 'privacyPage.contact' | translate }} <span aria-hidden="true">→</span></a
+      >
+    </nav>
+  </div>
+</app-lab-public-page>

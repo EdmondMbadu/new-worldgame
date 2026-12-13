@@ -3,6 +3,8 @@ import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { PublicRoutingModule } from './public-routing.module';
+import { LabPublicPageComponent } from './lab-public-page.component';
+import { ArchiveGlobeComponent } from '../blogs/archive-pictures/archive-globe.component';
 import { SharedModule } from '../shared/shared.module';
 
 import { LandingPageComponent } from '../components/landing-page/landing-page.component';
@@ -144,6 +146,8 @@ import { ForProfessorsComponent } from '../blogs/for-professors/for-professors.c
     ForProfessorsComponent,
   ],
   imports: [
+    LabPublicPageComponent,
+    ArchiveGlobeComponent,
     CommonModule,
     NgOptimizedImage,
     FormsModule,

@@ -1,93 +1,189 @@
-<app-navbar></app-navbar>
-
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50 to-cyan-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col">
-  <!-- Content Container -->
-  <div class="container mx-auto mt-32 px-4 flex-grow">
-    <!-- Header -->
-    <div class="max-w-3xl md:max-w-4xl mx-auto text-center mb-10">
-      <p class="text-[11px] md:text-xs font-semibold tracking-[0.2em] uppercase text-indigo-600 dark:text-indigo-400">
-        {{ 'archivePictures.eyebrow' | translate }}
-      </p>
-
-      <h1
-        class="mt-2 text-3xl md:text-5xl font-extrabold leading-tight tracking-tight
-               bg-gradient-to-r from-sky-500 via-indigo-600 to-emerald-500 bg-clip-text text-transparent"
-      >
-        {{ 'archivePictures.heading' | translate }}
-      </h1>
-
-      <p class="mt-4 text-sm md:text-base text-slate-700 dark:text-slate-200">
-        <span class="font-semibold text-slate-900 dark:text-white">{{ 'archivePictures.description' | translate }}</span>
-        {{ 'archivePictures.countries' | translate }}
-      </p>
-    </div>
-
-    <!-- Gallery Wrapper -->
-    <div class="max-w-6xl mx-auto px-2 sm:px-4 py-8">
-      <h2 class="sr-only">Gallery</h2>
-
-      <!-- Masonry-style columns -->
-      <div class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-5 [column-fill:_balance]">
-        <ng-container *ngIf="slides.length > 2">
-          <div
-            *ngFor="let img of slides.slice(1, -1); trackBy: trackByUrl"
-            class="mb-5 break-inside-avoid overflow-hidden rounded-2xl
-                   ring-1 ring-slate-200/60 dark:ring-slate-800/60
-                   bg-white/80 dark:bg-slate-900/60 backdrop-blur
-                   supports-[backdrop-filter]:bg-white/60
-                   shadow-sm hover:shadow-lg transition-shadow
-                   group relative cursor-pointer"
-            (click)="openModal(img)"
-          >
-            <div class="relative">
-              <img
-                [src]="img"
-                [attr.alt]="'archivePictures.galleryAlt' | translate"
-                class="w-full h-auto object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-                loading="lazy"
-              />
-              <!-- hover veil -->
-              <div class="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition
-                          bg-gradient-to-t from-slate-900/10 via-transparent"></div>
-              <!-- quick affordance -->
-              <span
-                class="pointer-events-none absolute top-3 right-3 inline-flex items-center rounded-full
-                       bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-700
-                       ring-1 ring-slate-200 shadow-sm
-                       dark:bg-slate-800/90 dark:text-slate-200 dark:ring-slate-700
-                       opacity-0 group-hover:opacity-100 transition"
-              >
-                {{ 'archivePictures.viewLabel' | translate }}
-              </span>
-            </div>
+<app-lab-public-page>
+  <header class="night">
+    <div class="lab-wrap">
+      <div class="scene">
+        <div class="lead">
+          <p class="lab-kicker">{{ 'archivePictures.eyebrow' | translate }}</p>
+          <h1>
+            {{ 'archivePictures.heading' | translate }} <em>{{ 'archivePictures.accent' | translate }}</em>
+          </h1>
+          <p>{{ 'archivePictures.intro' | translate }}</p>
+          <div class="actions">
+            <a
+              class="lab-action"
+              routerLink="."
+              fragment="collection"
+              (click)="collection.focus({ preventScroll: true })"
+            >
+              {{ 'archivePictures.browse' | translate }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7" /></svg>
+            </a>
+            <button class="places" (click)="origins.showModal()" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <ellipse cx="12" cy="12" rx="4" ry="9" />
+                <path d="M3 12h18" />
+              </svg>
+              {{ 'archivePictures.places' | translate }}
+            </button>
           </div>
-        </ng-container>
+        </div>
+        <div class="atlas">
+          <app-archive-globe />
+          @for (photo of prints(); track photo.url; let i = $index) {
+            @if (!broken().has(photo.url)) {
+              <button class="print p{{ i }}" (click)="open(viewer, photos(), i + 1)" aria-haspopup="dialog">
+                <img
+                  [src]="photo.url"
+                  [alt]="caption(photo)"
+                  (error)="markBroken(photo)"
+                  fetchpriority="high"
+                />
+              </button>
+            }
+          }
+        </div>
       </div>
     </div>
-
-    <!-- Fullscreen Image Modal -->
-    <div
-      *ngIf="modalVisible"
-      class="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-      role="dialog" aria-modal="true" tabindex="0" (keydown.escape)="closeModal()"
-    >
-      <button
-        (click)="closeModal()"
-        class="absolute top-6 right-6 inline-flex h-10 w-10 items-center justify-center rounded-full
-               bg-white/10 text-white text-xl font-bold ring-1 ring-white/20
-               hover:bg-white/20 hover:text-red-300 transition"
-        [attr.aria-label]="'archivePictures.modalCloseLabel' | translate"
-      >
-        &times;
-      </button>
-
-      <img
-        [src]="modalImage"
-        [attr.alt]="'archivePictures.modalAlt' | translate"
-        class="max-w-[92vw] max-h-[90vh] rounded-xl shadow-2xl ring-1 ring-white/10"
-      />
-    </div>
+  </header>
+  <div class="lab-wrap">
+    <section #collection class="collection" tabindex="-1" aria-labelledby="gallery-title">
+      <span id="collection" class="anchor"></span>
+      <div class="bar">
+        <h2 id="gallery-title">
+          {{ 'archivePictures.collection' | translate }}
+          <sup aria-live="polite">{{ visible().length || '' }}</sup>
+        </h2>
+        @if (visible().length > 1) {
+          <button class="lab-action" aria-haspopup="dialog" (click)="open(viewer, visible(), 0, true)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4 19 12 6 20Z" fill="currentColor" />
+            </svg>
+            {{ 'archivePictures.slides' | translate }}
+          </button>
+        }
+      </div>
+      @if (loading()) {
+        <p class="status" role="status">{{ 'archivePictures.loading' | translate }}</p>
+      } @else if (!photos().length) {
+        <div class="status" role="status">
+          <p>{{ (failed() ? 'archivePictures.failed' : 'archivePictures.empty') | translate }}</p>
+          <button class="lab-action" (click)="load()">{{ 'archivePictures.retry' | translate }}</button>
+        </div>
+      } @else {
+        <div class="filters" role="group" aria-labelledby="gallery-title">
+          @for (item of categories(); track item) {
+            <button [attr.aria-pressed]="item === group()" (click)="group.set(item)">
+              {{ 'archivePictures.groups.' + item | translate }}
+            </button>
+          }
+        </div>
+        <div class="gallery">
+          @for (photo of visible(); track photo.url; let i = $index) {
+            <button
+              class="tile"
+              [attr.aria-haspopup]="broken().has(photo.url) ? null : 'dialog'"
+              (click)="broken().has(photo.url) ? retry(photo) : open(viewer, visible(), i)"
+            >
+              @if (broken().has(photo.url)) {
+                {{ 'archivePictures.retry' | translate }}
+              } @else {
+                <img
+                  [src]="photo.url"
+                  [alt]="caption(photo)"
+                  (error)="markBroken(photo)"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 4h6v6m-6 0 6-6M4 14v6h6m0-6-6 6" /></svg
+                ></span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </section>
   </div>
 
-  <app-footer></app-footer>
-</div>
+  <dialog
+    #origins
+    class="lab-dialog origins"
+    aria-labelledby="origins-title"
+    (click)="$event.target === origins && origins.close()"
+  >
+    <article>
+      <button
+        class="circle"
+        (click)="origins.close()"
+        [attr.aria-label]="'archivePictures.close' | translate"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+      </button>
+      <p class="lab-kicker">{{ 'archivePictures.places' | translate }}</p>
+      <h2 id="origins-title">{{ 'archivePictures.description' | translate }}</h2>
+      <p>{{ 'archivePictures.countries' | translate }}</p>
+    </article>
+  </dialog>
+
+  <dialog
+    class="lab-dialog viewer"
+    #viewer
+    [attr.aria-label]="'archivePictures.collection' | translate"
+    (keydown.arrowleft)="move(-1)"
+    (keydown.arrowright)="move(1)"
+    (close)="stop(); sequence.set([])"
+  >
+    <header>
+      <span>{{ index() + 1 }} / {{ sequence().length }}</span>
+      <button
+        class="circle"
+        (click)="viewer.close()"
+        [attr.aria-label]="'archivePictures.modalCloseLabel' | translate"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
+      </button>
+    </header>
+    <div class="stage" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
+      @if (current(); as photo) {
+        @if (broken().has(photo.url)) {
+          <button class="lab-action" (click)="retry(photo)">{{ 'archivePictures.retry' | translate }}</button>
+        } @else {
+          <img [src]="photo.url" [alt]="caption(photo)" (error)="markBroken(photo)" />
+        }
+      }
+    </div>
+    <footer>
+      <p [attr.aria-live]="playing() ? 'off' : 'polite'">{{ current() ? caption(current()) : '' }}</p>
+      @if (sequence().length > 1) {
+        <div>
+          <button
+            class="circle"
+            (click)="move(-1)"
+            [attr.aria-label]="'archivePictures.previous' | translate"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+          </button>
+          <button
+            class="circle"
+            (click)="toggle()"
+            [attr.aria-label]="
+              (playing() ? 'archivePictures.pauseSlides' : 'archivePictures.slides') | translate
+            "
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                [attr.d]="playing() ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M6 4 19 12 6 20Z'"
+              />
+            </svg>
+          </button>
+          <button class="circle" (click)="move(1)" [attr.aria-label]="'archivePictures.next' | translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+          </button>
+        </div>
+      }
+    </footer>
+  </dialog>
+</app-lab-public-page>

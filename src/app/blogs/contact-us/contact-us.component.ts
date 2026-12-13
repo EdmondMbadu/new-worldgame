@@ -1,38 +1,28 @@
-import { Component, OnInit } from '@angular/core';
-import { DataService } from 'src/app/services/data.service';
+import { Component, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-    selector: 'app-contact-us',
-    templateUrl: './contact-us.component.html',
-    styleUrl: './contact-us.component.css',
-    standalone: false
+  selector: 'app-contact-us',
+  templateUrl: './contact-us.component.html',
+  styleUrl: './contact-us.component.css',
+  standalone: false,
 })
-export class ContactUsComponent implements OnInit {
-  firstName: string = '';
-  lastName: string = '';
-  customerEmail: string = '';
-  message?: string = '';
-  ngOnInit(): void {
-    window.scroll(0, 0);
-  }
-  ourEmail: string = 'newworld@newworld-game.org';
-  constructor(private data: DataService, private translate: TranslateService) {}
+export class ContactUsComponent {
+  private readonly translate = inject(TranslateService);
+  readonly ourEmail = 'newworld@newworld-game.org';
+  readonly feedback = signal('');
 
-  sendMessage() {
-    if (
-      this.firstName === '' ||
-      this.lastName === '' ||
-      this.customerEmail === '' ||
-      this.message === ''
-    ) {
-      alert(this.translate.instant('contactPage.alerts.completeFields'));
-      return;
-    } else {
-      if (this.data.isValidEmail(this.customerEmail)) {
-        alert(this.translate.instant('contactPage.alerts.invalidEmail'));
-        return;
-      }
+  mailto(topic: string) {
+    const subject = 'Global Solutions Lab — ' + this.translate.instant(topic);
+    return 'mailto:' + this.ourEmail + '?subject=' + encodeURIComponent(subject);
+  }
+
+  async copy() {
+    try {
+      await navigator.clipboard.writeText(this.ourEmail);
+      this.feedback.set('contactPage.copied');
+    } catch {
+      this.feedback.set('contactPage.failed');
     }
   }
 }

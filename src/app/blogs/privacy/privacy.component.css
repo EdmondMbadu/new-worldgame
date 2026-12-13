@@ -1,0 +1,14 @@
+section {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  gap: 4cqw;
+}
+h2 {
+  font-size: clamp(32px, 3.4cqw, 42px);
+}
+@container (max-width:760px) {
+  section {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+}

@@ -1,0 +1,428 @@
+.guest {
+  padding-left: 0;
+}
+.lab-mast {
+  padding: clamp(30px, 3.4cqw, 46px) 0;
+  flex-wrap: nowrap;
+}
+.lab-mast h1,
+h2 {
+  text-wrap: balance;
+}
+.lab-mast .lab-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lab-mast .lab-kicker::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+}
+.lab-mast .globe {
+  width: 26%;
+  height: auto;
+  color: var(--lab-teal);
+  stroke-width: 0.95;
+}
+.intro {
+  margin: 14px 0 0;
+  color: var(--lab-copy);
+  font-size: clamp(16px, 1.47cqw, 18px);
+  text-wrap: pretty;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(14px, 1.6cqw, 21px);
+}
+.people button {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border-radius: 16px;
+  grid-template-columns: 1fr auto;
+  gap: 16px 5px;
+}
+.portrait {
+  grid-column: 1/-1;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4/5;
+  border-radius: 16px;
+  background: var(--lab-tint);
+  color: var(--lab-teal);
+  font: 40px var(--lab-serif);
+}
+.portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+  transition: transform 0.4s ease;
+}
+.portrait .contain {
+  object-fit: contain;
+  object-position: center;
+  mask-image: linear-gradient(90deg, transparent 11%, black 16% 84%, transparent 89%);
+}
+.portrait .backfill {
+  filter: blur(14px);
+  scale: 1.25;
+}
+.caption {
+  display: contents;
+}
+.people .round {
+  grid-area: 2 / 2;
+}
+.people .role {
+  grid-column: 1/-1;
+  margin-top: -11px;
+}
+.name {
+  font: 400 clamp(24px, 2.62cqw, 33px) / 1.1 var(--lab-serif);
+  letter-spacing: -0.015em;
+}
+.role {
+  color: var(--lab-muted);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--lab-teal);
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--lab-line);
+  border-radius: 50%;
+  background: var(--lab-panel);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.people .round {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+}
+.people button:is(:hover, :focus-visible) .round,
+button.round:hover {
+  background: var(--lab-teal);
+  color: var(--lab-paper);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .people button:hover img {
+    transform: scale(1.035);
+  }
+}
+.ai-team {
+  border-top: 1px solid var(--lab-line);
+  margin-top: clamp(44px, 6cqw, 84px);
+  padding-top: clamp(32px, 4cqw, 54px);
+  position: relative;
+}
+/* Angular fragment navigation scrolls to the element’s coordinates. */
+#ai-team {
+  position: absolute;
+  top: -86px;
+}
+.ai-team header,
+.cinema header,
+.bio footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+h2,
+h3 {
+  margin: 0;
+  font: 400 clamp(40px, 4.6cqw, 58px) / 1.08 var(--lab-serif);
+  letter-spacing: -0.02em;
+}
+em,
+.title {
+  color: var(--lab-teal);
+}
+.ai-team .intro {
+  margin-top: 8px;
+}
+.directory {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lab-teal);
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 40px;
+}
+.directory:hover {
+  text-decoration: underline;
+}
+.guides {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin: 32px 0 24px;
+}
+.guides button {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-radius: 16px;
+  color: var(--lab-copy);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+.guides button:hover {
+  background: var(--lab-soft);
+}
+.guides img {
+  width: 66%;
+  max-width: 98px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.guides [aria-pressed='true'] {
+  background: var(--lab-tint);
+  color: var(--lab-teal);
+}
+.guides [aria-pressed='true'] img {
+  outline: 2px solid;
+  outline-offset: 3px;
+}
+#guide-profile {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  align-items: center;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--lab-panel);
+  border: 1px solid var(--lab-line);
+}
+#guide-profile > img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+#guide-profile > div {
+  padding: clamp(24px, 4cqw, 56px);
+}
+.copy {
+  margin: 16px 0;
+  color: var(--lab-copy);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.lab-dialog {
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  border: 0;
+  padding: 0;
+  border-radius: 22px;
+  background: var(--lab-panel);
+  color: var(--lab-ink);
+  overscroll-behavior: contain;
+}
+.lab-dialog::backdrop {
+  background: #051a1ba8;
+  backdrop-filter: blur(6px);
+}
+.bio {
+  padding: 42px 36px 24px;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: start;
+  gap: 26px 32px;
+}
+.bio .portrait {
+  grid-column: auto;
+}
+.bio h2 {
+  font-size: 44px;
+  padding-right: 35px;
+}
+.bio .title {
+  font-size: 15px;
+  margin: 8px 0 0;
+}
+.bio .copy {
+  margin-bottom: 0;
+}
+.bio .directory {
+  margin-top: 8px;
+}
+.close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+.bio footer {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--lab-line);
+  padding-top: 18px;
+  font-size: 14px;
+  color: var(--lab-muted);
+}
+.cinema {
+  width: min(960px, 94vw);
+}
+.cinema header,
+.cinema p {
+  padding: 15px 22px;
+}
+.cinema h2 {
+  font-size: 30px;
+}
+.cinema video {
+  display: block;
+  width: 100%;
+  max-height: 72dvh;
+  background: black;
+  aspect-ratio: 16/9;
+}
+@media (min-width: 640px) {
+  .lab-workspace:not(.guest) + app-footer {
+    display: block;
+    margin-left: 64px;
+  }
+}
+@container (max-width: 960px) {
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 32px 3%;
+  }
+  .people li {
+    width: 31.33%;
+  }
+  .name {
+    font-size: clamp(23px, 3.4cqw, 30px);
+  }
+  #guide-profile {
+    grid-template-columns: 36% 1fr;
+  }
+}
+@container (max-width: 740px) {
+  .lab-mast .globe {
+    display: none;
+  }
+  .people {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .people li {
+    width: auto;
+    border-top: 1px solid var(--lab-line);
+  }
+  .people button {
+    grid-template-columns: clamp(64px, 19cqw, 94px) 1fr auto;
+    align-items: center;
+    gap: 4cqw;
+    padding: 14px 0;
+  }
+  .caption {
+    display: grid;
+    gap: 4px;
+  }
+  .people .round {
+    grid-area: auto;
+  }
+  .people .role {
+    margin: 0;
+  }
+  .people .portrait {
+    grid-column: auto;
+    aspect-ratio: 4/5;
+    border-radius: 14px;
+  }
+  .name {
+    font-size: clamp(23px, 6.8cqw, 30px);
+  }
+  .role {
+    font-size: 13px;
+  }
+  .ai-team {
+    margin-top: 14px;
+  }
+  .ai-team header {
+    display: block;
+  }
+  .directory {
+    margin-top: 6px;
+  }
+  .guides {
+    margin: 14px 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .guides button {
+    width: calc(25% - 3px);
+    font-size: 14px;
+    gap: 8px;
+  }
+  .guides img {
+    max-width: 70px;
+  }
+  #guide-profile {
+    display: block;
+  }
+  #guide-profile > img {
+    display: none;
+  }
+  #guide-profile > div {
+    padding: 24px 20px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions .lab-action {
+    flex: 1 0 auto;
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 680px) {
+  .bio {
+    display: block;
+    padding: 24px;
+  }
+  .bio .portrait {
+    width: 100px;
+    margin-bottom: 16px;
+  }
+  .bio h2 {
+    font-size: 36px;
+    padding: 0;
+  }
+  .bio footer {
+    margin-top: 18px;
+  }
+}
