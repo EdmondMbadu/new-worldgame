@@ -1,0 +1,119 @@
+<dialog #dialog aria-labelledby="updates-title" aria-describedby="updates-help"
+  (cancel)="$event.preventDefault(); !busy && close()">
+  <header>
+    <div class="heading">
+      <span class="lab-kicker">{{ fr ? 'Étape 5 · Synthèse' : 'Step 5 · Strategy Review' }}</span>
+      <button type="button" class="close" [disabled]="busy" (click)="close()" [attr.aria-label]="fr ? 'Fermer' : 'Close'">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <h2 id="updates-title">{{ preview === null ? (fr ? 'Revoir les changements' : 'Review updates') : (fr ? 'Aperçu du brouillon' : 'Draft preview') }}</h2>
+    <p id="updates-help">{{ preview === null
+      ? (fr ? 'Choisissez le contenu du brouillon. Les étapes 1 à 4 restent intactes.' : 'Choose what goes into your draft. Steps 1–4 stay unchanged.')
+      : (fr ? 'Voici votre brouillon après enregistrement. Vous pouvez encore modifier vos choix.' : 'This is how your draft will read after you save. You can still change your choices.') }}</p>
+  </header>
+
+  <div class="body" #body tabindex="0" role="region" aria-labelledby="updates-title">
+    @if (preview !== null) {
+      @if (preview) { <div class="rich preview" [innerHTML]="preview"></div> }
+      @else { <p class="empty">{{ fr ? 'Votre brouillon sera vide.' : 'Your draft will be empty.' }}</p> }
+    } @else {
+      @for (row of rows; track row.conflict.stepKey) {
+        @let item = row.conflict;
+        @let selected = decisions[item.stepKey];
+        @let incoming = selected === 'combine' ? row.changes : row.source;
+        <article [attr.data-section]="item.stepKey" [attr.aria-labelledby]="'update-'+item.stepKey">
+          <div class="meta">
+            <span>{{ fr ? 'Étape' : 'Step' }} {{ item.stepNumber }}@if (row.questions) { · {{ item.changedAnswerKeys.length === 1 ? 'Question' : 'Questions' }} {{ row.questions }} }</span>
+            <span class="tag" [class.removed]="row.removing">
+              {{ row.adding ? (fr ? 'Nouvelle section' : 'New section') : row.removing
+                ? (fr ? 'Section supprimée' : 'Section removed') : (fr ? 'Deux versions' : 'Two versions') }}
+            </span>
+          </div>
+          <h3 [id]="'update-'+item.stepKey">{{ item.stepTitle }}</h3>
+          <div class="comparison" [class.paired]="!row.adding && !row.removing" [id]="'comparison-'+item.stepKey">
+            @if (!row.adding) {
+              <section [class.chosen]="selected === 'keep-review' || selected === 'combine'">
+                <h4>{{ fr ? 'Votre brouillon' : 'Your draft' }}</h4>
+                @if (row.expanded) { <div class="rich" [innerHTML]="row.draft.body"></div> }
+                @else { <p>{{ row.draft.summary || (fr ? 'Voir le contenu' : 'See section content') }}</p> }
+              </section>
+            }
+            @if (!row.removing) {
+              <section [class.chosen]="selected === 'use-steps' || selected === 'combine'">
+                @if (!row.adding) {
+                  <h4>{{ selected === 'combine' ? (fr ? 'Ajouts de l’étape' : 'Updates from Step') : (fr ? 'Étape' : 'Step') }} {{ item.stepNumber }}</h4>
+                }
+                @if (row.expanded) { <div class="rich" [innerHTML]="incoming.body"></div> }
+                @else { <p>{{ incoming.summary || (fr ? 'Voir le contenu' : 'See section content') }}</p> }
+              </section>
+            }
+          </div>
+          @if (row.draft.long || incoming.long) {
+            <button class="read" type="button" [attr.aria-expanded]="row.expanded" [attr.aria-controls]="'comparison-'+item.stepKey"
+              (click)="row.expanded = !row.expanded">
+              {{ row.expanded ? (fr ? 'Réduire' : 'Show less') : row.adding || row.removing
+                ? (fr ? 'Lire la section' : 'Read full section') : (fr ? 'Lire les deux versions' : 'Read both versions') }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          }
+          @if (item.removedAnswerKeys.length && !row.removing) {
+            <p class="note">{{fr ? 'Réponses supprimées à cette étape' : 'Removed from this step'}} · {{ item.removedAnswerKeys.join(', ') }}</p>
+          }
+          <fieldset [disabled]="busy || stale" [attr.aria-labelledby]="'update-'+item.stepKey">
+            @if (row.adding) {
+              <label><input type="radio" [name]="item.stepKey" value="use-steps" [checked]="selected === 'use-steps'" (change)="choose(item.stepKey, 'use-steps')"/>
+                {{ fr ? 'Ajouter au brouillon' : 'Add to draft' }}</label>
+            }
+            <label><input type="radio" [name]="item.stepKey" value="keep-review" [checked]="selected === 'keep-review'" (change)="choose(item.stepKey, 'keep-review')"/>
+              {{ row.adding ? (fr ? 'Ne pas inclure' : 'Leave out') : row.removing ? (fr ? 'Garder la section' : 'Keep section') : (fr ? 'Garder mon texte' : 'Keep my draft') }}</label>
+            @if (!row.adding) {
+              <label><input type="radio" [name]="item.stepKey" value="use-steps" [checked]="selected === 'use-steps'" (change)="choose(item.stepKey, 'use-steps')"/>
+                {{ row.removing ? (fr ? 'Supprimer la section' : 'Remove section') : (fr ? 'Utiliser l’étape ' : 'Use Step ') + item.stepNumber }}</label>
+              @if (item.changedSourceHtml) {
+                <label><input type="radio" [name]="item.stepKey" value="combine" [checked]="selected === 'combine'" (change)="choose(item.stepKey, 'combine')"/>
+                  {{ fr ? 'Combiner' : 'Combine' }}</label>
+              }
+            }
+          </fieldset>
+          @if (selected === 'combine') {
+            <p class="note">{{ fr ? 'Les réponses modifiées seront ajoutées à la suite de votre texte.' : 'Adds the updated answers after your wording. You can edit the result in Step 5.' }}</p>
+          } @else if (selected === 'use-steps' && !row.adding) {
+            <p class="note caution">{{ row.removing ? (fr ? 'Cette section sera supprimée de votre brouillon.' : 'This removes the entire section from your draft.')
+              : (fr ? 'La version de cette étape remplacera toute cette section.' : 'The full step will replace this section of your draft.') }}</p>
+          }
+        </article>
+      }
+      @if (rows.length > 1 && !onlyAdditions) {
+        <button type="button" class="keep" [disabled]="busy || stale || allKept" (click)="keepAll()">
+          {{ fr ? 'Garder le brouillon pour toutes les sections' : 'Keep my draft for all sections' }}
+        </button>
+      }
+    }
+  </div>
+
+  <footer>
+    @if (error) { <p role="alert">{{ error }}</p> }
+    @if (stale) {
+      <button type="button" class="lab-action primary" (click)="close()">{{ fr ? 'Fermer' : 'Close' }}</button>
+    } @else {
+      @if (count < rows.length) {
+        <p class="pending" role="status">{{count ? (fr ? 'Les sections sans choix resteront à revoir.' : 'Sections without a choice will stay open for later.')
+          : (fr ? 'Choisissez une version pour continuer.' : 'Choose a version to continue.') }}</p>
+      }
+      <div class="actions">
+        <button type="button" class="lab-action preview-button" [disabled]="busy || !count" (click)="togglePreview()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (preview === null) { <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/> }
+            @else { <path d="M20 12H4m7-7-7 7 7 7"/> }
+          </svg>
+          {{ preview === null ? (fr ? 'Aperçu' : 'Preview draft') : (fr ? 'Modifier mes choix' : 'Edit choices') }}
+        </button>
+        <button type="button" class="lab-action primary" [disabled]="busy || !count" (click)="save()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          {{ saveLabel }}
+        </button>
+      </div>
+    }
+  </footer>
+</dialog>

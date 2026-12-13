@@ -57,7 +57,7 @@ const DEFAULT_QUESTIONS: Record<PlaygroundQuestionLanguage, readonly (readonly s
       'What would we do with $10,000 to advance the strategy towards implementation?',
       'What can you/your team do — starting now, with just the resources to which you have access, to move your strategy forward?',
     ],
-    ['Review Your Entire Strategy, Preview it, Add what you think might be missing, add Title, Names of Team members, Format it for publication.'],
+    ['Prepare your strategy for publication. (Check the title, team credits and any missing details before you preview.)'],
   ],
   fr: [
     [
@@ -94,7 +94,7 @@ const DEFAULT_QUESTIONS: Record<PlaygroundQuestionLanguage, readonly (readonly s
       `Que ferions-nous avec 10 000 $ pour faire avancer la stratégie vers la mise en œuvre ?`,
       `Que pouvez-vous/votre équipe faire — dès maintenant, avec les seules ressources auxquelles vous avez accès — pour faire progresser votre stratégie ?`,
     ],
-    [`Relisez l'ensemble de votre stratégie, prévisualisez-la, ajoutez ce qui pourrait manquer, ajoutez un titre, les noms des membres de l'équipe, et mettez-la en forme pour la publication.`],
+    [`Préparez votre stratégie pour la publication. (Vérifiez le titre, les noms des membres de l’équipe et les détails manquants avant l’aperçu.)`],
   ],
 };
 

@@ -24,13 +24,13 @@ import { ActivityService } from 'src/app/services/activity.service';
 import { DataService } from 'src/app/services/data.service';
 import { LanguageService } from 'src/app/services/language.service';
 import { PlaygroundChatComponent } from './playground-chat.component';
+import { ReviewChoices, StrategyUpdatesComponent } from './strategy-updates.component';
 import { AnswerHistory, DraftSnapshot } from './answer-history';
 import type { WritingLocation } from '../playground-steps/workspace-presence.service';
 import { TypingPresence } from 'src/app/services/presence.service';
 import {
   StrategyReviewConflict,
   StrategyReviewReconciliation,
-  StrategyReviewResolution,
   StrategyReviewStepKey,
   StrategyReviewSyncMetadata,
   acknowledgeConflictStep,
@@ -38,8 +38,6 @@ import {
   createStrategyReviewSyncMetadata,
   rebaseStrategyReviewConflicts,
   reconcileStrategyReview,
-  resolveStrategyReviewConflict,
-  strategyReviewPlainText,
   strategyReviewSourceAnswers,
   strategyReviewStepsHash,
 } from 'src/app/utils/strategy-review-sync';
@@ -112,7 +110,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   evaluators: Evaluator[] = [];
   saveError: boolean = false;
   submiResponse: boolean = false;
-  submitDisplay: boolean = false;
+  previewFailed = false;
   @Input() title?: string = '';
   @Input() buttonText: string = '';
   @Input() step: string = '';
@@ -140,7 +138,7 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   isExtractingText = false;
   textImportError = '';
 
-  isLoading: boolean = false;
+  openingPreview = false;
 
   showRefreshStrategyReviewModal = false;
   showRestoreStrategyReviewModal = false;
@@ -154,23 +152,13 @@ export class PlaygroundStepComponent implements OnInit, OnDestroy {
   strategySyncNotice = '';
   strategyConflicts: StrategyReviewConflict[] = [];
   resolvingStrategyConflict = false;
-  savingStrategyConflictStep?: StrategyReviewStepKey;
-  strategyReviewMergeHighlighted = false;
-  expandedStrategyConflictSteps: Partial<
-    Record<StrategyReviewStepKey, boolean>
-  > = {};
+  @ViewChild(StrategyUpdatesComponent) private updates?: StrategyUpdatesComponent;
   private strategySyncMetadata?: StrategyReviewSyncMetadata;
   private pendingStrategyReconciliation?: StrategyReviewReconciliation;
-  private pendingStrategyDraft = '';
   private readonly zone = inject(NgZone);
   private strategyInitializationStarted = false;
   private strategyReconciliationTimer?: ReturnType<typeof setTimeout>;
   strategyReconciliationInFlight = false;
-  private strategyReviewMergeHighlightTimer?: ReturnType<typeof setTimeout>;
-  private strategyConflictDisplayCache = new WeakMap<
-    StrategyReviewConflict,
-    { blockCount: number; needsExpansion: boolean }
-  >();
   constructor(
     private router: Router,
     private solution: SolutionService,
@@ -302,7 +290,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
             this.evaluators.push(ev);
           });
           this.etAl =
-            Object.keys(this.currentSolution.participants!).length > 1
+            Object.keys(this.currentSolution.participants || {}).length > 1
               ? 'Et al'
               : '';
           try {
@@ -364,13 +352,6 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   chooseStrategyReview() {
     this.strategyReviewSelected = true;
     this.defaultReviewSelected = false;
-    if (
-      !this.pending.has(0) && !this.conflicts.has(0) &&
-      (!this.strategyReview || this.strategyReview.trim() === '') &&
-      this.contentsArray.length
-    ) {
-      this.strategyReview = this.contentsArray[0];
-    }
   }
 
   chooseDefaultReview() {
@@ -652,7 +633,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   async canLeave(): Promise<boolean> {
-    if (this.isExtractingText || this.resolvingStrategyConflict || this.restoringPreviousStrategyReview) return false;
+    if (this.isExtractingText || this.resolvingStrategyConflict || this.restoringPreviousStrategyReview || this.strategyReconciliationInFlight) return false;
     if (await this.flush()) return true;
     this.showSaveIssue();
     return false;
@@ -760,7 +741,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       if (data.strategyReview !== undefined && !this.resolvingStrategyConflict) {
         this.receive(0, data.strategyReview);
       }
-      if (sourceStepsChanged || strategyReviewProgressChanged) this.scheduleStrategyReconciliation();
+      if (sourceStepsChanged || strategyReviewProgressChanged) {
+        if (!this.resolvingStrategyConflict) this.updates?.invalidate();
+        this.scheduleStrategyReconciliation();
+      }
     } else if (data.status) {
       this.questionsTitles.forEach((key, i) => this.receive(i, data.status?.[key] ?? ''));
     }
@@ -934,56 +918,39 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
-  async updatePlayground(current: number) {
+  async updatePlayground(current: number, preview: HTMLDialogElement) {
     if (!(await this.canLeave())) return;
-    if (!this.isStrategyReviewStep) this.buttonInfoEvent.emit(current + 1);
-    else this.submitDisplay = true;
+    if (!this.isStrategyReviewStep) {
+      this.buttonInfoEvent.emit(current + 1);
+      return;
+    }
+    this.previewFailed = false;
+    preview.showModal();
   }
 
-  async accept() {
-    this.submitDisplay = false;
-    if (await this.canLeave()) this.SubmitPreviewSolution();
-  }
-
-  SubmitPreviewSolution() {
-    this.isLoading = true;
-    // check if one is submitting what was previously saved
-    if (this.strategyReviewSelected) {
-      try {
-        this.solution
-          .submitPreviewSolution(this.solutionId, this.strategyReview)
-          .then(() => {
-            console.log(
-              'Submission successful, sending request for evaluation.'
-            );
-            // this.submissionComplete.emit(); // Emit event to parent
-            this.router.navigate(['/solution-preview', this.solutionId]);
-            // this.toggleCongrats();
-            // Additional logic on successful submission
-          });
-      } catch (error) {
-        alert('An error occured while submitting the solution. Try again');
-        console.log(error);
+  async previewStrategyDraft(preview: HTMLDialogElement) {
+    if (this.openingPreview || this.strategyBusy) return;
+    this.openingPreview = true;
+    this.previewFailed = false;
+    try {
+      if (!(await this.canLeave())) {
+        preview.close();
+        return;
       }
-    } else {
-      try {
-        this.solution
-          .submitPreviewSolution(this.solutionId, this.contentsArray[0])
-          .then(() => {
-            console.log(
-              'Submission successful, sending request for evaluation.'
-            );
-            // this.submissionComplete.emit(); // Emit event to parent
-            this.router.navigate(['/solution-preview', this.solutionId]);
-            // this.toggleCongrats();
-            // Additional logic on successful submission
-          });
-      } catch (error) {
-        alert('An error occured while submitting the solution. Try again');
-        console.log(error);
+      // Steps 1–4 are a read-only reference, even when that tab is active.
+      await this.solution.submitPreviewSolution(this.solutionId, this.strategyReview);
+      if (await this.router.navigate(['/solution-preview', this.solutionId])) {
+        preview.close();
+      } else {
+        this.previewFailed = true;
       }
+    } catch {
+      this.previewFailed = true;
+    } finally {
+      this.openingPreview = false;
     }
   }
+
   async insertFromChat(key: string, content: string, append: boolean) {
     const i = this.questionsTitles.indexOf(key);
     if (i < 0 || !this.dataInitialized || this.conflicts.has(i) || this.uploading.has(i)) return false;
@@ -1000,7 +967,8 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     this.strategySyncState = 'loading';
     this.strategySyncNotice = '';
 
-    this.strategySyncMetadata =
+    // The solution subscription already carries the sync state for reviewed drafts.
+    this.strategySyncMetadata = this.currentSolution.strategyReviewSyncMetadata ??
       await this.solution.getStrategyReviewSyncMetadata(this.solutionId);
     this.strategyReview = String(
       this.currentSolution.strategyReview ?? this.strategyReview ?? ''
@@ -1015,11 +983,8 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       this.strategySyncMetadata,
       this.getStrategyHeadingMap()
     );
-    await this.applyStrategyReconciliation(reconciliation, true);
+    await this.applyStrategyReconciliation(reconciliation);
 
-    if (!this.strategyReview.trim() && finalContent) {
-      this.strategyReview = finalContent;
-    }
     this.lastSavedStrategyReview = this.strategyReview;
 
     if (this.isStrategyReviewStep) {
@@ -1030,7 +995,8 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   async refreshStrategyReviewFromSteps(): Promise<void> {
-    if (!this.isStrategyReviewStep || !(await this.canLeave())) return;
+    if (!this.isStrategyReviewStep || this.strategyBusy || !(await this.canLeave())) return;
+    this.strategyReconciliationInFlight = true;
 
     const finalContent = this.buildStrategySummary();
     if (!this.contentsArray.length) {
@@ -1062,21 +1028,23 @@ complex social issues like poverty (SDG 1) and inequality (SDG
           reason: 'replaced',
         }
       );
+      this.countWords(0, finalContent);
       this.strategyReview = finalContent;
       this.lastSavedStrategyReview = finalContent;
       this.strategySyncMetadata = metadata;
       this.pendingStrategyReconciliation = undefined;
-      this.pendingStrategyDraft = '';
       this.strategyConflicts = [];
       this.strategySyncState = 'aligned';
       this.strategySyncNotice =
-        'Strategy Review now matches the latest work in Steps 1–4. Your previous draft was preserved in version history.';
+        this.fr ? 'Brouillon remplacé.' : 'Draft replaced.';
       this.chooseStrategyReview();
     } catch (error) {
       console.error('Error refreshing from steps 1-4', error);
       this.strategySyncState = 'error';
       this.strategySyncNotice =
         'The draft could not be replaced. Your existing Strategy Review was not changed.';
+    } finally {
+      this.strategyReconciliationInFlight = false;
     }
   }
 
@@ -1100,7 +1068,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     const previousReview =
       this.currentSolution.strategyReviewPreviousRevision?.review || '';
     return (
-      this.strategySyncState !== 'attention' &&
+      !this.strategyConflicts.length && !!this.strategySyncMetadata &&
       Boolean(previousReview) &&
       previousReview !== this.strategyReview
     );
@@ -1147,6 +1115,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
           reason: 'restored',
         }
       );
+      this.countWords(0, previousReview);
       this.strategyReview = previousReview;
       this.lastSavedStrategyReview = previousReview;
       this.strategySyncMetadata = {
@@ -1155,7 +1124,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       };
       this.strategySyncState = 'aligned';
       this.strategySyncNotice =
-        'The previous Strategy Review was restored. Steps 1–4 were not changed.';
+        this.fr ? 'Brouillon restauré.' : 'Draft restored.';
       this.chooseStrategyReview();
     } catch (error) {
       console.error('Could not restore the previous Strategy Review', error);
@@ -1175,387 +1144,138 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     );
   }
 
-  async resolveStrategyConflict(
-    conflict: StrategyReviewConflict,
-    resolution: StrategyReviewResolution
-  ): Promise<void> {
-    if (
-      !this.pendingStrategyReconciliation ||
-      this.resolvingStrategyConflict
-    ) {
-      return;
+  get strategyBusy(): boolean {
+    return !this.dataInitialized || this.strategyReconciliationInFlight ||
+      this.resolvingStrategyConflict || this.restoringPreviousStrategyReview;
+  }
+
+  get strategyUpdateLabel(): string {
+    const count = this.strategyConflicts.length;
+    const additions = this.strategyConflicts.every(c => !c.currentDraftHtml && c.currentSourceHtml);
+    if (additions) {
+      if (count === 1) return this.fr ? 'Une nouvelle section' : '1 new section';
+      return count + (this.fr ? ' nouvelles sections' : ' new sections');
     }
-
-    this.resolvingStrategyConflict = true;
-    this.savingStrategyConflictStep = conflict.stepKey;
-    try {
-      await this.flushStrategyReviewDraftBeforeDecision();
-      const latestConflict =
-        this.strategyConflicts.find(
-          (item) => item.stepKey === conflict.stepKey
-        ) || conflict;
-      const previousReview = this.strategyReview;
-      const nextDraft = resolveStrategyReviewConflict(
-        this.pendingStrategyDraft,
-        latestConflict,
-        resolution
-      );
-      const outcome =
-        resolution === 'keep-review'
-          ? 'kept-review'
-          : resolution === 'use-steps'
-            ? 'replaced'
-            : 'merged';
-      const remainingConflicts = this.strategyConflicts.filter(
-        (item) => item.stepKey !== latestConflict.stepKey
-      );
-      const previousMetadata =
-        this.pendingStrategyReconciliation.nextMetadata;
-      const recoveryAlreadyCreated =
-        previousMetadata.reconciliationRecoveryCreated || false;
-      const createsRecoveryCopy =
-        !recoveryAlreadyCreated &&
-        Boolean(previousReview) &&
-        previousReview !== nextDraft;
-      const acknowledgedMetadata = acknowledgeConflictStep(
-        previousMetadata,
-        this.currentSolution.status,
-        latestConflict.stepKey,
-        outcome,
-        this.getStrategyHeadingMap()
-      );
-      const nextMetadata: StrategyReviewSyncMetadata = {
-        ...acknowledgedMetadata,
-        pendingConflictStepKeys: remainingConflicts.map(
-          (item) => item.stepKey
-        ),
-        reconciliationRecoveryCreated: remainingConflicts.length
-          ? recoveryAlreadyCreated || createsRecoveryCopy
-          : false,
-      };
-      const syncStatus = remainingConflicts.length
-        ? 'attention'
-        : 'aligned';
-
-      await this.solution.saveStrategyReviewReconciliation(
-        this.solutionId,
-        nextDraft,
-        nextMetadata,
-        {
-          previousReview,
-          reason: outcome,
-          syncStatus,
-          remainingConflictCount: remainingConflicts.length,
-          preserveRecoveryRevision: recoveryAlreadyCreated,
-        }
-      );
-
-      this.strategyReview = nextDraft;
-      this.lastSavedStrategyReview = this.strategyReview;
-      this.strategySyncMetadata = nextMetadata;
-      this.currentSolution.strategyReview = nextDraft;
-      this.currentSolution.strategyReviewSyncMetadata = nextMetadata;
-      this.currentSolution.strategyReviewSyncStatus = syncStatus;
-      this.currentSolution.strategyReviewConflictCount =
-        remainingConflicts.length;
-      this.pendingStrategyDraft = nextDraft;
-      this.strategyConflicts = remainingConflicts;
-      delete this.expandedStrategyConflictSteps[latestConflict.stepKey];
-
-      if (remainingConflicts.length) {
-        this.pendingStrategyReconciliation = {
-          ...this.pendingStrategyReconciliation,
-          draftHtml: nextDraft,
-          conflicts: remainingConflicts,
-          nextMetadata,
-        };
-        this.strategySyncState = 'attention';
-        this.strategySyncNotice = `Decision saved. ${
-          remainingConflicts.length
-        } ${
-          remainingConflicts.length === 1 ? 'section remains' : 'sections remain'
-        }. Continue editing, review another section, or return later.`;
-      } else {
-        this.pendingStrategyReconciliation = undefined;
-        this.pendingStrategyDraft = '';
-        this.expandedStrategyConflictSteps = {};
-        this.strategySyncState = 'aligned';
-        this.strategySyncNotice =
-          'All decisions are saved. Strategy Review is up to date, Steps 1–4 were not changed, and your previous draft was preserved.';
-      }
-      this.chooseStrategyReview();
-      if (!remainingConflicts.length && resolution === 'combine') {
-        this.highlightMergedStrategyReview();
-      }
-    } catch (error) {
-      console.error('Could not resolve Strategy Review conflict', error);
-      if (this.isConcurrentStrategyChange(error)) {
-        this.strategySyncState = 'loading';
-        this.strategySyncNotice =
-          'New team changes arrived while you were deciding. We are checking the latest version again.';
-        this.scheduleStrategyReconciliation(500);
-      } else {
-        this.strategySyncState = 'attention';
-        this.strategySyncNotice =
-          'That decision was not saved. Your existing Strategy Review was not changed—please try again.';
-      }
-    } finally {
-      this.resolvingStrategyConflict = false;
-      this.savingStrategyConflictStep = undefined;
-    }
+    if (count === 1) return this.fr ? 'Une section à revoir' : '1 section to review';
+    return count + (this.fr ? ' sections à revoir' : ' sections to review');
   }
 
-  async keepCurrentStrategyReviewForAllConflicts(): Promise<void> {
-    if (
-      !this.pendingStrategyReconciliation ||
-      !this.strategyConflicts.length ||
-      this.resolvingStrategyConflict
-    ) {
-      return;
-    }
-
-    this.resolvingStrategyConflict = true;
-    try {
-      await this.flushStrategyReviewDraftBeforeDecision();
-      const recoveryAlreadyCreated =
-        this.pendingStrategyReconciliation.nextMetadata
-          .reconciliationRecoveryCreated || false;
-      let metadata = this.pendingStrategyReconciliation.nextMetadata;
-      this.strategyConflicts.forEach((conflict) => {
-        metadata = acknowledgeConflictStep(
-          metadata,
-          this.currentSolution.status,
-          conflict.stepKey,
-          'kept-review',
-          this.getStrategyHeadingMap()
-        );
-      });
-      metadata = {
-        ...metadata,
-        pendingConflictStepKeys: [],
-        reconciliationRecoveryCreated: false,
-      };
-      await this.solution.saveStrategyReviewReconciliation(
-        this.solutionId,
-        this.pendingStrategyDraft,
-        metadata,
-        {
-          previousReview: this.strategyReview,
-          reason: 'kept-review',
-          syncStatus: 'aligned',
-          remainingConflictCount: 0,
-          preserveRecoveryRevision: recoveryAlreadyCreated,
-        }
-      );
-      this.strategyReview = this.pendingStrategyDraft;
-      this.lastSavedStrategyReview = this.strategyReview;
-      this.strategySyncMetadata = metadata;
-      this.currentSolution.strategyReview = this.strategyReview;
-      this.currentSolution.strategyReviewSyncMetadata = metadata;
-      this.currentSolution.strategyReviewSyncStatus = 'aligned';
-      this.currentSolution.strategyReviewConflictCount = 0;
-      this.pendingStrategyReconciliation = undefined;
-      this.pendingStrategyDraft = '';
-      this.strategyConflicts = [];
-      this.expandedStrategyConflictSteps = {};
-      this.strategySyncState = 'aligned';
-      this.strategySyncNotice =
-        'Your wording was kept for every conflicting section. Safe updates from other sections were added, Steps 1–4 were not changed, and you will only be asked again when those steps contain newer changes.';
-      this.chooseStrategyReview();
-    } catch (error) {
-      console.error('Could not keep the current Strategy Review', error);
-      if (this.isConcurrentStrategyChange(error)) {
-        this.strategySyncState = 'loading';
-        this.strategySyncNotice =
-          'New team changes arrived while you were deciding. We are checking the latest version again.';
-        this.scheduleStrategyReconciliation(500);
-      } else {
-        this.strategySyncState = 'attention';
-        this.strategySyncNotice =
-          'Those decisions were not saved. Your Strategy Review was not changed—please try again.';
-      }
-    } finally {
-      this.resolvingStrategyConflict = false;
-    }
-  }
-
-  strategyConflictSourceText(conflict: StrategyReviewConflict): string {
-    const changedText = strategyReviewPlainText(conflict.changedSourceHtml);
-    const removedNotice = this.strategyConflictRemovedNotice(conflict);
-    return [changedText, removedNotice].filter(Boolean).join('\n\n');
-  }
-
-  strategyConflictRemovedNotice(
-    conflict: StrategyReviewConflict
-  ): string {
-    return conflict.removedAnswerKeys.length
-      ? `${conflict.removedAnswerKeys.length} previously saved ${
-          conflict.removedAnswerKeys.length === 1 ? 'answer was' : 'answers were'
-        } removed from Step ${conflict.stepNumber}.`
-      : '';
-  }
-
-  strategyConflictHasNewContent(
-    conflict: StrategyReviewConflict
-  ): boolean {
-    return (
-      strategyReviewPlainText(conflict.changedSourceHtml).length > 0 ||
-      /<(?:img|video|audio|iframe|table)\b/i.test(
-        conflict.changedSourceHtml || ''
-      )
-    );
-  }
-
-  strategyConflictDraftText(conflict: StrategyReviewConflict): string {
-    return (
-      strategyReviewPlainText(conflict.currentDraftHtml) ||
-      'This section is not currently present in Strategy Review.'
-    );
-  }
-
-  strategyConflictQuestionLabel(conflict: StrategyReviewConflict): string {
-    return conflict.changedAnswerKeys
-      .map((key) => {
-        const suffix = key.split('-')[1];
-        return suffix ? `Question ${suffix}` : key;
-      })
-      .join(', ');
-  }
-
-  strategyConflictChangeType(conflict: StrategyReviewConflict): string {
-    if (!conflict.currentDraftHtml && conflict.currentSourceHtml) {
-      return 'New section';
-    }
-    if (
-      conflict.removedAnswerKeys.length === conflict.changedAnswerKeys.length &&
-      !conflict.currentSourceHtml
-    ) {
-      return 'Removed from Step';
-    }
-    if (conflict.removedAnswerKeys.length) {
-      return 'Updated and removed';
-    }
-    return conflict.legacy ? 'One-time review' : 'Updated information';
-  }
-
-  strategyConflictNeedsExpansion(
-    conflict: StrategyReviewConflict
-  ): boolean {
-    return this.strategyConflictDisplay(conflict).needsExpansion;
-  }
-
-  strategyConflictLengthLabel(conflict: StrategyReviewConflict): string {
-    const blocks = this.strategyConflictDisplay(conflict).blockCount;
-    return blocks === 1 ? '1 paragraph' : `${blocks} paragraphs`;
-  }
-
-  isStrategyConflictExpanded(conflict: StrategyReviewConflict): boolean {
-    return (
-      !this.strategyConflictNeedsExpansion(conflict) ||
-      Boolean(this.expandedStrategyConflictSteps[conflict.stepKey])
-    );
-  }
-
-  toggleStrategyConflictExpansion(
-    conflict: StrategyReviewConflict
-  ): void {
-    this.expandedStrategyConflictSteps = {
-      ...this.expandedStrategyConflictSteps,
-      [conflict.stepKey]: !this.isStrategyConflictExpanded(conflict),
-    };
-  }
-
-  get hasExpandableStrategyConflicts(): boolean {
-    return this.strategyConflicts.some((conflict) =>
-      this.strategyConflictNeedsExpansion(conflict)
-    );
-  }
-
-  get allStrategyConflictsExpanded(): boolean {
-    const expandable = this.strategyConflicts.filter((conflict) =>
-      this.strategyConflictNeedsExpansion(conflict)
-    );
-    return (
-      expandable.length > 0 &&
-      expandable.every(
-        (conflict) =>
-          this.expandedStrategyConflictSteps[conflict.stepKey] === true
-      )
-    );
-  }
-
-  setAllStrategyConflictsExpanded(expanded: boolean): void {
-    this.expandedStrategyConflictSteps = this.strategyConflicts.reduce<
-      Partial<Record<StrategyReviewStepKey, boolean>>
-    >((state, conflict) => {
-      if (this.strategyConflictNeedsExpansion(conflict)) {
-        state[conflict.stepKey] = expanded;
-      }
-      return state;
-    }, {});
+  get strategyUpdateNames(): string {
+    return this.strategyConflicts.map(c => c.stepTitle).join(' · ');
   }
 
   focusStrategySyncPanel(): void {
+    if (this.strategyConflicts.length && !this.strategyBusy && this.strategySyncState === 'attention') {
+      void this.openStrategyUpdates();
+      return;
+    }
     const panel = document.getElementById('strategy-review-sync-panel');
     panel?.focus({ preventScroll: true });
-    panel?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'start',
-    });
+    panel?.scrollIntoView({ block: 'nearest' });
   }
 
-  private highlightMergedStrategyReview(): void {
-    this.strategyReviewMergeHighlighted = true;
-    if (this.strategyReviewMergeHighlightTimer) {
-      clearTimeout(this.strategyReviewMergeHighlightTimer);
+  async openStrategyUpdates(): Promise<void> {
+    if (this.strategyBusy || this.updates?.isOpen || this.strategySyncState !== 'attention') return;
+    if (!(await this.canLeave()) || this.strategyBusy || this.updates?.isOpen) return;
+    this.syncPendingStrategyDraftWithCurrentReview();
+    const review = this.pendingStrategyReconciliation;
+    if (!review?.conflicts.length) return;
+    const hash = strategyReviewStepsHash(strategyReviewSourceAnswers(this.currentSolution.status));
+    if (hash !== review.nextMetadata.sourceSnapshotHash) {
+      this.scheduleStrategyReconciliation(0);
+      return;
     }
-    setTimeout(() => {
-      document.getElementById('box-0')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    });
-    this.strategyReviewMergeHighlightTimer = setTimeout(() => {
-      this.strategyReviewMergeHighlighted = false;
-    }, 3500);
+    this.updates?.open(this.strategyReview, hash, review.conflicts);
   }
 
-  private strategyConflictBlockCount(
-    conflict: StrategyReviewConflict
-  ): number {
-    const html = `${conflict.changedSourceHtml || ''}\n${
-      conflict.currentDraftHtml || ''
-    }`;
-    const htmlBlocks =
-      html.match(/<(?:p|li|h[1-6]|blockquote|table)\b/gi)?.length || 0;
-    if (htmlBlocks) {
-      return htmlBlocks;
+  async saveStrategyChoices(plan: ReviewChoices): Promise<void> {
+    const pending = this.pendingStrategyReconciliation;
+    const dialog = this.updates;
+    if (!dialog?.isOpen || dialog.stale || this.strategyBusy) return;
+    const source = this.currentSolution.status;
+    if (!pending || this.hasEdits || this.strategyReview !== plan.draft ||
+        plan.sourceHash !== pending.nextMetadata.sourceSnapshotHash ||
+        plan.sourceHash !== strategyReviewStepsHash(strategyReviewSourceAnswers(source))) {
+      dialog.invalidate();
+      this.scheduleStrategyReconciliation(0);
+      return;
     }
-    const textBlocks = `${this.strategyConflictSourceText(conflict)}\n${
-      this.strategyConflictDraftText(conflict)
-    }`
-      .split(/\n{2,}/)
-      .filter((block) => block.trim()).length;
-    return Math.max(1, textBlocks);
-  }
 
-  private strategyConflictDisplay(
-    conflict: StrategyReviewConflict
-  ): { blockCount: number; needsExpansion: boolean } {
-    const cached = this.strategyConflictDisplayCache.get(conflict);
-    if (cached) {
-      return cached;
+    const decided = pending.conflicts.filter(item => plan.decisions[item.stepKey]);
+    if (!decided.length) return;
+    const remaining = pending.conflicts.filter(item => !plan.decisions[item.stepKey]);
+    const reason = plan.result === plan.draft ? 'kept-review'
+      : decided.some(item => plan.decisions[item.stepKey] === 'use-steps' && item.currentDraftHtml)
+        ? 'replaced' : 'merged';
+    let metadata = pending.nextMetadata;
+    const hasBackup = !!metadata.reconciliationRecoveryCreated;
+    const createBackup = !hasBackup && !!plan.draft && plan.result !== plan.draft;
+    for (const item of decided) {
+      metadata = acknowledgeConflictStep(metadata, source, item.stepKey, reason, this.getStrategyHeadingMap());
     }
-    const blockCount = this.strategyConflictBlockCount(conflict);
-    const sourceText = this.strategyConflictSourceText(conflict);
-    const draftText = this.strategyConflictDraftText(conflict);
-    const display = {
-      blockCount,
-      needsExpansion:
-        sourceText.length + draftText.length > 700 || blockCount > 8,
+    metadata = {
+      ...metadata,
+      pendingConflictStepKeys: remaining.map(item => item.stepKey),
+      reconciliationRecoveryCreated: !!remaining.length && (hasBackup || createBackup),
     };
-    this.strategyConflictDisplayCache.set(conflict, display);
-    return display;
+    const syncStatus = remaining.length ? 'attention' : 'aligned';
+    this.resolvingStrategyConflict = true;
+    try {
+      // Persist the exact preview and its decisions together. No writes while comparing.
+      await this.solution.saveStrategyReviewReconciliation(this.solutionId, plan.result, metadata, {
+        previousReview: plan.draft,
+        expectedPendingSteps: pending.conflicts.map(item => item.stepKey),
+        reason,
+        syncStatus,
+        remainingConflictCount: remaining.length,
+        preserveRecoveryRevision: hasBackup,
+      });
+      if (plan.result !== plan.draft) this.history.record(this.questionsTitles[0], plan.draft, true);
+      this.strategyReview = this.lastSavedStrategyReview = plan.result;
+      this.countWords(0, plan.result);
+      this.strategySyncMetadata = metadata;
+      if (createBackup) this.currentSolution.strategyReviewPreviousRevision = {review: plan.draft, reason};
+      this.currentSolution.strategyReview = plan.result;
+      this.currentSolution.strategyReviewSyncMetadata = metadata;
+      this.currentSolution.strategyReviewSyncStatus = syncStatus;
+      this.currentSolution.strategyReviewConflictCount = remaining.length;
+      this.strategyConflicts = rebaseStrategyReviewConflicts(plan.result, remaining);
+      this.pendingStrategyReconciliation = remaining.length
+        ? { ...pending, draftHtml: plan.result, conflicts: this.strategyConflicts, nextMetadata: metadata }
+        : undefined;
+      this.strategySyncState = syncStatus;
+      this.strategySyncNotice = reason === 'kept-review'
+        ? (this.fr ? 'Brouillon conservé.' : 'Your draft was kept.')
+        : (this.fr ? 'Brouillon mis à jour.' : 'Draft updated.');
+      this.chooseStrategyReview();
+      dialog.close();
+      document.getElementById('strategy-review-sync-panel')?.focus({ preventScroll: true });
+    } catch (error) {
+      if (this.isConcurrentStrategyChange(error)) {
+        dialog.invalidate();
+        this.receive(0, this.currentSolution.strategyReview ?? this.lastSavedStrategyReview);
+        this.scheduleStrategyReconciliation(250);
+      } else {
+        dialog.error = this.fr
+          ? 'Enregistrement impossible. Vos choix sont conservés ici. Réessayez.'
+          : 'Couldn’t save your choices. They’re still here. Please try again.';
+      }
+    } finally {
+      this.resolvingStrategyConflict = false;
+    }
+  }
+
+  async retryStrategyCheck(): Promise<void> {
+    if (this.strategyBusy || !(await this.canLeave())) return;
+    this.strategyReconciliationInFlight = true;
+    try {
+      await this.initializeStrategy();
+    } catch {
+      this.strategySyncState = 'error';
+      this.strategySyncNotice = this.fr ? 'Comparaison impossible. Réessayez.' : 'Couldn’t check for updates. Try again.';
+    } finally {
+      this.strategyReconciliationInFlight = false;
+    }
   }
 
   private scheduleStrategyReconciliation(delay = 150): void {
@@ -1568,12 +1288,6 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     this.strategyReconciliationTimer = setTimeout(() => {
       void this.reconcileCurrentStrategy();
     }, delay);
-  }
-
-  private async flushStrategyReviewDraftBeforeDecision(): Promise<void> {
-    if (this.strategyReview !== this.lastSavedStrategyReview) this.pending.add(0);
-    if (!(await this.flush())) throw new Error('STRATEGY_REVIEW_CHANGED');
-    this.syncPendingStrategyDraftWithCurrentReview();
   }
 
   private syncPendingStrategyDraftWithCurrentReview(): void {
@@ -1589,7 +1303,6 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       latestDraft,
       this.strategyConflicts
     );
-    this.pendingStrategyDraft = latestDraft;
     this.strategyConflicts = rebasedConflicts;
     this.pendingStrategyReconciliation = {
       ...this.pendingStrategyReconciliation,
@@ -1622,7 +1335,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
         this.strategySyncMetadata,
         this.getStrategyHeadingMap()
       );
-      await this.applyStrategyReconciliation(reconciliation, false);
+      await this.applyStrategyReconciliation(reconciliation);
     } catch (error) {
       console.error('Could not reconcile Strategy Review', error);
       if (this.isConcurrentStrategyChange(error)) {
@@ -1641,20 +1354,15 @@ complex social issues like poverty (SDG 1) and inequality (SDG
   }
 
   private async applyStrategyReconciliation(
-    reconciliation: StrategyReviewReconciliation,
-    initializing: boolean
+    reconciliation: StrategyReviewReconciliation
   ): Promise<void> {
     this.pendingStrategyReconciliation = undefined;
-    this.pendingStrategyDraft = '';
     this.strategyConflicts = [];
 
     if (reconciliation.state === 'aligned') {
-      this.expandedStrategyConflictSteps = {};
       this.strategySyncMetadata = reconciliation.nextMetadata;
       this.strategySyncState = 'aligned';
-      this.strategySyncNotice = initializing
-        ? 'Strategy Review is up to date with Steps 1–4.'
-        : '';
+      this.strategySyncNotice = '';
 
       if (
         reconciliation.legacy ||
@@ -1676,7 +1384,6 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     }
 
     if (reconciliation.state === 'auto-updated') {
-      this.expandedStrategyConflictSteps = {};
       const previousReview = this.strategyReview;
       const reason = previousReview.trim() ? 'auto-updated' : 'generated';
       const metadata = {
@@ -1696,13 +1403,10 @@ complex social issues like poverty (SDG 1) and inequality (SDG
       this.lastSavedStrategyReview = this.strategyReview;
       this.strategySyncMetadata = metadata;
       this.strategySyncState = previousReview.trim() ? 'updated' : 'aligned';
+      this.countWords(0, this.strategyReview);
       this.strategySyncNotice = previousReview.trim()
-        ? `Strategy Review was updated with ${reconciliation.changedAnswerKeys.length} newer ${
-            reconciliation.changedAnswerKeys.length === 1
-              ? 'answer'
-              : 'answers'
-          }. Your draft-only writing was preserved.`
-        : 'Strategy Review was created from Steps 1–4.';
+        ? (this.fr ? 'Brouillon mis à jour.' : 'Draft updated.')
+        : (this.fr ? 'Brouillon créé.' : 'Draft created.');
       return;
     }
 
@@ -1727,17 +1431,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     };
 
     this.pendingStrategyReconciliation = progressReconciliation;
-    this.pendingStrategyDraft = progressReconciliation.draftHtml;
     this.strategyConflicts = [...reconciliation.conflicts];
-    this.expandedStrategyConflictSteps =
-      this.strategyConflicts.reduce<
-        Partial<Record<StrategyReviewStepKey, boolean>>
-      >((state, conflict) => {
-        if (this.expandedStrategyConflictSteps[conflict.stepKey]) {
-          state[conflict.stepKey] = true;
-        }
-        return state;
-      }, {});
     this.strategySyncState = 'attention';
     const progressAlreadyPersisted =
       this.strategyReconciliationProgressIsPersisted(
@@ -1745,17 +1439,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
         progressMetadata,
         this.strategyConflicts.length
       );
-    this.strategySyncNotice = progressAlreadyPersisted
-      ? `Your earlier decisions are saved. ${this.strategyConflicts.length} ${
-          this.strategyConflicts.length === 1 ? 'section remains' : 'sections remain'
-        }, and you can continue editing or reviewing where you left off.`
-      : reconciliation.legacy
-        ? `This existing draft needs a one-time review against Steps 1–4. ${this.strategyConflicts.length} ${
-            this.strategyConflicts.length === 1 ? 'section needs' : 'sections need'
-          } your decision when you are ready; you can continue editing now.`
-        : `${this.strategyConflicts.length} ${
-            this.strategyConflicts.length === 1 ? 'section differs' : 'sections differ'
-          } from Steps 1–4. Review them now or later; each decision saves immediately, and unrelated draft writing will be preserved.`;
+    this.strategySyncNotice = '';
 
     if (!progressAlreadyPersisted) {
       await this.solution.saveStrategyReviewReconciliation(
@@ -1918,9 +1602,6 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     clearTimeout(this.checkpointTimeout);
     if (this.strategyReconciliationTimer) {
       clearTimeout(this.strategyReconciliationTimer);
-    }
-    if (this.strategyReviewMergeHighlightTimer) {
-      clearTimeout(this.strategyReviewMergeHighlightTimer);
     }
     this.stopAnswerTyping();
     this.editors.clear();

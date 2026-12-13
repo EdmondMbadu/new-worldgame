@@ -142,7 +142,7 @@ export function reconcileStrategyReview(
   const currentSourceHash = strategyReviewStepsHash(currentAnswers);
   const legacy = !metadata;
 
-  if (!draftHtml.trim()) {
+  if (!draftHtml.trim() && !metadata) {
     const generatedDraft = buildStrategyReviewFromSteps(status, headings);
     return {
       state: generatedDraft ? 'auto-updated' : 'aligned',
@@ -216,7 +216,10 @@ export function reconcileStrategyReview(
       contentFingerprint(currentDraftHtml) ===
         baseStepFingerprints[stepKey];
 
-    if (draftStillMatchesSource) {
+    // A legacy section waiting for a choice may have no base fingerprint yet.
+    // Reopening Step 5 must not silently insert it or discard a pending decision.
+    const pending = metadata.pendingConflictStepKeys?.includes(stepKey);
+    if ((!pending && draftStillMatchesSource) || currentDraftHtml === currentSourceHtml) {
       nextDraft = replaceStrategyReviewSection(
         nextDraft,
         stepKey,
@@ -238,7 +241,7 @@ export function reconcileStrategyReview(
       stepTitle: plainHeading(headings[stepKey]) || STEP_TITLES[stepKey],
       changedAnswerKeys: stepChangedKeys,
       removedAnswerKeys: stepChangedKeys.filter(
-        (key) => !(key in currentAnswers)
+        (key) => !hasMeaningfulContent(currentAnswers[key])
       ),
       previousSourceHtml: '',
       currentSourceHtml,
@@ -279,20 +282,17 @@ export function resolveStrategyReviewConflict(
   conflict: StrategyReviewConflict,
   resolution: StrategyReviewResolution
 ): string {
-  let replacement = conflict.currentDraftHtml;
+  // Keeping the draft should preserve the original markup and section boundaries exactly.
+  if (resolution === 'keep-review') return draftHtml;
 
-  if (resolution === 'use-steps') {
-    replacement = conflict.currentSourceHtml;
-  } else if (resolution === 'combine') {
+  let replacement = conflict.currentSourceHtml;
+  if (resolution === 'combine' && conflict.currentDraftHtml) {
     const sourceBody = stripLeadingStepHeading(conflict.changedSourceHtml);
+    if (!sourceBody) return draftHtml;
     replacement = [
       conflict.currentDraftHtml,
-      sourceBody
-        ? `<h2>New information from Step ${conflict.stepNumber}</h2>${sourceBody}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+      `<h2>New information from Step ${conflict.stepNumber}</h2>${sourceBody}`,
+    ].join('\n');
   }
 
   return replaceStrategyReviewSection(
@@ -587,7 +587,9 @@ function pickAnswers(
 }
 
 function findSectionRanges(html: string): StrategyReviewSectionRange[] {
-  const headingRegex = /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi;
+  // The editor can serialize an imported h1 as h2. Only accept an exact section
+  // title at that level, so an ordinary subheading cannot become a section.
+  const headingRegex = /<h([12])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
   const headings: Array<{
     stepKey: StrategyReviewStepKey;
     stepNumber: number;
@@ -596,7 +598,7 @@ function findSectionRanges(html: string): StrategyReviewSectionRange[] {
 
   let match: RegExpExecArray | null;
   while ((match = headingRegex.exec(html)) !== null) {
-    const stepKey = headingStepKey(match[1]);
+    const stepKey = headingStepKey(match[2], match[1] === '2');
     if (!stepKey || headings.some((heading) => heading.stepKey === stepKey)) {
       continue;
     }
@@ -618,7 +620,7 @@ function findSectionRanges(html: string): StrategyReviewSectionRange[] {
   });
 }
 
-function headingStepKey(value: string): StrategyReviewStepKey | null {
+function headingStepKey(value: string, exact: boolean): StrategyReviewStepKey | null {
   const normalized = strategyReviewPlainText(value)
     .toLocaleLowerCase()
     .replace(/\s+/g, ' ')
@@ -627,7 +629,7 @@ function headingStepKey(value: string): StrategyReviewStepKey | null {
   for (const stepKey of STEP_KEYS) {
     if (
       STEP_HEADING_ALIASES[stepKey].some(
-        (alias) => normalized === alias || normalized.includes(alias)
+        (alias) => normalized === alias || (!exact && normalized.includes(alias))
       )
     ) {
       return stepKey;
@@ -688,8 +690,8 @@ function plainHeading(value: string | undefined): string {
   return strategyReviewPlainText(value || '');
 }
 
-function stripLeadingStepHeading(html: string): string {
-  return String(html || '').replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/i, '');
+export function stripLeadingStepHeading(html: string): string {
+  return String(html || '').replace(/^\s*<h([12])\b[^>]*>[\s\S]*?<\/h\1>\s*/i, '');
 }
 
 function hasMeaningfulContent(value: string): boolean {

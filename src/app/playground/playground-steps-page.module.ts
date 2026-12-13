@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { CKEditorModule } from '@ckeditor/ckeditor5-angular';
 import { TranslateModule } from '@ngx-translate/core';
 import { PlaygroundChatComponent } from '../components/playground-step/playground-chat.component';
+import { StrategyUpdatesComponent } from '../components/playground-step/strategy-updates.component';
 import { PlaygroundStepComponent } from '../components/playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from '../components/playground-steps/playground-steps.component';
 import { AuthGuard } from '../services/auth.guard';
@@ -19,6 +20,7 @@ import { NavbarModule } from '../shared/navbar.module';
     CKEditorModule,
     TranslateModule,
     PlaygroundChatComponent,
+    StrategyUpdatesComponent,
     NavbarModule,
     RouterModule.forChild([{
       path: '',

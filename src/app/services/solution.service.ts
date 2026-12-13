@@ -1215,6 +1215,7 @@ export class SolutionService {
       syncStatus?: 'aligned' | 'attention';
       remainingConflictCount?: number;
       preserveRecoveryRevision?: boolean;
+      expectedPendingSteps?: string[];
     }
   ): Promise<void> {
     const now = this.serverTimestamp();
@@ -1253,6 +1254,13 @@ export class SolutionService {
         );
       }
 
+      // A teammate can keep the existing wording without changing the document text.
+      if (options.expectedPendingSteps &&
+          (serverSolution.strategyReviewSyncMetadata?.pendingConflictStepKeys || []).join('|') !==
+            options.expectedPendingSteps.join('|')) {
+        throw new Error('STRATEGY_REVIEW_CHANGED: The team reviewed these sections.');
+      }
+
       const previousRevision = shouldArchivePreviousReview
         ? {
             review: previousReview,
@@ -1263,7 +1271,8 @@ export class SolutionService {
           }
         : serverSolution.strategyReviewPreviousRevision;
 
-      transaction.set(
+      // Replace the complete metadata map so removed answer fingerprints stay removed.
+      transaction.update(
         solutionRef,
         {
           strategyReview: review,
@@ -1284,8 +1293,7 @@ export class SolutionService {
           updatedAt: now,
           lastSubstantiveEditAt: now,
           feedUpdatedAt: now,
-        },
-        { merge: true }
+        }
       );
     });
 

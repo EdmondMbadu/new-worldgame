@@ -1,3 +1,4 @@
+import { createStrategyReviewSyncMetadata } from '../../utils/strategy-review-sync';
 import { SolutionService } from '../../services/solution.service';
 import { AnswerHistory } from './answer-history';
 
@@ -54,5 +55,48 @@ describe('Playground Firestore transaction', () => {
       await service.savePlaygroundChanges('demo', { S5: { before: 'old', after: 'mine' } }, true),
     ).toEqual({ S5: 'shared draft' });
     expect(tx.set).not.toHaveBeenCalled();
+  });
+});
+
+describe('Shared draft decisions', () => {
+  function setup() {
+    const service = Object.create(SolutionService.prototype) as SolutionService;
+    const status = {'S3-B': '<p>Plan</p>'};
+    const metadata = createStrategyReviewSyncMetadata(status, 'kept-review');
+    const current = {status, strategyReview: 'Draft', strategyReviewSyncMetadata: metadata};
+    const tx = {get: async () => ({data: () => current}), update: jasmine.createSpy()};
+    Object.assign(service, {
+      serverTimestamp: () => 'now',
+      afs: {doc: () => ({ref: 'solution'}), firestore: {runTransaction: (fn: Function) => fn(tx)}},
+      activity: {recordEvent: jasmine.createSpy()},
+    });
+    return {service, metadata, tx, current};
+  }
+
+  it('rejects an outdated choice when a teammate already kept the same wording', async () => {
+    const {service, metadata, tx} = setup();
+    await expectAsync(service.saveStrategyReviewReconciliation('demo','Draft',metadata,{
+      previousReview:'Draft', reason:'kept-review', expectedPendingSteps:['S3'],
+    })).toBeRejectedWithError(/STRATEGY_REVIEW_CHANGED/);
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects a changed source and only updates the draft fields if the sources still match', async () => {
+    const {service, metadata, tx, current} = setup();
+    const before = current.status['S3-B'];
+    current.status['S3-B'] = '<p>Changed after opening</p>';
+    await expectAsync(service.saveStrategyReviewReconciliation('demo', 'Draft', metadata, {
+      previousReview:'Draft', reason:'kept-review',
+    })).toBeRejectedWithError(/STRATEGY_STEPS_CHANGED/);
+    expect(tx.update).not.toHaveBeenCalled();
+    current.status['S3-B'] = before;
+    await service.saveStrategyReviewReconciliation('demo','Draft',metadata,{
+      previousReview:'Draft', reason:'kept-review',
+    });
+    expect(tx.update).toHaveBeenCalledTimes(1);
+    const payload = tx.update.calls.first().args[1];
+    expect(payload.strategyReview).toBe('Draft');
+    expect(payload.status).toBeUndefined();
+    expect(payload.strategyReviewSyncMetadata.pendingConflictStepKeys).toEqual([]);
   });
 });

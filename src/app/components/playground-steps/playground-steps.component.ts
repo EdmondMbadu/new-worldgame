@@ -222,7 +222,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
         'Where we want to be',
         'How we get to the Preferred State',
         'Actions: What, where, who, when, costs, funders, You',
-        'Final Review and update order of things',
+        'Review your draft and prepare it for sharing',
       ],
       questions: [
         [
@@ -260,7 +260,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
           'What can you/your team do — starting now, with just the resources to which you have access, to move your strategy forward?',
         ],
         [
-          'Review Your Entire Strategy, Preview it, Add what you think might be missing, add Title, Names of Team members, Format it for publication.',
+          'Prepare your strategy for publication. (Check the title, team credits and any missing details before you preview.)',
         ],
       ],
     },
@@ -315,7 +315,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
           `Que pouvez-vous/votre équipe faire — dès maintenant, avec les seules ressources auxquelles vous avez accès — pour faire progresser votre stratégie ?`,
         ],
         [
-          `Relisez l'ensemble de votre stratégie, prévisualisez-la, ajoutez ce qui pourrait manquer, ajoutez un titre, les noms des membres de l'équipe, et mettez-la en forme pour la publication.`,
+          `Préparez votre stratégie pour la publication. (Vérifiez le titre, les noms des membres de l’équipe et les détails manquants avant l’aperçu.)`,
         ],
       ],
     },

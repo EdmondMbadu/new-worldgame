@@ -381,3 +381,41 @@ describe('Strategy Review reconciliation', () => {
     );
   });
 });
+
+describe('Step 5 merge safeguards', () => {
+  it('keeps a missing section pending across reloads, even without a previous source fingerprint', () => {
+    const status = { 'S2-B': '<p>Success measures</p>', 'S3-B': '<p>New strategy</p>' };
+    const draft = '<p>Our introduction</p>';
+    const first = reconcileStrategyReview(status, draft, undefined);
+    const reopened = reconcileStrategyReview(status, draft, first.nextMetadata);
+    expect(reopened.state).toBe('attention');
+    expect(reopened.draftHtml).toBe(draft);
+    expect(reopened.conflicts.map(item => item.stepKey)).toEqual(['S2', 'S3']);
+  });
+
+  it('recognizes headings written back by the editor and preserves unrelated text and formatting', () => {
+    const draft = '<h2>Problem State</h2><p>Context</p>\n<h2>Plan</h2><p>My plan</p>\n<h2>Implementation</h2><p>Later</p>';
+    const [item] = reconcileStrategyReview({ 'S3-A': '<p>New plan</p>' }, draft, undefined).conflicts;
+    expect(item.currentDraftHtml).toContain('My plan');
+    expect(resolveStrategyReviewConflict(draft, item, 'keep-review')).toEqual(draft);
+    const merged = resolveStrategyReviewConflict(draft, item, 'use-steps');
+    expect(merged).toContain('New plan');
+    expect(merged).not.toContain('My plan');
+    expect(merged).toContain('<h2>Implementation</h2><p>Later</p>');
+    expect(merged).toContain('<h2>Problem State</h2><p>Context</p>');
+  });
+
+  it('treats an emptied answer as a removal and never reinserts a deliberately empty saved draft', () => {
+    const base = {'S2-A': '<p>Preferred</p>', 'S3-A': '<p>Old</p>'};
+    const status = {...base, 'S3-A': ''};
+    const draft = '<h1>Plan</h1><p>Edited plan</p>';
+    const review = reconcileStrategyReview(status, draft, createStrategyReviewSyncMetadata(base, 'generated'));
+    const item = review.conflicts[0];
+    expect(item.removedAnswerKeys).toEqual(['S3-A']);
+    expect(resolveStrategyReviewConflict(draft, item, 'use-steps')).toBe('');
+    const metadata = acknowledgeConflictStep(review.nextMetadata, status, 'S3', 'replaced');
+    const resumed = reconcileStrategyReview(status, '', metadata);
+    expect(resumed.draftHtml).toBe('');
+    expect(resumed.state).toBe('aligned');
+  });
+});

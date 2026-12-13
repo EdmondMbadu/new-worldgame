@@ -9,6 +9,8 @@ import { BehaviorSubject, of, NEVER, Subject } from 'rxjs';
 import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
+import { StrategyUpdatesComponent } from '../playground-step/strategy-updates.component';
+import { createStrategyReviewSyncMetadata, reconcileStrategyReview } from '../../utils/strategy-review-sync';
 import { PlaygroundStepComponent } from '../playground-step/playground-step.component';
 import { PlaygroundStepsComponent } from './playground-steps.component';
 import { AuthService } from '../../services/auth.service';
@@ -49,13 +51,14 @@ describe('Collaborative writing', () => {
         solution.next({ ...curr, ...(review ? { strategyReview: edits.S5.after } : { status }) });
         return {};
       },
+      submitPreviewSolution: async (_id: string, _content: string) => {},
       getStrategyReviewSyncMetadata: async () => undefined,
       saveStrategyReviewReconciliation: async () => {},
     };
     TestBed.configureTestingModule({
       declarations: [PlaygroundStepComponent, PlaygroundStepsComponent],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
-      imports: [CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
+      imports: [StrategyUpdatesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         provideRouter([]),
@@ -117,6 +120,155 @@ describe('Collaborative writing', () => {
     };
   }
   afterEach(() => sessionStorage.removeItem('gsl:drafts:' + JSON.stringify(['abc', 'demo'])));
+
+  async function openReview(status: Record<string, string>, draft: string, base?: Record<string, string>) {
+    const { fixture, solution, db, page } = setup();
+    const metadata = base && createStrategyReviewSyncMetadata(base, 'generated');
+    spyOn(db, 'getStrategyReviewSyncMetadata').and.resolveTo(metadata as any);
+    const persist = spyOn(db, 'saveStrategyReviewReconciliation').and.resolveTo();
+    await fixture.whenStable();
+    solution.next({ ...solution.value, status, strategyReview: draft, strategyReviewSyncMetadata: metadata });
+    await page.goBackAndForthTimeLine(4);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const writer = page.playgroundStepComponents.first;
+    const root: HTMLElement = fixture.nativeElement;
+    const dialog = root.querySelector<HTMLDialogElement>('app-strategy-updates dialog')!;
+    persist.calls.reset();
+    const click = async (selector: string) => {
+      root.querySelector<HTMLElement>(selector)!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await click('.review-banner button');
+    expect(dialog.open).toBeTrue();
+    return { fixture, solution, writer, dialog, persist, click, root, db };
+  }
+
+  it('previews two missing sections, saves them together, and keeps the source answers intact', async () => {
+    const draft = '<p>Opening notes</p><h1>Implementation</h1><p>Our pilot.</p>';
+    const plan = Array.from({length: 45}, (_, i) => '<p>Paragraph ' + i + '</p>').join('');
+    const status = { 'S2-B': '<p>Measure success.</p>', 'S3-B': plan };
+    const { dialog, persist, writer, click, root } = await openReview(status, draft);
+    expect(dialog.querySelectorAll('article').length).toBe(2);
+    expect(dialog.querySelectorAll('input:checked').length).toBe(2);
+    expect(dialog.querySelector('[value=combine]')).toBeNull();
+    expect(dialog.textContent).not.toContain('Paragraph 44');
+    await click('[data-section=S3] .read');
+    expect(dialog.textContent).toContain('Paragraph 44');
+    await click('.preview-button');
+    expect(dialog.querySelector('.preview')?.textContent).toContain('Opening notes');
+    expect(dialog.querySelector('.preview')?.textContent).toContain('Paragraph 44');
+    const preview = dialog.querySelector('.preview')!.textContent || '';
+    expect(writer.strategyReview).toBe(draft);
+    expect(persist).not.toHaveBeenCalled();
+    await click('app-strategy-updates footer .primary');
+    expect(persist).toHaveBeenCalledTimes(1);
+    const [, html, metadata, options] = persist.calls.mostRecent().args as any[];
+    const result = document.createElement('div');
+    result.innerHTML = html;
+    expect(result.textContent).toBe(preview);
+    expect(html.indexOf('Measure success.')).toBeLessThan(html.indexOf('Paragraph 0'));
+    expect(html.indexOf('Paragraph 44')).toBeLessThan(html.indexOf('Our pilot.'));
+    expect(metadata.pendingConflictStepKeys).toEqual([]);
+    expect(options.previousReview).toBe(draft);
+    expect(options.expectedPendingSteps).toEqual(['S2','S3']);
+    expect(writer.currentSolution.status).toEqual(status);
+    expect(writer.strategyReview).toBe(html);
+    expect(writer.canRestorePreviousStrategyReview).toBeTrue();
+    expect(writer.strategyConflicts).toEqual([]);
+    expect(dialog.open).toBeFalse();
+    expect(root.querySelector('.review-banner')).toBeNull();
+  });
+
+  it('previews the merged draft even from the reference tab and lets a failed preview retry', async () => {
+    const { db, writer, click, root } = await openReview({ 'S3-B': '<p>New plan</p>' }, '<p>Opening notes</p>');
+    const submit = spyOn(db, 'submitPreviewSolution').and.rejectWith(new Error('offline'));
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    await click('app-strategy-updates footer .primary');
+    await click('.switch-draft button:last-child');
+    expect(writer.defaultReviewSelected).toBeTrue();
+    await click('.finish .primary');
+    const preview = 'dialog[aria-labelledby="preview-draft-title"]';
+    await click(preview + ' .primary');
+    expect(root.querySelector(preview + ' [role="alert"]')).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalled();
+    submit.and.resolveTo();
+    await click(preview + ' .primary');
+    expect(submit).toHaveBeenCalledWith('demo', writer.strategyReview);
+    expect(writer.strategyReview).toContain('Opening notes');
+    expect(writer.strategyReview).toContain('New plan');
+    expect(navigate).toHaveBeenCalledWith(['/solution-preview', 'demo']);
+  });
+
+  it('can leave out a new section and cancel a preview without saving', async () => {
+    const {writer, dialog, persist, click} = await openReview({'S2-B':'<p>Goals</p>', 'S3-B':'<p>Budget</p>'}, '<p>Draft</p>');
+    await click('[data-section=S3] [value=keep-review]');
+    await click('.preview-button');
+    expect(dialog.querySelector('.preview')?.textContent).not.toContain('Budget');
+    await click('.preview-button');
+    expect(dialog.querySelector<HTMLInputElement>('[data-section=S3] [value=keep-review]')?.checked).toBeTrue();
+    await click('app-strategy-updates .close');
+    expect(dialog.open).toBeFalse();
+    expect(persist).not.toHaveBeenCalled();
+    expect(writer.strategyReview).toBe('<p>Draft</p>');
+    expect(writer.strategyConflicts.length).toBe(2);
+  });
+
+  it('combines only updated answers and leaves undecided sections for later', async () => {
+    const base = {'S2-A':'Before', 'S3-A':'Original', 'S3-B':'Old plan'};
+    const status = {...base, 'S2-A':'After', 'S3-B':'<p>New plan</p>'};
+    const draft = '<h1>Preferred State</h1><p>My wording</p><h1>Plan</h1><p>Original</p><p>My plan</p>';
+    const {writer, dialog, click, persist} = await openReview(status, draft, base);
+    expect(dialog.querySelector<HTMLButtonElement>('footer .primary')?.disabled).toBeTrue();
+    await click('[data-section=S3] [value=combine]');
+    await click('.preview-button');
+    const text = dialog.querySelector('.preview')?.textContent || '';
+    expect(text).toContain('My plan');
+    expect(text).toContain('New plan');
+    expect(text.match(/Original/g)?.length).toBe(1);
+    expect(text).not.toContain('After');
+    await click('app-strategy-updates footer .primary');
+    const [, html, metadata, options] = persist.calls.mostRecent().args as any[];
+    expect(options.remainingConflictCount).toBe(1);
+    expect(options.syncStatus).toBe('attention');
+    expect(reconcileStrategyReview(status, html, metadata).conflicts.map(c => c.stepKey)).toEqual(['S2']);
+    expect(writer.strategyConflicts.map(c => c.stepKey)).toEqual(['S2']);
+    await click('.review-banner button');
+    await click('[data-section=S2] [value=use-steps]');
+    await click('app-strategy-updates footer .primary');
+    expect(writer.strategyReview).toContain('After');
+    expect(writer.strategyReview).not.toContain('My wording');
+    expect(writer.strategyReview).toContain('My plan');
+    expect(writer.currentSolution.strategyReviewPreviousRevision?.review).toBe(draft);
+    expect((persist.calls.mostRecent().args as any[])[3].preserveRecoveryRevision).toBeTrue();
+  });
+
+  it('preserves choices after a failed save and safely retries', async () => {
+    const {dialog, writer, click, persist} = await openReview({'S3-B':'<p>New plan</p>'}, '<p>Draft</p>');
+    persist.and.rejectWith(new Error('offline'));
+    await click('app-strategy-updates footer .primary');
+    expect(dialog.open).toBeTrue();
+    expect(dialog.querySelector('[role=alert]')).toBeTruthy();
+    expect(writer.strategyReview).toBe('<p>Draft</p>');
+    persist.and.resolveTo();
+    await click('app-strategy-updates footer .primary');
+    expect(writer.strategyReview).toContain('New plan');
+    expect(dialog.open).toBeFalse();
+  });
+
+  it('invalidates the preview when a teammate changes the draft', async () => {
+    const { fixture, solution, writer, dialog, click, persist } = await openReview({'S3-B':'<p>New plan</p>'}, '<p>Draft</p>');
+    await click('.preview-button');
+    solution.next({...writer.currentSolution, strategyReview:'<p>Teammate version</p>'});
+    fixture.detectChanges();
+    expect(dialog.querySelector('[role=alert]')?.textContent).toContain('team updated');
+    expect(dialog.querySelector('footer .primary')?.textContent).toContain('Close');
+    expect(writer.strategyReview).toContain('Teammate version');
+    expect(persist).not.toHaveBeenCalled();
+  });
 
   it('discards stale evaluator suggestions and stops looking once selected', () => {
     const { page } = setup();

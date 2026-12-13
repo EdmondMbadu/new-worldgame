@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.spec.json",
   "compilerOptions": { "resolveJsonModule": true },
-  "include": ["src/app/components/playground-step*/*.spec.ts", "src/**/*.d.ts"]
+  "include": ["src/app/components/playground-step*/*.spec.ts", "src/app/utils/strategy-review-sync.spec.ts", "src/**/*.d.ts"]
 }
