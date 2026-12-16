@@ -422,7 +422,17 @@ complex social issues like poverty (SDG 1) and inequality (SDG
         {label:'More tools', icon:'threeVerticalDots', items:['outdent','indent','mediaEmbed','imageInsert','pageBreak','specialCharacters','htmlEmbed','sourceEditing']},
       ],
     },
-    ui: { viewportOffset: { top: 78 } },
+    ui: {
+      viewportOffset: { top: 78 },
+      // Keep the logo in the editable's bottom padding, clear of the footer controls.
+      poweredBy: {
+        label: null,
+        position: 'inside',
+        side: 'right',
+        horizontalOffset: 12,
+        verticalOffset: 6,
+      } as const,
+    },
   };
   @Output() writingAt = new EventEmitter<WritingLocation | null>();
   @Output() questionsReady = new EventEmitter<void>();
