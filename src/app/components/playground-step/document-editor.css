@@ -10,18 +10,83 @@
   --ck-color-toolbar-border: var(--lab-line);
   --ck-color-button-default-hover-background: var(--lab-soft);
   --ck-color-button-on-background: var(--lab-tint);
+  --ck-color-button-on-hover-background: var(--lab-tint);
+  --ck-color-button-on-active-background: var(--lab-tint);
   --ck-color-button-on-color: var(--lab-teal);
   --ck-color-list-background: var(--lab-panel);
   --ck-color-base-text: var(--lab-ink);
   --ck-color-engine-placeholder-text: var(--lab-muted);
   --ck-font-face: var(--lab-sans);
 }
-:host ::ng-deep .boxing .ck.ck-toolbar {
-  padding: 5px 10px;
-  border-radius: 0 !important;
-  border: 0;
+:host ::ng-deep .boxing .ck-editor__top .ck-sticky-panel__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   border-block: 1px solid var(--lab-line);
   background: var(--lab-paper);
+}
+:host ::ng-deep .boxing .ck-sticky-panel__content > .ck.ck-toolbar {
+  flex: 1 1 300px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+}
+:host ::ng-deep .boxing .ck-sticky-panel__content > .type-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 0 5px 6px;
+}
+:host ::ng-deep .boxing .type-tools::after {
+  content: '';
+  margin-left: 3px;
+  height: 22px;
+  border-right: 1px solid var(--lab-line);
+}
+:host ::ng-deep .boxing .type-tools :is(button, input, select) {
+  height: 32px;
+  box-sizing: border-box;
+  color: var(--lab-ink);
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  font: 500 14px/1.25 var(--lab-sans);
+  cursor: pointer;
+}
+:host ::ng-deep .boxing .type-tools select {
+  width: 154px;
+  min-width: 0;
+  padding: 0 6px;
+  text-overflow: ellipsis;
+}
+:host ::ng-deep .boxing .type-tools option { background-color: var(--lab-panel); }
+:host ::ng-deep .boxing .type-tools button { width: 30px; font-size: 20px; text-align: center; }
+:host ::ng-deep .boxing .type-tools input {
+  appearance: textfield;
+  width: 43px;
+  height: 28px;
+  border: 1px solid var(--lab-line);
+  background: var(--lab-panel);
+  padding: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+:host ::ng-deep .boxing .type-tools input::-webkit-inner-spin-button,
+:host ::ng-deep .boxing .type-tools input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+:host ::ng-deep .boxing .type-tools :is(select,button):enabled:hover { background: var(--lab-soft); }
+:host ::ng-deep .boxing .type-tools :disabled { opacity: .45; cursor: default; }
+:host ::ng-deep .boxing .type-tools :focus-visible { outline: 2px solid var(--lab-teal); outline-offset: 0; }
+:host ::ng-deep .boxing .type-tools input:invalid { border-color: var(--lab-danger); }
+@media (pointer: coarse) {
+  :host ::ng-deep .boxing .type-tools input { font-size: 16px; }
+}
+@media (max-width: 380px) {
+  :host ::ng-deep .boxing .ck.ck-toolbar {
+    --ck-spacing-small: 2px;
+  }
 }
 :host ::ng-deep .boxing .ck.ck-editor__editable_inline {
   border: none !important;
@@ -31,7 +96,7 @@
   padding: 12px var(--pad) 28px;
   line-height: 1.8;
   font-family: var(--lab-sans);
-  font-size: 17px;
+  font-size: 13pt;
   color: var(--lab-ink);
   background: var(--lab-panel);
   overflow-wrap: anywhere;
@@ -46,13 +111,13 @@
   font-size: 38px;
 }
 :host ::ng-deep .boxing .ck-content h2 {
-  font-size: 32px;
+  font-size: 24pt;
 }
 :host ::ng-deep .boxing .ck-content h3 {
-  font-size: 27px;
+  font-size: 20pt;
 }
 :host ::ng-deep .boxing .ck-content h4 {
-  font-size: 22px;
+  font-size: 17pt;
 }
 :host ::ng-deep .boxing .ck-content p {
   margin: 0.75em 0;

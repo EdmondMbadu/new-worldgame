@@ -19,6 +19,13 @@ body {font-family: var(--lab-sans); -webkit-font-smoothing: antialiased}
 :where(app-root) :focus-visible {outline: 2px solid var(--lab-teal); outline-offset: 3px}
 :where(app-root) :is(button, a, input, select, textarea) {touch-action: manipulation}
 :where(app-root) :is(button, a) {text-underline-offset: .2em}
+
+/* Keep CKEditor's relative font sizes in saved solutions, even without the editor loaded. */
+:where(.reader-prose, app-playground-step .preview, app-strategy-updates .rich) span.text-tiny {font-size: .7em}
+:where(.reader-prose, app-playground-step .preview, app-strategy-updates .rich) span.text-small {font-size: .85em}
+:where(.reader-prose, app-playground-step .preview, app-strategy-updates .rich) span.text-big {font-size: 1.4em}
+:where(.reader-prose, app-playground-step .preview, app-strategy-updates .rich) span.text-huge {font-size: 1.8em}
+
 ::selection {background: #8ed4c676}
 :where(app-root) :where(main,section,article,header) > h1:where(.text-3xl,.text-4xl,.text-5xl,.text-6xl) {
   font-family: var(--lab-serif); text-wrap: balance;

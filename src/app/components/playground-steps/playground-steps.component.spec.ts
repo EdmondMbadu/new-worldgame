@@ -26,7 +26,7 @@ import { ChatContextService } from '../../services/chat-context.service';
 import { DiscussionNotificationsService } from '../../services/discussion-notifications.service';
 import { LanguageService } from '../../services/language.service';
 import { PlaygroundQuestionTemplateService } from '../../services/playground-question-template.service';
-import { SolutionAlignmentPipe } from '../../utils/solution-text-alignment';
+import { SolutionFormattingPipe } from '../../utils/solution-text-format';
 
 describe('Collaborative writing', () => {
   function setup(loadProfiles?: (emails: string[]) => Promise<any[]>) {
@@ -61,7 +61,7 @@ describe('Collaborative writing', () => {
     TestBed.configureTestingModule({
       declarations: [PlaygroundStepComponent, PlaygroundStepsComponent],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
-      imports: [StrategyUpdatesComponent, SolutionAlignmentPipe, DeckFilesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
+      imports: [StrategyUpdatesComponent, SolutionFormattingPipe, DeckFilesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         provideRouter([]),
@@ -155,7 +155,8 @@ describe('Collaborative writing', () => {
   }
 
   it('previews two missing sections, saves them together, and keeps the source answers intact', async () => {
-    const draft = '<p style="text-align:center;">Opening notes</p><h1>Implementation</h1><p>Our pilot.</p>';
+    const opening = '<p style="text-align:center;"><span style="font-size:18pt;font-family:Georgia, serif;">Opening notes</span></p>';
+    const draft = opening + '<h1>Implementation</h1><p>Our pilot.</p>';
     const plan = Array.from({length: 45}, (_, i) => '<p>Paragraph ' + i + '</p>').join('');
     const status = { 'S2-B': '<p>Measure success.</p>', 'S3-B': plan };
     const { dialog, persist, writer, click, root } = await openReview(status, draft);
@@ -168,6 +169,9 @@ describe('Collaborative writing', () => {
     await click('.preview-button');
     expect(dialog.querySelector('.preview')?.textContent).toContain('Opening notes');
     expect(getComputedStyle(dialog.querySelector('.preview p')!).textAlign).toBe('center');
+    const enlarged = dialog.querySelector('.preview p span')!;
+    expect(getComputedStyle(enlarged).fontSize).toBe('24px');
+    expect(getComputedStyle(enlarged).fontFamily).toContain('Georgia');
     expect(dialog.querySelector('.preview')?.textContent).toContain('Paragraph 44');
     const preview = dialog.querySelector('.preview')!.textContent || '';
     expect(writer.strategyReview).toBe(draft);
@@ -175,7 +179,7 @@ describe('Collaborative writing', () => {
     await click('app-strategy-updates footer .primary');
     expect(persist).toHaveBeenCalledTimes(1);
     const [, html, metadata, options] = persist.calls.mostRecent().args as any[];
-    expect(html).toContain('<p style="text-align:center;">Opening notes</p>');
+    expect(html).toContain(opening);
     const result = document.createElement('div');
     result.innerHTML = html;
     expect(result.textContent).toBe(preview);
@@ -699,7 +703,7 @@ describe('Collaborative writing', () => {
     expect(currentVisitors(sessions, peers, 16000)[0].writing).toBeUndefined();
   });
 
-  it('centers a paragraph from the toolbar and preserves the alignment through save and reopen', async () => {
+  it('edits point size, font and alignment through save, reopen and reset', async () => {
     const { fixture, step, solution } = setup();
     await fixture.whenStable();
     const { default: Editor } = await import('ckeditor5-custom-build/build/ckeditor');
@@ -710,19 +714,55 @@ describe('Collaborative writing', () => {
     const editor = await Editor.create(initial, step.editorConfig);
     try {
       host.append(editor.ui.view.element!);
+      step.onReady(editor, 0);
       editor.ui.update();
       const button = host.querySelector<HTMLButtonElement>('button[data-cke-tooltip-text="Align center"]')!;
       expect(button).withContext('Center should be in the main toolbar').toBeTruthy();
+      const input = host.querySelector<HTMLInputElement>('.type-tools input')!;
+      const family = host.querySelector<HTMLSelectElement>('.type-tools select')!;
+      const [minus, plus] = Array.from(host.querySelectorAll<HTMLButtonElement>('.type-tools button'));
+      const resize = (value: string, key = 'Enter') => {
+        input.focus();
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      };
+      editor.execute('selectAll');
+      resize('12');
+      expect(editor.getData()).toContain('font-size:12pt');
+      plus.click();
+      expect(input.value).toBe('13');
+      family.value = 'Georgia, serif';
+      family.dispatchEvent(new Event('change'));
       button.click();
       step.onEdit(0, editor.getData());
       expect(await step.flush()).toBeTrue();
       const saved = solution.value.status['S1-A'];
       expect(saved).toMatch(/text-align:\s*center/);
+      expect(saved).toContain('font-size:13pt');
+      expect(saved).toContain('font-family:Georgia, serif');
       editor.setData(initial);
       editor.setData(saved);
       expect(editor.commands.get('alignment')?.value).toBe('center');
+      expect(editor.getData()).toBe(saved);
+      editor.execute('selectAll');
+      expect(family.value).toBe('Georgia, serif');
+      minus.click();
+      expect(input.value).toBe('12');
+      editor.execute('undo');
+      expect(input.value).toBe('13');
+      resize('999');
+      resize('25', 'Escape');
+      expect(editor.getData()).toBe(saved);
+      resize('');
+      family.value = '';
+      family.dispatchEvent(new Event('change'));
       button.click();
       expect(editor.getData()).toBe(initial);
+      editor.setData('<p><span class="text-big">Legacy size</span></p>');
+      expect(editor.getData()).toContain('class="text-big"');
+      editor.enableReadOnlyMode('review');
+      expect([minus, plus, family, input].every(control => control.disabled)).toBeTrue();
     } finally {
       await editor.destroy();
       host.remove();

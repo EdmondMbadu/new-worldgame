@@ -225,6 +225,33 @@ describe('SolutionViewComponent reader', () => {
     expect(getComputedStyle(paragraphs[1]).textAlign).toBe('justify');
     expect(getComputedStyle(paragraphs[2]).textAlign).not.toBe('center');
   });
+  it('renders authored font sizes relative to the reading size without merging sized paragraphs', async () => {
+    const sizes = ['tiny', 'small', 'big', 'huge'];
+    const lines = Array.from({ length: 24 }, (_, i) =>
+      `<p><span class="text-${sizes[i % sizes.length]}">Line ${i}</span></p>`).join('');
+    await emit('a', report('a', { content:
+      '<p><strong>Problem State</strong></p>' + lines +
+      '<p><strong>Preferred State</strong></p><p>Default size</p>' }));
+    const paragraphs = fixture.nativeElement.querySelectorAll('.reader-prose p');
+    expect(paragraphs.length).toBe(25);
+    const normal = parseFloat(getComputedStyle(paragraphs[24]).fontSize);
+    [0.7, 0.85, 1.4, 1.8].forEach((scale, i) => {
+      expect(parseFloat(getComputedStyle(paragraphs[i].firstElementChild).fontSize)).toBeCloseTo(normal * scale, 1);
+    });
+  });
+  it('shows the selected typeface and exact point size without allowing unrelated inline styles', async () => {
+    await emit('a', report('a', { content:
+      '<p><span style="font-size:12pt;font-family:Georgia, serif;position:fixed;">Example</span>' +
+      '<span style="font-family:&quot;Times New Roman&quot;, Times, serif;font-size:13pt;">Larger</span>' +
+      '<span style="font-size:1000pt;font-family:Unknown;">Ignored</span></p>' }));
+    const spans = fixture.nativeElement.querySelectorAll('.reader-prose p span');
+    expect(parseFloat(getComputedStyle(spans[0]).fontSize)).toBeCloseTo(16, 1);
+    expect(getComputedStyle(spans[0]).fontFamily).toContain('Georgia');
+    expect(parseFloat(getComputedStyle(spans[1]).fontSize)).toBeCloseTo(13 * 4 / 3, 1);
+    expect(getComputedStyle(spans[1]).fontFamily).toContain('Times New Roman');
+    expect(spans[0].hasAttribute('style')).toBeFalse();
+    expect(spans[2].classList.length).toBe(0);
+  });
   it('restores authored fragment targets after sanitization and when report text changes', async () => {
     await emit('a',report('a',{content:'<h2 id="original-section">Problem</h2><p>Original section.</p>'}));
     expect(fixture.nativeElement.querySelector('#original-section')).not.toBeNull();

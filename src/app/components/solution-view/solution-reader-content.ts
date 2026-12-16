@@ -1,4 +1,4 @@
-import { copyTextAlignment, preserveTextAlignment } from '../../utils/solution-text-alignment';
+import { copyTextAlignment, preserveTextFormatting } from '../../utils/solution-text-format';
 
 export interface ReaderHeading { id: string; title: string; kind: string; }
 export interface ReaderContent { html: string; headings: ReaderHeading[]; anchors?: { key: string; id: string }[]; minutes: number; hasContent: boolean; }
@@ -28,7 +28,7 @@ export function prepareReaderContent(input: string, document: Document): ReaderC
   const template = document.createElement('template');
   template.innerHTML = input || '';
   const root = template.content;
-  preserveTextAlignment(root);
+  preserveTextFormatting(root);
   // Angular strips id attributes. Carry targets separately, then restore only
   // these inert IDs on the sanitized DOM, without bypassing HTML sanitization.
   const anchors: { key: string; id: string }[] = [];
@@ -45,7 +45,8 @@ export function prepareReaderContent(input: string, document: Document): ReaderC
   // ordinary authored paragraphs, poetry, tables, or structured editor HTML.
   const reportTitles = paragraphs.filter(p => p.querySelector('strong,b') && headingKind(text(p)) !== 'other').length;
   const legacy = reportTitles >= 2 && paragraphs.length >= 20 && lengths[Math.floor(lengths.length / 2)] <= 140
-    && paragraphs.filter(p => p.children.length === 1 && p.firstElementChild?.tagName === 'SPAN').length / paragraphs.length > .7;
+    && paragraphs.filter(p => p.children.length === 1 &&
+      p.firstElementChild?.matches('span:not(.text-tiny, .text-small, .text-big, .text-huge, [class*="text-["], [class*="font-gsl-"])')).length / paragraphs.length > .7;
 
   for (const p of paragraphs) {
     if (p.closest('table,blockquote,li,pre')) continue;

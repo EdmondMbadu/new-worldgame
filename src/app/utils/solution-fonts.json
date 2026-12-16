@@ -1,0 +1,14 @@
+{
+  "min": 6,
+  "max": 96,
+  "families": {
+    "arial": "Arial, Helvetica, sans-serif",
+    "georgia": "Georgia, serif",
+    "times": "'Times New Roman', Times, serif",
+    "verdana": "Verdana, Geneva, sans-serif",
+    "courier": "'Courier New', Courier, monospace",
+    "tahoma": "Tahoma, Geneva, sans-serif",
+    "trebuchet": "'Trebuchet MS', Helvetica, sans-serif",
+    "lucida": "'Lucida Sans Unicode', 'Lucida Grande', sans-serif"
+  }
+}

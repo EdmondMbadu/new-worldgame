@@ -26,6 +26,7 @@ import { LanguageService } from 'src/app/services/language.service';
 import { PlaygroundChatComponent } from './playground-chat.component';
 import { ReviewChoices, StrategyUpdatesComponent } from './strategy-updates.component';
 import { AnswerHistory, DraftSnapshot } from './answer-history';
+import { attachTypography, editorFonts } from './editor-typography';
 import type { WritingLocation } from '../playground-steps/workspace-presence.service';
 import { TypingPresence } from 'src/app/services/presence.service';
 import {
@@ -412,13 +413,14 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     return question.match(/\s+\(([^()]+)\)\s*$/)?.[1] || '';
   }
   readonly editorConfig = {
+    ...editorFonts,
     placeholder: "…",
     toolbar: {
       items: [
         'bold', 'italic', '|', 'alignment:left', 'alignment:center', 'alignment:right', 'alignment:justify',
         '|', 'undo', 'redo', '|', 'heading', '|', 'link', 'bulletedList',
         'numberedList', '|', 'imageUpload', 'insertTable', 'blockQuote', 'highlight',
-        {label:'Text options', icon:'text', items:['fontFamily','fontColor','fontBackgroundColor','subscript','superscript','style']},
+        {label:'Text options', icon:'text', items:['fontColor','fontBackgroundColor','subscript','superscript','style']},
         {label:'More tools', icon:'threeVerticalDots', items:['outdent','indent','mediaEmbed','imageInsert','pageBreak','specialCharacters','htmlEmbed','sourceEditing']},
       ],
     },
@@ -479,6 +481,7 @@ complex social issues like poverty (SDG 1) and inequality (SDG
 
   onReady(editor: any, index: number) {
     this.editors.set(index, editor);
+    this.zone.runOutsideAngular(() => attachTypography(editor, this.fr));
     editor.ui.view.editable.element.setAttribute('aria-label', 'Question ' + (index + 1));
     editor.plugins.get('FileRepository').createUploadAdapter = (loader: any) =>
       this.dataService.createCkeditorUploadAdapter(loader, this.solutionId, 'solutions/' + this.solutionId + '/ckeditor');
