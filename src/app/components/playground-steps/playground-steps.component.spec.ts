@@ -719,8 +719,18 @@ describe('Collaborative writing', () => {
       const button = host.querySelector<HTMLButtonElement>('button[data-cke-tooltip-text="Align center"]')!;
       expect(button).withContext('Center should be in the main toolbar').toBeTruthy();
       const input = host.querySelector<HTMLInputElement>('.type-tools input')!;
-      const family = host.querySelector<HTMLSelectElement>('.type-tools select')!;
-      const [minus, plus] = Array.from(host.querySelectorAll<HTMLButtonElement>('.type-tools button'));
+      const family = host.querySelector<HTMLButtonElement>('.type-tools [role=combobox]')!;
+      const menu = host.querySelector<HTMLElement>('.type-tools [role=listbox]')!;
+      const options = menu.querySelectorAll<HTMLElement>('[role=option]');
+      const fontKey = (key: string) => family.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      const [minus, plus] = Array.from(host.querySelectorAll<HTMLButtonElement>('.type-tools > button'));
+      const toolbarSelection = () => {
+        const text: string[] = [];
+        CSS.highlights.forEach((highlight, name) => {
+          if (name === 'gsl-editor-selection') highlight.forEach(range => text.push(range.toString()));
+        });
+        return text.join('');
+      };
       const resize = (value: string, key = 'Enter') => {
         input.focus();
         input.value = value;
@@ -728,12 +738,35 @@ describe('Collaborative writing', () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { key }));
       };
       editor.execute('selectAll');
+      family.click();
+      expect(menu.hidden).toBeFalse();
+      expect(options[0].textContent).toBe('DM Sans');
+      expect(options[0].getAttribute('aria-selected')).toBe('true');
+      expect(options[2].style.fontFamily).toContain('Georgia');
+      fontKey('ArrowDown');
+      expect(family.getAttribute('aria-activedescendant')).toBe(options[1].id);
+      fontKey('Escape');
+      expect(menu.hidden).toBeTrue();
+      expect(editor.getData()).toBe(initial);
+      if (CSS.highlights) {
+        const text = host.querySelector('.ck-editor__editable')!.textContent;
+        family.click();
+        expect(toolbarSelection()).toBe(text);
+        input.focus();
+        expect(menu.hidden).toBeTrue();
+        expect(toolbarSelection()).toBe(text);
+        expect(editor.getData()).toBe(initial);
+      }
       resize('12');
+      if (CSS.highlights) expect(toolbarSelection()).toBe('');
       expect(editor.getData()).toContain('font-size:12pt');
       plus.click();
       expect(input.value).toBe('13');
-      family.value = 'Georgia, serif';
-      family.dispatchEvent(new Event('change'));
+      family.click();
+      fontKey('g');
+      fontKey('Enter');
+      expect(menu.hidden).toBeTrue();
+      expect(options[2].getAttribute('aria-selected')).toBe('true');
       button.click();
       step.onEdit(0, editor.getData());
       expect(await step.flush()).toBeTrue();
@@ -746,7 +779,7 @@ describe('Collaborative writing', () => {
       expect(editor.commands.get('alignment')?.value).toBe('center');
       expect(editor.getData()).toBe(saved);
       editor.execute('selectAll');
-      expect(family.value).toBe('Georgia, serif');
+      expect(family.textContent).toBe('Georgia');
       minus.click();
       expect(input.value).toBe('12');
       editor.execute('undo');
@@ -755,8 +788,8 @@ describe('Collaborative writing', () => {
       resize('25', 'Escape');
       expect(editor.getData()).toBe(saved);
       resize('');
-      family.value = '';
-      family.dispatchEvent(new Event('change'));
+      family.click();
+      options[0].click();
       button.click();
       expect(editor.getData()).toBe(initial);
       editor.setData('<p><span class="text-big">Legacy size</span></p>');

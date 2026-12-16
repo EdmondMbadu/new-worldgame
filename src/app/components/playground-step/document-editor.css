@@ -17,6 +17,7 @@
   --ck-color-base-text: var(--lab-ink);
   --ck-color-engine-placeholder-text: var(--lab-muted);
   --ck-font-face: var(--lab-sans);
+  --selection-fill: color-mix(in srgb, #68a7ff 48%, var(--lab-panel));
 }
 :host ::ng-deep .boxing .ck-editor__top .ck-sticky-panel__content {
   display: flex;
@@ -45,7 +46,7 @@
   height: 22px;
   border-right: 1px solid var(--lab-line);
 }
-:host ::ng-deep .boxing .type-tools :is(button, input, select) {
+:host ::ng-deep .boxing .type-tools :is(button, input) {
   height: 32px;
   box-sizing: border-box;
   color: var(--lab-ink);
@@ -55,14 +56,95 @@
   font: 500 14px/1.25 var(--lab-sans);
   cursor: pointer;
 }
-:host ::ng-deep .boxing .type-tools select {
+:host ::ng-deep .boxing .type-tools .font-picker {
+  position: relative;
   width: 154px;
   min-width: 0;
-  padding: 0 6px;
+  user-select: none;
+}
+:host ::ng-deep .boxing .font-picker button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+}
+:host ::ng-deep .boxing .font-picker button span {
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
-:host ::ng-deep .boxing .type-tools option { background-color: var(--lab-panel); }
-:host ::ng-deep .boxing .type-tools button { width: 30px; font-size: 20px; text-align: center; }
+:host ::ng-deep .boxing .font-picker button::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+:host ::ng-deep .boxing .font-picker button[aria-expanded=true] {
+  background: var(--lab-tint);
+  color: var(--lab-teal);
+}
+:host ::ng-deep .boxing .font-picker button[aria-expanded=true]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+:host ::ng-deep .boxing .font-picker [role=listbox] {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  /* The second row of a wrapped CKEditor toolbar sits at --ck-z-panel. */
+  z-index: calc(var(--ck-z-panel, 1000) + 1);
+  width: min(234px, 83vw);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 5px;
+  border: 1px solid var(--lab-line);
+  border-radius: 13px;
+  background: var(--lab-panel);
+  box-shadow: 0 12px 32px #1029251c, 0 2px 6px #1029250d;
+}
+:host ::ng-deep .boxing .font-picker .above {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+:host ::ng-deep .boxing .font-picker [role=option] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  min-height: 36px;
+  border-radius: 8px;
+  color: var(--lab-ink);
+  font: 400 16px/1.25 var(--lab-sans);
+  cursor: pointer;
+}
+:host ::ng-deep .boxing .font-picker [role=option]:hover,
+:host ::ng-deep .boxing .font-picker button:focus-visible + div .active {
+  background: var(--lab-soft);
+}
+:host ::ng-deep .boxing .font-picker [role=option][aria-selected=true] {
+  color: var(--lab-teal);
+  background: var(--lab-tint);
+}
+:host ::ng-deep .boxing .font-picker [aria-selected=true]::after {
+  content: '';
+  width: 7px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host ::ng-deep .boxing .font-picker [role=listbox] { animation: font-menu-in 110ms ease-out; }
+  :host ::ng-deep .boxing .font-picker [role=option] { transition: background-color 85ms; }
+}
+@keyframes font-menu-in { from { opacity: 0; transform: translateY(-3px); } }
+:host ::ng-deep .boxing .type-tools > button { width: 30px; font-size: 20px; text-align: center; }
 :host ::ng-deep .boxing .type-tools input {
   appearance: textfield;
   width: 43px;
@@ -76,12 +158,13 @@
 }
 :host ::ng-deep .boxing .type-tools input::-webkit-inner-spin-button,
 :host ::ng-deep .boxing .type-tools input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-:host ::ng-deep .boxing .type-tools :is(select,button):enabled:hover { background: var(--lab-soft); }
+:host ::ng-deep .boxing .type-tools button:enabled:where(:not([aria-expanded=true])):hover { background: var(--lab-soft); }
 :host ::ng-deep .boxing .type-tools :disabled { opacity: .45; cursor: default; }
 :host ::ng-deep .boxing .type-tools :focus-visible { outline: 2px solid var(--lab-teal); outline-offset: 0; }
 :host ::ng-deep .boxing .type-tools input:invalid { border-color: var(--lab-danger); }
 @media (pointer: coarse) {
   :host ::ng-deep .boxing .type-tools input { font-size: 16px; }
+  :host ::ng-deep .boxing .font-picker [role=option] { min-height: 44px; }
 }
 @media (max-width: 380px) {
   :host ::ng-deep .boxing .ck.ck-toolbar {
@@ -100,6 +183,15 @@
   color: var(--lab-ink);
   background: var(--lab-panel);
   overflow-wrap: anywhere;
+  caret-color: var(--lab-teal);
+}
+:host ::ng-deep .boxing .ck-content ::selection {
+  background-color: var(--selection-fill);
+  color: var(--lab-ink);
+}
+:host ::ng-deep .boxing .ck-content ::highlight(gsl-editor-selection) {
+  background-color: var(--selection-fill);
+  color: var(--lab-ink);
 }
 :host ::ng-deep .boxing .ck-content :is(h1, h2, h3, h4) {
   font-family: var(--lab-serif);

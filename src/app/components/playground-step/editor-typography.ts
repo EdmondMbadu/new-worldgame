@@ -1,6 +1,7 @@
 import type Editor from '../../../../ckeditor5-custom-build/build/ckeditor';
 import type { Editor as CoreEditor } from '@ckeditor/ckeditor5-core';
 import fonts from '../../utils/solution-fonts.json';
+import { createFontPicker } from './editor-font-picker';
 
 const legacySizes: Record<string, number> = { tiny: .7, small: .85, big: 1.4, huge: 1.8 };
 
@@ -47,6 +48,34 @@ export const editorFonts = {
 // Match the default paragraph and heading styles in document-editor.css.
 const blockPoints: Record<string, number> = { heading1: 24, heading2: 20, heading3: 17 };
 
+// Focusing a toolbar field hides the browser selection. Paint CKEditor's
+// existing range while the toolbar has focus, without changing the document.
+function keepSelectionVisible(editor: Editor, panel: HTMLElement): void {
+  if (!CSS.highlights || typeof Highlight === 'undefined') return;
+  const highlights = CSS.highlights as HighlightRegistry & Map<string, Highlight>;
+  const name = 'gsl-editor-selection';
+  const view = editor.editing.view;
+  let active: Highlight | undefined;
+  function show() {
+    const selection = view.document.selection;
+    if (selection.isCollapsed || selection.isFake) return;
+    const ranges = Array.from(selection.getRanges(), range => view.domConverter.viewRangeToDom(range));
+    active = new Highlight(...ranges);
+    highlights.set(name, active);
+  }
+  function clear() {
+    if (active && highlights.get(name) === active) highlights.delete(name);
+    active = undefined;
+  }
+  panel.addEventListener('focusin', show);
+  panel.addEventListener('focusout', clear);
+  editor.once('destroy', () => {
+    clear();
+    panel.removeEventListener('focusin', show);
+    panel.removeEventListener('focusout', clear);
+  });
+}
+
 /** Mount in the sticky panel, alongside CKEditor's responsive toolbar. The
  * model owns selection, formatting and undo. No polling or document scans. */
 export function attachTypography(editor: Editor, fr: boolean): void {
@@ -63,15 +92,7 @@ export function attachTypography(editor: Editor, fr: boolean): void {
     control.title = text;
     control.setAttribute('aria-label', text);
   }
-  const face = document.createElement('select');
-  label(face, fr ? 'Police' : 'Font');
-  const normal = new Option('DM Sans', '');
-  face.add(normal);
-  for (const stack of Object.values(fonts.families)) {
-    const option = new Option(stack.split(',')[0].replace(/'/g, ''), stack);
-    option.style.fontFamily = stack;
-    face.add(option);
-  }
+  const face = createFontPicker(editor, fr);
   const input = document.createElement('input');
   input.type = 'number';
   input.inputMode = 'numeric';
@@ -87,9 +108,10 @@ export function attachTypography(editor: Editor, fr: boolean): void {
   plus.textContent = '+';
   label(minus, fr ? 'Réduire la taille' : 'Decrease font size');
   label(plus, fr ? 'Augmenter la taille' : 'Increase font size');
-  group.append(face, minus, input, plus);
+  group.append(face.element, minus, input, plus);
   toolbar.before(group);
   editor.ui.focusTracker.add(group);
+  keepSelectionVisible(editor, toolbar.parentElement!);
 
   let editing = false;
   function points() {
@@ -103,11 +125,7 @@ export function attachTypography(editor: Editor, fr: boolean): void {
     input.disabled = !size.isEnabled;
     minus.disabled = !size.isEnabled || value <= fonts.min;
     plus.disabled = !size.isEnabled || value >= fonts.max;
-    const inherited = blockPoints[String(heading.value)] ? 'Instrument Serif' : 'DM Sans';
-    if (normal.text !== inherited) normal.text = inherited;
-    face.value = family.value || '';
-    face.style.fontFamily = family.value || '';
-    face.disabled = !family.isEnabled;
+    face.sync(!!blockPoints[String(heading.value)]);
   }
   function apply(value: number | undefined, focus: boolean) {
     editing = false;
@@ -127,10 +145,6 @@ export function attachTypography(editor: Editor, fr: boolean): void {
     const base = editing && input.validity.valid && input.value ? input.valueAsNumber : points();
     apply(base + delta, true);
   }
-  face.addEventListener('change', () => {
-    if (family.isEnabled) editor.execute('fontFamily', { value: face.value || undefined });
-    editor.editing.view.focus();
-  });
   input.addEventListener('focus', () => input.select());
   input.addEventListener('input', () => { editing = true; });
   input.addEventListener('blur', () => commit(false));
