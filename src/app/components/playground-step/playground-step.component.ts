@@ -415,7 +415,8 @@ complex social issues like poverty (SDG 1) and inequality (SDG
     placeholder: "…",
     toolbar: {
       items: [
-        'undo', 'redo', '|', 'heading', '|', 'bold', 'italic', 'link', 'bulletedList',
+        'bold', 'italic', '|', 'alignment:left', 'alignment:center', 'alignment:right', 'alignment:justify',
+        '|', 'undo', 'redo', '|', 'heading', '|', 'link', 'bulletedList',
         'numberedList', '|', 'imageUpload', 'insertTable', 'blockQuote', 'highlight',
         {label:'Text options', icon:'text', items:['fontFamily','fontColor','fontBackgroundColor','subscript','superscript','style']},
         {label:'More tools', icon:'threeVerticalDots', items:['outdent','indent','mediaEmbed','imageInsert','pageBreak','specialCharacters','htmlEmbed','sourceEditing']},

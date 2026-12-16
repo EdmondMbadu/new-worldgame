@@ -359,7 +359,7 @@
               <strong>{{fr ? 'Une autre version a été enregistrée.' : 'Someone else saved this answer.'}}</strong>
               <p>{{fr ? 'Votre texte reste dans l’éditeur. Comparez avant de choisir.' : 'Your draft is still in the editor. Compare both versions before choosing which to save.'}}</p>
               <details><summary>{{fr ? 'Voir la version partagée' : 'View team version'}}</summary>
-                <div class="preview" [innerHTML]="conflicts.get(i) || (fr ? 'Vide' : 'Empty answer')"></div>
+                <div class="preview" [innerHTML]="(conflicts.get(i) || (fr ? 'Vide' : 'Empty answer')) | solutionAlignment"></div>
               </details>
               <button type="button" (click)="resolveEdit(i,false)">{{fr ? 'Utiliser la version partagée' : 'Use team version'}}</button>
               <button type="button" (click)="resolveEdit(i,true)">{{fr ? 'Remplacer par mon texte' : 'Replace with my draft'}}</button>
@@ -430,7 +430,7 @@
       <select [ngModel]="historyPreview" (ngModelChange)="historyPreview = $event" [attr.aria-label]="fr ? 'Version' : 'Draft version'">
         <option *ngFor="let row of snapshots" [ngValue]="row">{{ row.time | date:'medium' }}</option>
       </select>
-      <div class="preview" [innerHTML]="historyPreview.html"></div>
+      <div class="preview" [innerHTML]="historyPreview.html | solutionAlignment"></div>
       <button type="button" class="lab-action primary" (click)="restoreSnapshot(historyDialog)"
         [disabled]="conflicts.has(historyIndex) || uploading.has(historyIndex) || resolvingStrategyConflict || strategyReconciliationInFlight">
         {{fr ? 'Restaurer et enregistrer' : 'Restore and save'}}

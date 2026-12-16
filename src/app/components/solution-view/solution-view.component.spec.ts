@@ -209,6 +209,22 @@ describe('SolutionViewComponent reader', () => {
     link.dispatchEvent(event);
     expect(event.defaultPrevented).toBeTrue();expect(scroll).toHaveBeenCalled();
   });
+  it('keeps alignment when rendering saved paragraphs and promoted headings without trusting other styles', async () => {
+    await emit('a', report('a', { content:
+      '<h1 style="text-align:center;">The proposal</h1>' +
+      '<p style="text-align:center;position:fixed;">A centered paragraph.</p>' +
+      '<p style="text-align:right;"><strong>Next steps</strong></p>' +
+      '<p style="text-align:justify;">A longer paragraph.</p>' +
+      '<p>Ordinary text.</p>' }));
+    const prose: HTMLElement = fixture.nativeElement.querySelector('.reader-prose');
+    expect(getComputedStyle(prose.querySelector('h2')!).textAlign).toBe('center');
+    expect(getComputedStyle(prose.querySelector('h3')!).textAlign).toBe('right');
+    const paragraphs = prose.querySelectorAll('p');
+    expect(getComputedStyle(paragraphs[0]).textAlign).toBe('center');
+    expect(paragraphs[0].hasAttribute('style')).toBeFalse();
+    expect(getComputedStyle(paragraphs[1]).textAlign).toBe('justify');
+    expect(getComputedStyle(paragraphs[2]).textAlign).not.toBe('center');
+  });
   it('restores authored fragment targets after sanitization and when report text changes', async () => {
     await emit('a',report('a',{content:'<h2 id="original-section">Problem</h2><p>Original section.</p>'}));
     expect(fixture.nativeElement.querySelector('#original-section')).not.toBeNull();

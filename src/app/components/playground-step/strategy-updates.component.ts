@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { SolutionAlignmentPipe } from '../../utils/solution-text-alignment';
 import {
   StrategyReviewConflict,
   StrategyReviewResolution,
@@ -43,6 +44,7 @@ function describe(conflict: StrategyReviewConflict) {
 @Component({
   selector: 'app-strategy-updates',
   standalone: true,
+  imports: [SolutionAlignmentPipe],
   templateUrl: './strategy-updates.component.html',
   styleUrl: './strategy-updates.component.css',
 })

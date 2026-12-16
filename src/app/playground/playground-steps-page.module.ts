@@ -11,6 +11,7 @@ import { PlaygroundStepsComponent } from '../components/playground-steps/playgro
 import { DeckFilesComponent } from '../components/playground-steps/deck-files.component';
 import { AuthGuard } from '../services/auth.guard';
 import { NavbarModule } from '../shared/navbar.module';
+import { SolutionAlignmentPipe } from '../utils/solution-text-alignment';
 
 @NgModule({
   declarations: [PlaygroundStepsComponent, PlaygroundStepComponent],
@@ -19,6 +20,7 @@ import { NavbarModule } from '../shared/navbar.module';
     FormsModule,
     ReactiveFormsModule,
     CKEditorModule,
+    SolutionAlignmentPipe,
     TranslateModule,
     PlaygroundChatComponent,
     DeckFilesComponent,

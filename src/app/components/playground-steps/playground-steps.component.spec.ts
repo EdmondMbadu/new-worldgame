@@ -26,6 +26,7 @@ import { ChatContextService } from '../../services/chat-context.service';
 import { DiscussionNotificationsService } from '../../services/discussion-notifications.service';
 import { LanguageService } from '../../services/language.service';
 import { PlaygroundQuestionTemplateService } from '../../services/playground-question-template.service';
+import { SolutionAlignmentPipe } from '../../utils/solution-text-alignment';
 
 describe('Collaborative writing', () => {
   function setup(loadProfiles?: (emails: string[]) => Promise<any[]>) {
@@ -60,7 +61,7 @@ describe('Collaborative writing', () => {
     TestBed.configureTestingModule({
       declarations: [PlaygroundStepComponent, PlaygroundStepsComponent],
       deferBlockBehavior: DeferBlockBehavior.Playthrough,
-      imports: [StrategyUpdatesComponent, DeckFilesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
+      imports: [StrategyUpdatesComponent, SolutionAlignmentPipe, DeckFilesComponent, CommonModule, RouterModule, FormsModule, CKEditorModule, TranslateModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         provideRouter([]),
@@ -154,7 +155,7 @@ describe('Collaborative writing', () => {
   }
 
   it('previews two missing sections, saves them together, and keeps the source answers intact', async () => {
-    const draft = '<p>Opening notes</p><h1>Implementation</h1><p>Our pilot.</p>';
+    const draft = '<p style="text-align:center;">Opening notes</p><h1>Implementation</h1><p>Our pilot.</p>';
     const plan = Array.from({length: 45}, (_, i) => '<p>Paragraph ' + i + '</p>').join('');
     const status = { 'S2-B': '<p>Measure success.</p>', 'S3-B': plan };
     const { dialog, persist, writer, click, root } = await openReview(status, draft);
@@ -166,6 +167,7 @@ describe('Collaborative writing', () => {
     expect(dialog.textContent).toContain('Paragraph 44');
     await click('.preview-button');
     expect(dialog.querySelector('.preview')?.textContent).toContain('Opening notes');
+    expect(getComputedStyle(dialog.querySelector('.preview p')!).textAlign).toBe('center');
     expect(dialog.querySelector('.preview')?.textContent).toContain('Paragraph 44');
     const preview = dialog.querySelector('.preview')!.textContent || '';
     expect(writer.strategyReview).toBe(draft);
@@ -173,6 +175,7 @@ describe('Collaborative writing', () => {
     await click('app-strategy-updates footer .primary');
     expect(persist).toHaveBeenCalledTimes(1);
     const [, html, metadata, options] = persist.calls.mostRecent().args as any[];
+    expect(html).toContain('<p style="text-align:center;">Opening notes</p>');
     const result = document.createElement('div');
     result.innerHTML = html;
     expect(result.textContent).toBe(preview);
@@ -694,6 +697,36 @@ describe('Collaborative writing', () => {
     const peers = new Set(['other']);
     expect(currentVisitors(sessions, peers, 10000)[0].writing?.question).toBe(2);
     expect(currentVisitors(sessions, peers, 16000)[0].writing).toBeUndefined();
+  });
+
+  it('centers a paragraph from the toolbar and preserves the alignment through save and reopen', async () => {
+    const { fixture, step, solution } = setup();
+    await fixture.whenStable();
+    const { default: Editor } = await import('ckeditor5-custom-build/build/ckeditor');
+    const host = document.createElement('div');
+    host.style.width = '680px';
+    document.body.append(host);
+    const initial = step.contentsArray[0];
+    const editor = await Editor.create(initial, step.editorConfig);
+    try {
+      host.append(editor.ui.view.element!);
+      editor.ui.update();
+      const button = host.querySelector<HTMLButtonElement>('button[data-cke-tooltip-text="Align center"]')!;
+      expect(button).withContext('Center should be in the main toolbar').toBeTruthy();
+      button.click();
+      step.onEdit(0, editor.getData());
+      expect(await step.flush()).toBeTrue();
+      const saved = solution.value.status['S1-A'];
+      expect(saved).toMatch(/text-align:\s*center/);
+      editor.setData(initial);
+      editor.setData(saved);
+      expect(editor.commands.get('alignment')?.value).toBe('center');
+      button.click();
+      expect(editor.getData()).toBe(initial);
+    } finally {
+      await editor.destroy();
+      host.remove();
+    }
   });
 
   it('shows the five steps and applies updates to other questions while typing', async () => {

@@ -1,3 +1,5 @@
+import { copyTextAlignment, preserveTextAlignment } from '../../utils/solution-text-alignment';
+
 export interface ReaderHeading { id: string; title: string; kind: string; }
 export interface ReaderContent { html: string; headings: ReaderHeading[]; anchors?: { key: string; id: string }[]; minutes: number; hasContent: boolean; }
 
@@ -26,6 +28,7 @@ export function prepareReaderContent(input: string, document: Document): ReaderC
   const template = document.createElement('template');
   template.innerHTML = input || '';
   const root = template.content;
+  preserveTextAlignment(root);
   // Angular strips id attributes. Carry targets separately, then restore only
   // these inert IDs on the sanitized DOM, without bypassing HTML sanitization.
   const anchors: { key: string; id: string }[] = [];
@@ -54,11 +57,14 @@ export function prepareReaderContent(input: string, document: Document): ReaderC
       || /[:;,.]$/.test(value) || !/[a-zÀ-ž]/i.test(value) || /\d[, ]\s*\d{3}$/.test(value)) continue;
     const heading = document.createElement(headingKind(value) === 'other' || /^\d+[.)]/.test(value) ? 'h3' : 'h2');
     if (p.id) heading.id = p.id;
+    copyTextAlignment(p, heading);
     heading.append(...Array.from(p.childNodes));
     p.replaceWith(heading);
   }
   for (const h1 of Array.from(root.querySelectorAll('h1'))) {
-    const h2 = document.createElement('h2'); h2.id = h1.id; h2.append(...Array.from(h1.childNodes)); h1.replaceWith(h2);
+    const h2 = document.createElement('h2');
+    copyTextAlignment(h1, h2);
+    h2.id = h1.id; h2.append(...Array.from(h1.childNodes)); h1.replaceWith(h2);
   }
 
   if (legacy) {

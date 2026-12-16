@@ -15,7 +15,7 @@
 
   <div class="body" #body tabindex="0" role="region" aria-labelledby="updates-title">
     @if (preview !== null) {
-      @if (preview) { <div class="rich preview" [innerHTML]="preview"></div> }
+      @if (preview) { <div class="rich preview" [innerHTML]="preview | solutionAlignment"></div> }
       @else { <p class="empty">{{ fr ? 'Votre brouillon sera vide.' : 'Your draft will be empty.' }}</p> }
     } @else {
       @for (row of rows; track row.conflict.stepKey) {
@@ -35,7 +35,7 @@
             @if (!row.adding) {
               <section [class.chosen]="selected === 'keep-review' || selected === 'combine'">
                 <h4>{{ fr ? 'Votre brouillon' : 'Your draft' }}</h4>
-                @if (row.expanded) { <div class="rich" [innerHTML]="row.draft.body"></div> }
+                @if (row.expanded) { <div class="rich" [innerHTML]="row.draft.body | solutionAlignment"></div> }
                 @else { <p>{{ row.draft.summary || (fr ? 'Voir le contenu' : 'See section content') }}</p> }
               </section>
             }
@@ -44,7 +44,7 @@
                 @if (!row.adding) {
                   <h4>{{ selected === 'combine' ? (fr ? 'Ajouts de l’étape' : 'Updates from Step') : (fr ? 'Étape' : 'Step') }} {{ item.stepNumber }}</h4>
                 }
-                @if (row.expanded) { <div class="rich" [innerHTML]="incoming.body"></div> }
+                @if (row.expanded) { <div class="rich" [innerHTML]="incoming.body | solutionAlignment"></div> }
                 @else { <p>{{ incoming.summary || (fr ? 'Voir le contenu' : 'See section content') }}</p> }
               </section>
             }
