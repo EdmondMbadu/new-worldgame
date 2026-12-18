@@ -13,7 +13,8 @@ import { lastLightReturn } from './last-light-return';
 // const cors = require('cors');
 import * as functions from 'firebase-functions/v1';
 import * as admin from 'firebase-admin';
-import { google } from 'googleapis';
+import { googleApis, speechClient, speechProtos, textToSpeechClient } from './lazy-modules';
+import type { protos as SpeechProtos } from '@google-cloud/speech';
 import { buildICS } from './ics';
 import { buildDemoEmails } from './demo-emails';
 import { buildWelcomeEmail } from './welcome-email';
@@ -39,6 +40,24 @@ import {
 // At the top, with your other imports
 import Stripe from 'stripe';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import {
+  CHAT_SEARCH_GUIDANCE,
+  ChatExtract,
+  LIBRARY_SETTINGS_DOC,
+  attachmentsToReload,
+  chatSurface,
+  chatTranscript,
+  finishLibraryAnswer,
+  hideLibraryTags,
+  isChatExtract,
+  libraryEntriesForTurn,
+  libraryPrompt,
+  librarySettings,
+  libraryVersion,
+  loadChatHistory,
+  stripPromptContextBlocks,
+  warmLibrary,
+} from './chat-library';
 import { generatePolicyBrief, policyBriefFailureMessage } from './policy-brief-generation';
 import { createPolicyBriefModels } from './policy-brief-models';
 import { policyBriefToText } from './shared/policy-brief';
@@ -50,8 +69,6 @@ import { Buffer } from 'node:buffer';
 // @ts-ignore – no types published for pdf-parse
 import pdfParse from 'pdf-parse';
 import * as mammoth from 'mammoth';
-import { SpeechClient, protos as speechProtos } from '@google-cloud/speech';
-import { TextToSpeechClient } from '@google-cloud/text-to-speech';
 import {
   extractImageGenerationPrompt,
   isImageGenerationRequest,
@@ -123,13 +140,10 @@ const storage = new Storage();
 const bucketName = 'new-worldgame.appspot.com'; // replace 'your-bucket-name' with your actual bucket name
 const bucket = storage.bucket(bucketName);
 import * as sgMail from '@sendgrid/mail';
-const speechClient = new SpeechClient();
-const textToSpeechClient = new TextToSpeechClient();
 
 // import * as corsLib from 'cors';
 
 // const cors = corsLib({ origin: true });
-const twilio = require('twilio');
 
 // === Your new Bucky persona prompt ===
 // const systemPrompt = `
@@ -190,7 +204,10 @@ sgMail.setApiKey(API_KEY);
 // Twilio credentials from config
 const accountSid = functions.config()['twilio'].account_sid;
 const authToken = functions.config()['twilio'].auth_token;
-const twilioClient = twilio(accountSid, authToken);
+// Created on first use: loading twilio slows every cold start.
+let twilioInstance: any = null;
+const twilioClient = (): any =>
+  (twilioInstance ??= require('twilio')(accountSid, authToken));
 
 const APP_BASE_URL =
   ((functions.config() as any)?.app?.base_url as string) ||
@@ -7013,25 +7030,6 @@ function normalizeAvatarAnswer(collectionId: string, answer: string): string {
   return lines.slice(0, 2).join('\n').trim();
 }
 
-function stripPromptContextBlocks(prompt: string): string {
-  const original = String(prompt || '').trim();
-  if (!original.startsWith('[')) {
-    return original;
-  }
-
-  let remaining = original;
-  while (remaining.startsWith('[')) {
-    const blockEnd = remaining.indexOf(']\n\n');
-    if (blockEnd === -1) {
-      break;
-    }
-
-    remaining = remaining.slice(blockEnd + 3).trimStart();
-  }
-
-  return remaining.trim() || original;
-}
-
 type DiscussionAIProvider = 'google' | 'xai';
 const ROOM_AGENT_PROMPT_KIND = 'room-agent-v1';
 
@@ -7125,7 +7123,23 @@ async function generateWithExternalProvider(
   return { answer, model: String(payload?.model || model), providerLabel };
 }
 
+// ────────── chat helpers ───────────────────────────────────────
+/** A file's text for the chat, or null (logged) when it cannot be read. */
+async function extractForChat(
+  att: { url: string; mime: string; name: string },
+  failure: string
+): Promise<ChatExtract | null> {
+  try {
+    return { name: att.name, text: (await fetchAndExtract(att.url, att.mime)).slice(0, 12_000) };
+  } catch (e) {
+    console.warn(failure, att.url, e);
+    return null;
+  }
+}
+
 const processChatPrompt = async (snap: any): Promise<void> => {
+    const startedAt = Date.now();
+    let pendingPartial: Promise<unknown> | null = null;
     try {
       const promptData = snap.data() || {};
       const prompt: string = (promptData['prompt'] || '').trim();
@@ -7146,29 +7160,11 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         .toLowerCase();
       const avatarSystemInstruction = getAvatarSystemInstruction(collectionId);
 
-      /* mark as processing */
-      await snap.ref.update({
-        status: { state: 'PROCESSING' },
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      const wantsImage = isImageGenerationRequest(userPrompt);
+      const surface = chatSurface(promptData, {
+        isRoom: isRoomAgentPrompt,
+        off: wantsImage || MARK_TWAIN_COLLECTIONS.has(collectionId),
       });
-
-      // ────────── 0. helpers ─────────────────────────────────────
-      let sorted: any[] = [];
-      if (!isRoomAgentPrompt) {
-        const colRef = snap.ref.parent!;
-        const allDocs = await colRef.get();
-        sorted = allDocs.docs
-          .filter(
-            (d: any) =>
-              d.id !== snap.id &&
-              (!conversationId || d.get('conversationId') === conversationId)
-          )
-          .sort(
-            (a: any, b: any) =>
-              (a.get('createdAt')?.toMillis() ?? a.createTime?.toMillis() ?? 0) -
-              (b.get('createdAt')?.toMillis() ?? b.createTime?.toMillis() ?? 0)
-          );
-      }
 
       // current turn attachments
       const thisAttachments = (snap.data()?.['attachmentList'] || []) as {
@@ -7177,52 +7173,68 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         name: string;
       }[];
 
-      // ────────── 1. build conversation history ─────────────────
-      let history = '';
-
+      // ────────── 0. start the slow reads together ──────────────
+      // Marking the request, reading recent history, reading the library
+      // switches and extracting this turn's files all run at once; the
+      // library index loads while they are in flight.
+      const statusWrite = snap.ref.update({
+        status: { state: 'PROCESSING' },
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
       /*
        * Room-agent prompts already contain a bounded room transcript and a
-       * compact solution brief. Do not load their earlier prompt documents:
-       * each one repeats that transcript and would grow cost geometrically.
-       * Legacy chat and avatar flows retain their existing history behavior.
+       * compact solution brief, and an evaluation is a single request, so
+       * neither loads earlier documents. Chats load only their own
+       * conversation, and only its last few turns.
        */
-      for (const d of sorted) {
-        const data = d.data();
+      const historyRead: Promise<any[]> =
+        isRoomAgentPrompt || surface === 'evaluation'
+          ? Promise.resolve([])
+          : loadChatHistory(
+              snap,
+              conversationId,
+              Number(promptData['priorTurns']) || 0
+            );
+      const settingsRead = librarySettings(async () =>
+        (await admin.firestore().doc(LIBRARY_SETTINGS_DOC).get()).data()
+      );
+      const currentExtractsRead = Promise.all(
+        thisAttachments.map((att) => extractForChat(att, 'Extraction failed for'))
+      );
+      if (surface !== 'off') warmLibrary();
+      const [, sorted, librarySwitches, currentExtractsAll] = await Promise.all([
+        statusWrite,
+        historyRead,
+        settingsRead,
+        currentExtractsRead,
+      ]);
+      const currentExtracts = currentExtractsAll.filter(isChatExtract);
 
-        // 1A ▸ earlier attachments
-        if (data?.['attachmentList']?.length) {
-          for (const att of data?.['attachmentList']) {
-            try {
-              const txt = await fetchAndExtract(att.url, att.mime);
-              history +=
-                `\n(Previously shared document «${att.name}»)\n` +
-                txt.slice(0, 12_000) +
-                '\n';
-            } catch (e) {
-              console.warn('Could not reload attachment', att.url, e);
-            }
-          }
-        }
+      // ────────── 1. build conversation history ─────────────────
+      // Earlier files reuse the text stored when they were shared; only
+      // recent turns saved before that was stored are fetched again.
+      const reload = attachmentsToReload(sorted);
+      const earlierExtracts = await Promise.all(
+        sorted.map(async (d: any) => {
+          if (!reload.has(d.id)) return [];
+          const list = (d.data()?.['attachmentList'] || []) as { url: string; mime: string; name: string }[];
+          return (
+            await Promise.all(list.map((att) => extractForChat(att, 'Could not reload attachment')))
+          ).filter(isChatExtract);
+        })
+      );
+      const transcript = chatTranscript(sorted, earlierExtracts, currentExtracts);
+      let history = transcript.history;
+      const { previousUserPrompt, previousCited } = transcript;
 
-        // 1B ▸ normal dialogue
-        if (data?.['prompt']) history += `User: ${data?.['prompt']}\n`;
-        if (data?.['response']) history += `Assistant: ${data?.['response']}\n`;
-      }
-
-      /* add THIS turn’s attachments (if any) */
-      if (thisAttachments.length) {
-        for (const att of thisAttachments) {
-          try {
-            const txt = await fetchAndExtract(att.url, att.mime);
-            history +=
-              `\n(Current document «${att.name}»)\n` +
-              txt.slice(0, 12_000) +
-              '\n';
-          } catch (e) {
-            console.warn('Extraction failed for', att.url, e);
-          }
-        }
-      }
+      // ────────── 1C. the Solutions Library ─────────────────────
+      const libraryHits = libraryEntriesForTurn(
+        surface,
+        { userPrompt, prompt, previousUserPrompt, previousCited },
+        librarySwitches
+      );
+      const library = libraryPrompt(libraryHits);
+      if (library.block) history += `\n${library.block}\n\n`;
 
       /* finally the fresh user prompt */
       history += `User: ${prompt}\nAssistant:`;
@@ -7232,9 +7244,14 @@ const processChatPrompt = async (snap: any): Promise<void> => {
           `Stay in character for the full reply.\n\n` +
           history;
       }
+      const systemInstruction = [
+        surface === 'off' ? '' : CHAT_SEARCH_GUIDANCE,
+        library.rules,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
 
       // ────────── 2. pick model ─────────────────────────────────
-      const wantsImage = isImageGenerationRequest(userPrompt);
 
       // Use gemini-2.5-flash for text-only responses with grounding
       const textModelName = 'gemini-2.5-flash';
@@ -7256,6 +7273,9 @@ const processChatPrompt = async (snap: any): Promise<void> => {
       // Enable Google Search grounding for factual responses with sources
       if (!MARK_TWAIN_COLLECTIONS.has(collectionId)) {
         modelConfig['tools'] = [{ google_search: {} }];
+      }
+      if (systemInstruction) {
+        modelConfig['systemInstruction'] = systemInstruction;
       }
       const model = genAI.getGenerativeModel(modelConfig as any);
 
@@ -7328,7 +7348,7 @@ const processChatPrompt = async (snap: any): Promise<void> => {
       } else if (requestedProvider !== 'google') {
         const providerResult = await generateWithExternalProvider(
           requestedProvider,
-          history
+          systemInstruction ? `${systemInstruction}\n\n${history}` : history
         );
         answer = providerResult.answer;
         textModelUsed = providerResult.model;
@@ -7337,6 +7357,8 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         const streamResult = await model.generateContentStream(history);
         const STREAM_THROTTLE_MS = 250;
         let lastStreamUpdate = 0;
+        // One partial write at a time, without pausing the stream: while a
+        // write is in flight, later text simply waits for the next one.
 
         for await (const chunk of streamResult.stream) {
           const chunkText = chunk.text();
@@ -7347,15 +7369,22 @@ const processChatPrompt = async (snap: any): Promise<void> => {
           const shouldFlush =
             now - lastStreamUpdate >= STREAM_THROTTLE_MS || answer.length <= 60;
 
-          if (shouldFlush) {
+          if (shouldFlush && !pendingPartial) {
             lastStreamUpdate = now;
-            await snap.ref.update({
-              status: { state: 'PROCESSING', streaming: true },
-              response: answer,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
+            pendingPartial = snap.ref
+              .update({
+                status: { state: 'PROCESSING', streaming: true },
+                // Citation tags become chips or footnotes once the reply is complete.
+                response: hideLibraryTags(answer),
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              })
+              .catch((e: any) => console.warn('Partial reply not saved:', String(e?.message || e).slice(0, 200)))
+              .finally(() => {
+                pendingPartial = null;
+              });
           }
         }
+        if (pendingPartial) await pendingPartial;
 
         finalResponse = await streamResult.response;
         for (const part of finalResponse.candidates?.[0]?.content?.parts ||
@@ -7369,6 +7398,11 @@ const processChatPrompt = async (snap: any): Promise<void> => {
       }
 
       answer = normalizeAvatarAnswer(collectionId, answer);
+
+      // Library citations: checked against what was offered, then shown as
+      // chips (chat), Markdown footnotes (evaluator, older chat) or plain links (rooms).
+      const libraryAnswer = finishLibraryAnswer(surface, answer, libraryHits);
+      answer = libraryAnswer.text;
 
       // ────────── 4. extract sources from grounding metadata ───────────────────────
       const sources: Array<{ title: string; url: string; priority: number }> = [];
@@ -7443,13 +7477,10 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         }
       };
       
-      console.log('Raw grounding metadata:', JSON.stringify(candidate?.groundingMetadata, null, 2));
-      
       // Extract from groundingChunks (primary source of URLs)
       if (candidate?.groundingMetadata?.groundingChunks) {
         const groundingChunks = candidate.groundingMetadata.groundingChunks;
-        console.log('Found', groundingChunks.length, 'grounding chunks');
-        
+
         for (const chunk of groundingChunks) {
           if (chunk.web?.uri) {
             addSource(chunk.web.uri, chunk.web.title);
@@ -7457,41 +7488,19 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         }
       }
       
-      // Also extract from groundingSupports if available (contains segment-level citations)
-      if (candidate?.groundingMetadata?.groundingSupports) {
-        const supports = candidate.groundingMetadata.groundingSupports;
-        console.log('Found', supports.length, 'grounding supports');
-        
-        for (const support of supports) {
-          if (support.groundingChunkIndices && candidate?.groundingMetadata?.groundingChunks) {
-            // These reference the groundingChunks by index, already handled above
-          }
-          // Some responses have direct web references in supports
-          if (support.segment?.text && support.webSearchQueries) {
-            // Log for debugging but don't duplicate
-          }
-        }
-      }
-      
-      // Check for searchEntryPoint (Google Search grounding metadata)
-      if (candidate?.groundingMetadata?.searchEntryPoint?.renderedContent) {
-        console.log('Has search entry point');
-      }
-      
-      // Log search queries used
-      if (candidate?.groundingMetadata?.webSearchQueries) {
-        console.log('Search queries used:', candidate.groundingMetadata.webSearchQueries);
-      }
-      
       // Sort by priority (authoritative sources first)
       sources.sort((a, b) => b.priority - a.priority);
-      
-      // Log the final sources
-      console.log('Final sources count:', sources.length);
-      if (sources.length > 0) {
-        console.log('Sources:', sources.map(s => ({ title: s.title, url: s.url.slice(0, 60), priority: s.priority })));
-      }
-      
+
+      console.log('Chat reply:', {
+        surface,
+        searches: candidate?.groundingMetadata?.webSearchQueries?.length || 0,
+        webSources: sources.length,
+        libraryOffered: libraryHits.length,
+        libraryCited: libraryAnswer.sources.length,
+        historyTurns: sorted.length,
+        ms: Date.now() - startedAt,
+      });
+
       // Remove priority field before saving (keep only title and url), limit to 6
       const cleanSources = sources.slice(0, 6).map(({ title, url }) => ({ title, url }));
 
@@ -7550,10 +7559,21 @@ const processChatPrompt = async (snap: any): Promise<void> => {
         imageUrl: imageUrl || null,
         imageDocId: imageDocId || null,
         sources: cleanSources.length > 0 ? cleanSources : null,
+        librarySources: libraryAnswer.sources.length ? libraryAnswer.sources : null,
+        libraryTrace: {
+          version: libraryVersion(),
+          surface,
+          offered: libraryHits.map((h) => h.doc.id),
+          cited: libraryAnswer.sources.map((s) => s.id),
+        },
+        // Kept so later turns can reuse a file's text instead of fetching it again.
+        ...(currentExtracts.length ? { attachmentText: currentExtracts } : {}),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     } catch (err: any) {
       console.error('onChatPrompt error:', err?.message || err);
+      // A partial reply still being saved must not land after the error.
+      if (pendingPartial) await pendingPartial;
 
       // Provide a user-friendly error message
       let userFriendlyError = 'An unexpected error occurred. Please try again.';
@@ -9831,6 +9851,7 @@ async function createGoogleSlidesDeck(
   sourceTitle: string,
   requestId: string
 ): Promise<GoogleSlidesOutput> {
+  const google = googleApis();
   const auth = new google.auth.GoogleAuth({
     scopes: [
       'https://www.googleapis.com/auth/presentations',
@@ -10712,22 +10733,15 @@ export const findSolutionLaunchResources = functions
 
 const inferSpeechEncoding = (
   mimeType?: string
-): speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding => {
+): SpeechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding => {
+  const AudioEncoding =
+    speechProtos().google.cloud.speech.v1.RecognitionConfig.AudioEncoding;
   const type = (mimeType || '').toLowerCase();
-  if (type.includes('webm'))
-    return speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
-      .WEBM_OPUS;
-  if (type.includes('ogg'))
-    return speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
-      .OGG_OPUS;
-  if (type.includes('mp3') || type.includes('mpeg'))
-    return speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
-      .MP3;
-  if (type.includes('wav') || type.includes('pcm'))
-    return speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
-      .LINEAR16;
-  return speechProtos.google.cloud.speech.v1.RecognitionConfig.AudioEncoding
-    .WEBM_OPUS;
+  if (type.includes('webm')) return AudioEncoding.WEBM_OPUS;
+  if (type.includes('ogg')) return AudioEncoding.OGG_OPUS;
+  if (type.includes('mp3') || type.includes('mpeg')) return AudioEncoding.MP3;
+  if (type.includes('wav') || type.includes('pcm')) return AudioEncoding.LINEAR16;
+  return AudioEncoding.WEBM_OPUS;
 };
 
 export const transcribeAvatarAudio = functions
@@ -10757,7 +10771,7 @@ export const transcribeAvatarAudio = functions
       : [];
 
     try {
-      const config: speechProtos.google.cloud.speech.v1.IRecognitionConfig = {
+      const config: SpeechProtos.google.cloud.speech.v1.IRecognitionConfig = {
         encoding: inferSpeechEncoding(mimeType),
         languageCode,
         enableAutomaticPunctuation: true,
@@ -10768,14 +10782,14 @@ export const transcribeAvatarAudio = functions
         config.alternativeLanguageCodes = alternativeLanguageCodes;
       }
 
-      const request: speechProtos.google.cloud.speech.v1.IRecognizeRequest = {
+      const request: SpeechProtos.google.cloud.speech.v1.IRecognizeRequest = {
         audio: { content: audioContent },
         config,
       };
 
-      const [result] = (await speechClient.recognize(request)) as [
-        speechProtos.google.cloud.speech.v1.IRecognizeResponse,
-        speechProtos.google.cloud.speech.v1.IRecognizeRequest | undefined,
+      const [result] = (await speechClient().recognize(request)) as [
+        SpeechProtos.google.cloud.speech.v1.IRecognizeResponse,
+        SpeechProtos.google.cloud.speech.v1.IRecognizeRequest | undefined,
         Record<string, unknown> | undefined
       ];
 
@@ -10834,7 +10848,7 @@ export const synthesizeAvatarSpeech = functions
     const inputText = text.length > maxChars ? text.slice(0, maxChars) : text;
 
     try {
-      const [response] = await textToSpeechClient.synthesizeSpeech({
+      const [response] = await textToSpeechClient().synthesizeSpeech({
         input: { text: inputText },
         voice: voiceName
           ? { languageCode, name: voiceName }
@@ -11843,7 +11857,7 @@ export const solutionEvaluationComplete = functions.https.onCall(
 
 export const getIceServers = functions.https.onCall(async (data, context) => {
   try {
-    const tokenResponse = await twilioClient.tokens.create();
+    const tokenResponse = await twilioClient().tokens.create();
     const iceServers = tokenResponse.iceServers;
     return { iceServers };
   } catch (error) {
@@ -12740,6 +12754,7 @@ export const createGoogleMeet = functions.https.onCall(
       // Impersonate a user in your Google Workspace domain
       const userEmail = 'newworld@newworld-game.org'; // Replace with the user to impersonate
 
+      const google = googleApis();
       const jwtClient = new google.auth.JWT({
         email: serviceAccount.client_email,
         key: serviceAccount.private_key,

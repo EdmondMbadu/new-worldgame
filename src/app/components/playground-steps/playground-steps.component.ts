@@ -379,7 +379,7 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     { name: 'Marie Curie', avatarPath: '../../../assets/img/marie-curie.jpg', collectionKey: 'marie' },
     { name: 'Albert Einstein', avatarPath: '../../../assets/img/albert.png', collectionKey: 'albert' },
     { name: 'Rachel Carson', avatarPath: '../../../assets/img/rachel-carlson.jpeg', collectionKey: 'rachel' },
-    { name: 'Nelson Mandela', avatarPath: '../../../assets/img/mandela.png', collectionKey: 'mandela' },
+    { name: 'Nelson Mandela', avatarPath: '../../../assets/img/mandela.png', collectionKey: 'nelson' },
     { name: 'Mahatma Gandhi', avatarPath: '../../../assets/img/gandhi.jpg', collectionKey: 'gandhi' },
     { name: 'Zara Nkosi', avatarPath: '../../../assets/img/zara-agent.png', collectionKey: 'zara' },
     { name: 'Arjun Patel', avatarPath: '../../../assets/img/arjun-agent.png', collectionKey: 'arjun' },
@@ -2349,7 +2349,9 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
     });
 
     try {
-      await docRef.set({ prompt });
+      // 'evaluation': a one-off review, so the server skips chat history and
+      // adds relevant Solutions Library entries as cited references.
+      await docRef.set({ prompt, surface: 'evaluation' });
     } catch (error) {
       console.error('AI feedback request failed', error);
       this.aiFeedbackLoading = false;
@@ -3211,6 +3213,8 @@ export class PlaygroundStepsComponent implements OnInit, AfterViewInit, OnDestro
 
     for (const line of lines) {
       const normalized = line.replace(/[:：]\s*$/, '').toLowerCase();
+      // The cited library entries follow the review; they are not part of it.
+      if (normalized === 'from the solutions library') break;
 
       // Support both English and French section headers
       if (normalized === 'scores') {

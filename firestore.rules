@@ -26,6 +26,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Switches for the AI assistants (aiConfig/library turns the Solutions
+    // Library off, per screen or entirely). Read by the server only.
+    match /aiConfig/{settingId} {
+      allow read, write: if isPlatformAdmin();
+    }
+
     match /nwgNewsSettings/{settingId} {
       allow read: if true;
       allow create, update, delete: if isPlatformAdmin();
@@ -632,6 +638,7 @@ service cloud.firestore {
         && !(topLevelCollection in ['playSettings', 'playLeads', 'playGames']);
       allow write: if request.time < timestamp.date(2028, 11, 3)
         && topLevelCollection != 'avatar_intro_videos'
+        && topLevelCollection != 'aiConfig'
         && topLevelCollection != 'nwgNewsSettings'
         && topLevelCollection != 'tournaments'
         && topLevelCollection != 'gsl-workshop-announcement-signups'

@@ -405,3 +405,42 @@ header, footer {
 button[class*="opacity-0"]:hover {
   transform: scale(1.05);
 }
+
+/* Solutions Library citations inside a reply: small numbered links */
+:host ::ng-deep .lib-cites {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-left: 0.15rem;
+  vertical-align: super;
+  line-height: 1;
+}
+
+:host ::ng-deep .lib-cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:host ::ng-deep .lib-cite:hover {
+  background: #0d9488;
+  color: #fff;
+}
+
+:host-context(.dark) ::ng-deep .lib-cite {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+}
+
+:host-context(.dark) ::ng-deep .lib-cite:hover {
+  background: #2dd4bf;
+  color: #042f2e;
+}

@@ -230,8 +230,22 @@
             <img class="message-avatar" [src]="selectedAi.avatarPath" [alt]="selectedAi.name" />
             <div class="message-content">
               <div class="message-author">{{ getDisplayName(selectedAi) }}</div>
-              <div class="message-bubble message-bubble--assistant" [innerHTML]="formatText(response.text || '')"></div>
-              <div *ngIf="response.sources?.length" class="message-sources">
+              <div class="message-bubble message-bubble--assistant" [innerHTML]="formatText(response.text || '', response.librarySources)"></div>
+              <div *ngIf="response.librarySources?.length && !response.streaming" class="library-sources">
+                <span>From the Solutions Library</span>
+                <ol>
+                  <li *ngFor="let entry of response.librarySources">
+                    <a [href]="entry.url" target="_blank" rel="noopener noreferrer">
+                      <span class="library-num">{{ entry.n }}</span>
+                      <span>
+                        <span class="library-title">{{ entry.title }}</span>
+                        <span class="library-meta">{{ entry.collectionName }}<ng-container *ngIf="entry.section"> · {{ entry.section }}</ng-container></span>
+                      </span>
+                    </a>
+                  </li>
+                </ol>
+              </div>
+              <div *ngIf="response.sources?.length && !response.streaming" class="message-sources">
                 <span>Sources</span>
                 <a
                   *ngFor="let source of response.sources"

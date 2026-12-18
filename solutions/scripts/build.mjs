@@ -1280,6 +1280,153 @@ function walk(dir) {
   });
 }
 
+// ---------------------------------------------------------------- AI corpus
+// Everything in the library, as compact records the platform's AI assistants can
+// search and cite: GSL reports split into sections, and every entry of the four
+// reading guides with our own summary. Written to functions/data/ai-library.json
+// by every build, so the assistants link to exactly the pages and anchors built here.
+const AI_CORPUS_FILE = at('../functions/data/ai-library.json');
+const AI_SECTION_WORDS = 260;
+
+const words = (s) => String(s || '').split(/\s+/).filter(Boolean);
+const tidy = (s) => plain(String(s || '')).replace(/\s+/g, ' ').trim();
+
+function aiReportDocs(s) {
+  const url = `${SITE}${BASE}/${s.slug}/`;
+  const areas = [s.area, ...(s.areas || [])].join(', ');
+  const authors = authorsText(s.authors || [], 6);
+  const overview = [
+    tidy(s.subtitle),
+    tidy(s.summary) || firstParagraph(s, ['problem', 'intro']) || firstParagraph(s, ['strategy', 'other', 'implementation', 'conclusion']) || tidy(s.sections.flatMap((x) => x.blocks).find((b) => b.x && b.t !== 'fig')?.x),
+    firstParagraph(s, ['preferred']) ? `Preferred state: ${clip(firstParagraph(s, ['preferred']), 500)}` : '',
+  ].filter(Boolean).join(' ');
+  const docs = [{
+    id: `gsl:${s.id}`, c: 'gsl', g: `gsl:${s.id}`, t: tidy(s.title), u: url,
+    m: [`Global Solutions Lab report`, areas, s.sdgs?.length ? `SDGs ${s.sdgs.join(', ')}` : '', authors ? `by ${authors}` : ''].filter(Boolean).join(' · '),
+    x: clip(overview, 1400),
+  }];
+  let n = 0;
+  for (const sec of s.sections) {
+    const heading = tidy(sec.h) || 'Introduction';
+    const parts = [];
+    for (const b of sec.blocks) {
+      if (b.t === 'table' && Array.isArray(b.rows)) parts.push(b.rows.map((r) => r.map(tidy).join(' | ')).join('; '));
+      else if (b.x && b.t !== 'fig') parts.push(tidy(b.x));
+    }
+    // Split long sections into passages of about AI_SECTION_WORDS words, on block boundaries.
+    let buf = [];
+    const flush = () => {
+      const text = buf.join(' ').trim();
+      buf = [];
+      if (words(text).length < 25) return;
+      n += 1;
+      docs.push({ id: `gsl:${s.id}:${n}`, c: 'gsl', g: `gsl:${s.id}`, t: tidy(s.title), s: heading, u: `${url}#${sec.id}`, m: `Global Solutions Lab report · ${heading}`, x: text });
+    };
+    for (const p of parts) {
+      const w = words(p);
+      if (w.length > AI_SECTION_WORDS * 1.5) {
+        if (buf.length) flush();
+        for (let i = 0; i < w.length; i += AI_SECTION_WORDS) { buf.push(w.slice(i, i + AI_SECTION_WORDS).join(' ')); flush(); }
+        continue;
+      }
+      if (words(buf.join(' ')).length + w.length > AI_SECTION_WORDS && buf.length) flush();
+      buf.push(p);
+    }
+    flush();
+  }
+  return docs;
+}
+
+export function aiCorpus({ solutions, beyond, dd, e4c, gr, un }) {
+  const docs = [];
+  for (const s of solutions) if (!s.duplicateOf) docs.push(...aiReportDocs(s));
+  const chapterOf = new Map(dd.chapters.map((c) => [c.id, c.title]));
+  for (const s of dd.solutions) {
+    const one = s.variants.length === 1 ? s.variants[0] : null;
+    const figs = one
+      ? [one.ghg ? `${ddRange(one.ghg)} Gt CO₂-eq a year` : '', one.speed ? DD_SPEED[one.speed] : '', ddCost(one.cost)]
+      : s.variants.map((v) => `${v.label}: ${v.ghg ? `${ddRange(v.ghg)} Gt` : 'no figure'}, ${DD_VERDICTS[v.verdict].label.toLowerCase()}`);
+    docs.push({
+      id: `dd:${s.slug}`, c: 'drawdown', t: s.name, u: `${SITE}${DD_URL}#${s.anchor}`, o: s.url,
+      m: [`Project Drawdown`, chapterOf.get(s.chapter), `verdict: ${DD_VERDICTS[s.verdict].label}`, ...figs].filter(Boolean).join(' · '),
+      x: s.note,
+    });
+  }
+  for (const sec of e4c.sectors) {
+    for (const p of sec.items) {
+      docs.push({
+        id: `e4c:${p.slug}`, c: 'e4c', t: p.name, u: `${SITE}${sec.url}#${p.anchor}`, o: p.url,
+        m: [`Engineering for Change`, sec.name, p.category, p.maker ? `by ${p.maker}` : '', p.price, p.regions ? `used in ${p.regions}` : '', ...p.flags.map((f) => E4C_FLAGS[f])].filter(Boolean).join(' · '),
+        x: p.note,
+      });
+    }
+  }
+  const axisOf = new Map(gr.axes.map((a) => [a.id, a]));
+  for (const s of gr.solutions) {
+    docs.push({
+      id: `gr:${s.anchor}`, c: 'granary', t: s.name, u: `${SITE}${GR_URL}#${s.anchor}`, o: s.url,
+      m: [`Granary of Solutions (COP30 Action Agenda) priority solution`, axisOf.get(s.axis).name, `objective ${s.objective}: ${gr.objectives[s.objective]}`, s.cases ? `${s.cases} case studies` : ''].filter(Boolean).join(' · '),
+      x: s.note,
+    });
+  }
+  for (const b of gr.banks) {
+    docs.push({
+      id: `gr:${b.anchor}`, c: 'granary', t: b.name, u: `${SITE}${GR_URL}#${b.anchor}`, o: b.url,
+      m: [`Granary of Solutions bank`, gr.kinds[b.kind], b.org, axisOf.get(b.axis).name].filter(Boolean).join(' · '),
+      x: b.note,
+    });
+  }
+  const themeOf = new Map(un.themes.map((t) => [t.id, t.name]));
+  for (const x of un.items) {
+    docs.push({
+      id: `un:${x.anchor}`, c: 'undp', t: x.title, u: `${SITE}${UN_URL}#${x.anchor}`, o: x.url,
+      m: [`UNDP Accelerator Labs`, x.place, x.type, x.date ? x.date.slice(0, 7) : '', themeOf.get(x.theme)].filter(Boolean).join(' · '),
+      x: x.note,
+    });
+  }
+  for (const group of beyond.groups) {
+    for (const l of group.links) {
+      if (l.guide) continue; // Covered entry by entry above.
+      docs.push({
+        id: `lib:${slugify(l.name)}`, c: 'libraries', t: l.name, u: l.url, m: `Solution library · ${group.name}`, x: l.note,
+      });
+    }
+  }
+  const ids = new Set();
+  for (const d of docs) {
+    if (ids.has(d.id)) throw new Error(`AI corpus id used twice: ${d.id}`);
+    ids.add(d.id);
+    if (!d.t || !d.x || !/^https?:\/\//.test(d.u)) throw new Error(`AI corpus record incomplete: ${d.id}`);
+  }
+  const collections = {
+    gsl: { name: 'Global Solutions Lab reports', url: `${SITE}${BASE}/` },
+    drawdown: { name: 'Project Drawdown', url: `${SITE}${DD_URL}`, asOf: dd.source.read },
+    e4c: { name: 'Engineering for Change', url: `${SITE}${E4C_URL}`, asOf: e4c.source.read },
+    granary: { name: 'Granary of Solutions', url: `${SITE}${GR_URL}`, asOf: gr.source.read },
+    undp: { name: 'UNDP Accelerator Labs', url: `${SITE}${UN_URL}`, asOf: un.source.read },
+    libraries: { name: 'Other solution libraries', url: `${SITE}${BASE}/#beyond` },
+  };
+  const body = JSON.stringify({ collections, docs });
+  const version = createHash('sha256').update(body).digest('hex').slice(0, 12);
+  return { version, collections, docs };
+}
+
+/** Writes functions/data/ai-library.json. Returns the corpus, or null when the functions folder is absent. */
+export function writeAiCorpus(data) {
+  if (!existsSync(at('../functions'))) return null;
+  const corpus = aiCorpus(data);
+  mkdirSync(path.dirname(AI_CORPUS_FILE), { recursive: true });
+  writeFileSync(AI_CORPUS_FILE, `${JSON.stringify(corpus)}\n`);
+  return corpus;
+}
+
+function loadAiCorpusData() {
+  return {
+    solutions: loadSolutions(), beyond: JSON.parse(readFileSync(at('data/beyond.json'), 'utf8')),
+    dd: loadDrawdown(), e4c: loadE4C(), gr: loadGranary(), un: loadUndp(),
+  };
+}
+
 export async function buildSolutions({ quiet = false } = {}) {
   const solutions = loadSolutions();
   for (const area of new Set(solutions.map((s) => s.area))) {
@@ -1395,8 +1542,12 @@ ${foot()}
   const urls = [`${SITE}${BASE}/`, ...solutions.map((s) => `${SITE}${BASE}/${s.slug}/`), `${SITE}${DD_URL}`, `${SITE}${E4C_URL}`, `${SITE}${GR_URL}`, `${SITE}${UN_URL}`, ...e4c.sectors.map((s) => `${SITE}${s.url}`)];
   writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
+  // The AI assistants' copy of the library, kept in step with these pages.
+  const corpus = writeAiCorpus({ solutions, beyond, dd, e4c, gr, un });
+
   if (!quiet) {
     const gz = (f) => (gzipSync(readFileSync(f)).byteLength / 1024).toFixed(1);
+    if (corpus) console.log(`  AI corpus ${corpus.docs.length} records (version ${corpus.version}) → functions/data/ai-library.json`);
     const sizes = solutions.map((s) => gzipSync(readFileSync(path.join(dist, s.slug, 'index.html'))).byteLength / 1024);
     console.log(`Solutions Library built: ${solutions.length} solutions`);
     console.log(`  library page ${gz(path.join(dist, 'index.html'))} KiB gzip · css ${gz(path.join(dist, 'assets', cssName))} KiB · library js ${gz(path.join(dist, assets.library.slice(BASE.length)))} KiB · reader js ${gz(path.join(dist, assets.reader.slice(BASE.length)))} KiB`);
@@ -1410,5 +1561,11 @@ ${foot()}
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await buildSolutions();
+  if (process.argv.includes('--ai-corpus')) {
+    // Only refresh functions/data/ai-library.json, without rebuilding the site.
+    const corpus = writeAiCorpus(loadAiCorpusData());
+    console.log(corpus ? `AI corpus ${corpus.docs.length} records (version ${corpus.version})` : 'No functions folder; nothing written.');
+  } else {
+    await buildSolutions();
+  }
 }

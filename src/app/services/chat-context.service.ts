@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
+import { LibrarySource } from 'src/app/utils/library-citations';
 
 export interface PlaygroundQuestion {
   key: string;        // e.g., 'S1-A', 'S2-B'
@@ -29,6 +30,7 @@ export interface ChatHandoffMessage {
   src?: string;
   type: 'PROMPT' | 'RESPONSE' | 'IMAGE' | 'ATTACHMENT';
   sources?: Array<{ title: string; url: string }>;
+  librarySources?: LibrarySource[];
   imageDocId?: string;
   imagePrompt?: string;
 }
@@ -205,7 +207,7 @@ export class ChatContextService {
       prompt += `NEVER refer to yourself in third person. NEVER ask for perspectives. NEVER end by prompting for other viewpoints. `;
       prompt += `Format responses with clear paragraphs, bullet points when listing items, and **bold** for key concepts. `;
       prompt += `\n\nCRITICAL SOURCE REQUIREMENTS: `;
-      prompt += `ALWAYS use the Google Search tool for EVERY response to find current, accurate information. `;
+      prompt += `Use the Google Search tool whenever the answer rests on facts, figures, events, prices or organisations, so they are current and accurate; skip it only for greetings, opinions, brainstorming or rewriting the user's own text. `;
       prompt += `PRIORITIZE authoritative and reliable sources such as: `;
       prompt += `- United Nations (un.org, undp.org, unep.org, unesco.org, who.int) `;
       prompt += `- World Bank (worldbank.org) `;
@@ -231,20 +233,23 @@ export class ChatContextService {
     
     // Solution context (if available)
     if (ctx) {
-      prompt += `[CONTEXT: You are helping with a Global Solutions Lab solution called "${ctx.solutionTitle}". `;
+      // Square brackets delimit these blocks; keep the team's own text from closing one early.
+      const quote = (text: string | undefined, max: number) =>
+        String(text || '').slice(0, max).replace(/\[/g, '(').replace(/\]/g, ')');
+      prompt += `[CONTEXT: You are helping with a Global Solutions Lab solution called "${quote(ctx.solutionTitle, 200)}". `;
       prompt += `The user is currently on ${ctx.currentStepName}. `;
       
       if (ctx.solutionDescription) {
-        prompt += `Solution overview: ${ctx.solutionDescription.slice(0, 300)}... `;
+        prompt += `Solution overview: ${quote(ctx.solutionDescription, 300)}... `;
       }
 
       // Add current step's questions and any existing answers
       if (ctx.questions.length > 0) {
         prompt += `\n\nCurrent step questions:\n`;
         ctx.questions.forEach((q, i) => {
-          prompt += `${i + 1}. ${q.text.slice(0, 200)}`;
+          prompt += `${i + 1}. ${quote(q.text, 200)}`;
           if (q.currentAnswer) {
-            prompt += ` [Current answer: ${q.currentAnswer.slice(0, 150)}...]`;
+            prompt += ` [Current answer: ${quote(q.currentAnswer, 150)}...]`;
           }
           prompt += '\n';
         });

@@ -355,3 +355,81 @@ dialog p {
     min-height: 39px;
   }
 }
+
+/* Solutions Library citations inside a reply, and the list of cited entries */
+:host ::ng-deep .lib-cites {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+  vertical-align: super;
+  line-height: 1;
+}
+:host ::ng-deep .lib-cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--lab-tint);
+  color: var(--lab-teal);
+  font: 700 10px/1 var(--lab-sans);
+  text-decoration: none;
+}
+:host ::ng-deep .lib-cite:hover {
+  background: var(--lab-teal);
+  color: var(--lab-panel);
+}
+.library-sources {
+  margin: 10px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lab-line);
+}
+.library-sources > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--lab-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.library-sources ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.library-sources a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--lab-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.library-sources a:hover .library-title {
+  color: var(--lab-teal);
+}
+.library-num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--lab-tint);
+  color: var(--lab-teal);
+  font-size: 11px;
+  font-weight: 700;
+}
+.library-meta {
+  display: block;
+  color: var(--lab-muted);
+  font-size: 12px;
+}

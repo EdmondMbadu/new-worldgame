@@ -11,12 +11,20 @@ import { AuthService } from '../../services/auth.service';
 import { ChatBotService } from '../../services/chat-bot.service';
 import { BoxService } from '../../services/box.service';
 import { VoiceService } from '../../services/voice.service';
+import {
+  LibrarySource,
+  protectLibraryCitations,
+  sanitizeLibrarySources,
+  stripLibraryTags,
+} from '../../utils/library-citations';
 
 interface DisplayMessage {
   text: string;
   type: 'PROMPT' | 'RESPONSE';
   loading?: boolean;
   html?: string;
+  /** Solutions Library entries the reply cites as [L1], [L2]… */
+  librarySources?: LibrarySource[];
 }
 
 interface AvatarIntroVideo {
@@ -465,7 +473,7 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
   copySingleMessage(text: string, idx: number): void {
     const states = this.singleCopyStates;
     this.box
-      .copy(text)
+      .copy(stripLibraryTags(text))
       .then(() => {
         states[idx] = 'Copied!';
         setTimeout(() => (states[idx] = 'Copy'), 2000);
@@ -515,7 +523,14 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     if (!avatar?.collectionPath) return fail();
     const ref = this.afs.doc(avatar.collectionPath + this.afs.createId()) as AngularFirestoreDocument<any>;
     try {
-      await ref.set({ prompt, actorId: this.actorId, actorType: this.actorType, createdAt: new Date() });
+      await ref.set({
+        prompt,
+        actorId: this.actorId,
+        actorType: this.actorType,
+        createdAt: new Date(),
+        // Library citations are shown here as numbered links with a list below.
+        clientFeatures: ['library-chips'],
+      });
     } catch {
       return fail();
     }
@@ -530,10 +545,13 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
         next: (item) => {
           const state = item?.status?.state;
           if (state === 'ERRORED') return fail();
-          if (item?.response && item.response !== reply.text) {
+          if (state === 'COMPLETED') {
+            reply.librarySources = sanitizeLibrarySources(item?.librarySources);
+          }
+          if (item?.response && (item.response !== reply.text || state === 'COMPLETED')) {
             reply.loading = false;
             reply.text = item.response;
-            reply.html = this.chat.formatText(reply.text);
+            reply.html = this.formatReply(reply);
             this.followChat();
           }
           if (state === 'COMPLETED') {
@@ -781,9 +799,15 @@ export class AvatarDetailComponent implements OnInit, OnDestroy {
     this.lastAssistantSpeechTextNormalized = '';
   }
 
+  /** The reply as HTML, with its library citations as numbered links. */
+  private formatReply(msg: DisplayMessage): string {
+    const citations = protectLibraryCitations(msg.text, msg.librarySources);
+    return citations.restore(this.chat.formatText(citations.text));
+  }
+
   private prepareSpeechText(text: string): string {
     if (!text) return '';
-    let cleaned = text
+    let cleaned = stripLibraryTags(text)
       .replace(/```[\s\S]*?```/g, ' ')
       .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
       .replace(/[*_`~]+/g, '')

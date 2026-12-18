@@ -3,6 +3,7 @@ import { AngularFirestore } from '@angular/fire/compat/firestore';
 import firebase from 'firebase/compat/app';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { LibrarySource } from 'src/app/utils/library-citations';
 
 export type ChatMessageType = 'PROMPT' | 'RESPONSE' | 'IMAGE';
 export type ChatScopeType = 'GLOBAL' | 'SOLUTION';
@@ -50,6 +51,8 @@ export interface ChatMessageRecord {
   createdAt?: firebase.firestore.Timestamp | null;
   createdAtMs?: number;
   sources?: ChatMessageSource[];
+  /** Solutions Library entries the reply cites as [L1], [L2]… */
+  librarySources?: LibrarySource[];
   // Image-specific fields
   imageUrl?: string;
   imageDocId?: string;
@@ -71,6 +74,7 @@ export interface PersistMessagePayload {
   type: ChatMessageType;
   createdAtMs?: number;
   sources?: ChatMessageSource[];
+  librarySources?: LibrarySource[];
   // Image-specific fields
   imageUrl?: string;
   imageDocId?: string;
@@ -161,6 +165,9 @@ export class ChatSessionService {
     // Include sources if provided (for RESPONSE type messages)
     if (payload.sources && payload.sources.length > 0) {
       messageDoc['sources'] = payload.sources;
+    }
+    if (payload.librarySources && payload.librarySources.length > 0) {
+      messageDoc['librarySources'] = payload.librarySources;
     }
     
     // Include image fields if provided (for IMAGE type messages)

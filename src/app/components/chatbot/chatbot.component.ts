@@ -26,11 +26,20 @@ import {
   ChatSessionRecord,
 } from 'src/app/services/chat-session.service';
 import { isImageGenerationRequest } from './image-request.util';
+import {
+  LibrarySource,
+  libraryTextForEditor,
+  protectLibraryCitations,
+  sanitizeLibrarySources,
+} from 'src/app/utils/library-citations';
 
 export interface Source {
   title: string;
   url: string;
 }
+
+/** Tells the server this client shows Solutions Library citations as numbered links. */
+const LIBRARY_CHIPS_FEATURE = 'library-chips';
 
 export interface DisplayMessage {
   text?: string;
@@ -40,6 +49,7 @@ export interface DisplayMessage {
   streaming?: boolean;
   insertable?: boolean;  // Can this response be inserted into a playground box?
   sources?: Source[];  // Sources/citations for the response
+  librarySources?: LibrarySource[];  // Solutions Library entries cited as [L1], [L2]…
   imageDocId?: string;  // Reference to the chatbot-images collection document
   imagePrompt?: string;  // The prompt that generated this image (for download filename)
 }
@@ -564,6 +574,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
               text: msg.text,
               type: msg.type as 'PROMPT' | 'RESPONSE',
               sources: this.sanitizeSources(msg.sources || undefined),
+              librarySources: sanitizeLibrarySources(msg.librarySources),
               insertable: this.hasContext && msg.type === 'RESPONSE',
             };
           });
@@ -587,10 +598,18 @@ export class ChatbotComponent implements OnInit, OnDestroy {
             this.uiPhase !== 'thinking' ||
             restoredAnswerCount > optimisticAnswerCount;
 
-          this.responses =
+          const base =
             optimisticMessages.length > 0 && !serverHasCaughtUp
               ? optimisticMessages
               : [...restoredMessages, ...transientAttachments];
+          // A reply still streaming in is not saved yet; keep it on screen.
+          const liveReplies = this.responses.filter(
+            (message) =>
+              message.type === 'RESPONSE' &&
+              message.streaming &&
+              !base.includes(message)
+          );
+          this.responses = [...base, ...liveReplies];
 
           if (
             serverHasCaughtUp &&
@@ -763,6 +782,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
         src: message.src,
         type: message.type,
         sources: message.sources,
+        librarySources: message.librarySources,
         imageDocId: message.imageDocId,
         imagePrompt: message.imagePrompt,
       })),
@@ -805,9 +825,16 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     }
   }
 
-  insertToQuestion(questionKey: string, content: string): void {
-    // Strip markdown formatting for clean plain text insertion
-    const cleanContent = this.stripMarkdown(content);
+  insertToQuestion(
+    questionKey: string,
+    content: string,
+    librarySources?: LibrarySource[]
+  ): void {
+    // Library citations become [1]-style numbers with the entries listed as
+    // links; then markdown is converted for the editor.
+    const cleanContent = this.stripMarkdown(
+      libraryTextForEditor(content, librarySources)
+    );
     console.log('insertToQuestion called:', { questionKey, contentPreview: cleanContent.slice(0, 100) });
     this.insertingTo = questionKey;
     this.showInsertMenu = null;
@@ -1162,6 +1189,10 @@ export class ChatbotComponent implements OnInit, OnDestroy {
       });
     }
 
+    // Earlier questions in this conversation: lets the server fall back to
+    // recent history for conversations started before it stored the id.
+    const priorTurns = this.responses.filter((m) => m.type === 'PROMPT').length;
+
     if (trimmed) {
       this.responses.push({ text: trimmed, type: 'PROMPT' });
       
@@ -1224,6 +1255,10 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     await discussionRef.set({
       prompt: fullPrompt,
       attachmentList,
+      // Keeps each conversation's history separate (and quick to read).
+      ...(this.currentSessionId ? { conversationId: this.currentSessionId } : {}),
+      priorTurns,
+      clientFeatures: [LIBRARY_CHIPS_FEATURE],
     });
     this.startThinking(isImageGen);
     this.cdRef.detectChanges();
@@ -1233,6 +1268,9 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     this.uploading = false;
     this.status = 'sure, one sec';
 
+    // The reply is shown as the server streams it, instead of only once it
+    // is complete; the finished text then replaces it with its citations.
+    let liveSlot: DisplayMessage | null = null;
     const unsub = discussionRef.valueChanges().subscribe({
       next: (snap) => {
         if (!snap?.status) return;
@@ -1240,44 +1278,71 @@ export class ChatbotComponent implements OnInit, OnDestroy {
 
         switch (state) {
           case 'PROCESSING':
-            this.startThinking(isImageGen);
-            this.status = isImageGen ? 'generating your image...' : 'preparing your answer...';
+            if (snap.status.streaming && snap.response && !isImageGen) {
+              if (!liveSlot) {
+                this.stopThinking();
+                this.status = '';
+                liveSlot = {
+                  type: 'RESPONSE',
+                  text: '',
+                  streaming: true,
+                  insertable: this.hasContext,
+                };
+                this.responses.push(liveSlot);
+              }
+              liveSlot.text = snap.response;
+              this.cdRef.detectChanges();
+              this.scrollToBottom('auto');
+              break;
+            }
+            if (!liveSlot) {
+              this.startThinking(isImageGen);
+              this.status = isImageGen ? 'generating your image...' : 'preparing your answer...';
+            }
             break;
 
           case 'COMPLETED':
             this.stopThinking();
             this.status = '';
             if (snap.response) {
-              const slot: DisplayMessage = {
-                type: 'RESPONSE',
-                text: '',
-                streaming: true,
-                insertable: this.hasContext,  // Mark as insertable if in playground context
-                sources: this.sanitizeSources(snap.sources || undefined),  // Add sources if available
-              };
-              this.responses.push(slot);
-              this.cdRef.detectChanges();
-              setTimeout(() => this.scrollToBottom('auto'), 0);
-
-              this.typewriterEffect(snap.response, slot, () => {
+              const sources = this.sanitizeSources(snap.sources || undefined);
+              const librarySources = sanitizeLibrarySources(snap.librarySources);
+              const finish = (slot: DisplayMessage) => {
+                slot.text = snap.response;
                 slot.streaming = false;
-                // Ensure sources are set after streaming completes
-                if (snap.sources && snap.sources.length > 0) {
-                  slot.sources = this.sanitizeSources(snap.sources);
-                }
-                
-                // Persist the response to the session after streaming completes (including sources)
-                if (uid && this.currentSessionId && snap.response) {
+                slot.sources = sources;
+                slot.librarySources = librarySources;
+
+                // Persist the response to the session (including sources)
+                if (uid && this.currentSessionId) {
                   this.chatSession.addMessage(uid, this.currentSessionId, {
                     text: snap.response,
                     type: 'RESPONSE',
-                    sources: slot.sources || undefined,
+                    sources: sources || undefined,
+                    librarySources,
                   }).catch(err => console.error('Error persisting response:', err));
                 }
-                
+
                 this.cdRef.detectChanges();
                 setTimeout(() => this.scrollToBottom('smooth'), 0);
-              });
+              };
+
+              if (liveSlot) {
+                finish(liveSlot);
+              } else {
+                // Nothing was streamed (another model, or a very short
+                // reply): reveal it quickly rather than all at once.
+                const slot: DisplayMessage = {
+                  type: 'RESPONSE',
+                  text: '',
+                  streaming: true,
+                  insertable: this.hasContext,  // Mark as insertable if in playground context
+                };
+                this.responses.push(slot);
+                this.cdRef.detectChanges();
+                setTimeout(() => this.scrollToBottom('auto'), 0);
+                this.typewriterEffect(snap.response, slot, () => finish(slot));
+              }
             }
             if (snap.imageUrl) {
               // Find the last user prompt to use for the image filename
@@ -1312,10 +1377,17 @@ export class ChatbotComponent implements OnInit, OnDestroy {
             console.error('Chatbot Error:', snap.status);
             // Show the user-friendly error message from the backend
             const errorMessage = snap.response || snap.status?.error || 'Something went wrong. Please try again.';
-            this.responses.push({
-              type: 'RESPONSE',
-              text: errorMessage,
-            });
+            if (liveSlot) {
+              // Replace the partial reply rather than leaving it half-written.
+              liveSlot.text = errorMessage;
+              liveSlot.streaming = false;
+              liveSlot.insertable = false;
+            } else {
+              this.responses.push({
+                type: 'RESPONSE',
+                text: errorMessage,
+              });
+            }
             
             // Persist error response to the session
             if (uid && this.currentSessionId) {
@@ -1415,7 +1487,8 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     done: () => void
   ): void {
     let i = 0;
-    const chunkSize = 8;
+    // About 30 steps whatever the length, so a long reply is not held back.
+    const chunkSize = Math.max(8, Math.ceil(fullText.length / 30));
     msg.text = msg.text || '';
 
     const id = setInterval(() => {
@@ -1490,10 +1563,12 @@ export class ChatbotComponent implements OnInit, OnDestroy {
     );
   }
 
-  formatText(value: string): string {
+  formatText(value: string, librarySources?: LibrarySource[]): string {
     if (!value) return '';
 
-    let formatted = value;
+    // Library citation tags become numbered links once the text is HTML.
+    const citations = protectLibraryCitations(value, librarySources);
+    let formatted = citations.text;
     formatted = formatted.replace(/^# (.*?)$/gm, '<h1>$1</h1>');
     formatted = formatted.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
     formatted = formatted.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
@@ -1511,7 +1586,7 @@ export class ChatbotComponent implements OnInit, OnDestroy {
       '<a class="text-blue-500 underline" target="_blank" href="$2">$1</a>'
     );
 
-    return formatted;
+    return citations.restore(formatted);
   }
 
   async deleteAllDocuments(): Promise<void> {

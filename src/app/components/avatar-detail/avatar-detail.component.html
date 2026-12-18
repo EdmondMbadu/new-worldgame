@@ -101,6 +101,24 @@
                     } @else {
                       <div>
                         <div [innerHTML]="resp.html"></div>
+                        @if (resp.librarySources?.length) {
+                          <div class="library-sources">
+                            <span>From the Solutions Library</span>
+                            <ol>
+                              @for (entry of resp.librarySources; track entry.n) {
+                                <li>
+                                  <a [href]="entry.url" target="_blank" rel="noopener noreferrer">
+                                    <span class="library-num">{{ entry.n }}</span>
+                                    <span>
+                                      <span class="library-title">{{ entry.title }}</span>
+                                      <span class="library-meta">{{ entry.collectionName }}@if (entry.section) {<ng-container> · {{ entry.section }}</ng-container>}</span>
+                                    </span>
+                                  </a>
+                                </li>
+                              }
+                            </ol>
+                          </div>
+                        }
                         @if (!waiting || !$last) {
                           <button type="button" class="copy" (click)="copySingleMessage(resp.text, i)">
                             <svg viewBox="0 0 24 24" aria-hidden="true">

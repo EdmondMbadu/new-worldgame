@@ -113,6 +113,20 @@ Add an entry to `data/library.json` in the same shape:
 
 Then give it an area and SDGs in `data/editorial.json` and rebuild. Solutions written on the platform can come in the same way: a solution's steps map onto these sections.
 
+## The library in the AI assistants
+
+Every build also writes `functions/data/ai-library.json`: the reports (an overview plus one passage per section) and every entry of the reading guides — Drawdown, Engineering for Change, the Granary of Solutions, UNDP Accelerator Labs and the other libraries — each in our own words, with a link to its place on our site. About 2,800 records, under 2 MB. Ask Bucky, the other guides, the AI members of discussion rooms and the solution evaluator draw on it.
+
+How it works, in `functions/src/ai-library.ts` and `functions/src/chat-library.ts`:
+
+- **Finding entries.** For each message the server searches the corpus in memory (BM25 with a light stemmer, related words and French/Spanish bridges): about 1–2 ms, no extra AI call. The person's message leads; the solution they are working on and the previous turn only steer it. Small talk and unrelated questions find nothing, so nothing is added.
+- **Offering them.** Up to five entries (three in rooms) go into the prompt as numbered references, with rules: use them only when they help, alongside Google Search, never as the only source, and cite them as `[L1]`.
+- **Citations.** The server keeps only citations of entries it actually offered, renumbers them in reading order and saves the entries on the reply as `librarySources`. The chat panel, Ask Bucky and the guides' pages show them as small numbered links with a "From the Solutions Library" list; rooms and the evaluator get a plain list of links at the end.
+- **Switch.** A Firestore document `aiConfig/library` turns it off: `{ "enabled": false }` everywhere, or per screen with `{ "surfaces": { "room": false } }` (`chat`, `legacy`, `room`, `evaluation`); `"limit": 3` caps the entries offered. Read once a minute; no redeploy needed.
+- **Tests.** `npm --prefix functions run test:ai-library` checks retrieval on 40 real questions, off-topic questions, citations and history.
+
+After changing the library, rebuild and redeploy functions so the assistants see the new corpus: `npm run solutions:build` (or only the corpus: `node solutions/scripts/build.mjs --ai-corpus`), then `firebase deploy --only functions`.
+
 ## Commands
 
 | Command | What it does |

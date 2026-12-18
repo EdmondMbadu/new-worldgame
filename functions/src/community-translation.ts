@@ -1,6 +1,6 @@
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions/v1';
-import { google } from 'googleapis';
+import { googleApis } from './lazy-modules';
 import { createHash, randomUUID } from 'node:crypto';
 
 type TranslationTargetLanguage = 'en' | 'fr';
@@ -258,6 +258,7 @@ const translationProjectId = (): string => {
 
 const getTranslationApi = async (): Promise<any> => {
   if (translationApi) return translationApi;
+  const google = googleApis();
   const auth = await google.auth.getClient({
     scopes: ['https://www.googleapis.com/auth/cloud-translation'],
   });
