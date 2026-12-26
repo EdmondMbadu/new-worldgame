@@ -1,5 +1,18 @@
 # Last Light asset register
 
+## Vehicles and foliage (revision 8)
+
+| File | Source | Notes |
+| --- | --- | --- |
+| `public/models/fleet.glb` | Original, modelled for this game in Blender from code | Pickup, cars, van, bus and lorry bodies, wheels and distance versions. Not based on, or badged as, any real make. Per-vertex colour, roughness, dirt and lamp masks instead of textures. glTF-Transform `prune`, `weld`, `meshopt --level high`. SHA-256 `076fb4b49ed2dbf49ed81e25194d7e626918195fbc252e67c500b353d9d1031b`. |
+| `public/textures/foliage.webp` | Original leaf and frond atlas, drawn for this game; one ash leaf cluster from [ez-tree](https://github.com/dgreenheck/ez-tree) 1.1.0 by Daniel Greenheck, MIT | 2048 × 1024 with alpha. SHA-256 `b7db489b747c4eb0fba49ee3c7d52f7f2baac57cdd45ccf49dcafa21b34afcf7`. |
+| `public/textures/bark.webp` | [ez-tree](https://github.com/dgreenheck/ez-tree) 1.1.0 by Daniel Greenheck, MIT | SHA-256 `7f6d655beb92106ad8e2ce3da0e62bf12cc83cdf83bf152643091b89caf658a0`. |
+| `public/race/*.webp` | Frames rendered by the game itself | Race menu art. |
+
+The ez-tree licence ships with the game as `public/licenses/ez-tree.txt`.
+
+Trees, grass, clouds, dust, tyre marks and race furniture are generated at runtime in `src/`.
+
 ## Original runtime content
 
 The truck, solar kit, clinic interiors and compounds, fallback people, minibuses, bridge, road furniture, terrain, hills, foliage and particles are authored in `src/`. The truck uses shaped body cross sections and separate steering/spin pivots. Canvas-generated material details, wind, tires, impacts, birds and the fallback generated score are original runtime content. Optional spoken radio uses the browser's installed English speech voice; voice availability varies by platform. Game assets are bundled locally.

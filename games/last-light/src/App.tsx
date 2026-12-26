@@ -527,6 +527,8 @@ export default function App() {
       void import("./world").catch(() => {});
       void import("./surfaces").then((m) => m.loadSurfaces()).catch(() => {});
       void import("./staff").then((m) => m.loadStaff()).catch(() => {});
+      void import("./flora").then((m) => m.loadFlora()).catch(() => {});
+      void import("./fleet").then((m) => m.loadFleet()).catch(() => {});
     }, 1500);
     return () => clearTimeout(timer);
   }, [inGame]);
@@ -580,6 +582,8 @@ export default function App() {
           { loadSurfaces },
           { loadStaff },
           { loadClinic },
+          { loadFlora },
+          { loadFleet },
         ] = await Promise.all([
           import("./engine"),
           import("./world"),
@@ -587,6 +591,8 @@ export default function App() {
           import("./surfaces"),
           import("./staff"),
           import("./clinic-assets"),
+          import("./flora"),
+          import("./fleet"),
         ]);
         if (cancelled) return;
         setLoading("Checking the truck");
@@ -595,6 +601,8 @@ export default function App() {
           loadSurfaces(),
           loadStaff(),
           loadClinic(selected),
+          loadFlora(),
+          loadFleet(),
         ]);
         if (cancelled) return;
         const instance = new GameEngine(
@@ -1043,6 +1051,11 @@ export default function App() {
             {community.player && !community.player.verified && <p className="entry-verification" role="status">{t(verificationDelayed ? 'Your account is ready. Verification email is delayed. Keep playing, or resend it for leaderboard access.' : 'Keep playing. Verify your email to join the leaderboard.')} <button className="text-button" onClick={() => authHandoff('verify-email')}>{t('Verify email')}</button></p>}
 
           </section>
+          <button className="race-entry" onClick={() => window.dispatchEvent(new Event('last-light:race'))}>
+            <img src={`${base}race/hero.webp`} alt="" width={1920} height={1080} decoding="async" />
+            <span><strong>{t('Race to the light')}</strong><small>{t('Race online with friends or anyone on the road, take on five rivals, or chase your best time.')}</small></span>
+            <em>{t('Race')}<i aria-hidden="true">→</i></em>
+          </button>
           <section className="campaign" aria-label={t("Choose a chapter")}>
             <div className="campaign-label">
               <span className="eyebrow">{t("A CHAIN OF LIGHT")}</span>

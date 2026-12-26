@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fitPortrait, portraitGeometry, type Portrait } from '../src/portraits';
-import { speciesGeometry, paletteFor } from '../src/biome';
+import { FLORA, floraGeometry } from '../src/flora';
 
 describe('clinic cast', () => {
   const styles: Portrait[] = ['bun', 'crop', 'coils', 'wrap', 'silver', 'braids', 'crew'];
@@ -40,31 +40,19 @@ describe('clinic cast', () => {
     expect(disposeMat).toHaveBeenCalledOnce();
   });
 });
-it('uses the leaf atlas only for detailed trees', () => {
-  const palette = paletteFor(0.55);
-  const near = speciesGeometry('mango', 1, palette),
-    far = speciesGeometry('mango', 0, palette);
-  const uv = near.getAttribute('uv');
-  expect(uv.count).toBe(near.getAttribute('position').count);
-  expect(uv.array.every((v) => v >= 0 && v <= 1)).toBe(true);
-  expect(uv.array.some((v) => v > 0.9)).toBe(true);
-  expect(far.hasAttribute('uv')).toBe(false);
-  near.dispose();
-  far.dispose();
-});
-it.each(['palm', 'oilpalm'] as const)(
-  'keeps the %s silhouette within the near and far triangle budgets',
-  (kind) => {
-    const palette = paletteFor(0.55);
-    const near = speciesGeometry(kind, 1, palette),
-      far = speciesGeometry(kind, 0, palette);
-    const nearCount = near.getAttribute('position').count;
-    expect(nearCount).toBeGreaterThan(far.getAttribute('position').count);
-    expect(nearCount / 3).toBeLessThan(1100);
-    for (const g of [near, far]) {
-      expect(g.getAttribute('position').array.every(Number.isFinite)).toBe(true);
-      expect(g.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
-      g.dispose();
+it.each(FLORA)('builds the %s within its near and far triangle budgets', (kind) => {
+  const near = floraGeometry(kind, 2),
+    mid = floraGeometry(kind, 1);
+  const triangles = (g: T.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+  expect(triangles(near)).toBeGreaterThanOrEqual(triangles(mid));
+  expect(triangles(near)).toBeLessThan(5200);
+  expect(triangles(mid)).toBeLessThan(1500);
+  for (const g of [near, mid]) {
+    const count = g.getAttribute('position').count;
+    for (const name of ['position', 'normal', 'uv']) {
+      expect(g.getAttribute(name).count).toBe(count);
+      expect(Array.from(g.getAttribute(name).array).every(Number.isFinite)).toBe(true);
     }
-  },
-);
+    g.dispose();
+  }
+});

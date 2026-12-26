@@ -90,6 +90,11 @@ export function nearestPivot(m: Mission, station: number) {
       best = p;
   return best;
 }
+/** Half the driven width in real metres, square to the road. `roadWidth` is the same edge in route coordinates. */
+export function deckWidth(m: Mission, station: number) {
+  const ridge = ridgeAt(m, station);
+  return (m.width + Math.sin(station * 0.047) * 0.32) * (1 - ridge) + (m.race ? 5.7 : 4.1 - m.id * 0.15) * ridge;
+}
 export const roadWidth = perStation(function roadWidth(m: Mission, station: number) {
   const ridge = ridgeAt(m, station);
   const base = m.width + Math.sin(station * 0.047) * 0.32;
@@ -98,7 +103,7 @@ export const roadWidth = perStation(function roadWidth(m: Mission, station: numb
   const b = toWorld(m, roadX(m, station + 0.1), station + 0.1);
   // Compensate the bend's lateral shear, keeping a usable 6.8–8.2 m corridor.
   const scale = Math.hypot(b.x - a.x, b.z - a.z) / 0.2;
-  return (base * (1 - ridge) + (4.1 - m.id * 0.15) * ridge) * scale;
+  return (base * (1 - ridge) + (m.race ? 5.7 : 4.1 - m.id * 0.15) * ridge) * scale;
 });
 const distanceCache = new WeakMap<Mission, [Float64Array, Float64Array]>();
 export function remainingDistance(

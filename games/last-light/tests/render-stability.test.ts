@@ -53,7 +53,7 @@ it('stops polling shader programs when a loading drive is replaced', async () =>
     getProgramParameter: vi.fn(() => false),
   };
   world.tier = 0;
-  world.post = { composer: { readBuffer: {} } };
+  world.post = { target: {} };
   world.renderer = {
     compile: vi.fn(),
     setRenderTarget: vi.fn(),

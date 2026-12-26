@@ -19,6 +19,7 @@ import { heightAt, roadX, smooth, type Mission } from './missions';
 import type { GameEngine } from './engine';
 import { buildRoadEncounter } from './road-art';
 import { SetPieceArt } from './set-piece-art';
+import { createVehicle } from './fleet';
 
 export function windMaterial(
   mat: T.MeshStandardMaterial,
@@ -147,118 +148,9 @@ export class LivingWorld {
         );
         cut.rotation.x = Math.PI / 2;
       } else {
-        const body = material(
-            event.kind === 'minibus' ? '#d8be88' : '#788f82',
-            0.43,
-            0.25,
-          ),
-          glass = material('#263e42', 0.16, 0.48),
-          black = material('#26312b', 0.9),
-          metal = material('#8c988c', 0.3, 0.7);
-        const len = event.kind === 'minibus' ? 4.95 : 4.2;
-        box(fixed, black, 0, 0.25, 0, 1.86, 0.25, len);
-        box(fixed, body, 0, 1.2, 0, 2, 1.58, len, 0.19);
-        box(fixed, glass, 0, 1.58, len / 2 + 0.01, 1.7, 0.7, 0.025, 0.055);
-        box(fixed, glass, 0, 1.58, -len / 2 - 0.01, 1.7, 0.65, 0.025, 0.055);
-        for (const side of [-1, 1]) {
-          for (let i = 0; i < 3; i++)
-            box(
-              fixed,
-              glass,
-              side * 1.012,
-              1.59,
-              (i - 1) * 1.12,
-              0.025,
-              0.65,
-              0.99,
-              0.045,
-            );
-          box(
-            fixed,
-            material('#397e73'),
-            side * 1.021,
-            0.89,
-            0,
-            0.02,
-            0.21,
-            len - 0.3,
-          );
-          box(
-            fixed,
-            lamps,
-            side * 0.77,
-            0.95,
-            len / 2 + 0.03,
-            0.28,
-            0.18,
-            0.04,
-            0.018,
-          );
-          box(
-            fixed,
-            brakes,
-            side * 0.85,
-            0.83,
-            -len / 2 - 0.03,
-            0.17,
-            0.2,
-            0.04,
-            0.018,
-          );
-          for (const end of [-1, 1])
-            box(
-              fixed,
-              indicators[side > 0 ? 1 : 0],
-              side * 0.94,
-              0.99,
-              end * (len / 2 + 0.055),
-              0.08,
-              0.15,
-              0.025,
-            );
-          box(
-            fixed,
-            metal,
-            side * 1.12,
-            1.49,
-            len / 2 - 0.2,
-            0.24,
-            0.13,
-            0.15,
-            0.035,
-          );
-        }
-        box(fixed, metal, 0, 0.5, len / 2 + 0.1, 2.1, 0.14, 0.16, 0.04);
-        box(fixed, metal, 0, 0.5, -len / 2 - 0.1, 2.1, 0.14, 0.16, 0.04);
-        if (event.kind === 'minibus')
-          box(
-            fixed,
-            label('MAWINGU • COMMUNITY', '#283e37', '#d3c8a0', 512, 80),
-            0,
-            1.99,
-            -len / 2 - 0.02,
-            1.7,
-            0.2,
-            0.03,
-          );
-        for (const z of [-len * 0.31, len * 0.31])
-          for (const x of [-1.01, 1.01]) {
-            const wheel = cylinder(g, black, x, 0.43, z, 0.41, 0.41, 0.24, 24);
-            wheel.rotation.z = Math.PI / 2;
-            wheels.push(wheel);
-            const hub = cylinder(
-              fixed,
-              metal,
-              x * 1.13,
-              0.43,
-              z,
-              0.2,
-              0.2,
-              0.025,
-              12,
-            );
-            hub.rotation.z = Math.PI / 2;
-          }
+        const vehicle = createVehicle(event.kind === 'minibus' ? 'van' : event.kind === 'bridge' ? 'pickup' : 'car', event.kind === 'minibus' ? '#d9a221' : event.kind === 'bridge' ? '#4f7f86' : '#a83b2a', { head: lamps, tail: brakes, amber: indicators });
+        g.add(vehicle.root);
+        wheels.push(...vehicle.wheels);
       }
       batch(fixed);
       this.group.add(g);

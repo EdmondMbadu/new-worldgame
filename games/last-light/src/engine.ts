@@ -148,15 +148,15 @@ export class GameEngine {
   /** Increments on every physical contact, damaging or not; strength 0..1. */
   contactSerial = 0;
   contactStrength = 0;
-  private chassisHandles = new Set<number>();
+  protected chassisHandles = new Set<number>();
   private trafficBodies: RAPIER.RigidBody[] = [];
   private trafficColliders = new Map<number, number>();
   wheelSurfaces: ReturnType<typeof surfaceAt>[] = [];
   previousPosition = { x: 0, y: 0, z: 0 };
   previousRotation = { x: 0, y: 0, z: 0, w: 1 };
   private eventBodies = new Map<string, RAPIER.RigidBody>();
-  private contactQueue = new RAPIER.EventQueue(true);
-  private previousSprings = [0.45, 0.45, 0.45, 0.45];
+  protected contactQueue = new RAPIER.EventQueue(true);
+  protected previousSprings = [0.45, 0.45, 0.45, 0.45];
   private gearCooldown = 0;
   position = { x: 0, y: 0, z: 0 };
   rotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -165,10 +165,10 @@ export class GameEngine {
   private radioIndex = 0;
   private damageCooldown = 0;
   private collisionGrace = 0;
-  private lastAction = false;
-  private accumulator = 0;
+  protected lastAction = false;
+  protected accumulator = 0;
   private pauseRevision = 0;
-  private disposed = false;
+  protected disposed = false;
   constructor(
     public mission: Mission,
     public mode: 'standard' | 'relaxed' = 'standard',
@@ -347,7 +347,7 @@ export class GameEngine {
   get upcomingEncounter() {
     return this.encounters.find((e) => e.warned && !e.resolved) || null;
   }
-  private sync() {
+  protected sync() {
     const p = this.body.translation(),
       q = this.body.rotation(),
       v = this.body.linvel();
@@ -389,7 +389,7 @@ export class GameEngine {
         worldHeight(this.mission, this.position.x, this.position.z) - 2
     );
   }
-  private setPose(z: number) {
+  protected setPose(z: number) {
     this.collisionGrace = 0;
     const point = routePoint(this.mission, z, this.isAlt),
       a = routeHeading(this.mission, z, this.isAlt);
@@ -1271,7 +1271,7 @@ export class GameEngine {
     });
   }
   private posts: { index: number; station: number; radius: number; samples: { x: number; z: number }[] }[] = [];
-  private sweepPosts() {
+  protected sweepPosts() {
     const p = this.position,
       q = this.rotation;
     const fx = 2 * (q.x * q.z + q.w * q.y),

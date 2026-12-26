@@ -155,7 +155,7 @@ export class TrafficFlow {
   constructor(public mission: Mission) {
     const rand = random(mission.seed + 917);
     const paths = [new LanePath(mission, 1), new LanePath(mission, -1)];
-    const count = mission.id === 0 ? 10 : 12;
+    const count = mission.race ? 0 : mission.id === 0 ? 10 : 12;
     this.cars = Array.from({ length: count }, (_, i) => {
       const direction = i % 2 === 0 ? 1 : -1;
       const path = paths[direction > 0 ? 0 : 1];

@@ -101,7 +101,7 @@ function villages(m: Mission) {
       homes.push({ x: hx, z: hz, yaw, width, depth, site, side, index: house });
     }
     const side = site % 2 ? 1 : -1;
-    wells.push({ x: roadX(m, z) + side * 10.5, z, site, side });
+    wells.push({ x: roadX(m, z) + side * (m.race ? 15 : 10.5), z, site, side });
     for (let i = 0; i < 7; i++) {
       const pz = z + 25 + i * 12,
         px = roadX(m, pz) - side * (43 + (i % 3) * 13);
@@ -132,9 +132,9 @@ function posts(m: Mission): Post[] {
       list.push({ x: roadX(m, z) - roadWidth(m, z) + 0.1, z, kind: 'ridge', side: -1 });
   const sign = (z: number, text: string, side = 1) =>
     list.push({ x: roadX(m, z) + side * 7.3, z, kind: 'sign', text, side });
-  sign(35, 'CLINIC ↑');
+  if (!m.race) sign(35, 'CLINIC ↑');
   for (const p of pivots(m)) {
-    sign(p - 92, 'HAIRPIN · 25 km/h');
+    sign(p - 92, m.race ? 'HAIRPIN' : 'HAIRPIN · 25 km/h');
     sign(p - 71, 'OPEN EDGE · STAY ON ROAD', 1);
   }
   for (const s of roadSections(m)) {
@@ -142,8 +142,8 @@ function posts(m: Mission): Post[] {
     if (s.kind === 'planks') sign(s.z - 62, 'PLANK CROSSING · 10 km/h', -1);
     if (s.kind === 'landslide') sign(s.z - 85, 'LANDSLIDE · ONE LANE', s.safeSide);
   }
-  for (const [a] of branchSections(m)) sign(a - 20, '← FIRMER DETOUR   /   SHORT →');
-  sign(m.length - 75, 'CLINIC 75 m ↑');
+  for (const [a] of branchSections(m)) sign(a - 20, m.race ? '← RIDGE TRACK   /   ROAD →' : '← FIRMER DETOUR   /   SHORT →');
+  if (!m.race) sign(m.length - 75, 'CLINIC 75 m ↑');
   if (m.bridge) sign(m.bridge[0] - 35, 'NARROW BRIDGE · SLOW');
   for (const [a] of m.mud) sign(a - 25, 'MUD · STEADY SPEED', -1);
   return list;
@@ -184,7 +184,7 @@ export function sceneryLayout(m: Mission): SceneryLayout {
   const { homes, wells, farHomes } = villages(m);
   const sites = villageSites(m);
   const blocked = (x: number, z: number, clearance: number) => {
-    if (roadDistance(m, x, z) < roadWidth(m, z) + clearance) return true;
+    if (roadDistance(m, x, z) < roadWidth(m, z) + clearance + (m.race ? 2.5 : 0)) return true;
     if (z > m.length - 30 && Math.abs(x) < 34) return true;
     if (m.bridge && z > m.bridge[0] - 30 && z < m.bridge[1] + 30 && Math.abs(x - roadX(m, z)) < 55)
       return true;
@@ -198,7 +198,8 @@ export function sceneryLayout(m: Mission): SceneryLayout {
   const plants: Plant[] = [];
   // The forest crowds the road; the savanna leaves it open to the view.
   const count = Math.round(950 * (DENSITY[m.id] ?? 1));
-  const nearest = m.id === 1 ? 6.5 : 9;
+  // Race roads keep a run-off: trees stand back from the verge.
+  const nearest = m.race ? 14.5 : m.id === 1 ? 6.5 : 9;
   for (let i = 0; i < count; i++) {
     const z = rng() * (m.length + 150) - 55;
     const near = rng() < 0.55;

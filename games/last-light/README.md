@@ -1,5 +1,20 @@
 # Let There Be Light — Adventure 02
 
+## Racing and online play (revision 8)
+
+**Race to the light** opens from the home page, or directly at `/games/last-light/?race`. It is a separate, lazily loaded part of the game: the five story deliveries, their scoring, saves and leaderboard are unchanged.
+
+- **Race online** joins whoever is lining up, or opens a road and starts in 14 seconds. Computer drivers fill the field to six.
+- **Race friends** opens a private room for up to eight, joined by a four-letter code or a link (`?race=CODE`). The host picks the road and the rivals.
+- **Race rivals** is one player against five computer drivers (Easy, Quick, Fierce).
+- **Time trial** is one player against the clock, a ghost of their best run, and three medal times.
+
+Nobody signs in to race. Three roads: Savanna Sprint, Mayombe Run and Escarpment. Hold Space through a corner to drift; letting go gives a push. Shift spends stored sunlight, which fills from drifts, jumps, slipstreams and sun cells. R resets, C looks back, H sounds the horn. Controllers and touch work; on touch the truck drives itself forward.
+
+Online play uses the site's Realtime Database under `lightRace`. **It needs the rules in `database.rules.json` to be deployed**; until then the menu says online racing is not switched on, and everything else works. See [racing and multiplayer](../../docs/design/last-light/racing-and-multiplayer.md) for the protocol, rules, limits and checks.
+
+Revision 8 also rebuilt how the whole game looks: modelled trucks and traffic, leafy trees and wind-blown grass, volumetric clouds, a laterite road surface, drifting dust, contact shadows and a filmic grade, with fewer draw calls and lights than before.
+
 ## Chapter openings and driving guidance
 
 All five chapters begin with a clearly labeled dramatized call and a route-specific delivery objective. A skippable 22-second sequence moves from the existing clinician illustration to the clinic at dusk, cranes down from a wide dusk view of the compound (the doorway faintly lit by the reserve lamp), pushes through the front door and lands slowly at the bedside: a patient propped up on pillows, a clinician at the bedside with a chart, a companion in a chair and the warm, unsteady reserve lamp (eye-clinic chapters add an eye dressing). It then cuts to the chapter’s actual road, truck cargo and departure camera. People are the rigged staff model with trousers, shoes and poses (seated, propped up, leaning, looking) rather than the older primitive figures. These are illustrative people and fictional circumstances, separate from the documented project status. Existing voice recordings and their matching transcripts are preserved.
@@ -103,22 +118,24 @@ On-time delivery earns 1,000 points plus up to 400 for reserve remaining, 400 fo
 
 ### Plays everywhere (revision 7)
 
-Revision 7 makes the game load quickly on slow and metered connections and run smoothly on older phones. On capable devices, High looks the same as before.
+Revision 7 makes the game load quickly on slow and metered connections and run smoothly on older phones. 
 
-- **Smaller first drive.** From opening the page to the first drive, the game now downloads about 1.7 MB (menu art, code, physics, surfaces and characters), down from about 11 MB. Clinic compounds are built from code rather than downloaded. The staff model is meshopt-compressed. Textures and key art are WebP. The physics engine streams and compiles its WebAssembly while it downloads. A few seconds on the menu prefetch the drive's code and surfaces, unless data saver is on.
+- **Smaller first drive.** From opening the page to the first drive, the game downloads about 3.1 MB (menu art, code, physics, surfaces, characters, vehicles and foliage). Revision 7 took this from about 11 MB to 1.7 MB; revision 8 added 1.3 MB of modelled vehicles and leaves, fetched while the menu is open. Clinic compounds are built from code rather than downloaded. The staff model is meshopt-compressed. Textures and key art are WebP. The physics engine streams and compiles its WebAssembly while it downloads. A few seconds on the menu prefetch the drive's code and surfaces, unless data saver is on.
 - **Connection-aware extras.** Music streams 96 kbps copies unless the connection is fast and unmetered. Sharper road and ground textures arrive a few seconds into the drive, and only on fast connections; the base set is always complete.
 - **Offline repeat visits.** A small service worker caches the game's files after the first visit. Its cache name is a hash of the build, so every deploy is picked up; audio range requests go straight to the network.
-- **Graphics tiers.** Settings offer Auto, High, Balanced and Light. Auto starts from the GPU, memory, cores and input type. High keeps MSAA, sun shafts, bloom and terrain and headlight shadows. Balanced uses FXAA and drops the two costliest shadows while keeping the golden-hour shafts and bloom. Light targets older phones: it drops post effects and renders less vegetation. On Auto, a frame governor first lowers resolution (down to 60 %) when frames run long, then steps down one tier; it never steps up mid-drive, so the look does not flicker.
-- **No hitches.** Shaders are compiled before the drive starts, against the same render target they draw to ("Lighting the road"). Vehicle beams share one pooled spotlight, so the light count never changes. Each person is one draw call. Road geometry lookups are cached per station.
+- **Graphics tiers.** Settings offer Auto, High, Balanced and Light. Auto starts from the GPU, memory, cores and input type. High has sun shafts, bloom, contact shading and terrain and headlight shadows. Balanced drops the two costliest shadows and thins grass and distant plants. Edges are smoothed in the post pass on every tier. Light targets older phones: it drops post effects and renders less vegetation. On Auto, a frame governor first lowers resolution (down to 60 %) when frames run long, then steps down one tier; it never steps up mid-drive, so the look does not flicker. Before the first frame is shown, Auto also times a few finished frames behind the loading screen, so a slower device starts at the right level.
+- **No hitches.** Shaders are compiled before the drive starts, against the same render target they draw to ("Lighting the road"), and the entire road is drawn once out of sight so every mesh, texture and shader is already on the graphics chip. Vehicle beams share one pooled spotlight, so the light count never changes. Each person is one draw call. Road geometry lookups are cached per station.
 
 ## Structure
 
 - `src/engine.ts`: fixed 60 Hz Rapier simulation, raycast vehicle suspension, collisions, traction, cargo, clock and mission state machine.
 - `src/missions.ts`, `road-sections.ts`, `vehicle.ts`, `encounters.ts`: five chapters (each with its own road shape, relief, weather, river, switchbacks and authored moments), deterministic road editions, shared road/collision surfaces, safe corridors, handling profiles and moving encounter trajectories.
 - `src/set-pieces.ts`, `set-piece-art.ts`: deterministic placement shared by physics and art for the market stalls and crossing villagers, landslide rocks, plank runners and parked vehicles, and their art: stalls, crowds, the bogged lorry and its crew, the creek, the broken-down truck with warning branches and the landslide.
-- `src/world.ts`, `art.ts`, `foliage.ts`, `surfaces.ts`, `living-world.ts`: Three.js renderer, chunked terrain, shaped truck meshes, skinned characters, wind animation, roadside villages, sky-baked image lighting, rain, surface spray, headlights, clinic interiors, unloading and camera choreography.
-- `src/atmosphere.ts`, `post.ts`, `camera-rig.ts`: golden-hour → dusk sky and lighting, height fog with aerial perspective, post-processing (sun shafts, bloom, filmic grade, SMAA/FXAA by quality) and the spring-damped chase camera with its opening crane shot.
-- `src/biome.ts`, `landscape.ts`, `scenery-layout.ts`: procedural African vegetation (acacia, baobab, oil palm, banana, euphorbia, broadleaf, elephant grass, termite mounds, granite kopjes), ridgelines, valley water, mist, birds, fireflies and village smoke. The layout is deterministic and shared with physics, so trees, boulders, homes and bridge rails are solid (one merged static collider) and reflector posts and signs are knocked over by the truck.
+- `src/race/`: racing. `race-engine.ts` (arcade handling on the shared physics), `path.ts` (racing line and distances), `rivals.ts`, `race-scene.ts`, `session.ts` (one heat, each frame), `RaceApp.tsx` (screens), `net/` (rooms, remote trucks, the database).
+- `src/fleet.ts`, `flora.ts`, `grass.ts`, `sky-dome.ts`, `dust.ts`: instanced vehicles, trees with near/mid/baked-impostor levels, grass, ray-marched clouds and dust.
+- `src/world.ts`, `art.ts`, `surfaces.ts`, `living-world.ts`: Three.js renderer, chunked terrain, shaped truck meshes, skinned characters, wind animation, roadside villages, sky-baked image lighting, rain, surface spray, headlights, clinic interiors, unloading and camera choreography.
+- `src/atmosphere.ts`, `post.ts`, `camera-rig.ts`: golden-hour → dusk sky and lighting, height fog with aerial perspective, one post-processing pass (contact shading, sun shafts, bloom, filmic grade, speed blur, edge smoothing) and the spring-damped chase camera with its opening crane shot.
+- `src/biome.ts`, `landscape.ts`, `scenery-layout.ts`: termite mounds and granite kopjes, the planting plan (acacia, baobab, oil palm, banana, euphorbia, broadleaf, elephant grass), ridgelines, valley water, mist, birds, fireflies and village smoke. The layout is deterministic and shared with physics, so trees, boulders, homes and bridge rails are solid (one merged static collider) and reflector posts and signs are knocked over by the truck.
 - `src/routes.ts`, `route-art.ts`: invertible route coordinates, the real switchback, width compensation, cliff terrain, arc distance, and consistent static geometry placement.
 - `src/traffic-flow.ts`, `traffic-art.ts`, `frame-health.ts`: persistent traffic, physical-distance lanes, pooled car art/lights/audio coordination, collision clearance and raw frame diagnostics.
 - `src/traffic.ts`, `herd-art.ts`, `village.ts`: reactive vehicle movement, herd timing and animation, shared village architecture and daily activity.

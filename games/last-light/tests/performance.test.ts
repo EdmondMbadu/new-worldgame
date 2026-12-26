@@ -80,12 +80,23 @@ describe('rendering tiers', () => {
     expect(detectTier({ quality: 'low' }, desktop)).toBe(0);
   });
   it('keeps the full look on High and lightens only costly extras below it', () => {
-    expect(TIERS.post[2]).toEqual({ msaa: 4, shafts: true, bloom: true });
+    // Leaves and grass are cut from textures, which multisampling cannot smooth: every tier uses the post pass instead.
+    expect(TIERS.post[2]).toEqual({ msaa: 0, shafts: true, bloom: true, ao: true });
     expect(TIERS.post[1].shafts && TIERS.post[1].bloom).toBe(true);
+    expect(TIERS.post[0]).toEqual({ msaa: 0, shafts: false, bloom: false, ao: false });
     for (const key of ['grass', 'hills', 'shadowMap', 'pixelCap'] as const) {
       expect(TIERS[key][0]).toBeLessThan(TIERS[key][1]);
       expect(TIERS[key][1]).toBeLessThan(TIERS[key][2]);
     }
+  });
+  it('starts a slower device lower, from frames timed behind the loading screen', () => {
+    const start = (ms: number, tier: 0 | 1 | 2 = 2, auto = true) => { const g = new FrameGovernor(tier, auto), changed = g.begin(ms); return [changed, g.tier, g.scale]; };
+    expect(start(16.6)).toEqual([false, 2, 1]);
+    expect(start(24)).toEqual([true, 2, 0.85]);
+    expect(start(30)).toEqual([true, 2, 0.7]);
+    expect(start(45)).toEqual([true, 1, 0.85]);
+    expect(start(200, 1)).toEqual([true, 0, 0.8]);
+    expect(start(200, 2, false)).toEqual([false, 2, 1]);
   });
   it('lowers resolution first, then detail, when frames run long, and recovers resolution with headroom', () => {
     const g = new FrameGovernor(2, true);

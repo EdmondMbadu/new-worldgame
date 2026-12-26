@@ -1,10 +1,10 @@
 import type { Settings } from './save';
 
 /**
- * Three rendering tiers. High is the full look. Balanced keeps the golden-hour
- * sun shafts, bloom and full scenery, but drops multisampling (FXAA instead),
- * terrain self-shadowing and headlight shadows, and thins the far vegetation a
- * little. Light is built for older phones and integrated graphics.
+ * Three rendering tiers. High is the full look. Balanced keeps the sun shafts,
+ * bloom, contact shading and scenery, but drops terrain self-shadowing and
+ * headlight shadows, and thins the grass and far vegetation. Light is built for
+ * older phones and integrated graphics. Edges are smoothed in the post pass.
  */
 export type Tier = 0 | 1 | 2;
 export const TIER_NAMES = ['Light', 'Balanced', 'High'] as const;
@@ -13,17 +13,19 @@ export const TIERS = {
   shadowMap: [1024, 1536, 2048],
   terrainShadows: [false, false, true],
   headlightShadows: [false, false, true],
-  grass: [2200, 3800, 5200],
-  hills: [1400, 2500, 3200],
+  /** Grass tufts relative to the full field; trees on the far hills; bushes, ferns and reeds. */
+  grass: [0.16, 0.55, 1],
+  hills: [900, 2200, 4200],
+  undergrowth: [300, 900, 1700],
   pebbles: [600, 1100, 1500],
   rain: [200, 380, 550],
   birds: [9, 13, 17],
   fireflies: [60, 100, 140],
   smoke: [8, 12, 16],
   post: [
-    { msaa: 0, shafts: false, bloom: false },
-    { msaa: 0, shafts: true, bloom: true },
-    { msaa: 4, shafts: true, bloom: true },
+    { msaa: 0, shafts: false, bloom: false, ao: false },
+    { msaa: 0, shafts: true, bloom: true, ao: true },
+    { msaa: 0, shafts: true, bloom: true, ao: true },
   ],
 } as const;
 
@@ -87,6 +89,19 @@ export class FrameGovernor {
     public tier: Tier,
     private adaptive: boolean,
   ) {}
+  /**
+   * Starts from a measurement instead of a guess: `ms` is what one finished
+   * frame cost while the scene was still behind the loading screen, with the
+   * processor and the graphics chip taking turns (so about 17 still holds 60).
+   */
+  begin(ms: number): boolean {
+    if (!this.adaptive || !Number.isFinite(ms) || ms <= 20) return false;
+    const steps: [number, number, number][] = [[26, 0, 0.85], [34, 0, 0.7], [58, 1, 0.85], [Infinity, 2, 0.8]];
+    const [, down, scale] = steps.find(([limit]) => ms <= limit)!;
+    this.tier = Math.max(0, this.tier - down) as Tier;
+    this.scale = scale;
+    return true;
+  }
   /** Returns what changed, if anything, after this frame. */
   sample(dt: number): 'scale' | 'tier' | null {
     if (!this.adaptive || dt <= 0) return null;

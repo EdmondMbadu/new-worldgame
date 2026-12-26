@@ -7,6 +7,7 @@ import {
 } from './routes';
 import { branchSections, roadDepression, roadSections } from './road-sections';
 import { CLINICS } from './clinic-stories';
+import type { ChapterLook } from './night';
 
 export type SectionKind =
   | 'washout'
@@ -83,6 +84,8 @@ export type Mission = {
   villages: number[];
   /** A river that follows the road and passes under the bridge. */
   river?: { side: number; width: number };
+  /** Race tracks share the terrain and scenery, without deliveries, hazards or traffic. */
+  race?: { jumps: { z: number; height: number; run: number }[]; look: Partial<ChapterLook> };
 };
 export const MISSIONS: Mission[] = [
   {
@@ -392,6 +395,11 @@ export const roadY = perStation(function roadY(m: Mission, z: number) {
     y += Math.sin(z * frequency + phase) * amplitude;
   if (m.basin)
     y -= m.basin.depth * Math.exp(-Math.pow((z - m.basin.at) / m.basin.spread, 2));
+  // A long run up to a crest, then the ground falls away faster than a truck can follow.
+  if (m.race)
+    for (const j of m.race.jumps)
+      if (z > j.z - j.run && z < j.z + 16)
+        y += z <= j.z ? j.height * Math.pow((z - j.z + j.run) / j.run, 1.7) : j.height * (1 - smooth(j.z, j.z + 16, z));
   return y;
 });
 /** Rain at a station: chapters with `rainStart` see the weather arrive mid-drive. */
@@ -451,6 +459,7 @@ export function obstacles(m: Mission): Obstacle[] {
   if (existing) return existing;
   const rand = random(m.seed);
   const list: Obstacle[] = [];
+  if (m.race) { obstacleCache.set(m, list); return list; }
   for (let z = 115; z < m.length - 110; z += 48 + rand() * 30) {
     if (onBridge(m, z)) continue;
     list.push({

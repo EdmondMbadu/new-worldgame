@@ -58,17 +58,13 @@ import { flowingWater } from './set-piece-art';
 import { beamMode, chapterLook, nightProfile } from './night';
 import { createStaff } from './staff';
 import { clinicArchitecture } from './clinic-assets';
-import { atmosphereUniforms, atmospheric, skyMaterial, skyState, type SkyState } from './atmosphere';
-import {
-  boulderGeometry,
-  foliageMaterial,
-  grassClumpGeometry,
-  hillCanopyGeometry,
-  moundGeometry,
-  paletteFor,
-  speciesGeometry, leafAtlas,
-  SPECIES,
-} from './biome';
+import { atmosphereUniforms, atmospheric, skyState, type SkyState } from './atmosphere';
+import { SkyDome } from './sky-dome';
+import { Dust } from './dust';
+import { boulderGeometry, moundGeometry, stoneMaterial } from './biome';
+import { FloraField, type Planting, type FloraKind } from './flora';
+import { GrassField, type Ground } from './grass';
+import { createPickup } from './fleet';
 import { LUSH, sceneryLayout, villageSites, worldPose, type Post } from './scenery-layout';
 import { Birds, Fireflies, mistDecks, ridgelines, routeBounds, Smoke, valleyWater } from './landscape';
 import { CameraRig } from './camera-rig';
@@ -85,18 +81,18 @@ const craneEase = (x: number) => 1 - Math.pow(1 - x * x * (3 - 2 * x), 3);
 
 /** Terrain palette, parsed once instead of once per vertex. */
 const PALETTE = {
-  dry: new T.Color('#a39b52'),
-  grass: new T.Color('#4a7a2c'),
-  lushGrass: new T.Color('#2f6224'),
-  earth: new T.Color('#a5492a'),
+  dry: new T.Color('#a59a60'),
+  grass: new T.Color('#62793a'),
+  lushGrass: new T.Color('#46682e'),
+  earth: new T.Color('#9a6b49'),
   rock: new T.Color('#6f675c'),
-  bank: new T.Color('#8e4428'),
-  mud: new T.Color('#5a2f1c'),
+  bank: new T.Color('#8a5539'),
+  mud: new T.Color('#5a3a27'),
   silt: new T.Color('#4d3a2a'),
   sand: new T.Color('#b7a27a'),
-  scar: new T.Color('#7a3d22'),
+  scar: new T.Color('#7d4a2e'),
   creek: new T.Color('#3f2c20'),
-  roadEdge: new T.Color('#8a5f34'),
+  roadEdge: new T.Color('#94704a'),
 };
 /**
  * Per-tree colour variation: from cool blue-green to sunny yellow-green, and
@@ -108,7 +104,7 @@ const TINT_COOL = new T.Color(0.8, 0.97, 0.9),
 function foliageTint(hue: number, light: number, out: T.Color) {
   return out.copy(TINT_COOL).lerp(TINT_WARM, hue).multiplyScalar(0.84 + light * 0.32);
 }
-type Chunk = { tree?: { near: T.BufferGeometry; far: T.BufferGeometry }; mesh: T.Object3D; start: number; end: number; ahead: number; behind: number };
+type Chunk = { mesh: T.Object3D; start: number; end: number; ahead: number; behind: number };
 type Knock = { index: number; t: number; vx: number; vz: number; spin: number };
 
 export class GameWorld {
@@ -238,8 +234,7 @@ export class GameWorld {
   sun = new T.DirectionalLight();
   rain: T.LineSegments;
   rainData: Float32Array;
-  dust: T.Points;
-  dustData: Float32Array;
+  dust: Dust;
   headlights: T.SpotLight[] = [];
   private cargoRest = new T.Vector3(0,1.29,-1.58);
   private resizeObserver: ResizeObserver;
@@ -248,6 +243,19 @@ export class GameWorld {
   private eye = new T.Vector3();
   private sky: T.Mesh;
   private skyScene = new T.Scene();
+  private dome!: SkyDome;
+  private skyAt = 0;
+  /** Racing takes over the camera and adds its own cast to the same world. */
+  director: ((camera: T.PerspectiveCamera, dt: number, position: T.Vector3, heading: number) => void) | null = null;
+  extra: ((dt: number, alpha: number) => void) | null = null;
+  /** Every lamp of the compound. Lights cost every pixel on screen, so they join only near the clinic. */
+  private clinicLamps: T.Light[] = [];
+  private lampsOn = true;
+  private setClinicLamps(on: boolean) {
+    if (on === this.lampsOn) return;
+    this.lampsOn = on;
+    for (const lamp of this.clinicLamps) lamp.visible = on;
+  }
   private moon: T.Mesh;
   /** Rendering tier chosen for this drive (and lowered by the governor if needed). */
   tier: Tier = 2;
@@ -259,11 +267,9 @@ export class GameWorld {
     return this.tier === 0;
   }
   private terrainMeshes: T.Object3D[] = [];
-  private thinned: { mesh: T.InstancedMesh; full: number; kind: 'grass' | 'hills' }[] = [];
   private builtTier: Tier = 2;
   frames = new FrameHealth();
   private trafficArt: TrafficArt;
-  private particles: Float32Array;
   private disposed = false;
   private environmentTarget: T.WebGLRenderTarget | null = null;
   private garden: ReturnType<typeof courtyard>;
@@ -272,6 +278,9 @@ export class GameWorld {
   private living: LivingWorld;
   private windTime = { value: 0 };
   private chunks: Chunk[] = [];
+  private ground!: Ground;
+  private flora!: FloraField;
+  private grass!: GrassField;
   private water: T.Mesh | null = null;
   private staff: ReturnType<typeof createStaff>[] = [];
   private moonFill: T.HemisphereLight;
@@ -282,14 +291,12 @@ export class GameWorld {
   private renderedPosition = new T.Vector3();
   private renderedRotation = new T.Quaternion();
   private forward = new T.Vector3();
-  private dustVelocity = new Float32Array(260 * 3);
   private skyNow: SkyState;
   private rig = new CameraRig();
   private post: PostFX;
   private birds!: Birds;
   private fireflies!: Fireflies;
   private smoke!: Smoke;
-  private dirtGround = { value: 0 };
   private posts: Post[] = [];
   private postMeshes: T.InstancedMesh[] = [];
   private postRest: T.Matrix4[] = [];
@@ -329,7 +336,8 @@ export class GameWorld {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.outputColorSpace = T.SRGBColorSpace;
-    this.renderer.toneMapping = T.ACESFilmicToneMapping;
+    // Tone mapping happens in the final pass; the scene itself stays linear.
+    this.renderer.toneMapping = T.NoToneMapping;
     this.renderer.toneMappingExposure = this.skyNow.exposure;
     atmosphereUniforms.uCloud.value = look.cloud;
     atmosphereUniforms.uStorm.value = look.storm;
@@ -352,15 +360,12 @@ export class GameWorld {
     this.sun.shadow.normalBias = 0.06;
     this.scene.add(this.sun, this.sun.target);
     // The sky dome lives in its own scene too, so it can be baked into reflections.
-    const skyMat = skyMaterial();
-    materials.add(skyMat);
     const skyGeo = new T.SphereGeometry(2400, 48, 24);
     geometries.add(skyGeo);
-    this.sky = new T.Mesh(skyGeo, skyMat);
-    this.sky.frustumCulled = false;
-    this.sky.renderOrder = -10;
+    this.dome = new SkyDome(this.tier, skyGeo);
+    this.sky = this.dome.mesh;
     this.scene.add(this.sky);
-    this.skyScene.add(new T.Mesh(skyGeo, skyMat));
+    this.skyScene.add(new T.Mesh(skyGeo, this.dome.material));
     const moonMat = new T.MeshBasicMaterial({ color: '#e6eef2', fog: false, transparent: true });
     materials.add(moonMat);
     this.moon = mesh(new T.SphereGeometry(26, 20, 12), moonMat, this.sky, -0.45 * 2000, 0.72 * 2000, -0.55 * 2000);
@@ -375,17 +380,18 @@ export class GameWorld {
     this.buildRoute(m);
     this.buildNature(m);
     this.buildLandscape(m, look);
-    this.scene.add(routeLandmarks(m));
+    if (!m.race) this.scene.add(routeLandmarks(m));
     this.living = new LivingWorld(m, engine.encounters, this.low);
     this.scene.add(this.living.group);
-    this.trafficArt = new TrafficArt(engine.traffic, this.low, m.rain);
+    this.trafficArt = new TrafficArt(engine.traffic, this.low);
     this.scene.add(this.trafficArt.group);
-    this.truck = createTruck();
+    this.truck = createTruck(this.low, createPickup);
     this.scene.add(this.truck.root);
-    for (const x of [-0.72, 0.72]) {
+    // One wide beam from between the lamps: the pair overlaps into the same pool within a few metres.
+    for (const x of [0]) {
       const light = new T.SpotLight(
         '#fff0cc',
-        145,
+        290,
         night.beam,
         0.38,
         0.55,
@@ -393,7 +399,7 @@ export class GameWorld {
       );
       light.position.set(x, 0.66, 2.3);
       light.target.position.set(x, -0.5, 55);
-      light.castShadow = x < 0 && settings.quality !== 'auto' && TIERS.headlightShadows[this.tier];
+      light.castShadow = settings.quality !== 'auto' && TIERS.headlightShadows[this.tier];
       light.shadow.mapSize.set(this.low ? 512 : 1024, this.low ? 512 : 1024);
       light.shadow.camera.near = 0.3;
       light.shadow.camera.far = night.beam;
@@ -497,36 +503,8 @@ export class GameWorld {
     this.rain = new T.LineSegments(rainGeo, rainMat);
     this.rain.frustumCulled = false;
     this.scene.add(this.rain);
-    this.dustData = new Float32Array(180 * 3);
-    this.particles = new Float32Array(180);
-    this.dustData.fill(-100);
-    const dg = new T.BufferGeometry();
-    dg.setAttribute('position', new T.BufferAttribute(this.dustData, 3));
-    geometries.add(dg);
-    const sprayCanvas = document.createElement('canvas');
-    sprayCanvas.width = sprayCanvas.height = 32;
-    const sprayContext = sprayCanvas.getContext('2d')!;
-    const sprayFade = sprayContext.createRadialGradient(16, 16, 0, 16, 16, 16);
-    sprayFade.addColorStop(0, 'rgba(255,255,255,0.75)');
-    sprayFade.addColorStop(0.35, 'rgba(255,255,255,0.35)');
-    sprayFade.addColorStop(1, 'rgba(255,255,255,0)');
-    sprayContext.fillStyle = sprayFade;
-    sprayContext.fillRect(0, 0, 32, 32);
-    const sprayTexture = new T.CanvasTexture(sprayCanvas);
-    textures.add(sprayTexture);
-    const dm = new T.PointsMaterial({
-      map: sprayTexture,
-      color: m.rain > 0.3 ? '#b2a48a' : '#bfa376',
-      size: 0.12,
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-    });
-    materials.add(dm);
-    this.dust = new T.Points(dg, dm);
-    this.dust.frustumCulled = false;
-    this.scene.add(this.dust);
-    this.dirtTruck();
+    this.dust = new Dust([90, 220, 420][this.tier], { sun: this.sun, sky: this.moonFill });
+    this.scene.add(this.dust.mesh);
     // The automatic profile uses edge filtering. Four samples on both HDR
     // ping-pong buffers make every pass expensive on high-DPI screens.
     const profile = settings.quality === 'auto' && this.tier === 2 ? 1 : this.tier;
@@ -537,7 +515,9 @@ export class GameWorld {
       else if (mat) atmospheric(mat);
     });
     this.applySky(0);
+    this.dome.update(this.renderer, true);
     this.bakeSky();
+    this.clinic.root.traverse((o) => { if ((o as T.Light).isLight) this.clinicLamps.push(o as T.Light); });
     if (import.meta.env.DEV) Object.assign(window as any, { __lastLight: this, __atm: atmospheric, __T: T });
     this.renderer.info.autoReset = false;
     // Resizing clears WebGL's drawing buffer. Always replace that cleared frame,
@@ -572,8 +552,7 @@ export class GameWorld {
     }
     for (const mesh of this.terrainMeshes) mesh.castShadow = TIERS.terrainShadows[tier];
     this.headlights.forEach((light, i) => (light.castShadow = i === 0 && this.settings.quality !== 'auto' && TIERS.headlightShadows[tier]));
-    for (const { mesh, full, kind } of this.thinned)
-      mesh.count = Math.round((full * TIERS[kind][tier]) / TIERS[kind][this.builtTier]);
+    this.grass.setDensity(Math.min(1, TIERS.grass[tier] / TIERS.grass[this.builtTier]));
     this.applyResolution();
   }
   /**
@@ -587,12 +566,16 @@ export class GameWorld {
     // Let the optional textures decode during shader warmup and the briefing,
     // without delaying the first frame or scheduling a burst during driving.
     if (this.tier > 0) void sharpenSurfaces();
-    const target = this.post.composer.readBuffer;
+    const target = this.post.target;
     this.renderer.setRenderTarget(target);
     try {
       // compileAsync keeps polling released material properties if a drive is
       // replaced during loading. Submit the same programs, then poll the GPU
       // directly so leaving the game cancels the wait before the next query.
+      // Both sets of shaders: the open road, and the compound with all its lamps.
+      this.setClinicLamps(true);
+      this.renderer.compile(this.scene, this.camera);
+      this.setClinicLamps(false);
       this.renderer.compile(this.scene, this.camera);
     } catch {
       /* The first frame compiles whatever remains. */
@@ -610,7 +593,48 @@ export class GameWorld {
         await new Promise(resolve => setTimeout(resolve, 12));
       }
     }
-    if (!this.disposed && !gl.isContextLost()) this.render(0);
+    if (this.disposed || gl.isContextLost()) return;
+    this.warm();
+    this.render(0);
+    if (this.settings.quality === 'auto') this.calibrate(gl);
+  }
+  /**
+   * Draws the entire road once, into a corner nobody sees. Browsers send meshes
+   * and textures to the graphics chip on first use, and finish building each
+   * shader then too; left alone, that lands as a hitch when the next village,
+   * herd or clinic comes into view.
+   */
+  private warm() {
+    const culled: T.Object3D[] = [], hidden: T.Object3D[] = [], r = this.renderer, target = this.post.target;
+    this.scene.traverse((o) => {
+      if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+      if (!o.visible && !(o as T.Light).isLight) { hidden.push(o); o.visible = true; }
+    });
+    target.viewport.set(0, 0, 8, 8);
+    r.setRenderTarget(target);
+    try {
+      for (const lamps of this.engine.mission.race ? [false] : [true, false]) { this.setClinicLamps(lamps); r.render(this.scene, this.camera); }
+    } finally {
+      target.viewport.set(0, 0, target.width, target.height);
+      r.setRenderTarget(null);
+      for (const o of culled) o.frustumCulled = true;
+      for (const o of hidden) o.visible = false;
+    }
+  }
+  /** Times a few finished frames behind the loading screen, so a slower device starts smooth instead of finding out on the road. */
+  private calibrate(gl: WebGLRenderingContext | WebGL2RenderingContext) {
+    const pixel = new Uint8Array(4), costs: number[] = [], finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    this.render(0); finish();
+    for (let i = 0; i < 4; i++) {
+      const start = performance.now();
+      this.render(0); finish();
+      costs.push(performance.now() - start);
+      if (costs[i] > 150) break;
+    }
+    costs.sort((a, b) => a - b);
+    if (!this.governor.begin(costs[Math.floor((costs.length - 1) / 2)])) return;
+    if (this.governor.tier !== this.tier) { this.tier = this.governor.tier; this.applyTier(); } else this.applyResolution();
+    this.render(0);
   }
   private resize() {
     const width = this.canvas.clientWidth,
@@ -635,6 +659,7 @@ export class GameWorld {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.environmentTarget?.dispose();
+    this.dome.update(this.renderer, true);
     this.bakeSky();
     this.render(0);
   }
@@ -661,45 +686,11 @@ export class GameWorld {
     this.sun.color.copy(s.lightColor);
     this.moonFill.color.copy(s.hemiSky);
     this.moonFill.groundColor.copy(s.hemiGround);
-    this.scene.environmentIntensity = 0.55 * (1 - s.darkness * 0.75);
+    this.scene.environmentIntensity = 0.5 * (1 - s.darkness * 0.75);
+    u.uSkyFill.value.copy(s.zenith).lerp(s.horizon, 0.55).multiplyScalar(this.scene.environmentIntensity * 0.8);
     (this.moon.material as T.MeshBasicMaterial).opacity = smooth(0.3, 0.8, s.darkness);
     this.moon.visible = s.darkness > 0.3;
     return s;
-  }
-  private dirtTruck() {
-    // Red laterite dust climbs the lower body: the truck belongs to this road.
-    const ground = this.dirtGround;
-    const dusted = new Set<T.Material>();
-    this.truck.root.traverse((o) => {
-      const mat = (o as T.Mesh).material as T.MeshStandardMaterial | undefined;
-      if (!mat || Array.isArray(mat) || !mat.isMeshStandardMaterial || dusted.has(mat)) return;
-      if (mat.transparent || (mat as any).map) return;
-      dusted.add(mat);
-      const previous = mat.onBeforeCompile;
-      const key = mat.hasOwnProperty('customProgramCacheKey')
-        ? mat.customProgramCacheKey.call(mat)
-        : previous.toString();
-      mat.onBeforeCompile = (shader, r) => {
-        previous.call(mat, shader, r);
-        shader.uniforms.uDirtGround = ground;
-        shader.vertexShader =
-          'varying float vDirtY;\n' +
-          shader.vertexShader.replace(
-            '#include <project_vertex>',
-            '#include <project_vertex>\nvDirtY = (modelMatrix * vec4(transformed, 1.0)).y;',
-          );
-        shader.fragmentShader =
-          'uniform float uDirtGround; varying float vDirtY;\n' +
-          shader.fragmentShader.replace(
-            '#include <color_fragment>',
-            `#include <color_fragment>
-            float dirtH = vDirtY - uDirtGround;
-            float dirt = smoothstep(1.05, 0.15, dirtH) * (0.55 + 0.45 * sin(vDirtY * 23.0 + dirtH * 7.0) * 0.5 + 0.2);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.14, 0.06), clamp(dirt, 0., 0.7));`,
-          );
-      };
-      mat.customProgramCacheKey = () => key + '|dirt';
-    });
   }
   private terrainColor(
     m: Mission,
@@ -716,7 +707,7 @@ export class GameWorld {
     const n2 = (valueNoise(lx * 0.11 + 31, lz * 0.11) * 0.6 + valueNoise(lx * 0.37, lz * 0.37 + 7) * 0.4) * 2 - 1;
     const dry = this.scratchColor.copy(PALETTE.dry);
     const green = this.greenColor.copy(PALETTE.grass).lerp(PALETTE.lushGrass, lush);
-    out.copy(dry).lerp(green, clamp(0.25 + lush * 0.75 + n1 * 0.35, 0, 1));
+    out.copy(dry).lerp(green, clamp(0.5 + lush * 0.6 + n1 * 0.4, 0, 1));
     // Laterite shoulders and bare patches.
     const earth = PALETTE.earth;
     const verge = 1 - smooth(width + 0.4, width + 4.5 + n2 * 1.5, d);
@@ -753,17 +744,30 @@ export class GameWorld {
     return out;
   }
   private detailShader(mat: T.MeshStandardMaterial, key: string, extra?: (shader: any) => void) {
-    // The photo textures supply only luminance detail; hue comes from our palette.
+    // Hue comes from the painted ground; the photographs add their light and dark at
+    // three scales, turned against each other so the repeat never lines up.
     mat.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.vertexShader = 'varying vec3 vGround;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;');
+      shader.fragmentShader = `varying vec3 vGround;
+        float gh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float gn(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1,0)), u.x), mix(gh(i + vec2(0,1)), gh(i + vec2(1,1)), u.x), u.y); }
+        /** Scattered stones: height of the nearest one, and its own shade. */
+        vec3 stones(vec2 p, float amount){ vec2 i = floor(p), f = fract(p); vec3 best = vec3(0.);
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), c = i + o; float k = gh(c + 19.); if (k > amount) continue;
+            vec2 d = o + .2 + .6 * vec2(gh(c), gh(c + 7.)) - f; d *= mat2(.9, .43, -.43, .9); d.x *= 1. + k * 1.2; float r = .16 + .30 * gh(c + 3.), h = 1. - dot(d, d) / (r * r); if (h > best.x) best = vec3(h, gh(c + 11.), k); }
+          return best; }
+        float groundLight;\n` + shader.fragmentShader.replace(
         '#include <map_fragment>',
-        `#ifdef USE_MAP
-          vec4 detailA = texture2D(map, vMapUv);
-          vec4 detailB = texture2D(map, vMapUv * 0.23 + vec2(0.37, 0.11));
-          float lumA = dot(detailA.rgb, vec3(0.299, 0.587, 0.114));
-          float lumB = dot(detailB.rgb, vec3(0.299, 0.587, 0.114));
-          float detail = clamp(mix(lumA, lumB, 0.45) / 0.115, 0.35, 2.2);
-          diffuseColor.rgb *= mix(1.0, detail, 0.6);
+        `groundLight = 1.;
+        #ifdef USE_MAP
+          vec2 turned = mat2(.788, .616, -.616, .788) * vMapUv;
+          vec3 a = texture2D(map, vMapUv).rgb, b = texture2D(map, turned * .271 + vec2(.37, .11)).rgb, c = texture2D(map, turned.yx * 1.93).rgb;
+          float la = dot(a, vec3(.299, .587, .114)), lb = dot(b, vec3(.299, .587, .114)), lc = dot(c, vec3(.299, .587, .114));
+          groundLight = clamp((la * .42 + lb * .30 + lc * .28) / .115, .22, 2.6);
+          vec3 hueShift = mix(vec3(1.), a / max(la, .02), .30);
+          diffuseColor.rgb *= mix(1., groundLight, .88) * hueShift;
+          float broad = gn(vGround.xz * .045) * .6 + gn(vGround.xz * .21) * .4;
+          diffuseColor.rgb *= .80 + broad * .40;
         #endif`,
       );
       extra?.(shader);
@@ -816,8 +820,8 @@ export class GameWorld {
       const x = data.vertices[i * 3],
         y = data.vertices[i * 3 + 1],
         z = data.vertices[i * 3 + 2];
-      uv[i * 2] = x * 0.07;
-      uv[i * 2 + 1] = z * 0.07;
+      uv[i * 2] = x * 0.21;
+      uv[i * 2 + 1] = z * 0.21;
       const logical = toRoute(m, x, z);
       this.terrainColor(m, logical.x, logical.z, y, normals.getY(i), c);
       colors.set([c.r, c.g, c.b], i * 3);
@@ -832,11 +836,12 @@ export class GameWorld {
     const mat = material('#ffffff', 0.95);
     mat.map = surfaceTexture('ground-color') || texture('grass');
     mat.normalMap = surfaceTexture('ground-normal') || null;
-    mat.normalScale.set(0.6, 0.6);
+    mat.normalScale.set(0.5, 0.5);
     textures.add(mat.map);
     if (mat.normalMap) textures.add(mat.normalMap);
     mat.vertexColors = true;
     this.detailShader(mat, 'terrain-detail');
+    this.ground = { positions: data.vertices, colors, normals: normals.array, offsets: keep.map((i) => TERRAIN_OFFSETS[i]), cols, rows, first: -60 };
     this.addTerrainChunks(geometry, mat, data.cols, data.rows, true);
     for (const section of [
       { from: -30, to: m.length + 12, alt: false },
@@ -848,15 +853,16 @@ export class GameWorld {
         u: number[] = [],
         colors: number[] = [],
         wet: number[] = [],
+        lateral: number[] = [],
         idx: number[] = [];
       const start = section.from,
         end = section.to;
       // Kongo laterite: a vivid red-orange road, packed darker in the wheel tracks.
-      const laterite = new T.Color('#b6552e'),
-        packed = new T.Color('#8a3f24'),
-        crown = new T.Color('#c46a3d'),
-        mud = new T.Color('#633420'),
-        freshEarth = new T.Color('#6f3a22'),
+      const laterite = new T.Color('#a97a56'),
+        packed = new T.Color('#8b6042'),
+        crown = new T.Color('#b88f69'),
+        mud = new T.Color('#5d3c28'),
+        freshEarth = new T.Color('#74452b'),
         creekBed = new T.Color('#3f2c20');
       const slides = roadSections(m).filter((s) => s.kind === 'landslide'),
         creeks = roadSections(m).filter((s) => s.kind === 'planks');
@@ -870,6 +876,7 @@ export class GameWorld {
             !alt && creeks.some((sec) => Math.abs(z - sec.z) < sec.length / 2 + 1.2);
           p.push(x, heightAt(m, x, z) + (underPlanks ? -0.2 : 0.055), z);
           u.push((x - roadX(m, z)) * 0.5, z * 0.5);
+          lateral.push(across);
           const muddy = isMud(m, x, z),
             depth = rutDepthAt(m, x, z);
           const track = Math.exp(
@@ -903,6 +910,7 @@ export class GameWorld {
       geo.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
       geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
       geo.setAttribute('wetness', new T.Float32BufferAttribute(wet, 1));
+      geo.setAttribute('across', new T.Float32BufferAttribute(lateral, 1));
       geo.setIndex(idx);
       geo.computeVertexNormals();
       const dirt = material('#ffffff', 0.92);
@@ -911,33 +919,46 @@ export class GameWorld {
       dirt.vertexColors = true;
       dirt.map = surfaceTexture('road-color') || texture('earth');
       dirt.normalMap = surfaceTexture('road-normal') || null;
-      dirt.normalScale.set(0.7, 0.7);
+      dirt.normalScale.set(0.42, 0.42);
       dirt.envMapIntensity = 0.85;
       this.detailShader(dirt, 'laterite-road', (shader) => {
         shader.vertexShader =
-          'attribute float wetness; varying float vWet; varying vec2 vRoadXZ;\n' +
-          shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\nvWet = wetness; vRoadXZ = position.xz;',
-          );
+          'attribute float wetness; attribute float across; varying float vWet, vAcross;\n' +
+          shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWet = wetness; vAcross = across;');
         shader.fragmentShader =
-          `varying float vWet; varying vec2 vRoadXZ;
-          float rh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-          float rn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
-            return mix(mix(rh(i), rh(i+vec2(1,0)), u.x), mix(rh(i+vec2(0,1)), rh(i+vec2(1,1)), u.x), u.y); }\n` +
+          'varying float vWet, vAcross; float puddle; vec3 gravel; float gravelNear;\n' +
           shader.fragmentShader
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+              float away = length(vGround - cameraPosition), edge = abs(vAcross);
+              // Traffic polishes two pale tracks and throws the loose stone to the crown and the verges.
+              float wander = (gn(vGround.xz * .11) - .5) * .16, track = exp(-pow((edge - .36 - wander) / .13, 2.));
+              float loose = clamp(smoothstep(.55, .95, edge) + (1. - smoothstep(.0, .16, edge + wander)) * .55 + (gn(vGround.xz * .7) - .5) * .5, 0., 1.);
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.13, 1.12, 1.10), track * (1. - vWet));
+              gravelNear = 1. - smoothstep(14., 34., away); gravel = vec3(0.);
+              if (gravelNear > 0.) {
+                vec3 g1 = stones(vGround.xz * 8., loose * .42), g2 = stones(vGround.xz * 23. + 5., .10 + loose * .55); gravel = g1.x > g2.x * .7 ? g1 : g2 * vec3(.7, 1., 1.);
+                float on = smoothstep(.0, .22, gravel.x) * gravelNear;
+                vec3 rock = mix(diffuseColor.rgb * vec3(.62, .62, .66), diffuseColor.rgb * vec3(1.18, 1.22, 1.28) + .025, gravel.y) * (.70 + .42 * gravel.x);
+                diffuseColor.rgb = mix(diffuseColor.rgb, rock, on * .85);
+              }
+              // Washboard ripples on the fast stretches, and a soft crumbling margin.
+              diffuseColor.rgb *= 1. - .07 * track * sin(vGround.z * 9.5 + vGround.x * 1.3 + gn(vGround.xz * .5) * 4.) * (1. - smoothstep(8., 30., away));
+              float puddleNoise = gn(vGround.xz * .32) * .65 + gn(vGround.xz * 1.1) * .35;
+              puddle = smoothstep(.56, .64, puddleNoise) * smoothstep(.3, .75, vWet);
+              diffuseColor.rgb *= 1. - vWet * .34 - puddle * .42;`,
+            )
             .replace(
               '#include <roughnessmap_fragment>',
               `#include <roughnessmap_fragment>
-              float puddleNoise = rn(vRoadXZ * 0.32) * 0.65 + rn(vRoadXZ * 1.1) * 0.35;
-              float puddle = smoothstep(0.58, 0.66, puddleNoise) * smoothstep(0.3, 0.75, vWet);
-              roughnessFactor = mix(roughnessFactor, 0.32, vWet * 0.55);
-              roughnessFactor = mix(roughnessFactor, 0.07, puddle);
-              diffuseColor.rgb *= 1.0 - vWet * 0.28 - puddle * 0.5;`,
+              roughnessFactor = mix(roughnessFactor, .42, vWet * .55); roughnessFactor = mix(roughnessFactor, .05, puddle);`,
             )
             .replace(
               '#include <normal_fragment_maps>',
-              '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, puddle * 0.92));',
+              `#include <normal_fragment_maps>
+              if (gravelNear > 0. && gravel.x > 0.) { vec3 q = dFdx(vViewPosition), w = dFdy(vViewPosition); float hx = dFdx(gravel.x), hy = dFdy(gravel.x); vec3 r1 = cross(w, normal), r2 = cross(normal, q); float det = dot(q, r1); vec3 slope = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal + slope * .018 * gravelNear); }
+              normal = normalize(mix(normal, nonPerturbedNormal, puddle * .94));`,
             );
       });
       textures.add(dirt.map);
@@ -1124,130 +1145,68 @@ export class GameWorld {
   private buildNature(m: Mission) {
     const layout = sceneryLayout(m);
     const lush = LUSH[m.id] ?? 0.5;
-    const palette = paletteFor(lush);
-    // Rounder, leafier crowns on capable GPUs; the lightest tier keeps the simplest shapes.
-    const detail = this.tier === 2 && this.settings.quality !== 'auto' ? 2 : this.low ? 0 : 1;
-    const treeMat = foliageMaterial(this.windTime, 0.09 + m.rain * 0.05, { double: true });
-    const crownMat = foliageMaterial(this.windTime, 0.09 + m.rain * 0.05, { double: true });
-    if(detail>0){
-      crownMat.map=leafAtlas();
-      crownMat.alphaTest=.44;
-    }
     const obj = new T.Object3D();
     const tint = new T.Color();
-    const span = 120;
-    const chunkOf = (z: number) => Math.floor((z + 60) / span);
-    const chunkCount = chunkOf(m.length + 120) + 1;
-    // Species meshes are split into route chunks so camera and shadow culling work.
-    for (const kind of SPECIES) {
-      const plants = layout.plants.filter((p) => p.kind === kind && p.z < m.length + 77);
-      // A shelter belt behind the clinic frames the roof against the valley.
-      // Reuse the existing species buffers and keep the drivable corridor clear.
-      const grove = mulberry(m.seed + 401);
-      for (let i=0; i<35; i++) {
-        const x = (i % 2 ? 1 : -1) * (2 + grove()*15.2);
-        const z = m.length + 28 + grove()*9;
-        const species = i%6===0 ? 'palm' : i%3===0 ? 'mango' : 'banana';
-        const scale = .62 + grove()*.53;
-        const yaw = grove()*6.28, tint = grove();
-        if (kind===species) plants.push({kind,x,z,scale,yaw,tint});
-      }
-      if (!plants.length) continue;
-      const geo = speciesGeometry(kind, detail, palette);
-      const tree = { near: geo, far: detail > 0 ? speciesGeometry(kind, 0, palette) : geo };
-      const leafy=geo.hasAttribute('uv');
-      if(leafy && !tree.far.hasAttribute('uv')){
-        const uv=new Float32Array(tree.far.getAttribute('position').count*2).fill(.032);
-        tree.far.setAttribute('uv',new T.BufferAttribute(uv,2));
-      }
-      for (let c = 0; c < chunkCount; c++) {
-        const list = plants.filter((p) => chunkOf(p.z) === c);
-        if (!list.length) continue;
-        const inst = new T.InstancedMesh(geo, leafy ? crownMat : treeMat, list.length);
-        list.forEach((p, i) => {
-          const w = worldPose(m, p.x, p.z, p.yaw);
-          obj.position.set(w.x, w.y - 0.05, w.z);
-          obj.rotation.set((p.tint - 0.5) * 0.08, w.yaw, (p.tint - 0.5) * 0.06);
-          obj.scale.setScalar(p.scale);
-          obj.updateMatrix();
-          inst.setMatrixAt(i, obj.matrix);
-          inst.setColorAt(i, foliageTint(p.tint, (p.tint * 7.31) % 1, tint));
-        });
-        inst.castShadow = true;
-        inst.receiveShadow = true;
-        inst.computeBoundingSphere();
-        inst.userData.routeWorld = true;
-        this.scene.add(inst);
-        this.chunks.push({ tree, mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 570, behind: 150 });
-      }
-    }
-    // Forested hills: thousands of canopy clumps on the far slopes.
-    const hill = hillCanopyGeometry(palette);
-    const hillMat = foliageMaterial(this.windTime, 0.03);
-    const hillCount = Math.round(TIERS.hills[this.tier] * (0.45 + lush * 0.55));
-    const hills = new T.InstancedMesh(hill, hillMat, hillCount);
     const rng = mulberry(m.seed * 7 + 3);
-    let placed = 0;
-    for (let i = 0; i < hillCount * 2 && placed < hillCount; i++) {
+    const plantings: Planting[] = [];
+    const plant = (kind: FloraKind, x: number, z: number, scale: number, yaw: number, t: number, lift = 0) => {
+      const w = worldPose(m, x, z, yaw);
+      plantings.push({ kind, x: w.x, y: w.y + lift, z: w.z, scale, yaw: w.yaw, tint: t });
+    };
+    for (const p of layout.plants) if (p.z < m.length + 77) plant(p.kind, p.x, p.z, p.scale, p.yaw, p.tint);
+    // A shelter belt behind the clinic frames the roof against the valley.
+    const grove = mulberry(m.seed + 401);
+    for (let i = 0; i < 35; i++) {
+      const x = (i % 2 ? 1 : -1) * (2 + grove() * 15.2), z = m.length + 28 + grove() * 9;
+      plant(i % 6 === 0 ? 'palm' : i % 3 === 0 ? 'mango' : 'banana', x, z, 0.62 + grove() * 0.53, grove() * 6.28, grove());
+    }
+    // Forested hills: whole trees, drawn in their flat form out here.
+    const hillCount = Math.round(TIERS.hills[this.tier] * (0.45 + lush * 0.55));
+    for (let i = 0, placed = 0; i < hillCount * 2 && placed < hillCount; i++) {
       const z = rng() * (m.length + 134) - 57;
       const side = rng() > 0.5 ? 1 : -1;
       const x = roadX(m, z) + side * (48 + Math.pow(rng(), 0.8) * 268);
       const y = heightAt(m, x, z);
       if (y < this.waterLevel + 1.5) continue;
       if (z > m.length - 40 && Math.abs(x) < 60) continue;
-      const w = worldPose(m, x, z);
-      const s = 2.2 + rng() * 2.8;
-      obj.position.set(w.x, y + s * 0.24, w.z);
-      obj.rotation.set(0, rng() * 6.28, 0);
-      obj.scale.set(s * (1 + rng() * 0.6), s * (0.8 + rng() * 0.5), s * (1 + rng() * 0.6));
-      obj.updateMatrix();
-      hills.setMatrixAt(placed, obj.matrix);
-      hills.setColorAt(placed, foliageTint(rng(), rng() * 0.8, tint));
+      const r = rng();
+      plant(r < 0.42 ? 'broadleaf' : r < 0.42 + 0.34 * lush ? 'canopy' : r < 0.86 ? 'mango' : 'oilpalm', x, z, 0.85 + rng() * 0.75, rng() * 6.28, rng(), -0.3);
       placed++;
     }
-    hills.count = placed;
-    this.thinned.push({ mesh: hills, full: placed, kind: 'hills' });
-    hills.receiveShadow = true;
-    hills.castShadow = false;
-    hills.computeBoundingSphere();
-    this.scene.add(hills);
-    // Elephant grass and verge tufts.
-    const lushTip = new T.Color('#d9c27a').lerp(new T.Color('#9bb24a'), lush);
-    const clump = grassClumpGeometry(lush > 0.6 ? '#3f5a22' : '#5a5a2a', '#' + lushTip.getHexString());
-    const grassMat = foliageMaterial(this.windTime, 0.18 + m.rain * 0.08, { double: true, grass: true });
-    const grassCount = TIERS.grass[this.tier];
-    const grassChunks: T.Matrix4[][] = Array.from({ length: chunkCount }, () => []);
-    for (let i = 0; i < grassCount; i++) {
-      const z = rng() * (m.length + 100) - 30;
+    // Undergrowth: bushes, ferns and tall grass between the verge and the trees.
+    const small = Math.round(TIERS.undergrowth[this.tier] * (m.length / 1100));
+    for (let i = 0; i < small; i++) {
+      const z = rng() * (m.length + 90) - 40;
       const side = rng() > 0.5 ? 1 : -1;
-      const near = rng() < 0.6;
-      const x = roadX(m, z) + side * (roadWidth(m, z) + (near ? 1.2 + rng() * 5 : 6 + Math.pow(rng(), 1.6) * 45));
-      if (roadDistance(m, x, z) < roadWidth(m, z) + 1 || (z > m.length - 22 && Math.abs(x) < 26)) continue;
-      if (ridgeAt(m, z) > 0.1 && x < roadX(m, z)) continue;
-      if (onBridge(m, z)) continue;
-      const w = worldPose(m, x, z);
-      // Keep sight lines through the verges. Taller stands grow farther back.
-      const s = (near ? .36 : .7) + rng() * (near ? .49 : .86);
-      obj.position.set(w.x, w.y - 0.05, w.z);
-      obj.rotation.set((rng() - 0.5) * 0.2, rng() * 6.28, (rng() - 0.5) * 0.2);
-      obj.scale.set(s * 1.3, s * (.68 + rng() * .5), s * 1.3);
-      obj.updateMatrix();
-      const c = chunkOf(z);
-      if (c >= 0 && c < chunkCount) grassChunks[c].push(obj.matrix.clone());
+      const x = roadX(m, z) + side * (roadWidth(m, z) + 1.9 + Math.pow(rng(), 1.7) * 34);
+      if (this.keepClear(m, x, z, 1.7)) continue;
+      const r = rng(), d = Math.abs(x - roadX(m, z)) - roadWidth(m, z);
+      const kind = r < 0.34 + lush * 0.12 ? 'bush' : r < 0.5 + lush * 0.24 ? 'fern' : 'reed';
+      // Keep sight lines through the verges: tall stands grow further back.
+      plant(kind, x, z, (d < 4.5 ? 0.45 : 0.72) + rng() * (d < 4.5 ? 0.3 : 0.62), rng() * 6.28, rng());
     }
-    grassChunks.forEach((list, c) => {
-      if (!list.length) return;
-      const inst = new T.InstancedMesh(clump, grassMat, list.length);
-      this.thinned.push({ mesh: inst, full: list.length, kind: 'grass' });
-      list.forEach((mtx, i) => inst.setMatrixAt(i, mtx));
-      inst.receiveShadow = true;
-      inst.computeBoundingSphere();
-      this.scene.add(inst);
-      this.chunks.push({ mesh: inst, start: c * span - 60, end: (c + 1) * span - 60, ahead: 265, behind: 90 });
+    const far = this.tier === 2;
+    this.flora = new FloraField(this.renderer, plantings, {
+      near: this.low ? 0 : far ? 40 : 27, mid: this.low ? 34 : far ? 96 : 66,
+      undergrowth: this.low ? 48 : far ? 92 : 68, reach: 900, shadows: 1, keep: 1,
     });
+    this.scene.add(this.flora.group);
+    const wells = layout.wells, homes = layout.homes;
+    this.grass = new GrassField(this.ground, (z, offset, y, r) => {
+      const x = roadX(m, z) + offset;
+      const edge = roadDistance(m, x, z) - roadWidth(m, z);
+      if (edge < 0.15 || y < this.waterLevel + 0.4 || onBridge(m, z) || z < -52 || (z > m.length - 20 && Math.abs(x) < 25)) return 0;
+      if (ridgeAt(m, z) > 0.1 && offset < 0) return 0;
+      for (const h of homes) if (Math.abs(h.z - z) < 7 && Math.hypot(h.x - x, h.z - z) < Math.max(h.width, h.depth) * 0.5 + 1.1) return 0;
+      for (const w of wells) if (Math.hypot(w.x - x, w.z - z) < 2.6) return 0;
+      if (this.keepClear(m, x, z, -1)) return 0;
+      // Trodden short beside the road, knee high further out.
+      return (0.2 + 0.34 * smooth(0.2, 5, edge)) * (0.75 + r * 0.6) * (1 + (1 - lush) * 0.25);
+    }, { density: TIERS.grass[this.tier], reach: this.low ? 42 : far ? 88 : 64, near: this.low ? 0 : far ? 30 : 18 }, 1 - lush, m.seed);
+    this.scene.add(this.grass.group);
     // Granite kopjes and termite mounds.
     const rockGeo = boulderGeometry();
-    const rockMat = foliageMaterial(this.windTime, 0);
+    const rockMat = stoneMaterial();
     rockMat.roughness = 0.82;
     rockMat.map = surfaceTexture('ground-color') || null;
     if (rockMat.map) {
@@ -1270,7 +1229,7 @@ export class GameWorld {
     rocks.computeBoundingSphere();
     this.scene.add(rocks);
     if (layout.mounds.length) {
-      const moundMat = foliageMaterial(this.windTime, 0);
+      const moundMat = stoneMaterial();
       const mounds = new T.InstancedMesh(moundGeometry(), moundMat, layout.mounds.length);
       layout.mounds.forEach((d, i) => {
         const w = worldPose(m, d.x, d.z, d.yaw);
@@ -1303,6 +1262,20 @@ export class GameWorld {
     pebbles.receiveShadow = true;
     pebbles.computeBoundingSphere();
     this.scene.add(pebbles);
+  }
+  /** Set pieces, water and the clinic yard stay free of undergrowth. */
+  private keepClear(m: Mission, x: number, z: number, margin: number) {
+    if (margin >= 0 && roadDistance(m, x, z) < roadWidth(m, z) + margin) return true;
+    if (z > m.length - 22 && Math.abs(x) < 26) return true;
+    if (margin >= 0 && ridgeAt(m, z) > 0.1 && x < roadX(m, z)) return true;
+    if (margin >= 0 && onBridge(m, z)) return true;
+    const river = riverX(m, z);
+    if (river !== null && Math.abs(x - river) < m.river!.width / 2 + 1.5) return true;
+    for (const s of roadSections(m)) {
+      if (s.kind !== 'market' && s.kind !== 'landslide' && s.kind !== 'planks') continue;
+      if (Math.abs(z - s.z) < s.length / 2 + 4 && Math.abs(x - roadX(m, z)) < 14) return true;
+    }
+    return false;
   }
   private buildLandscape(m: Mission, look: ReturnType<typeof chapterLook>) {
     const bounds = routeBounds(m);
@@ -1354,7 +1327,7 @@ export class GameWorld {
         const g = new T.Group();
         g.position.set(w.x, w.y, w.z);
         g.rotation.y = w.yaw;
-        box(g, material('#3a3a30'), 0, 1, 0, 0.09, 2, 0.09);
+        box(g, material('#3a3a30'), 0, 1, -0.085, 0.09, 2, 0.09); // behind the board, as drivers see it
         box(g, label(post.text!, '#f3ead2', '#2b4a3e'), 0, 1.9, 0, 4, 0.85, 0.08);
         g.userData.routeWorld = true;
         g.userData.postIndex = index;
@@ -1488,7 +1461,6 @@ export class GameWorld {
     const p = this.renderedPosition;
     this.truck.root.position.copy(p);
     this.truck.root.quaternion.copy(this.renderedRotation);
-    this.dirtGround.value = p.y - 0.95;
     this.windTime.value = this.clock;
     atmosphereUniforms.uTime.value = this.clock;
     this.living.update(e, this.clock, viewProgress);
@@ -1498,6 +1470,7 @@ export class GameWorld {
     const arrivalTime = arriving ? (e.phase === 'results' ? ARRIVAL.end : e.restoreTime) : 0;
     this.care.root.visible = careShot || arriving || e.progress > m.length - 100;
     if (!this.care.root.visible) this.careLight = 0;
+    this.setClinicLamps(!m.race && (careShot || arriving || e.progress > m.length - 130));
     if (this.care.root.visible) {
       const opening = this.openingTime ?? 0;
       this.careLight = this.care.update(careShot ? opening : this.clock, !!this.settings.reducedMotion, {
@@ -1511,14 +1484,6 @@ export class GameWorld {
     for (const chunk of this.chunks) {
       const distance = Math.max(chunk.start - viewProgress, viewProgress - chunk.end);
       chunk.mesh.visible = chunk.end > viewProgress - chunk.behind && chunk.start < viewProgress + chunk.ahead;
-      if (chunk.tree && chunk.mesh.visible) {
-        const inst = chunk.mesh as T.InstancedMesh;
-        const threshold = this.settings.quality === 'auto' ? 122 : 210;
-        // Hysteresis prevents toggling between crowns when reversing on a boundary.
-        if (distance > threshold + 35) inst.geometry = chunk.tree.far;
-        else if (distance < threshold) inst.geometry = chunk.tree.near;
-        inst.castShadow = distance < 96;
-      }
     }
     if (this.water) {
       const mat = this.water.material as T.MeshStandardMaterial;
@@ -1559,13 +1524,13 @@ export class GameWorld {
     this.headlights.forEach((light, i) => {
       light.shadow.autoUpdate = sky.darkness > 0.15;
       const high = beamMode(m, Math.abs(e.speed)) === 'HIGH BEAMS';
-      light.angle = high ? 0.35 : 0.46;
+      light.angle = high ? 0.4 : 0.52;
       light.distance = night.beam;
       // Once the truck is parked for the handover, only parking lamps stay on.
       const parked = arriving ? 0.18 : 1;
-      light.intensity = (high ? 180 : 145) * lampScale * parked;
+      light.intensity = (high ? 360 : 290) * lampScale * parked;
       light.target.position.set(
-        (i === 0 ? -0.72 : 0.72) + e.steering * 8,
+        e.steering * 8,
         -0.5,
         55,
       );
@@ -1599,7 +1564,7 @@ export class GameWorld {
       wheel.rotation.y = i < 2 ? e.steering : 0;
       this.truck.tires[i].rotation.x = e.wheelSpin;
     }
-    this.truck.tail.emissiveIntensity = !arriving && e.braking > 0.1 ? 3.5 : 0.7;
+    this.truck.tail.emissiveIntensity = !arriving && e.braking > 0.1 ? 3.2 : 0.3;
     for (const wiper of this.truck.wipers)
       wiper.rotation.z =
         rain > 0.2 ? Math.sin(this.clock * 4.5) * 0.72 : 0.65;
@@ -1839,7 +1804,7 @@ export class GameWorld {
       (this.camera.aspect < 1 ? 65 : 56) +
       (this.settings.reducedMotion || restoring ? 0 : speed * 9);
     this.speedFov += (goalFov - this.speedFov) * (1 - Math.exp(-dt * 3));
-    if (Math.abs(this.camera.fov - this.speedFov) > 0.03) {
+    if (!this.director && Math.abs(this.camera.fov - this.speedFov) > 0.03) {
       this.camera.fov = this.speedFov;
       this.camera.updateProjectionMatrix();
     }
@@ -1885,6 +1850,8 @@ export class GameWorld {
       const shot = still ? stillShot(t) : arrivalShot(t);
       this.arrivalCamera(shot, t, p, forward, portrait, still);
       this.rig.place(this.eye, this.aim, dt, this.camera, true);
+    } else if (this.director) {
+      this.director(this.camera, dt, p, heading);
     } else {
       const lead = 10 + speed * 11;
       const turn = routePoint(
@@ -1923,6 +1890,11 @@ export class GameWorld {
       this.rig.place(this.eye, this.aim, dt, this.camera, true);
     }
     this.sky.position.copy(this.camera.position);
+    const breeze = 0.3 + rain * 0.55 + chapterLook(m).storm * 0.2;
+    this.flora.shared.wind.value = this.grass.wind.value = breeze;
+    this.grass.shove.value.set(p.x, p.y - 0.8, p.z, 1);
+    this.flora.update(this.camera, this.clock, dt >= 0.4);
+    this.grass.update(this.camera, this.clock);
     // The sun's shadow volume follows the truck; low sun, long shadows.
     const lightCentre = careShot ? this.clinic.root.position : vista ? this.aim : p;
     // Keep the sun direction independent of steering. Quantize translation
@@ -1964,73 +1936,34 @@ export class GameWorld {
     const wet =
       e.wheelSurfaces.reduce((n, s) => n + s.wet, 0) /
       Math.max(1, e.wheelSurfaces.length);
-    const dustMat = this.dust.material as T.PointsMaterial;
-    // Red laterite dust, backlit by the low sun; spray on wet ground.
-    dustMat.color.copy(this.scratchColor.set(wet > 0.45 ? '#6e5a4c' : '#b5714a').lerp(sky.sunColor, 0.18 * (1 - sky.darkness)));
-    dustMat.size = wet > 0.45 ? 0.12 : 0.34 + speed * 0.35;
-    dustMat.opacity = (wet > 0.45 ? 0.25 : 0.16) + speed * 0.22;
     if (this.burst > 0) {
       // A contact throws up a puff of laterite dust and grit at the bumper.
-      const n = Math.min(this.particles.length, Math.round(20 + this.burst * 60));
-      for (let i = 0; i < n; i++) {
-        const k = i * 3,
-          a = Math.random() * Math.PI * 2;
-        this.particles[i] = 0.5 + Math.random() * 0.7;
-        this.dustData[k] = p.x + forward.x * 2.2 + (Math.random() - 0.5) * 1.8;
-        this.dustData[k + 1] = p.y - 0.3 + Math.random() * 0.9;
-        this.dustData[k + 2] = p.z + forward.z * 2.2 + (Math.random() - 0.5) * 1.8;
-        const v = 1.5 + Math.random() * 3.5 * (0.5 + this.burst);
-        this.dustVelocity[k] = Math.cos(a) * v + forward.x * 1.5;
-        this.dustVelocity[k + 1] = 0.8 + Math.random() * 2.2;
-        this.dustVelocity[k + 2] = Math.sin(a) * v + forward.z * 1.5;
+      for (let i = 0; i < 6 + this.burst * 16; i++) {
+        const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5 * (0.5 + this.burst);
+        this.dust.puff(p.x + forward.x * 2.2 + (Math.random() - 0.5) * 1.8, p.y - 0.5 + Math.random() * 0.8, p.z + forward.z * 2.2 + (Math.random() - 0.5) * 1.8, Math.cos(a) * v + forward.x * 1.5, 0.8 + Math.random() * 1.8, Math.sin(a) * v + forward.z * 1.5, 0.5, 1.8, 0.6 + Math.random() * 0.8, 0.34);
       }
       this.burst = 0;
     }
-    for (let i = 0; i < this.particles.length; i++) {
-      this.particles[i] -= dt;
-      const k = i * 3;
-      if (
-        this.particles[i] <= 0 &&
-        Math.abs(e.speed) > 2 &&
-        e.phase === 'driving'
-      ) {
-        this.particles[i] = 0.35 + Math.random() * (wet > 0.4 ? 0.45 : 1);
-        const side = i % 2 ? 1 : -1;
-        this.dustData[k] =
-          p.x -
-          forward.x * 1.3 +
-          forward.z * side * 0.95 +
-          (Math.random() - 0.5) * 0.24;
-        this.dustData[k + 1] = p.y - 0.72;
-        this.dustData[k + 2] =
-          p.z -
-          forward.z * 1.3 -
-          forward.x * side * 0.95 +
-          (Math.random() - 0.5) * 0.3;
-        this.dustVelocity[k] =
-          forward.z * side * (0.4 + speed * 2) - forward.x * speed;
-        this.dustVelocity[k + 1] =
-          wet > 0.4 ? 0.7 + Math.random() * speed * 2 : 0.35;
-        this.dustVelocity[k + 2] =
-          -forward.x * side * (0.4 + speed * 2) - forward.z * speed;
-      } else {
-        this.dustData[k] += this.dustVelocity[k] * dt;
-        this.dustData[k + 1] += this.dustVelocity[k + 1] * dt;
-        this.dustData[k + 2] += this.dustVelocity[k + 2] * dt;
-        if (wet > 0.4) this.dustVelocity[k + 1] -= dt * 3;
-        if (this.particles[i] <= 0) this.dustData[k + 1] = -100;
-      }
+    if (dt > 0 && e.phase === 'driving' && dt < 0.4) {
+      const slide = (e as { slip?: number }).slip ?? 0;
+      if (Math.abs(e.speed) > 2 && !(e as { airborne?: boolean }).airborne) this.dust.wake(p.x, p.y - 0.83, p.z, heading, Math.abs(e.speed), Math.abs(slide) * 1.8, wet, dt);
+      for (const w of this.trafficArt.wakes) this.dust.wake(w.x, w.y, w.z, w.yaw, w.speed, 0, wet, dt * 0.5);
     }
-    this.dust.geometry.attributes.position.needsUpdate = true;
+    this.extra?.(Math.min(dt, 0.1), alpha);
+    this.dust.update(Math.min(dt, 0.1), this.sun.intensity, this.moonFill.intensity);
+    // The light moves with the road, not the clock: a jump in the story redraws the whole sky.
+    this.dome.update(this.renderer, Math.abs(viewProgress - this.skyAt) > 60);
+    this.skyAt = viewProgress;
     this.renderer.info.reset();
     this.post.render({
       dt: Math.max(dt, 0.0001),
       sun: sky.sunDir,
       sunColor: sky.sunColor,
       darkness: sky.darkness,
-      shaftStrength: this.low ? 0 : 0.48 * (1 - chapterLook(m).storm * 0.2),
+      shaftStrength: this.low ? 0 : 0.26 * (1 - chapterLook(m).storm * 0.2),
       impact: this.settings.reducedMotion ? 0 : e.impactPulse,
       bloomScale: this.bloomAdapt,
+      rush: this.settings.reducedMotion || arriving || preview ? 0 : smooth(13, 34, Math.abs(e.speed)) * (0.6 + 0.4 * smooth(34, 46, Math.abs(e.speed))),
     });
   }
   recordFrame(dt: number, physicsMs: number, renderMs: number) {
@@ -2050,12 +1983,17 @@ export class GameWorld {
     this.disposed = true;
     this.resizeObserver.disconnect();
     this.living.dispose();
+    this.flora.dispose();
+    this.trafficArt.dispose();
+    this.grass.dispose();
     this.people.forEach((p) => p.skin.skeleton.dispose());
     this.staff.forEach((p) => p?.dispose());
     this.care.dispose();
     this.installation.dispose();
     this.environmentTarget?.dispose();
     this.post.dispose();
+    this.dome.dispose();
+    this.dust.dispose();
     this.scene.traverse(o => { if (o instanceof T.InstancedMesh) o.dispose(); });
     this.sun.shadow.dispose();
     this.headlights.forEach(light => light.shadow.dispose());

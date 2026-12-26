@@ -122,18 +122,18 @@ export function texture(
   if (kind === 'panel') {
     // Mono cells with chamfered corners and fine silver contacts. Leave the
     // pale backsheet exposed between cells so the array reads at chase distance.
-    ctx.fillStyle = '#bbd1e2';
+    ctx.fillStyle = '#8c9aa6';
     ctx.fillRect(0,0,256,256);
     for (let y=0; y<256; y+=32) for (let x=0; x<256; x+=32) {
       const glass = ctx.createLinearGradient(x,y,x+26,y+32);
-      glass.addColorStop(0, rng() > .5 ? '#254f93' : '#3064a4');
-      glass.addColorStop(1,'#081c43');
+      glass.addColorStop(0, rng() > .5 ? '#14233f' : '#182a4a');
+      glass.addColorStop(1,'#0a1224');
       ctx.fillStyle=glass;
       ctx.beginPath();
       for (const [u,v] of [[4,1],[28,1],[31,4],[31,28],[28,31],[4,31],[1,28],[1,4]])
         ctx.lineTo(x+u,y+v);
       ctx.fill();
-      ctx.fillStyle='#9abde999';
+      ctx.fillStyle='#8fa3b866';
       for (const u of [10,21]) ctx.fillRect(x+u,y+1,1,30);
       ctx.fillStyle='#98bef933';
       for (let v=4;v<30;v+=3) ctx.fillRect(x+2,y+v,28,1);
@@ -229,348 +229,27 @@ export function batch(group: T.Group) {
   }
   return group;
 }
-export function createTruck() {
-  const root = new T.Group(),
-    fixed = new T.Group();
-  root.add(fixed);
-  const ivory = material('#f2e6c9', 0.27, 0.31),
-    dark = material('#162422', 0.66, 0.2),
-    rubber = material('#151917', 0.94),
-    steel = material('#84958e', 0.24, 0.85),
-    glass = material('#324e51', 0.1, 0.55),
-    dirt = material('#756950', 0.96),
-    teal = material('#267f70', 0.4, 0.2),
-    seat = material('#393c32');
-  glass.envMapIntensity = 1.7;
-  // Cross sections shape the bonnet and body; glass follows the cab's raked pillars.
-  const loft = (sections: number[][], mat: T.Material) => {
-    const vertices: number[] = [],
-      indices: number[] = [];
-    for (const [z, w, bottom, top] of sections) {
-      const bevel = 0.065;
-      for (const [x, y] of [
-        [-w + bevel, bottom],
-        [-w, bottom + bevel],
-        [-w, top - bevel],
-        [-w + bevel, top],
-        [w - bevel, top],
-        [w, top - bevel],
-        [w, bottom + bevel],
-        [w - bevel, bottom],
-      ])
-        vertices.push(x, y, z);
-    }
-    for (let j = 0; j < sections.length - 1; j++)
-      for (let i = 0; i < 8; i++) {
-        const a = j * 8 + i,
-          b = j * 8 + ((i + 1) % 8);
-        indices.push(a, a + 8, b, b, a + 8, b + 8);
-      }
-    for (let i = 1; i < 7; i++) {
-      indices.push(0, i, i + 1);
-      const a = (sections.length - 1) * 8;
-      indices.push(a, a + i + 1, a + i);
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    return mesh(g, mat, fixed);
-  };
-  const quad = (
-    points: number[][],
-    mat: T.Material,
-    parent: T.Object3D = fixed,
-  ) => {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
-    g.computeVertexNormals();
-    const o = mesh(g, mat, parent);
-    o.material.side = T.DoubleSide;
-    return o;
-  };
-  box(fixed, dark, 0, -0.2, 0, 1.52, 0.21, 4.3, 0.04);
-  loft(
-    [
-      [-2.29, 0.83, -0.13, 0.36],
-      [-1.9, 0.89, -0.18, 0.42],
-      [-0.78, 0.9, -0.18, 0.6],
-      [0.9, 0.89, -0.15, 0.63],
-      [2.06, 0.85, -0.1, 0.6],
-      [2.3, 0.77, 0.02, 0.5],
-    ],
-    ivory,
-  );
-  loft(
-    [
-      [0.88, 0.88, 0.56, 0.84],
-      [1.32, 0.89, 0.52, 0.78],
-      [2.14, 0.81, 0.5, 0.68],
-      [2.29, 0.73, 0.4, 0.53],
-    ],
-    ivory,
-  );
-  box(fixed, dark, 0, 0.48, -1.62, 1.57, 0.08, 1.22);
-  for (const side of [-1, 1]) {
-    box(fixed, ivory, side * 0.85, 0.65, -1.64, 0.14, 0.4, 1.3, 0.045);
-    box(fixed, dark, side * 0.86, 0.875, -1.64, 0.15, 0.045, 1.38, 0.02);
-  }
-  const tailgate = new T.Group();
-  tailgate.position.set(0, 0.425, -2.25);
-  root.add(tailgate);
-  box(tailgate, ivory, 0, 0.215, 0, 1.75, 0.43, 0.1, 0.045);
-  box(fixed, ivory, 0, 1.45, -0.1, 1.72, 0.11, 1.56, 0.055);
-  box(fixed, dark, 0, 0.79, -0.16, 1.54, 0.08, 1.6);
-  quad(
-    [
-      [-0.78, 0.88, 1.02],
-      [0.78, 0.88, 1.02],
-      [0.74, 1.41, 0.63],
-      [-0.74, 1.41, 0.63],
-    ],
-    glass,
-  );
-  quad(
-    [
-      [0.78, 0.85, -0.95],
-      [-0.78, 0.85, -0.95],
-      [-0.75, 1.41, -0.84],
-      [0.75, 1.41, -0.84],
-    ],
-    glass,
-  );
-  for (const side of [-1, 1]) {
-    const x = side * 0.862;
-    quad(
-      [
-        [x, 0.84, -0.85],
-        [x, 0.84, 0.91],
-        [side * 0.77, 1.4, 0.61],
-        [side * 0.77, 1.4, -0.78],
-      ],
-      glass,
-    );
-    for (const [z1, y1, z2, y2] of [
-      [0.98, 0.8, 0.64, 1.45],
-      [-0.94, 0.8, -0.84, 1.45],
-      [-0.04, 0.8, -0.04, 1.45],
-    ]) {
-      const a = new T.Vector3(side * 0.84, y1, z1),
-        b = new T.Vector3(side * 0.79, y2, z2),
-        length = a.distanceTo(b);
-      const pillar = cylinder(
-        fixed,
-        ivory,
-        (a.x + b.x) / 2,
-        (a.y + b.y) / 2,
-        (a.z + b.z) / 2,
-        0.04,
-        0.044,
-        length,
-        6,
-      );
-      pillar.quaternion.setFromUnitVectors(
-        new T.Vector3(0, 1, 0),
-        b.sub(a).normalize(),
-      );
-    }
-    for (const z of [-0.51, 0.45]) {
-      box(fixed, dark, side * 0.905, 0.5, z, 0.022, 0.47, 0.77, 0.012);
-      box(fixed, ivory, side * 0.917, 0.52, z, 0.025, 0.43, 0.73, 0.025);
-      box(fixed, steel, side * 0.942, 0.66, z - 0.2, 0.036, 0.04, 0.14, 0.016);
-    }
-    box(fixed, teal, side * 0.937, 0.47, 0.48, 0.027, 0.2, 0.36, 0.018);
-    box(fixed, steel, side * 1.02, -0.1, -0.04, 0.21, 0.08, 1.45, 0.025);
-    box(fixed, dark, side * 0.99, 0.96, 0.83, 0.24, 0.13, 0.11, 0.045);
-    box(fixed, steel, side * 1.11, 0.97, 0.82, 0.018, 0.095, 0.078, 0.008);
-    for (const z of [1.25, -1.3]) {
-      const arch = new T.TorusGeometry(0.52, 0.062, 6, 24, Math.PI);
-      const trim = mesh(arch, dark, fixed, side * 0.96, -0.35, z);
-      trim.rotation.y = Math.PI / 2;
-      for (let j = 0; j < 9; j++) {
-        const a = (j / 8) * Math.PI;
-        sphere(
-          fixed,
-          steel,
-          side * 1.019,
-          -0.35 + Math.sin(a) * 0.52,
-          z + Math.cos(a) * 0.52,
-          0.017,
-        );
-      }
-      box(fixed, rubber, side * 0.86, -0.36, z - 0.52, 0.24, 0.42, 0.035);
-    }
-    box(fixed, dirt, side * 0.934, -0.025, -0.05, 0.018, 0.08, 3.95);
-  }
-  box(fixed, dark, 0, 0.29, 2.3, 1.86, 0.25, 0.21, 0.055);
-  box(fixed, steel, 0, 0.25, -2.39, 1.91, 0.14, 0.19, 0.035);
-  box(fixed, dark, 0, 0.61, 2.265, 0.95, 0.19, 0.038, 0.02);
-  for (let i = 0; i < 9; i++)
-    box(fixed, steel, (i - 4) * 0.097, 0.61, 2.293, 0.027, 0.145, 0.02, 0.008);
-  box(fixed, steel, 0, 0.12, 2.43, 0.57, 0.14, 0.08, 0.025);
-  box(fixed, dark, 0, 0.06, 2.45, 0.24, 0.1, 0.08, 0.02);
-  box(
-    tailgate,
-    label('LET THERE BE LIGHT', '#eff1df', '#25665b', 512, 96),
-    0,
-    0.235,
-    -0.062,
-    1.05,
-    0.19,
-    0.014,
-  );
-  box(
-    fixed,
-    label('GSL  •  02', '#273a37', '#d5d4b9', 256, 64),
-    0,
-    0.23,
-    -2.5,
-    0.57,
-    0.13,
-    0.01,
-  );
-  const headlights = material('#fff2d1', 0.16);
-  headlights.emissive.set('#ffe7b7');
-  headlights.emissiveIntensity = 2.5;
-  const tail = material('#70190e', 0.23);
-  tail.emissive.set('#ef3219');
-  tail.emissiveIntensity = 0.7;
-  for (const side of [-1, 1]) {
-    box(fixed, headlights, side * 0.67, 0.62, 2.277, 0.37, 0.155, 0.04, 0.035);
-    box(fixed, tail, side * 0.766, 0.61, -2.315, 0.17, 0.28, 0.035, 0.023);
-    box(fixed, steel, side * 0.766, 0.59, -2.34, 0.17, 0.05, 0.02);
-    box(fixed, seat, side * 0.4, 0.97, -0.15, 0.44, 0.48, 0.22, 0.055);
-    box(fixed, seat, side * 0.4, 0.74, 0.05, 0.43, 0.14, 0.52, 0.05);
-    for (const z of [-0.76, 0.56])
-      box(fixed, steel, side * 0.65, 1.54, z, 0.055, 0.08, 0.07);
-    box(fixed, dark, side * 0.65, 1.61, -0.1, 0.065, 0.06, 1.57, 0.022);
-  }
-  box(fixed, dark, 0, 1.63, -0.1, 1.46, 0.06, 0.07, 0.02);
-  box(fixed, dark, 0, 0.85, 0.8, 1.48, 0.18, 0.27, 0.04);
-  sphere(fixed, material('#80563a'), -0.4, 1.22, 0.05, 0.13, 1, 1.2, 1);
-  box(fixed, teal, -0.4, 0.98, 0.01, 0.36, 0.33, 0.24, 0.06);
-  const sw = mesh(
-    new T.TorusGeometry(0.17, 0.023, 6, 20),
-    dark,
-    fixed,
-    -0.4,
-    0.91,
-    0.57,
-  );
-  sw.rotation.x = 0.4;
-  const wipers: T.Group[] = [];
-  for (const x of [-0.5, 0.28]) {
-    const g = new T.Group();
-    g.position.set(x, 0.86, 1.04);
-    g.rotation.x = -0.64;
-    root.add(g);
-    box(g, dark, 0, 0.22, 0, 0.018, 0.44, 0.018);
-    box(g, rubber, 0, 0.42, 0, 0.36, 0.026, 0.024);
-    wipers.push(g);
-  }
-  for (const side of [-1, 1]) {
-    box(fixed, steel, side * 0.77, 1.12, -1.64, 0.065, 0.48, 0.07);
-    box(fixed, steel, side * 0.77, 1.36, -1.64, 0.075, 0.06, 1.3);
-  }
-  // Recovery hooks, side flashes, cab lights and the padded load cradle.
-  const amber = material('#ffae32', .43);
+/** The delivery truck: the modelled pickup with its solar kit aboard. */
+export function createTruck(light: boolean, pickup: PickupBuilder) {
+  const root = new T.Group();
+  const built = pickup(root, light);
+  const amber = material('#ffae32', 0.43);
   amber.emissive.set('#8e3606');
-  for (const sign of [-1,1]) {
-    box(fixed,teal,sign*.929,.34,-.1,.026,.125,1.89);
-    box(fixed,amber,sign*.929,.43,-.1,.026,.024,1.89);
-    box(fixed,dark,sign*.72,.2,-2.47,.28,.19,.1,.03);
-    const hook = mesh(new T.TorusGeometry(.072,.018,6,14),amber,fixed,sign*.72,.12,-2.535);
-    hook.rotation.x=.38;
-    box(fixed,amber,sign*.768,.782,-2.332,.16,.048,.024);
-    box(fixed,steel,sign*.68,1.16,-1.38,.065,1.28,.07).rotation.x=.68;
-    box(fixed,dark,sign*.68,1.6,-1.03,.11,.12,.14);
-    box(tailgate,teal,sign*.6,.235,-.064,.12,.19,.012);
-  }
-  box(tailgate,dark,0,.375,-.064,.31,.052,.028,.009);
-  box(fixed,dark,0,1.63,.54,1.43,.13,.12,.022);
-  for(let i=-3;i<=3;i++) box(fixed,headlights,i*.185,1.63,.61,.145,.07,.025);
-  batch(fixed);
-  batch(tailgate);
-  const wheels: T.Group[] = [],
-    tires: T.Group[] = [];
-  for (const z of [1.25, -1.3])
-    for (const x of [-0.96, 0.96]) {
-      const pivot = new T.Group(),
-        spin = new T.Group();
-      pivot.position.set(x, -0.4, z);
-      pivot.add(spin);
-      root.add(pivot);
-      const tyre = mesh(
-        new T.TorusGeometry(0.326, 0.103, 12, 40),
-        rubber,
-        spin,
-      );
-      tyre.rotation.y = Math.PI / 2;
-      const wall = cylinder(spin, rubber, 0, 0, 0, 0.406, 0.406, 0.23, 40);
-      wall.rotation.z = Math.PI / 2;
-      const hub = cylinder(spin, dark, 0, 0, 0, 0.246, 0.246, 0.25, 32);
-      hub.rotation.z = Math.PI / 2;
-      const rim = mesh(
-        new T.TorusGeometry(0.23, 0.023, 6, 32),
-        steel,
-        spin,
-        Math.sign(x) * 0.139,
-        0,
-        0,
-      );
-      rim.rotation.y = Math.PI / 2;
-      for (let j = 0; j < 6; j++) {
-        const a = (j * Math.PI) / 3;
-        const spoke = box(
-          spin,
-          steel,
-          Math.sign(x) * 0.145,
-          Math.sin(a) * 0.12,
-          Math.cos(a) * 0.12,
-          0.038,
-          0.07,
-          0.22,
-          0.018,
-        );
-        spoke.rotation.x = -a;
-        sphere(
-          spin,
-          steel,
-          Math.sign(x) * 0.169,
-          Math.sin(a) * 0.062,
-          Math.cos(a) * 0.062,
-          0.023,
-        );
-      }
-      for (let j = 0; j < 36; j++)
-        for (const side of [-1, 1]) {
-          const a = ((j + side * 0.18) * Math.PI) / 18;
-          const tread = box(
-            spin,
-            rubber,
-            side * 0.071,
-            Math.sin(a) * 0.418,
-            Math.cos(a) * 0.418,
-            0.11,
-            0.022,
-            0.052,
-            0.007,
-          );
-          tread.rotation.x = -a;
-        }
-      batch(spin);
-      wheels.push(pivot);
-      tires.push(spin);
-    }
+  const load = createCargo(root, material('#84958e', 0.24, 0.85), material('#162422', 0.66, 0.2), material('#267f70', 0.4, 0.2), amber);
+  return { root, ...load, ...built };
+}
+type PickupBody = { paint: T.Color; lamps: T.Vector3; dust: { value: number } };
+export type PickupBuilder = (root: T.Group, light: boolean) => { headlights: T.MeshStandardMaterial; tail: T.MeshStandardMaterial; wheels: T.Group[]; tires: T.Group[]; tailgate: T.Group; wipers: T.Group[]; body: PickupBody };
+/** The solar panels, battery and their frame: lifted off the truck as one load at the clinic. */
+function createCargo(root: T.Group, steel: T.MeshStandardMaterial, dark: T.MeshStandardMaterial, teal: T.MeshStandardMaterial, amber: T.MeshStandardMaterial) {
   const cargo = new T.Group();
   root.add(cargo);
-  const panelMat = material('#d6e8ff', .25, .22);
+  const panelMat = material('#ffffff', .16, .35);
   panelMat.map = texture('panel');
   panelMat.emissiveMap = panelMat.map;
   panelMat.emissive.set('#9acaff');
-  panelMat.emissiveIntensity = .42;
-  panelMat.envMapIntensity = .52;
+  panelMat.emissiveIntensity = .03;
+  panelMat.envMapIntensity = 1.1;
   const rack = new T.Group();
   rack.rotation.x = -.81;
   rack.position.set(0,1.29,-1.58);
@@ -597,18 +276,7 @@ export function createTruck() {
   box(cargo, teal, 0, -.54, -.235, 0.35, 0.16, 0.013);
   batch(cargo);
   cargo.add(batch(rack));
-  return {
-    root,
-    wheels,
-    tires,
-    cargo,
-    rack,
-    headlights,
-    tail,
-    panelMat,
-    wipers,
-    tailgate,
-  };
+  return { cargo, rack, panelMat };
 }
 let sharedPerson: T.MeshStandardMaterial | null = null;
 /** Every built-in figure shares one vertex-coloured material. */

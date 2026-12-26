@@ -26,10 +26,18 @@
             "$connection": {
               ".write": "auth != null && auth.uid == $sender && $sender != $recipient",
               ".validate": "newData.hasChildren(['at', 'step', 'question'])",
-              "at": { ".validate": "newData.val() == now" },
-              "step": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
-              "question": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
-              "$other": { ".validate": false }
+              "at": {
+                ".validate": "newData.val() == now"
+              },
+              "step": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+              },
+              "question": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
         }
@@ -201,6 +209,166 @@
             "$other": {
               ".validate": false
             }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "lightRace": {
+      "rooms": {
+        "$code": {
+          ".write": "$code.matches(/^[A-Z]{4}$/) && newData.child('pub/created').val() === now && newData.child('pub/host').isString() && newData.child('sec/pk/' + newData.child('pub/host').val()).isString() && (!data.exists() || data.child('pub/created').val() < now - 14400000)",
+          ".validate": "newData.hasChildren(['pub', 'sec'])",
+          "pub": {
+            ".read": true,
+            ".validate": "newData.hasChildren(['host', 'created', 'cfg', 'state'])",
+            "host": {
+              ".write": "newData.isString() && newData.parent().parent().child('sec/in/' + newData.val()).isString() && newData.parent().parent().child('sec/in/' + newData.val()).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + newData.val()).val() && newData.parent().parent().child('pub/players/' + newData.val()).exists() && root.child('lightRace/rooms/' + $code).child('pub/players/' + data.val() + '/on').val() !== true",
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{12}$/)"
+            },
+            "created": {
+              ".validate": "newData.val() === now"
+            },
+            "cfg": {
+              ".write": "root.child('lightRace/rooms/' + $code).child('pub/host').isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val()",
+              ".validate": "newData.hasChildren(['track', 'open', 'ai', 'skill', 'max'])",
+              "track": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,16}$/)"
+              },
+              "open": {
+                ".validate": "newData.isBoolean()"
+              },
+              "ai": {
+                ".validate": "newData.isBoolean()"
+              },
+              "skill": {
+                ".validate": "newData.isString() && newData.val().matches(/^(easy|normal|hard)$/)"
+              },
+              "max": {
+                ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "state": {
+              ".write": "root.child('lightRace/rooms/' + $code).child('pub/host').isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val()",
+              ".validate": "newData.hasChildren(['phase', 'heat', 'seed', 'track'])",
+              "phase": {
+                ".validate": "newData.isString() && newData.val().matches(/^(lobby|race)$/)"
+              },
+              "heat": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999"
+              },
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999999999999"
+              },
+              "seed": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+              },
+              "grid": {
+                ".validate": "newData.isString() && newData.val().length <= 110"
+              },
+              "track": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,16}$/)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "players": {
+              "$pid": {
+                ".write": "(newData.parent().parent().parent().child('sec/in/' + $pid).isString() && newData.parent().parent().parent().child('sec/in/' + $pid).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + $pid).val()) || (newData.parent().parent().parent().child('sec/bye/' + $pid).isString() && newData.parent().parent().parent().child('sec/bye/' + $pid).val() !== root.child('lightRace/rooms/' + $code).child('sec/bye/' + $pid).val()) || (data.exists() && newData.exists() && root.child('lightRace/rooms/' + $code).child('pub/host').isString() && newData.parent().parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).isString() && newData.parent().parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val())",
+                ".validate": "newData.hasChildren(['name', 'color', 'at']) && $pid.matches(/^[A-Za-z0-9]{12}$/)",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+                },
+                "color": {
+                  ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+                },
+                "at": {
+                  ".validate": "newData.isNumber() && newData.val() <= now"
+                },
+                "on": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "left": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "wins": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "live": {
+              "$pid": {
+                ".write": "newData.parent().parent().parent().child('sec/in/' + $pid).isString() && newData.parent().parent().parent().child('sec/in/' + $pid).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + $pid).val() && root.child('lightRace/rooms/' + $code).child('pub/players/' + $pid).exists()",
+                ".validate": "newData.isString() && newData.val().length <= 700"
+              }
+            },
+            "done": {
+              ".write": "!newData.exists() && root.child('lightRace/rooms/' + $code).child('pub/host').isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).isString() && newData.parent().parent().child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + root.child('lightRace/rooms/' + $code).child('pub/host').val()).val()",
+              "$pid": {
+                ".write": "newData.parent().parent().parent().child('sec/in/' + $pid).isString() && newData.parent().parent().parent().child('sec/in/' + $pid).val() !== root.child('lightRace/rooms/' + $code).child('sec/in/' + $pid).val() && root.child('lightRace/rooms/' + $code).child('pub/players/' + $pid).exists()",
+                ".validate": "newData.hasChildren(['heat', 'time'])",
+                "heat": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999"
+                },
+                "time": {
+                  ".validate": "newData.isNumber() && newData.val() >= 20 && newData.val() <= 900"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "sec": {
+            "pk": {
+              "$pid": {
+                ".write": "!data.exists() && newData.exists()",
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{32}$/) && $pid.matches(/^[A-Za-z0-9]{12}$/)"
+              }
+            },
+            "in": {
+              "$pid": {
+                ".write": "newData.isString() && newData.parent().parent().child('pk/' + $pid).isString() && newData.val().beginsWith(newData.parent().parent().child('pk/' + $pid).val() + '.') && (!data.exists() || newData.val() > data.val())",
+                ".validate": "newData.isString() && newData.val().length === 49 && $pid.matches(/^[A-Za-z0-9]{12}$/)"
+              }
+            },
+            "bye": {
+              "$pid": {
+                ".write": "newData.isString() && newData.parent().parent().child('pk/' + $pid).isString() && newData.val().beginsWith(newData.parent().parent().child('pk/' + $pid).val() + '.') && (!data.exists() || newData.val() > data.val())",
+                ".validate": "newData.isString() && newData.val().length === 49 && $pid.matches(/^[A-Za-z0-9]{12}$/)"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "open": {
+        ".read": true,
+        "$code": {
+          ".write": "newData.parent().parent().child('rooms/' + $code + '/pub/created').val() === now || (root.child('lightRace/rooms/' + $code + '/pub/host').isString() && newData.parent().parent().child('rooms/' + $code + '/sec/in/' + root.child('lightRace/rooms/' + $code + '/pub/host').val()).val() !== root.child('lightRace/rooms/' + $code + '/sec/in/' + root.child('lightRace/rooms/' + $code + '/pub/host').val()).val()) || (!newData.exists() && data.child('at').val() < now - 120000)",
+          ".validate": "newData.hasChildren(['at', 'n'])",
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8"
           },
           "$other": {
             ".validate": false

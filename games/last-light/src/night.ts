@@ -71,7 +71,13 @@ export const LOOKS: ChapterLook[] = [
   { name: 'Highland nightfall', from: 3.5, to: -13, azimuth: 0.6, cloud: 0.5, storm: 0.35, haze: 1.25, mist: 1, lush: 0.55 },
   { name: 'Storm sunset', from: 7, to: -13, azimuth: 0.5, cloud: 0.82, storm: 0.85, haze: 1.1, mist: 0.8, lush: 0.85 },
 ];
-export const chapterLook = (m: Mission) => LOOKS[m.id] ?? LOOKS[0];
+const raceLooks = new WeakMap<Mission, ChapterLook>();
+export const chapterLook = (m: Mission): ChapterLook => {
+  if (!m.race) return LOOKS[m.id] ?? LOOKS[0];
+  let look = raceLooks.get(m);
+  if (!look) raceLooks.set(m, (look = { ...LOOKS[m.id], ...m.race.look }));
+  return look;
+};
 /** Sun elevation (degrees) along the route. Most of the fall happens late. */
 export function sunElevation(m: Mission, progress: number) {
   const look = chapterLook(m);

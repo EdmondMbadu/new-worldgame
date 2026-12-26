@@ -327,7 +327,7 @@ export class Soundtrack {
       );
     }
     this.windGain.gain.setTargetAtTime(
-      active ? 0.02 + Math.pow(v / 22, 2) * 0.18 : 0,
+      active ? 0.02 + Math.pow(Math.min(v, 30) / 22, 2) * 0.18 : 0,
       c.currentTime,
       0.15,
     );

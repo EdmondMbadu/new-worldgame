@@ -1,120 +1,8 @@
 import * as T from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 
-/** Screen-space light shafts from bright sky pixels toward the sun. */
-class SunShaftsPass extends Pass {
-  quad: FullScreenQuad;
-  material: T.ShaderMaterial;
-  constructor() {
-    super();
-    this.material = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        tDepth: { value: null },
-        uSun: { value: new T.Vector2(0.5, 0.5) },
-        uStrength: { value: 0 },
-        uTint: { value: new T.Color('#ffc080') },
-      },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `
-        uniform sampler2D tDiffuse, tDepth; uniform vec2 uSun; uniform float uStrength; uniform vec3 uTint;
-        varying vec2 vUv;
-        void main(){
-          vec4 base = texture2D(tDiffuse, vUv);
-          if (uStrength <= 0.001) { gl_FragColor = base; return; }
-          const int N = 18;
-          vec2 delta = (uSun - vUv) / float(N) * 0.9;
-          vec2 uv = vUv + delta * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
-          float decay = 1.0; vec3 acc = vec3(0.);
-          for (int i = 0; i < N; i++) {
-            uv += delta;
-            vec2 c = clamp(uv, vec2(0.001), vec2(0.999));
-            float sky = step(0.99995, texture2D(tDepth, c).x);
-            vec3 s = texture2D(tDiffuse, c).rgb;
-            float l = max(dot(s, vec3(0.3, 0.55, 0.15)) - 0.7, 0.);
-            acc += sky * min(s * l, vec3(3.)) * decay;
-            decay *= 0.912;
-          }
-          base.rgb += acc / float(N) * uStrength * uTint;
-          gl_FragColor = base;
-        }`,
-    });
-    this.quad = new FullScreenQuad(this.material);
-  }
-  render(renderer: T.WebGLRenderer, writeBuffer: T.WebGLRenderTarget, readBuffer: T.WebGLRenderTarget) {
-    this.material.uniforms.tDiffuse.value = readBuffer.texture;
-    this.material.uniforms.tDepth.value = readBuffer.depthTexture;
-    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-    this.quad.render(renderer);
-  }
-  dispose() {
-    this.material.dispose();
-    this.quad.dispose();
-  }
-}
-
-/**
- * Filmic grade in linear HDR: log-space contrast, saturation with vibrance
- * (muted colours lift more than vivid ones), warm highlights, cool shadows,
- * vignette and grain.
- */
-class GradePass extends Pass {
-  quad: FullScreenQuad;
-  material: T.ShaderMaterial;
-  constructor() {
-    super();
-    this.material = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        uSat: { value: 1.12 },
-        uContrast: { value: 1.12 },
-        uVibrance: { value: 0.25 },
-        uVignette: { value: 0.35 },
-        uGrain: { value: 0.004 },
-        uWarm: { value: 1 },
-        uAberration: { value: 0 },
-      },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `
-        uniform sampler2D tDiffuse; uniform float uSat, uContrast, uVibrance, uVignette, uGrain, uWarm, uAberration;
-        varying vec2 vUv;
-        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-        void main(){
-          vec2 off = (vUv - 0.5) * uAberration;
-          vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
-          // Contrast around mid-grey in log space: deeper shadows, crisper midtones.
-          col = pow(max(col, vec3(0.)) / 0.18, vec3(uContrast)) * 0.18;
-          float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          float hi = max(col.r, max(col.g, col.b)), lo = min(col.r, min(col.g, col.b));
-          float chroma = (hi - lo) / max(hi, 1e-4);
-          col = mix(vec3(l), col, uSat + uVibrance * (1. - chroma));
-          vec3 shadowTint = vec3(0.9, 0.97, 1.08);
-          vec3 lightTint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), uWarm);
-          col *= mix(shadowTint, lightTint, smoothstep(0.02, 0.6, l));
-          vec2 q = (vUv - 0.5) * vec2(1.0, 0.82);
-          col *= mix(1.0, smoothstep(0.95, 0.2, length(q) * 1.25), uVignette);
-          col += (hash(vUv * 811.) - 0.5) * uGrain * (0.25 + sqrt(max(l, 0.)));
-          gl_FragColor = vec4(max(col, 0.), 1.);
-        }`,
-    });
-    this.quad = new FullScreenQuad(this.material);
-  }
-  render(renderer: T.WebGLRenderer, writeBuffer: T.WebGLRenderTarget, readBuffer: T.WebGLRenderTarget) {
-    this.material.uniforms.tDiffuse.value = readBuffer.texture;
-    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-    this.quad.render(renderer);
-  }
-  dispose() {
-    this.material.dispose();
-    this.quad.dispose();
-  }
-}
-
+export type PostOptions = { msaa: number; shafts: boolean; bloom: boolean; ao: boolean };
 export type PostFrame = {
   dt: number;
   sun: T.Vector3;
@@ -124,98 +12,171 @@ export type PostFrame = {
   impact: number;
   /** Cinematic interiors: 1 = normal, lower = softer bloom around practical lights. */
   bloomScale?: number;
+  /** 0 at rest → 1 flat out: streaks the edges of the frame, never the truck. */
+  rush?: number;
 };
+const VERTEX = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const shader = (uniforms: Record<string, unknown>, fragmentShader: string) =>
+  new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])), vertexShader: VERTEX, fragmentShader: 'precision highp float; varying vec2 vUv;\n' + fragmentShader });
 
-// Bloom is already a soft image. Its five blur levels can use smaller
-// targets without lowering the resolution of the scene or the instruments.
-class SoftBloom extends UnrealBloomPass {
-  override setSize(width: number, height: number) {
-    super.setSize(Math.max(32, Math.round(width*.67)), Math.max(32, Math.round(height*.67)));
-  }
-}
-
+/**
+ * Everything between the lit scene and the screen, in as few full-size passes
+ * as it can be: contact shadows, bloom and light shafts work on small copies,
+ * then one pass combines them with the grade and a photographic tone curve,
+ * and a last one smooths edges while scaling to the display.
+ */
 export class PostFX {
-  composer: EffectComposer;
-  private bloom: UnrealBloomPass | null = null;
-  private shafts: SunShaftsPass | null = null;
-  private grade: GradePass;
-  private fxaa: FXAAPass | null = null;
-  private projected = new T.Vector3();
-  private forward = new T.Vector3();
-  constructor(
-    private renderer: T.WebGLRenderer,
-    scene: T.Scene,
-    private camera: T.PerspectiveCamera,
-    options: { msaa: number; shafts: boolean; bloom: boolean },
-  ) {
-    const size = renderer.getDrawingBufferSize(new T.Vector2());
-    const target = new T.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), {
-      type: T.HalfFloatType,
-      samples: options.msaa,
-    });
-    // Sun shafts read scene depth.
-    if (options.shafts) {
-      target.depthTexture = new T.DepthTexture(Math.max(1, size.x), Math.max(1, size.y));
-      target.depthTexture.type = T.UnsignedIntType;
-    }
-    this.composer = new EffectComposer(renderer, target);
-    this.composer.setPixelRatio(1);
-    this.composer.addPass(new RenderPass(scene, camera));
-    if (options.shafts) {
-      this.shafts = new SunShaftsPass();
-      this.composer.addPass(this.shafts);
-    }
-    if (options.bloom) {
-      this.bloom = new SoftBloom(new T.Vector2(size.x / 2, size.y / 2), 0.4, 0.55, 0.92);
-      this.composer.addPass(this.bloom);
-    }
-    this.grade = new GradePass();
-    this.composer.addPass(this.grade);
-    this.composer.addPass(new OutputPass());
-    // Without multisampling, a cheap edge filter keeps silhouettes clean.
-    if (!options.msaa) {
-      this.fxaa = new FXAAPass();
-      this.composer.addPass(this.fxaa);
-    }
+  /** The scene renders here; shaders are compiled against it. */
+  target: T.WebGLRenderTarget;
+  private quad = new FullScreenQuad();
+  private occlusion: T.WebGLRenderTarget | null = null;
+  private mips: T.WebGLRenderTarget[] = [];
+  private rays: T.WebGLRenderTarget | null = null;
+  private graded: T.WebGLRenderTarget;
+  private ao: T.ShaderMaterial; private pre: T.ShaderMaterial; private down: T.ShaderMaterial; private up: T.ShaderMaterial; private shaft: T.ShaderMaterial; private final: T.ShaderMaterial; private edges: T.ShaderMaterial;
+  private projected = new T.Vector3(); private forward = new T.Vector3();
+  constructor(private renderer: T.WebGLRenderer, private scene: T.Scene, private camera: T.PerspectiveCamera, private options: PostOptions) {
+    const size = renderer.getDrawingBufferSize(new T.Vector2()), w = Math.max(1, size.x), h = Math.max(1, size.y);
+    this.target = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: options.msaa });
+    this.target.depthTexture = new T.DepthTexture(w, h);
+    this.target.depthTexture.type = T.UnsignedIntType;
+    const small = { type: T.HalfFloatType, depthBuffer: false } as const;
+    if (options.ao) this.occlusion = new T.WebGLRenderTarget(1, 1, { type: T.UnsignedByteType, depthBuffer: false });
+    if (options.bloom || options.shafts) for (let i = 0; i < 6; i++) this.mips.push(new T.WebGLRenderTarget(1, 1, small));
+    if (options.shafts) this.rays = new T.WebGLRenderTarget(1, 1, small);
+    this.graded = new T.WebGLRenderTarget(w, h, { type: T.UnsignedByteType, depthBuffer: false });
+    this.ao = shader({ tDepth: null, uProj: new T.Matrix4(), uInv: new T.Matrix4(), uSize: new T.Vector2() }, `
+      uniform sampler2D tDepth; uniform mat4 uProj, uInv; uniform vec2 uSize;
+      vec3 at(vec2 uv){ float z = texture2D(tDepth, uv).x; vec4 p = uInv * vec4(vec3(uv, z) * 2. - 1., 1.); return p.xyz / p.w; }
+      void main(){
+        float raw = texture2D(tDepth, vUv).x; if (raw > .99999) { gl_FragColor = vec4(1.); return; }
+        vec3 p = at(vUv); float fade = 1. - smoothstep(45., 80., -p.z); if (fade <= 0.) { gl_FragColor = vec4(1.); return; }
+        vec2 e = 1. / uSize; vec3 r = at(vUv + vec2(e.x, 0.)) - p, l = p - at(vUv - vec2(e.x, 0.)), u = at(vUv + vec2(0., e.y)) - p, b = p - at(vUv - vec2(0., e.y));
+        vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
+        float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831853, sum = 0., radius = .95;
+        float reach = min(radius * uProj[1][1] * .5 / -p.z, .22);
+        for (int i = 0; i < 9; i++) {
+          float k = (float(i) + .5) / 9., a = turn + float(i) * 2.39996; vec2 q = vUv + vec2(cos(a) * uSize.y / uSize.x, sin(a)) * reach * k;
+          vec3 v = at(q) - p; float d2 = dot(v, v), c = max(dot(v, n) - .02 * -p.z * .1 - .012, 0.) / sqrt(d2 + 1e-4);
+          sum += c * smoothstep(radius * radius * 2.2, 0., d2);
+        }
+        gl_FragColor = vec4(vec3(mix(1., clamp(1. - sum / 9. * 2.1, 0., 1.), fade)), 1.);
+      }`);
+    // The brightest parts, with open sky marked in alpha for the light shafts.
+    this.pre = shader({ tScene: null, tDepth: null, uThreshold: 1, uTexel: new T.Vector2() }, `
+      uniform sampler2D tScene, tDepth; uniform float uThreshold; uniform vec2 uTexel;
+      vec3 bright(vec2 uv){ vec3 c = min(texture2D(tScene, uv).rgb, vec3(24.)); float l = max(c.r, max(c.g, c.b)), k = max(l - uThreshold, 0.); k = k * k / (k + .35); return c * k / max(l, 1e-4) / (1. + l * .12); }
+      void main(){ vec2 e = uTexel; vec3 c = bright(vUv + e * vec2(-.5, -.5)) + bright(vUv + e * vec2(1.5, -.5)) + bright(vUv + e * vec2(-.5, 1.5)) + bright(vUv + e * vec2(1.5, 1.5));
+        gl_FragColor = vec4(c * .25, step(.99999, texture2D(tDepth, vUv).x)); }`);
+    this.down = shader({ tMap: null, uTexel: new T.Vector2() }, `
+      uniform sampler2D tMap; uniform vec2 uTexel;
+      void main(){ vec2 e = uTexel; vec4 c = texture2D(tMap, vUv) * 4.; c += texture2D(tMap, vUv + e * vec2(-1., -1.)) + texture2D(tMap, vUv + e * vec2(1., -1.)) + texture2D(tMap, vUv + e * vec2(-1., 1.)) + texture2D(tMap, vUv + e * vec2(1., 1.)); gl_FragColor = c / 8.; }`);
+    this.up = shader({ tMap: null, tAdd: null, uTexel: new T.Vector2(), uMix: 1 }, `
+      uniform sampler2D tMap, tAdd; uniform vec2 uTexel; uniform float uMix;
+      void main(){ vec2 e = uTexel; vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture2D(tMap, vUv + e * vec2(x, y)).rgb * (2. - abs(float(x))) * (2. - abs(float(y))); gl_FragColor = vec4(texture2D(tAdd, vUv).rgb + c / 16. * uMix, 1.); }`);
+    this.shaft = shader({ tMap: null, uSun: new T.Vector2() }, `
+      uniform sampler2D tMap; uniform vec2 uSun;
+      void main(){ vec2 step_ = (uSun - vUv) / 20. * .92, uv = vUv + step_ * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453); float decay = 1.; vec3 sum = vec3(0.);
+        for (int i = 0; i < 20; i++) { uv += step_; vec4 s = texture2D(tMap, clamp(uv, .002, .998)); sum += min(s.rgb, vec3(2.5)) * s.a * decay; decay *= .925; } gl_FragColor = vec4(sum / 20., 1.); }`);
+    this.final = shader({ tScene: null, tDepth: null, tBloom: null, tRays: null, tAo: null, uAoTexel: new T.Vector2(), uBloom: 0, uRays: 0, uTint: new T.Color(), uExposure: 1, uDark: 0, uImpact: 0, uRush: 0, uTime: 0, uAo: 0, uNearFar: new T.Vector2() }, `
+      uniform sampler2D tScene, tDepth, tBloom, tRays, tAo; uniform vec2 uAoTexel, uNearFar; uniform float uBloom, uRays, uExposure, uDark, uImpact, uRush, uTime, uAo; uniform vec3 uTint;
+      float grain(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+      float metres(vec2 uv){ float z = texture2D(tDepth, uv).x * 2. - 1.; return 2. * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
+      // AgX: highlights roll off to white the way film and good cameras do, instead of clipping to pure orange.
+      vec3 agx(vec3 c){
+        c = mat3(.6274, .0691, .0164, .3293, .9195, .0880, .0433, .0113, .8956) * c;
+        c = mat3(.856627153315983, .137318972929847, .11189821299995, .0951212405381588, .761241990602591, .0767994186031903, .0482516061458583, .101439036467562, .811302368396859) * c;
+        c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0., 1.); vec3 x2 = c * c, x4 = x2 * x2;
+        c = 15.5 * x4 * x2 - 40.14 * x4 * c + 31.96 * x4 - 6.868 * x2 * c + .4298 * x2 + .1191 * c - .00232;
+        // A little more contrast and colour than the neutral curve: a print, not a log scan.
+        c = pow(max(c, 0.), vec3(1.24)); float l = dot(c, vec3(.2126, .7152, .0722)); c = l + (c - l) * 1.30;
+        c = mat3(1.1271005818144368, -.1413297634984383, -.14132976349843826, -.11060664309660323, 1.157823702216272, -.11060664309660294, -.016493938717834573, -.016493938717834257, 1.2519364065950405) * c;
+        c = pow(max(c, 0.), vec3(2.2)); return mat3(1.6605, -.1246, -.0182, -.5876, 1.1329, -.1006, -.0728, -.0083, 1.1187) * c;
+      }
+      void main(){
+        vec2 centre = vUv - .5; float r2 = dot(centre, centre); vec3 c;
+        if (uImpact > .01) { vec2 o = centre * uImpact * .006; c = vec3(texture2D(tScene, vUv + o).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - o).b); } else c = texture2D(tScene, vUv).rgb;
+        if (uRush > .02 && r2 > .03) {
+          // The world streams past at the edges; anything as close as the truck stays sharp.
+          float w = smoothstep(.03, .30, r2) * uRush * smoothstep(9., 13., metres(vUv));
+          if (w > .01) { vec2 o = centre * w * .072; float j = grain(gl_FragCoord.xy) - .5; vec3 s = c; for (int i = 1; i <= 5; i++) s += texture2D(tScene, vUv - o * (float(i) + j) / 5.).rgb; c = s / 6.; }
+        }
+        if (uAo > 0.) { vec2 e = uAoTexel; float a = (texture2D(tAo, vUv + e * vec2(-.75, -.75)).r + texture2D(tAo, vUv + e * vec2(.75, -.75)).r + texture2D(tAo, vUv + e * vec2(-.75, .75)).r + texture2D(tAo, vUv + e * vec2(.75, .75)).r) * .25;
+          float l = dot(c, vec3(.2126, .7152, .0722)); c *= mix(1., mix(a, 1., smoothstep(.35, 1.6, l) * .6), uAo); }
+        c += texture2D(tBloom, vUv).rgb * uBloom; c += texture2D(tRays, vUv).rgb * uTint * uRays;
+        float l = dot(c, vec3(.2126, .7152, .0722));
+        c *= mix(vec3(.95, .99, 1.06), vec3(1.025, 1., .965), smoothstep(.01, .5, l) * (1. - uDark * .8));
+        c *= 1. - smoothstep(.16, .62, r2) * (.36 + uDark * .15);
+        c = agx(c * uExposure); c = clamp(c, 0., 1.);
+        c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+        gl_FragColor = vec4(c + (grain(gl_FragCoord.xy + uTime * 61.) - .5) * .012, 1.);
+      }`);
+    this.edges = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDiffuse: { value: null }, resolution: { value: new T.Vector2() } }, vertexShader: FXAAShader.vertexShader, fragmentShader: FXAAShader.fragmentShader });
+    this.setSize(w, h, 1);
   }
   setSize(width: number, height: number, pixelRatio = this.renderer.getPixelRatio()) {
-    // A custom render target uses a composer pixel ratio of one. Resize
-    // once, in physical pixels, including the bloom and FXAA buffers.
-    this.composer.setSize(Math.max(1,Math.round(width * pixelRatio)), Math.max(1,Math.round(height * pixelRatio)));
+    // Resize once, in physical pixels, including the small working copies.
+    const w = Math.max(1, Math.round(width * pixelRatio)), h = Math.max(1, Math.round(height * pixelRatio));
+    this.target.setSize(w, h); this.graded.setSize(w, h);
+    this.occlusion?.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
+    this.mips.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
+    this.rays?.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2));
+    this.edges.uniforms.resolution.value.set(1 / w, 1 / h);
   }
+  private pass(material: T.ShaderMaterial, target: T.WebGLRenderTarget | null) { this.quad.material = material; this.renderer.setRenderTarget(target); this.quad.render(this.renderer); }
   render(f: PostFrame) {
-    const g = this.grade.material.uniforms;
-    g.uWarm.value = 1 - f.darkness * 0.8;
-    g.uSat.value = 1.1 - f.darkness * 0.12;
-    g.uContrast.value = 1.09 - f.darkness * 0.08;
-    g.uVibrance.value = 0.26 * (1 - f.darkness * 0.7);
-    g.uVignette.value = 0.32 + f.darkness * 0.18;
-    g.uAberration.value = f.impact * 0.006;
-    if (this.bloom) {
-      const scale = f.bloomScale ?? 1;
-      this.bloom.strength = (0.26 + f.darkness * 0.5) * scale;
-      this.bloom.threshold = 1.15 - f.darkness * 0.55 + (1 - scale) * 0.5;
+    const { renderer, target, camera, options } = this, depth = target.depthTexture, auto = renderer.autoClear;
+    renderer.setRenderTarget(target); renderer.autoClear = true; renderer.render(this.scene, camera);
+    renderer.autoClear = false;
+    const u = this.final.uniforms, scale = f.bloomScale ?? 1;
+    if (this.occlusion) {
+      const a = this.ao.uniforms; a.tDepth.value = depth; a.uProj.value.copy(camera.projectionMatrix); a.uInv.value.copy(camera.projectionMatrixInverse); a.uSize.value.set(this.occlusion.width, this.occlusion.height);
+      this.pass(this.ao, this.occlusion);
     }
-    if (this.shafts) {
-      const u = this.shafts.material.uniforms;
-      this.camera.updateMatrixWorld();
-      this.projected.copy(this.camera.position).addScaledVector(f.sun, 1000).project(this.camera);
-      const forward = this.camera.getWorldDirection(this.forward);
-      const facing = Math.max(0, forward.dot(f.sun));
-      u.uSun.value.set(this.projected.x * 0.5 + 0.5, this.projected.y * 0.5 + 0.5);
-      u.uStrength.value = f.shaftStrength * Math.pow(facing, 2.5) * (1 - f.darkness);
-      this.shafts.enabled = u.uStrength.value > .001;
-      u.uTint.value.copy(f.sunColor);
+    let rays = 0;
+    if (this.mips.length) {
+      const p = this.pre.uniforms; p.tScene.value = target.texture; p.tDepth.value = depth; p.uThreshold.value = 1.25 - f.darkness * 0.6 + (1 - scale) * 0.5; p.uTexel.value.set(1 / target.width, 1 / target.height);
+      this.pass(this.pre, this.mips[0]);
+      const step = (from: T.WebGLRenderTarget, to: T.WebGLRenderTarget) => { this.down.uniforms.tMap.value = from.texture; this.down.uniforms.uTexel.value.set(1 / from.width, 1 / from.height); this.pass(this.down, to); };
+      step(this.mips[0], this.mips[1]);
+      if (this.rays) {
+        this.projected.copy(camera.position).addScaledVector(f.sun, 1000).project(camera);
+        const facing = Math.max(0, camera.getWorldDirection(this.forward).dot(f.sun));
+        rays = f.shaftStrength * Math.pow(facing, 2.2) * (1 - f.darkness) * 2.4;
+        if (rays > 0.004) { this.shaft.uniforms.tMap.value = this.mips[1].texture; this.shaft.uniforms.uSun.value.set(this.projected.x * 0.5 + 0.5, this.projected.y * 0.5 + 0.5); this.pass(this.shaft, this.rays); }
+        else rays = 0;
+      }
+      if (options.bloom) {
+        // Down through the halves, back up adding each on the way: a wide, soft, cheap glow.
+        for (let i = 2; i < 6; i++) step(this.mips[i - 1], this.mips[i]);
+        let last = this.mips[5];
+        for (let i = 4; i >= 1; i--) {
+          const s = this.up.uniforms, from = i === 4 ? this.mips[5] : this.scratch(i + 1); s.tMap.value = (i === 4 ? last : from).texture; s.tAdd.value = this.mips[i].texture; s.uTexel.value.set(1 / this.mips[i + 1].width, 1 / this.mips[i + 1].height); s.uMix.value = 0.85;
+          this.pass(this.up, this.scratch(i)); last = this.scratch(i);
+        }
+      }
     }
-    this.composer.render(f.dt);
+    u.tScene.value = target.texture; u.tDepth.value = depth;
+    u.tBloom.value = options.bloom ? this.scratch(1).texture : null; u.uBloom.value = options.bloom ? (0.1 + f.darkness * 0.16) * scale : 0;
+    u.tRays.value = this.rays?.texture ?? null; u.uRays.value = rays; u.uTint.value.copy(f.sunColor);
+    u.tAo.value = this.occlusion?.texture ?? null; u.uAo.value = this.occlusion ? 0.9 : 0; if (this.occlusion) u.uAoTexel.value.set(1 / this.occlusion.width, 1 / this.occlusion.height);
+    u.uExposure.value = renderer.toneMappingExposure * 1.5; u.uDark.value = f.darkness; u.uImpact.value = f.impact; u.uRush.value = f.rush ?? 0; u.uTime.value = (u.uTime.value + f.dt) % 7; u.uNearFar.value.set(camera.near, camera.far);
+    this.pass(this.final, this.graded);
+    this.edges.uniforms.tDiffuse.value = this.graded.texture; this.pass(this.edges, null);
+    renderer.autoClear = auto;
+  }
+  private extra: T.WebGLRenderTarget[] = [];
+  /** Second copy of a mip, since a target cannot be read and written at once. */
+  private scratch(i: number) {
+    const m = this.mips[i]; let t = this.extra[i];
+    if (!t) t = this.extra[i] = new T.WebGLRenderTarget(m.width, m.height, { type: T.HalfFloatType, depthBuffer: false });
+    if (t.width !== m.width || t.height !== m.height) t.setSize(m.width, m.height);
+    return t;
   }
   dispose() {
-    this.composer.dispose();
-    this.bloom?.dispose();
-    this.shafts?.dispose();
-    this.grade.dispose();
-    this.fxaa?.dispose();
-    this.composer.renderTarget1.depthTexture?.dispose();
-    this.composer.renderTarget2.depthTexture?.dispose();
+    for (const t of [this.target, this.graded, this.occlusion, this.rays, ...this.mips, ...this.extra]) t?.dispose();
+    this.target.depthTexture?.dispose();
+    for (const m of [this.ao, this.pre, this.down, this.up, this.shaft, this.final, this.edges]) m.dispose();
+    this.quad.dispose();
   }
 }
