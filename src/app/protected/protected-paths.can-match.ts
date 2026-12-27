@@ -8,7 +8,6 @@ const PROTECTED_PATHS = new Set<string>([
   'discover',
   'start-challenge',
   'join',
-  'whiteboard',
   'team-building',
   'solution-view',
   'solution-preview',

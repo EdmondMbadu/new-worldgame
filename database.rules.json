@@ -70,6 +70,95 @@
         }
       }
     },
+    "boardLive": {
+      "$key": {
+        ".read": "auth != null && $key.length >= 24",
+        "p": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.hasChildren(['n', 't'])",
+            "n": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "i": {
+              ".validate": "newData.isString() && newData.val().length <= 900"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "c": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.hasChildren(['x', 'y'])",
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "t": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "l": {
+              ".validate": "newData.val() == 1"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "s": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.isString() && newData.val().length <= 1600"
+          }
+        },
+        "v": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          }
+        },
+        "d": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.isString() && newData.val().length <= 250000"
+          }
+        },
+        "r": {
+          "$c": {
+            ".write": "auth != null && $key.length >= 24 && $c.beginsWith(auth.uid + '_') && $c.length <= auth.uid.length + 12",
+            ".validate": "newData.child('t').val() == now",
+            "e": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "k": {
+              ".validate": "newData.val() == 'here'"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "play": {
       "rooms": {
         "$code": {

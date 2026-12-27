@@ -7,7 +7,6 @@ import { MiniGameComponent } from '../game/mini-game/mini-game.component';
 import { DiscoverComponent } from '../components/discover/discover.component';
 import { StartChallengeComponent } from '../components/start-challenge/start-challenge.component';
 import { JoinSolutionComponent } from '../components/join-solution/join-solution.component';
-import { WhiteboardComponent } from '../components/whiteboard/whiteboard.component';
 import { TeamBuildingComponent } from '../components/team-building/team-building.component';
 import { SolutionViewComponent } from '../components/solution-view/solution-view.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
@@ -45,11 +44,6 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
   { path: 'join/:id', component: JoinSolutionComponent },
-  {
-    path: 'whiteboard/:id',
-    component: WhiteboardComponent,
-    canActivate: [AuthGuard],
-  },
   {
     path: 'team-building/:id',
     component: TeamBuildingComponent,

@@ -451,6 +451,64 @@ service cloud.firestore {
         );
     }
 
+    // ---- The project whiteboard ----
+    // The board is spread over up to 36 pages (s0 … sz). Each item is one field
+    // of a page, so people working on different items never overwrite each other.
+    // "meta" holds what belongs to the whole board: background, timer, vote.
+    match /solutions/{solutionId}/whiteboard/{pageId} {
+      function project() {
+        return get(/databases/$(database)/documents/solutions/$(solutionId)).data;
+      }
+      function leadsItsClass(solution) {
+        let classId = solution.get('challengePageId', '');
+        return classId is string && classId != ''
+          && exists(/databases/$(database)/documents/challengePages/$(classId))
+          && managesClass(get(/databases/$(database)/documents/challengePages/$(classId)).data);
+      }
+      function managesBoard(solution) {
+        return isCurrentSolutionOwner(solution)
+          || (authEmail() != '' && solution.get('solutionAdminEmails', []).hasAny([authEmail()]))
+          // Projects from before team lists existed are open to every member.
+          || solution.get('teamMemberEmails', []).size() == 0
+          || isPlatformAdmin()
+          || leadsItsClass(solution);
+      }
+      function isOpenBoard() {
+        return exists(/databases/$(database)/documents/solutions/$(solutionId)/whiteboard/meta)
+          && get(/databases/$(database)/documents/solutions/$(solutionId)/whiteboard/meta).data.get('open', false) == true;
+      }
+      function canDraw(solution) {
+        return isSignedIn() && canReadSolution(solution) && (
+          (authEmail() != '' && solution.get('teamMemberEmails', []).hasAny([authEmail()]))
+          || managesBoard(solution)
+          || isOpenBoard()
+        );
+      }
+      function validMeta(next, last) {
+        return next.keys().hasOnly(['v', 'key', 'at', 'by', 'open', 'bg', 'timer', 'vote'])
+          && next.key is string && next.key.size() >= 24 && next.key.size() <= 64
+          && (last.get('key', '') == '' || last.key == next.key)
+          && next.get('open', false) is bool
+          && next.get('bg', 'dots') in ['dots', 'grid', 'lines', 'none']
+          && (next.get('timer', null) == null || (next.timer is map && next.timer.size() <= 3))
+          && (next.get('vote', null) == null || (next.vote is map && next.vote.size() <= 2))
+          && (next.get('open', false) == last.get('open', false) || managesBoard(project()));
+      }
+      function validPage(next) {
+        return next.keys().hasOnly(['els', 'at'])
+          && next.els is map && next.els.size() <= 9000
+          && next.at == request.time;
+      }
+
+      allow read: if isSignedIn() && canReadSolution(project());
+      allow create, update: if (
+          pageId == 'meta'
+            ? validMeta(request.resource.data, resource == null ? {} : resource.data)
+            : pageId.matches('^s[0-9a-z]$') && validPage(request.resource.data)
+        ) && canDraw(project());
+      allow delete: if isPlatformAdmin();
+    }
+
     match /solutions/{solutionId}/strategyReviewRevisions/{revisionId} {
       allow read: if canReadSolution(
         get(/databases/$(database)/documents/solutions/$(solutionId)).data

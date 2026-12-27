@@ -1,100 +1,47 @@
-<!-- Example usage with a dark background and a large whiteboard -->
+<main class="wb" [class.phone]="room.phone()" (mousedown)="hold($event)">
+  <div #stage class="wb-stage" tabindex="0" role="application" [attr.aria-label]="w().canvas"></div>
+  <p class="wb-sr" aria-live="polite">{{ spoken() }}</p>
 
-<!-- Navbar (you can keep your existing code) -->
-<app-navbar 
-  [sideBarSmall]="true" 
-  [sideBarBig]="false" 
-  [email]="this.auth.currentUser.email"
-  [firstName]="this.auth.currentUser.firstName" 
-  [lastName]="this.auth.currentUser.lastName" 
-  path="home" 
-  current=""
-></app-navbar>
+  @if (missing()) {
+    <div class="wb-wait"><h1>{{ w().gone[0] }}</h1><p>{{ w().gone[1] }}</p><a class="wb-go" routerLink="/home">{{ w().gone[2] }}</a></div>
+  } @else if (!room.ready() && (room.status() === 'denied' || room.status() === 'failed')) {
+    <div class="wb-wait" role="alert"><h1>{{ w().shut[0] }}</h1><p>{{ w().shut[1] }}</p>
+      @if (dev) { <p>The access rules in this project are not published yet. In the project folder, run:<br><code>firebase deploy --only firestore:rules,database</code></p> }
+      <button type="button" class="wb-go" (click)="room.sync.start()">{{ w().shut[2] }}</button></div>
+  } @else if (!room.ready()) {
+    <div class="wb-wait" role="status"><i></i><p>{{ room.status() === 'loading' ? w().loading : w().status[room.status()] }}</p></div>
+  }
 
-<!-- Dark background container -->
-<div class="min-h-screen overflow-x-hidden dark:bg-slate-900">
-
-  <!-- Centered content -->
-  <div class="mt-20 flex flex-col items-center p-3 sm:p-4">
-    <div class="w-full max-w-5xl flex justify-center sm:justify-end mb-4">
-      <a
-        [routerLink]="['/dashboard', solutionId]"
-        class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:text-blue-800 dark:border-blue-700 dark:bg-slate-800 dark:text-blue-200 dark:hover:border-blue-500"
-      >
-        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-        Back to Dashboard
-      </a>
-    </div>
-
-    <!-- Toolbar -->
-    <div class="flex flex-wrap justify-center gap-4 mb-4 text-gray-800 dark:text-gray-200">
-      <!-- Color Picker -->
-      <div class="flex items-center gap-2">
-        <label for="colorPicker" class="text-sm font-medium">Color:</label>
-        <input
-          id="colorPicker"
-          type="color"
-          [value]="currentColor"
-          (input)="changeColor($any($event.target).value)"
-          class="w-10 h-10 p-0 border-none cursor-pointer"
-        />
+  @if (started()) {
+    @if (!show()) {
+      <wb-head />
+      @if (room.ready()) { <wb-tools /> <wb-map /> <wb-style /> }
+      <wb-talk />
+      <wb-panels />
+      @if (empty()) {
+        <section class="wb-start" [attr.aria-label]="w().empty.title">
+          <h2>{{ w().empty.title }}</h2><p>{{ w().empty.text }}</p>
+          <div><button type="button" class="wb-go" (click)="room.addNote()">{{ w().empty.note }}</button>
+          @for (k of starters; track k) { <button type="button" class="wb-ghost" (click)="room.use(k)">{{ w().templates[k] }}</button> }
+          <button type="button" class="wb-ghost" (click)="room.open('templates')">{{ w().empty.all }}</button></div>
+        </section>
+      }
+    } @else {
+      <div class="wb-show wb-panel" role="group" [attr.aria-label]="w().present">
+        <button type="button" class="wb-b" [disabled]="show()!.i === 1" [attr.aria-label]="w().previous" (click)="slide(-1)"><wb-icon name="back" /></button>
+        <span aria-live="polite">{{ room.fill(w().slide, { i: show()!.i, n: show()!.n }) }}</span>
+        <button type="button" class="wb-b" [disabled]="show()!.i === show()!.n" [attr.aria-label]="w().next" (click)="slide(1)"><wb-icon name="next" /></button>
+        <i class="wb-sep"></i>
+        @if (room.people().length) { <button type="button" class="wb-b" [attr.aria-label]="w().gather" [attr.data-tip]="w().gather" (click)="gather()"><wb-icon name="call" /></button> }
+        <button type="button" class="wb-b wide" (click)="endShow()"><wb-icon name="close" />{{ w().endShow }}</button>
       </div>
-
-      <!-- Brush Size -->
-      <div class="flex items-center gap-2">
-        <label for="brushSize" class="text-sm font-medium">Size:</label>
-        <input
-          id="brushSize"
-          type="range"
-          min="1"
-          max="20"
-          [value]="brushSize"
-          (input)="changeSize($any($event.target).value)"
-          class="cursor-pointer"
-        />
-        <span class="text-sm">{{ brushSize }}</span>
+    }
+    @if (menu(); as m) {
+      <div class="wb-menu wb-panel" role="menu" [style.left.px]="m.x" [style.top.px]="m.y">
+        @for (i of m.items; track $index) { @if (i) { <button type="button" role="menuitem" class="wb-item" (click)="i[2]()"><wb-icon [name]="i[0]" />{{ i[1] }}</button> } @else { <hr> } }
       </div>
-
-      <!-- Eraser Toggle -->
-      <button
-        class="px-4 py-2 rounded-md text-white"
-        [ngClass]="eraserMode ? 'bg-red-600' : 'bg-blue-600'"
-        (click)="toggleEraser()"
-      >
-        {{ eraserMode ? 'Eraser On' : 'Eraser Off' }}
-      </button>
-
-      <!-- Clear -->
-      <button
-        class="px-4 py-2 rounded-md bg-gray-500 text-white"
-        (click)="clearCanvas()"
-      >
-        Clear
-      </button>
-
-      <!-- Save -->
-      <button
-        class="px-4 py-2 rounded-md bg-green-600 text-white"
-        (click)="saveCanvas()"
-      >
-        Save
-      </button>
-    </div>
-
-    <!-- Canvas -->
-    <div class="w-full overflow-x-auto pb-3">
-      <canvas
-        #canvas
-        class="mx-auto rounded border border-gray-300 bg-white shadow"
-        (mousedown)="startDrawing($event)"
-        (mousemove)="draw($event)"
-        (mouseup)="endDrawing()"
-        (mouseleave)="endDrawing()"
-      >
-        Your browser does not support HTML canvas.
-      </canvas>
-    </div>
-  </div>
-</div>
+    }
+    @for (f of floats(); track f.id) { <span class="wb-float" [style.left.px]="f.left" [style.top.px]="f.top" aria-hidden="true">{{ f.e }}@if (f.name) { <small [style.background]="f.color">{{ f.name }}</small> }</span> }
+    @if (room.toast(); as t) { <div class="wb-toast" role="status"><span>{{ t.text }}</span>@if (t.label) { <button type="button" (click)="act()">{{ t.label }}</button> }</div> }
+  }
+</main>

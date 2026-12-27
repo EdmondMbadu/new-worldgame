@@ -1481,13 +1481,9 @@ export class SolutionService {
       void this.activity.recordEvent('edit', solutionId);
     });
   }
-  updateSolutionBoard(solutionId: string, boardDataUrl: string): Promise<void> {
-    const solutionRef: AngularFirestoreDocument<Solution> = this.afs.doc(
-      `solutions/${solutionId}`
-    );
-    return solutionRef.update(
-      this.withSolutionUpdatedAt({ board: boardDataUrl })
-    );
+  /** The whiteboard keeps its items itself; this records that the project was worked on. */
+  markBoardEdited(solutionId: string): Promise<void> {
+    return this.afs.doc<Solution>(`solutions/${solutionId}`).update(this.withSolutionUpdatedAt({}));
   }
 
   updateSolutionRoles(roles: Roles, solutionId: string) {

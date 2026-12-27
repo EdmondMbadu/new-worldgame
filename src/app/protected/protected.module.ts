@@ -26,7 +26,6 @@ import { DocumentFilesComponent } from '../components/document-files/document-fi
 import { DeckFilesComponent } from '../components/playground-steps/deck-files.component';
 import { SolutionEvaluationComponent } from '../components/solution-evaluation/solution-evaluation.component';
 import { SolutionPreviewComponent } from '../components/solution-preview/solution-preview.component';
-import { WhiteboardComponent } from '../components/whiteboard/whiteboard.component';
 import { ListFinishedSolutionsComponent } from '../components/list-finished-solutions/list-finished-solutions.component';
 import { DiscoverComponent } from '../components/discover/discover.component';
 import { GameComponent } from '../game/game/game.component';
@@ -73,7 +72,6 @@ import { ProblemListCardModule } from './problem-list-card.module';
     DocumentFilesComponent,
     SolutionEvaluationComponent,
     SolutionPreviewComponent,
-    WhiteboardComponent,
     ListFinishedSolutionsComponent,
     DiscoverComponent,
     GameComponent,
