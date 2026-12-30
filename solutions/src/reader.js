@@ -149,3 +149,10 @@ document.addEventListener('click', (e) => {
 
 const reportId=document.querySelector('article.doc').dataset.id;
 publicationUpdates().then(result=>applyRevision(document,result.editions['a'+reportId])).catch(()=>{ /* The print edition is always available. */ });
+
+// A sign-in hint only loads the optional module. The server decides access.
+try {
+  if (localStorage.getItem('gsl.member') === '1') {
+    import('./publication-access.js').then(m => m.watchAccess(reportId)).catch(() => {});
+  }
+} catch { /* The public reader also works without browser storage. */ }

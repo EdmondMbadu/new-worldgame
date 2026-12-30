@@ -65,6 +65,8 @@ const areaBySlug = new Map([...new Set(idx.map((d) => d.a))].map((a) => [areaSlu
 const base = idx.slice();
 let revisions = {};
 let fullSource=null;
+let communityPending = true;
+let fullUnavailable = false;
 function indexReport(d) {
   const overlay = revisions['a'+d.i];
   const changes = overlay?.version===d.version ? overlay?.changes : {};
@@ -83,6 +85,7 @@ function communityCard(row){
 async function refresh(){
   let update;
   try{update=await publicationUpdates();}catch{update={editions:{},community:[]};}
+  communityPending = false;
   revisions=update.editions;
   idx.splice(0,idx.length,...base.map(r=>updateReport(r,revisions['a'+r.i])),...update.community);
   $('#community-reports')?.remove();
@@ -122,14 +125,19 @@ let fullLoading = null;
 idx.forEach(indexReport);
 function loadFull() {
   if (!fullLoading) {
-    fullLoading = fetch(__FULLTEXT__)
+    fullUnavailable = false;
+    fullLoading = fetch(__FULLTEXT__, {signal: AbortSignal.timeout(10000)})
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((json) => {
         full = {};
         fullSource=json; idx.forEach(indexReport);
         if (state.q) render();
       })
-      .catch(() => { fullLoading = null; });
+      .catch(() => {
+        fullUnavailable = true;
+        fullLoading = null;
+        if (state.q) render();
+      });
   }
   return fullLoading;
 }
@@ -256,6 +264,7 @@ function render() {
     ui.groups.hidden = false;
     ui.flat.hidden = true;
     ui.empty.hidden = true;
+    ui.status.classList.remove('is-searching');
     ui.flat.replaceChildren();
     ui.status.textContent = '';
     ui.status.hidden = true;
@@ -279,22 +288,24 @@ function render() {
 
   ui.groups.hidden = true;
   ui.flat.hidden = !list.length;
-  ui.empty.hidden = Boolean(list.length);
+  const pending = communityPending || (ts.length && !full && !fullUnavailable);
+  const waiting = Boolean(pending && !list.length);
+  ui.empty.hidden = Boolean(list.length) || waiting;
+  ui.status.classList.toggle('is-searching', waiting);
   ui.flat.replaceChildren(...list.map(([, d, r]) => decorate(cards.get(d.i), d, ts, r)));
 
   const where = [area && `in ${area}`, sdg && `for SDG ${sdg} · ${SDGS[sdg][0]}`].filter(Boolean).join(' ');
-  const pending = ts.length && !full;
   ui.status.hidden = false;
   ui.status.innerHTML = list.length
-    ? `<b>${plural(list.length, 'solution', 'solutions')}</b>${q.trim() ? ` for “${escHtml(q.trim())}”` : ''} ${escHtml(where)}${pending ? '<span class="pending"> · searching the full text…</span>' : ''}`
-    : '';
-  if (!list.length) {
-    ui.emptyMsg.textContent = pending
-      ? 'Searching the full text of every report…'
+    ? `<b>${plural(list.length, 'solution', 'solutions')}</b>${q.trim() ? ` for “${escHtml(q.trim())}”` : ''} ${escHtml(where)}${pending ? '<span class="pending"> · searching…</span>' : ''}`
+    : waiting ? 'Searching published solutions…' : '';
+  if (!list.length && !waiting) {
+    ui.emptyMsg.textContent = fullUnavailable
+      ? 'Full text is temporarily unavailable. Try a title or author.'
       : `No solution ${q.trim() ? `mentions “${q.trim()}”` : 'matches'}${where ? ` ${where}` : ''}. Try a broader word, or clear the filters.`;
   }
   ui.ddHits.hidden=true;
-  if(ts.length&&!full) loadFull();
+  if(ts.length&&!full&&!fullUnavailable) loadFull();
 }
 
 // ---------------------------------------------------------------- url state
@@ -408,14 +419,16 @@ if (embedded) {
   addEventListener('pagehide', () => observer.disconnect());
   addEventListener('libraryLocation', () => {
     clearTimeout(typing);
+    const before = { ...state };
     readUrl();
-    render();
+    if (state.q !== before.q || state.area !== before.area || state.sdg !== before.sdg) render();
   });
 } else {
   themeToggle($('#theme'));
 }
 readUrl();
 render();
+if (embedded) window.frameElement.dispatchEvent(new Event('libraryReady'));
 refresh();
 addEventListener('pageshow',e=>{if(e.persisted)refresh();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});

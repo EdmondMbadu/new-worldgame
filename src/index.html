@@ -6,6 +6,14 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
+    // A direct link to a search destination may arrive before Angular starts.
+    // Leave the directory available without JavaScript or if startup fails.
+    if (/^\/(solutions|member-library|report-author|solution-view|publication|profile|user-profile)(\/|$)/.test(location.pathname)) {
+      const root = document.documentElement;
+      root.classList.add('library-start');
+      try { root.classList.toggle('library-night', localStorage.getItem('theme') === 'dark'); } catch {}
+      setTimeout(() => root.classList.remove('library-start', 'library-night'), 15000);
+    }
     // Load the local title face early for direct workspace visits.
     if (/^\/(problem-list-view|challenge-spaces|home-challenge)(\/|$)/.test(location.pathname)) {
       const titleFace = document.createElement('link');
@@ -94,6 +102,38 @@
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200;0,300;0,400;0,500;0,600;1,200;1,300;1,400;1,500;1,600&amp;display=swap">
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=DM+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
   <style>
+    /* One continuous transition across bootstrap, authentication and the library frame. */
+    .library-start #site-directory { display:none }
+    #library-wait {
+      --paper:var(--lab-paper,#faf9f6); --ink:var(--lab-ink,#191d1d);
+      --ocean:var(--lab-teal,#10685f); --muted:var(--lab-muted,#626a69);
+      position:fixed; inset:0; z-index:11000; display:grid; place-content:center; justify-items:center;
+      color:var(--ink); background:var(--paper); text-align:center; padding:20px;
+      visibility:hidden; opacity:0; pointer-events:none;
+      transition:opacity .16s ease-out, visibility 0s linear .16s;
+    }
+    :is(.library-night,.dark) #library-wait {
+      --paper:#111517; --ink:#f9f8f3; --ocean:#86d9c9; --muted:#a6b1b1;
+    }
+    .library-start #library-wait, body:has([data-library-pending]) #library-wait {
+      visibility:visible; opacity:1; pointer-events:auto; transition:none;
+    }
+    #library-wait .lab-logo {
+      display:block; width:84px; height:84px; object-fit:contain; margin:0 auto 20px;
+      clip-path:polygon(22% 7%,75% 8%,99% 48%,75% 96%,24% 96%,0 54%);
+    }
+    #library-wait .wordmark { font:400 clamp(32px,5vw,42px)/1.08 var(--lab-serif,Georgia,serif); letter-spacing:-.025em }
+    #library-wait em { font-style:italic; color:var(--ocean) }
+    #library-wait .caption { margin:14px 0 18px; font:500 14px/1.5 var(--lab-sans,system-ui); color:var(--muted) }
+    #library-wait .track { width:136px; height:3px; background:color-mix(in srgb,var(--ocean) 13%,transparent); border-radius:4px; overflow:hidden }
+    #library-wait .track::before { content:""; display:block; height:100%; width:46%; background:var(--ocean); border-radius:inherit }
+    @media (prefers-reduced-motion:no-preference) {
+      :is(.library-start,body:has([data-library-pending])) #library-wait .track::before {
+        animation:library-sweep 1.35s ease-in-out infinite alternate;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) { #library-wait { transition:none } }
+    @keyframes library-sweep { to { transform:translateX(117%) } }
     /* Angular removes this directory when it mounts. Keep it as the no-script fallback. */
     .starting-workspace #site-directory {display:none}
     .starting-workspace app-root:has(> #site-directory)::before {
@@ -332,6 +372,18 @@
 </script>
 </head>
 <body>
+  <div id="library-wait" role="status" aria-live="polite" aria-atomic="true">
+    <img class="lab-logo" src="/assets/img/gsl-logo.png" width="84" height="84" alt="">
+    <span class="wordmark" aria-hidden="true">Global Solutions <em>Lab</em></span>
+    <span class="caption">Loading…</span>
+    <span class="track" aria-hidden="true"></span>
+  </div>
+  <script>
+    try {
+      if ((localStorage.getItem('nwg_language') || navigator.language).startsWith('fr'))
+        document.querySelector('#library-wait .caption').textContent = 'Chargement…';
+    } catch {}
+  </script>
   <!-- Give direct /home visits a matching first frame while Angular initializes. -->
   <template id="home-frame">
     <div id="home-start" aria-hidden="true">

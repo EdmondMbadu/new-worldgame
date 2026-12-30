@@ -19,7 +19,7 @@
   </header>
 
   <main class="reader-document" [attr.aria-busy]="state === 'loading'">
-    <div *ngIf="state === 'loading'" class="reader-loading" role="status" aria-live="polite">
+    <div *ngIf="state === 'loading'" class="reader-loading" data-library-pending role="status" aria-live="polite">
       <p class="eyebrow">Community solution</p><div class="loading-title" aria-hidden="true"></div><div class="loading-line" aria-hidden="true"></div><p>Loading the solution…</p><div class="loading-cover" aria-hidden="true"></div>
     </div>
     <section *ngIf="state === 'error' || state === 'missing'" class="reader-unavailable" aria-labelledby="unavailable-title">
@@ -55,14 +55,14 @@
           <p *ngIf="entry.credit">{{ entry.credit }}</p>
           <a *ngIf="entry.s" [href]="publicationPath(entry)">Read library edition</a>
           <a [routerLink]="['/publication',correctionKey]">Suggest a correction</a>
-          <a [routerLink]="['/publication',correctionKey]" [queryParams]="{edit:1}">Manage publication</a>
+          <a *ngIf="isAdmin()" [routerLink]="['/publication',correctionKey]" [queryParams]="{edit:1}">Manage publication</a>
         </div>
         <ng-template #participantIdentity let-member><span class="reader-avatar"><span>{{ participantInitials(member) }}</span><img *ngIf="getUserAvatarUrl(member.user)" [src]="getUserAvatarUrl(member.user)" width="36" height="36" alt="" loading="lazy" (error)="hideAvatar($event)" /></span><span class="participant-name">{{ member.name }}<small *ngIf="byline.uid && member.user?.uid ? member.user.uid === byline.uid : member.email === byline.email">Author</small></span></ng-template>
         <p class="reader-meta"><span *ngIf="reading.hasContent">{{ reading.minutes }} min read</span><span *ngIf="timeElapsed">{{ timeElapsed }}</span><span *ngIf="currentSolution.edited === 'true'">Edited</span><span *ngIf="currentSolution.statusForPublication === 'approved'" class="publication-state">Published</span><span *ngIf="currentSolution.statusForPublication === 'pending'">Publication review pending</span><span *ngIf="currentSolution.tournament === 'true'">Tournament entry</span><span *ngIf="currentSolution.winner === 'true'">Tournament winner</span><button *ngIf="canShare" type="button" class="gsl-share-text" aria-haspopup="dialog" (click)="shareSolution()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H4a1 1 0 0 0-1 1v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a1 1 0 0 0-1-1h-1"/></svg>Share</button></p>
         <ul *ngIf="goals.length" class="reader-goals" aria-label="Sustainable Development Goals">
           <li *ngFor="let goal of goals"><a [href]="'https://sdgs.un.org/goals/goal' + goal.number" target="_blank" rel="noopener noreferrer" [style.--sdg]="goal.color"><b>{{ goal.number }}</b><span>{{ goal.label }}</span></a></li>
         </ul>
-        <details *ngIf="isContributorOfThisSolution" class="reader-manage"><summary>Manage solution</summary><div><button type="button" (click)="openDialog('edit')">{{ historical ? 'Reopen workspace draft' : 'Edit solution' }}</button><button *ngIf="currentSolution.statusForPublication !== 'approved' && currentSolution.statusForPublication !== 'pending'" type="button" (click)="openDialog('publish')">Submit for publication</button><button *ngIf="iscreatorOfThisSolution" class="danger" type="button" (click)="openDialog('delete')">Delete solution</button></div></details>
+        <details *ngIf="isAdmin() && isContributorOfThisSolution" class="reader-manage"><summary>Manage solution</summary><div><button type="button" (click)="openDialog('edit')">{{ historical ? 'Reopen workspace draft' : 'Edit solution' }}</button><button *ngIf="currentSolution.statusForPublication !== 'approved' && currentSolution.statusForPublication !== 'pending'" type="button" (click)="openDialog('publish')">Submit for publication</button><button *ngIf="iscreatorOfThisSolution" class="danger" type="button" (click)="openDialog('delete')">Delete solution</button></div></details>
       </header>
 
       <figure *ngIf="coverUrl" class="reader-cover">

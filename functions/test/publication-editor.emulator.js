@@ -15,22 +15,28 @@ test('suggestions, editor permissions, review, version checks and history',async
   await assert.rejects(submit('','read'),{code:'unauthenticated'});
   await assert.rejects(submit('guest','read'),{code:'permission-denied'});
   await submit('guest','suggest',{text:'Please check note 7'});
-  const desk=await submit(ARCHIVE_UID,'read');
+  assert.equal((await submit('guest','access')).allowed, false);
+  assert.equal((await submit(ARCHIVE_UID,'access')).allowed, false);
+  assert.equal((await submit('med','access')).allowed, true);
+  for(const action of ['read','inbox','save','approve','reject','previewVersion','resolve']) {
+    await assert.rejects(submit(ARCHIVE_UID,action),{code:'permission-denied'});
+  }
+  const desk=await submit('med','read');
   assert.equal(desk.suggestions.length,1);
   assert.equal((await submit('med','inbox')).length,1);
-  assert.equal(desk.reviewer,false);
+  assert.equal(desk.reviewer,true);
   const original=desk.current;
   const draft={...original,changes:{title:'Climate Change & Regeneration'}};
   moderation.assessCorrection=async()=>{throw Error('review failed')};
-  await assert.rejects(submit(ARCHIVE_UID,'save',draft),/review failed/);
+  await assert.rejects(submit('med','save',draft),/review failed/);
   assert.deepEqual((await submit('med','read')).current,original);
   moderation.assessCorrection=async()=> 'TEST-ONLY';
-  assert.ok((await submit(ARCHIVE_UID,'save',draft)).published);
-  await assert.rejects(submit(ARCHIVE_UID,'save',draft),{code:'aborted'});
+  assert.ok((await submit('med','save',draft)).published);
+  await assert.rejects(submit('med','save',draft),{code:'aborted'});
   const saved=await submit('med','read');
   assert.equal(saved.current.revision,1);
   const proposed={...saved.current,changes:{authors:'First Author'}};
-  assert.ok((await submit(ARCHIVE_UID,'save',proposed)).queued);
+  assert.ok((await submit('med','save',proposed)).queued);
   const queue=await submit('med','read');
   assert.equal(queue.current.revision,1);
   const approval={...queue.current,proposalId:queue.pending.id};
@@ -45,5 +51,8 @@ test('suggestions, editor permissions, review, version checks and history',async
     assert.equal((await fetch(url+path,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"fields":{}}'})).status,403);
   }
   await submit('med','resolve',{id:desk.suggestions[0].id});
-  assert.equal((await submit(ARCHIVE_UID,'read')).suggestions.length,0);
+  assert.equal((await submit('med','read')).suggestions.length,0);
+  await db.doc('users/med').update({admin:false});
+  assert.equal((await submit('med','access')).allowed, false);
+  await assert.rejects(submit('med','read'),{code:'permission-denied'});
 });

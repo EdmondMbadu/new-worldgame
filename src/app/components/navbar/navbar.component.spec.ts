@@ -100,6 +100,30 @@ describe('Shared navigation', () => {
     expect(nav.filteredItems).toEqual([]);
   }));
 
+  it('keeps the panel steady while typing without allowing stale selections', fakeAsync(() => {
+    nav.searchControl.setValue('ga');
+    tick(60);
+    fixture.detectChanges();
+    const link = root.querySelector('#nav-result-0') as HTMLAnchorElement;
+    expect(link.textContent).toContain('Garden');
+    const open = spyOn(link, 'click');
+    const pending = new Subject<any[]>();
+    solutions.and.returnValue(pending);
+    nav.searchControl.setValue('gardens');
+    tick(50);
+    fixture.detectChanges();
+    expect(root.querySelector('#nav-result-0')).toBe(link);
+    expect(link.inert).toBeTrue();
+    expect(root.querySelector('#search-results')?.getAttribute('aria-busy')).toBe('true');
+    nav.searchKey(new KeyboardEvent('keydown', {key:'Enter'}));
+    expect(open).not.toHaveBeenCalled();
+    pending.next([{row:{i:'s',s:'garden',t:'Gardens',names:['Jo']}}]);
+    fixture.detectChanges();
+    expect(link.inert).toBeFalse();
+    expect(link.textContent).toContain('Gardens');
+    nav.clearSearch();
+  }));
+
   it('requires a deliberate switch to people search and resets on close',fakeAsync(()=>{
     nav.searchControl.setValue('Jo');tick(60);
     nav.switchSearch(true);tick(155);

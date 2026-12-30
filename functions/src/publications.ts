@@ -6,7 +6,7 @@ import { createHash } from 'crypto';
 import sanitize = require('sanitize-html');
 import { enforcePublicReadRateLimit, isCommunityVisible, publicPreviewSolution } from './public-community';
 import { assessCorrection, isPlatformAdmin } from './solution-moderation';
-import { ARCHIVE_UID, archiveIds, Fields, namesOf, Report, Revision, Updates } from './shared/publications';
+import { archiveIds, Fields, namesOf, Report, Revision, Updates } from './shared/publications';
 
 interface Base { fields:Fields; version:string; slug?:string; html?:string }
 let sources:Record<string,Base> | undefined;
@@ -87,10 +87,11 @@ export const publicationCatalog=functions.runWith({timeoutSeconds:30,memory:'512
       const base=communityBase(id,value), version=base.version, current=byId.get('c'+id);
       const changes=current?.version===version?current.changes:{};
       const f={...base.fields,...changes};
+      const preview=publicPreviewSolution(id,value,[],false);
       const item:Report={
         i:id,s:'',t:f.title,st:'',a:String(value.category||'Community').slice(0,100),as:[],
         names:namesOf(f.authors),au:namesOf(f.authors).join(', '),h:'',credit:f.credit,version,
-        g:(publicPreviewSolution(id,value,[],false).sdgs as string[]).map(Number),
+        image:String(preview.image || ''), g:(preview.sdgs as string[]).map(Number),
         summary:f.summary,body:Object.keys(f).filter(k=>k.startsWith('paragraph')).map(k=>f[k]).join(' '),
       };
       if(Object.keys(changes).length) item.html=communityText(base.html!,{},changes);
@@ -104,6 +105,16 @@ export const managePublication=functions.runWith({timeoutSeconds:120,memory:'512
   if(!context.auth) throw new HttpsError('unauthenticated','Please sign in.');
   const {uid}=context.auth;
   const key=String(data?.key||''), action=String(data?.action||'');
+  // Suggesting a correction remains open to members. Every editorial action,
+  // including the read-only access check, uses the same current admin policy.
+  let reviewer = false;
+  if (action !== 'suggest') {
+    const access = await root().collection('permissions').doc('reviewers').get();
+    reviewer = (context.auth.token.admin === true || (access.data()?.uids || []).includes(uid))
+      && await isPlatformAdmin(uid);
+    if (action === 'access') return {allowed:reviewer};
+    if (!reviewer) throw new HttpsError('permission-denied','Only administrators can manage publications.');
+  }
   if(!/^(a\d{3,8}|c[A-Za-z0-9_-]{10,100})$/.test(key)) throw new HttpsError('invalid-argument','Invalid publication.');
   const db=admin.firestore(), ref=editions().doc(key);
   const archive=source(key);
@@ -127,10 +138,6 @@ export const managePublication=functions.runWith({timeoutSeconds:120,memory:'512
     });
     return {sent:true};
   }
-  const access=await root().collection('permissions').doc('reviewers').get();
-  const reviewer=(context.auth.token.admin===true || (access.data()?.uids||[]).includes(uid)) && await isPlatformAdmin(uid);
-  const editor=reviewer || (archive&&uid===ARCHIVE_UID);
-  if(!editor) throw new HttpsError('permission-denied','Only archive editors and administrators can manage this publication.');
   const pending=ref.collection('publicationReview').doc('current');
   if(action==='inbox'){
     const groups=await Promise.all(['editionSuggestions','publicationReview'].map(n=>db.collectionGroup(n).get()));

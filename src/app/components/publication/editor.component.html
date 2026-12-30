@@ -1,7 +1,7 @@
-<main>
+<main [attr.data-library-pending]="busy && !title ? '' : null">
   <a class="back" [href]="url">← Back to {{title?'the report':'the library'}}</a>
   <header>
-    <p class="eyebrow">Global Solutions Lab · {{edit?'Manage publication':'Suggest a correction'}}</p>
+    <p class="eyebrow">Global Solutions Lab · {{edit?'Manage publication':busy && !title?'Publication':'Suggest a correction'}}</p>
     <h1>{{title||'Publication corrections'}}</h1>
   </header>
   <div class="tools">

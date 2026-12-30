@@ -78,6 +78,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   peopleMode = false;
   private readonly searchMode = new Subject<boolean>();
   switchSearch(people:boolean) {
+    this.filteredItems = [];
     this.peopleMode=people;
     this.searchMode.next(people);
     this.searchInput?.nativeElement.focus();
@@ -245,9 +246,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     ]).pipe(
       switchMap(([term,people]) => {
         this.activeIndex=-1;
-        this.filteredItems=[];
+        // Keep the panel geometry while typing. Pending rows are inert and
+        // replaced together as soon as this query returns.
         this.searchFailed=false;
         this.searchOpen=this.isSearching=term.length>=2;
+        this.change.markForCheck();
         if(!this.searchOpen) return of([] as NavbarSearchItem[]);
         const lookup=people
           ? timer(150).pipe(switchMap(()=>this.auth.searchUsers(term,8)),map(users=>users.filter(u=>u.uid).map(u=>this.toPersonSearchItem(u))))
@@ -461,7 +464,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   searchKey(event: KeyboardEvent): void {
     const size = this.filteredItems.length;
-    if (!size || event.isComposing) return;
+    if (this.isSearching || !size || event.isComposing) return;
     const option = (index: number) =>
       this.element.nativeElement.querySelector<HTMLElement>('#nav-result-' + index);
     if (event.key === 'Enter') {

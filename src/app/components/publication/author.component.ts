@@ -1,57 +1,44 @@
-import { Component, inject } from '@angular/core';
+import { communityCover, fallbackCover } from '../../../../functions/src/solution-cover';
+import { Component, inject, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PublicationCatalog } from '../../services/publication-catalog';
 import { normalize, publicationPath, Report } from '../../../../functions/src/shared/publications';
 
 @Component({
   standalone:true,
-  styleUrl:'./publication.css',
-  template:`
-  <main>
-    <a href="/solutions/" class="back">← Solutions Library</a>
-    @if (loading){ <p role="status">Finding publications…</p> }
-    @else if(error){ <p role="alert">The library could not be loaded. Please try again.</p> }
-    @else if(!authored.length&&!credits.length){<h1>No published work found</h1><a href="/solutions/">Search the library</a>}
-    @else {
-      <header>
-        <p class="eyebrow">Global Solutions Lab · Publication credits</p>
-        <h1>{{ name }}</h1>
-        <p>{{ authored.length }} authored {{ authored.length===1?'solution':'solutions' }} · {{ credits.length }} additional {{ credits.length===1?'contribution':'contributions' }}</p>
-        <div class="actions"><button (click)="copy(link,'Portfolio link')">Copy portfolio link</button>
-        <a [href]="search">Search this name →</a></div>
-      </header>
-      <p role="status">{{ message }}</p>
-      @for(group of groups;track group.title){
-        @if(group.items.length){
-          <h2>{{group.title}}</h2>
-          @for (item of group.items;track item.i){
-            <article>
-              <p class="eyebrow">{{item.a}} · {{ item.s?'Historical Collection':'Community' }}</p>
-              <h3><a [href]="url(item)">{{ item.t }} ↗</a></h3>
-              @if(item.st){<p>{{item.st}}</p>}
-              <p>By {{item.names.join(', ')}}</p>
-              <button class="secondary" (click)="cite(item)">Copy citation</button>
-            </article>
-          }
-        }
-      }
-      <footer>Credits are grouped by the name printed in each report. They do not verify a member account.</footer>
-    }
-  </main>`
+  styleUrl:'./author.component.css',
+  templateUrl:'./author.component.html',
 })
-export class AuthorComponent {
-  private catalog=inject(PublicationCatalog);
-  private param=inject(ActivatedRoute).snapshot.queryParamMap.get('name')?.trim()||'';
+export class AuthorComponent implements OnDestroy {
+  private readonly catalog=inject(PublicationCatalog);
+  private readonly param=inject(ActivatedRoute).snapshot.queryParamMap.get('name')?.trim()||'';
   readonly authored:Report[]=[];
   readonly credits:Report[]=[];
   readonly groups=[{title:'Authored solutions',items:this.authored},{title:'Additional contributions',items:this.credits}];
   readonly url=publicationPath;
-  link=location.href;
+  readonly link=location.href;
   name='';
   search='';
   loading=true;
   error=false;
   message='';
+  private dismiss?:ReturnType<typeof setTimeout>;
+  ngOnDestroy(){ clearTimeout(this.dismiss); }
+  cover(row:Report) {
+    return communityCover({image:row.image,category:row.a,title:row.t,solutionId:String(row.i)});
+  }
+  sources(row:Report) {
+    return row.thumbnail && row.image ? row.thumbnail+' 480w, '+row.image+' 960w' : null;
+  }
+  excerpt(row:Report) {
+    return row.summary?.replace(/\[\[\d+\]\]/g,'').trim();
+  }
+  fallback(event:Event,row:Report) {
+    const img=event.target as HTMLImageElement;
+    const backup=fallbackCover({title:row.t,category:row.a,solutionId:String(row.i)});
+    img.removeAttribute('srcset');
+    if(img.getAttribute('src')!==backup) img.src=backup;
+  }
   async ngOnInit(){
     try{
       const query=normalize(this.param);
@@ -70,7 +57,12 @@ export class AuthorComponent {
   }
   cite(r:Report){void this.copy(r.names.join(', ')+'. “'+r.t+(r.st?': '+r.st:'')+'.” Global Solutions Lab. '+location.origin+this.url(r),'Citation');}
   async copy(text:string,label:string){
-    try{await navigator.clipboard.writeText(text);this.message=label+' copied.';}
+    clearTimeout(this.dismiss);
+    try{
+      await navigator.clipboard.writeText(text);
+      this.message=label+' copied.';
+      this.dismiss=setTimeout(()=>this.message='',2500);
+    }
     catch{this.message=text;}
   }
 }

@@ -55,7 +55,7 @@
         <ul *ngIf="goals.length" class="reader-goals" aria-label="Sustainable Development Goals">
           <li *ngFor="let goal of goals"><a [href]="'https://sdgs.un.org/goals/goal' + goal.number" target="_blank" rel="noopener noreferrer" [style.--sdg]="goal.color"><b>{{ goal.number }}</b><span>{{ goal.label }}</span></a></li>
         </ul>
-        <details *ngIf="isContributorOfThisSolution" class="reader-manage"><summary>Manage solution</summary><div>
+        <details *ngIf="isAdmin() && isContributorOfThisSolution" class="reader-manage"><summary>Manage solution</summary><div>
           <a [routerLink]="['/playground-steps',solutionId]">Continue editing</a>
           <button type="button" (click)="generatePdfFromHtml()" [disabled]="isLoading">{{ isLoading ? 'Preparing PDF…' : 'Generate PDF' }}</button>
           <button *ngIf="isInDevelopment" type="button" (click)="openDialog('submit')">Submit solution</button>

@@ -1,6 +1,9 @@
 {
   "extends": "./tsconfig.spec.json",
   "include": [
+    "src/app/components/publication/publication.spec.ts",
+    "src/app/services/publication-catalog.spec.ts",
+    "src/app/components/solutions-launcher/solutions-library.component.spec.ts",
     "src/app/components/solution-view/historical-reader.spec.ts",
     "src/app/components/navbar/navbar.component.spec.ts",
     "src/app/components/profile/profile.component.spec.ts",

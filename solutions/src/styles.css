@@ -953,3 +953,13 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
 .community-card {--area:var(--accent);min-height:205px}
 .card-foot .by mark {background:var(--accent);color:var(--paper);padding:.08em .25em;border-radius:4px}
 @media print {.edition-tools{display:none} .text p,.text li {orphans:3;widows:3}}
+
+.status.is-searching {display:grid;justify-items:center;gap:18px;padding:58px 12px;color:var(--ink-2)}
+.status.is-searching::after {
+  content:""; width:132px; height:3px; border-radius:4px;
+  background:linear-gradient(var(--accent),var(--accent)) left center/45% 100% no-repeat var(--rule);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .status.is-searching::after { animation:library-search 1.2s ease-in-out infinite alternate }
+  @keyframes library-search { to { background-position:100% center } }
+}

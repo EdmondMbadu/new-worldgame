@@ -1,3 +1,4 @@
+import { publicationAdmin } from '../../services/publication-access';
 import {archiveIds, authorPath, climateOverview, COLLECTION, publicationPath, Report, updateReport} from '../../../../functions/src/shared/publications';
 import {PublicationCatalog} from '../../services/publication-catalog';
 import {archivePage,historicalContent,overviewContent} from './historical-reader';
@@ -101,6 +102,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   coverFailed = false;
   audioFailed = false;
   isLoggedIn = false;
+  readonly isAdmin = publicationAdmin();
   isContributorOfThisSolution = false;
   iscreatorOfThisSolution = false;
   teamMembers: User[] = [];
@@ -508,7 +510,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   async confirmAction(): Promise<void> {
     if (this.busy) return; const mode = this.dialogMode; const id = this.solutionId;
     if (mode === 'comment' && !this.currentUser.uid) { this.closeDialog(); this.redirectToLogin('comment'); return; }
-    if ((['edit','publish'].includes(mode || '') && !this.isContributorOfThisSolution) || (mode === 'delete' && !this.iscreatorOfThisSolution)) {
+    if ((mode !== 'comment' && !this.isAdmin()) || (['edit','publish'].includes(mode || '') && !this.isContributorOfThisSolution) || (mode === 'delete' && !this.iscreatorOfThisSolution)) {
       this.actionError = 'You no longer have permission to make this change.'; return;
     }
     this.busy = true; this.actionError = '';

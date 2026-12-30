@@ -73,5 +73,10 @@ export class AppComponent implements OnInit, OnDestroy {
     clearTimeout(this.showLoaderTimeout);
     this.showRouteLoading = false;
     this.currentNavigationId = undefined;
+    // Keep the initial screen through the first render. Async pages then own
+    // it with data-library-pending until their first usable content is ready.
+    if (document.documentElement.classList.contains('library-start')) {
+      requestAnimationFrame(() => document.documentElement.classList.remove('library-start', 'library-night'));
+    }
   }
 }

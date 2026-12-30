@@ -1,3 +1,4 @@
+import { publicationAdmin } from '../../services/publication-access';
 import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { DOCUMENT } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, SecurityContext, ViewChild } from '@angular/core';
@@ -165,6 +166,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
     participantDetails?: ElementRef<HTMLDetailsElement>;
     solutionId: any = '';
     currentSolution: Solution = {};
+    readonly isAdmin = publicationAdmin();
     isContributorOfThisSolution: boolean = false;
     iscreatorOfThisSolution: boolean = false;
     currentUser: User = {};
@@ -895,7 +897,7 @@ export class SolutionPreviewComponent implements OnInit, OnDestroy, AfterViewChe
         if (this.actionBusy)
             return;
         const mode = this.previewDialog, generation = this.generation, id = this.solutionId;
-        if (!this.isLoggedIn || !this.isContributorOfThisSolution || (mode === 'delete' && !this.iscreatorOfThisSolution)) {
+        if (!this.isLoggedIn || !this.isAdmin() || !this.isContributorOfThisSolution || (mode === 'delete' && !this.iscreatorOfThisSolution)) {
             this.actionError = 'You no longer have permission to make this change.';
             return;
         }

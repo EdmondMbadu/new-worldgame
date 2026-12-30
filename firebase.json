@@ -63,7 +63,7 @@
         ]
       },
       {
-        "source": "/@(solution-view|solution-view-external|solution-preview)/**",
+        "source": "/@(solution-view|solution-view-external|solution-preview|publication|user-profile)/**",
         "headers": [
           {
             "key": "Cache-Control",
@@ -72,7 +72,7 @@
         ]
       },
       {
-        "source": "/{,home,home/,discover,discover/}",
+        "source": "/{,home,home/,discover,discover/,member-library,member-library/,profile,profile/,report-author,report-author/}",
         "headers": [
           {
             "key": "Cache-Control",

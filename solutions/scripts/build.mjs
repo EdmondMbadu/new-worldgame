@@ -243,10 +243,13 @@ function guideCards(guides, { detailed = false } = {}) {
   }).join('');
 }
 
-function searchIndex(solutions, withExcerpts = false) {
+function searchIndex(solutions, artworkRoot = '') {
   return solutions.map((s) => ({
     i: s.id, s: s.slug, t: s.title, st: s.subtitle || '', a: s.area, as: s.areas, g: s.sdgs,
-    ...(withExcerpts ? {summary:dek(s)} : {}),
+    ...(artworkRoot ? {
+      summary:dek(s), minutes:s.minutes,
+      image:artworkRoot+'/'+s.artwork.image, thumbnail:artworkRoot+'/'+s.artwork.thumbnail,
+    } : {}),
     names:s.authors.map(x=>x.name), credit:s.credit||'', version:s.edition.version,
     au: s.authors.map((a) => a.name + (a.from ? ` (${a.from})` : '')).join(', '),
     h: s.sections.map((x) => x.h).filter(Boolean).join(' · '),
@@ -521,7 +524,7 @@ ${bar({ back: true })}
     ${s.subtitle ? `<p class="subtitle" data-field="subtitle">${esc(s.subtitle)}</p>` : ''}
     <div class="byline${many ? ' many' : ''}" id="byline"><span class="by-l">By</span>${authorsHtml}${many ? `<button class="more" type="button" id="more-authors">Show all ${s.authors.length}</button>` : ''}</div>
     ${s.credit ? `<p class="credit" data-field="credit">${esc(s.credit)}</p>` : ''}
-    <p class="edition-tools"><a href="/publication/a${s.id}">Suggest a correction</a> · <a href="/publication/a${s.id}?edit=1">Manage publication</a></p>
+    <p class="edition-tools"><a href="/publication/a${s.id}">Suggest a correction</a></p>
     <p class="meta"><span>${s.minutes} min read</span><a href="${s.pdf}" target="_blank" rel="noopener">${s.pages}-page original (PDF)${ICON.out}</a><button class="gsl-share-text" type="button" aria-haspopup="dialog" data-share>${shareIcon}Share</button></p>
     ${s.sdgs.length ? `<ul class="goals" aria-label="Sustainable Development Goals">${s.sdgs.map((n) => `<li><a href="${BASE}/?sdg=${n}" style="--sdg:${SDGS[n][1]}"><b>${n}</b><span>${esc(SDGS[n][0])}</span></a></li>`).join('')}</ul>` : ''}
   </header>
@@ -1503,7 +1506,7 @@ export async function buildSolutions({ quiet = false } = {}) {
     if (!project?.sdgs.includes(number)) throw new Error(`Missing featured proposal for SDG ${number}`);
     return { number, color, url: `${BASE}/${project.slug}/`, image: `${S}/${project.artwork.thumbnail}` };
   });
-  writeFileSync(path.join(dist,'catalog.json'), JSON.stringify({rows:searchIndex(solutions,true),text:S+'/fulltext.json'}));
+  writeFileSync(path.join(dist,'catalog.json'), JSON.stringify({rows:searchIndex(solutions,S),text:S+'/fulltext.json'}));
   writeFileSync(path.join(dist, 'goals.json'), JSON.stringify(goals));
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
   // The E4C products, so a library search can point into that guide; fetched on first search.
@@ -1512,12 +1515,20 @@ export async function buildSolutions({ quiet = false } = {}) {
   writeFileSync(path.join(sdir, 'undp-index.json'), JSON.stringify(un.items.map((x) => [x.anchor, x.title, fold(x.place)])));
   writeFileSync(path.join(sdir, 'granary-index.json'), JSON.stringify([...gr.solutions, ...gr.banks].map((x) => [x.anchor, x.name, fold(x.org || gr.axes.find((a) => a.id === x.axis).short)])));
 
+  // Signed-in readers share the app's Firebase session. Only include the
+  // public Auth fields in the lazy chunk, never the whole environment.
+  let authConfig = null;
+  if (existsSync(at('../environments/environments.ts'))) {
+    const {environment} = await import('../../environments/environments.ts');
+    const {apiKey, authDomain, projectId, appId} = environment.firebase;
+    authConfig = {apiKey, authDomain, projectId, appId};
+  }
   const result = await build({
     entryPoints: { library: at('src/library.js'), reader: at('src/reader.js'), guide: at('src/guide.js') },
     bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020',
     outdir: path.join(dist, 'assets'), entryNames: '[name]-[hash]', chunkNames: 'shared-[hash]',
     legalComments: 'none', metafile: true, logLevel: 'warning',
-    define: { __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`), __GR_INDEX__: JSON.stringify(`${S}/granary-index.json`), __UN_INDEX__: JSON.stringify(`${S}/undp-index.json`) },
+    define: { __LIBRARY_AUTH__: JSON.stringify(authConfig), __FULLTEXT__: JSON.stringify(`${S}/fulltext.json`), __E4C_INDEX__: JSON.stringify(`${S}/e4c-index.json`), __GR_INDEX__: JSON.stringify(`${S}/granary-index.json`), __UN_INDEX__: JSON.stringify(`${S}/undp-index.json`) },
   });
   const out = Object.keys(result.metafile.outputs);
   const pick = (name) => `${BASE}/assets/${path.basename(out.find((f) => path.basename(f).startsWith(`${name}-`) && f.endsWith('.js')))}`;

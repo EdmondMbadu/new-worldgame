@@ -118,19 +118,22 @@
             }
           </div>
           @if (searchOpen) {
-            <div class="popup results" id="search-results" role="listbox" [attr.aria-label]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate">
+            <div class="popup results" id="search-results" role="listbox" [attr.aria-busy]="isSearching" [attr.aria-label]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate">
               @for (item of filteredItems; track item.type + item.id) {
                 <a [routerLink]="item.route" (click)="clearSearch()" role="option" [id]="'nav-result-' + $index"
-                  [attr.aria-selected]="activeIndex === $index">
+                  [attr.aria-selected]="activeIndex === $index" [attr.inert]="isSearching ? '' : null">
                   <span class="avatar">{{ item.initials }}</span>
                   <span class="result-text"><strong>{{ item.title }}</strong><small>@if(item.match){<mark>{{ item.match }}</mark>{{ item.subtitle ? " · " : "" }} }{{ item.subtitle }}</small></span>
                   <small>{{ ('navbar.' + item.type) | translate }}</small>
                 </a>
               } @empty {
-                <p role="status">{{ (isSearching ? 'navbar.searching' : searchFailed ? 'navbar.searchError' : 'navbar.noResults') | translate }}</p>
+                <p role="status" [class.search-progress]="isSearching">
+                  @if (isSearching) { <span class="pulse" aria-hidden="true"></span> }
+                  {{ (isSearching ? 'navbar.searching' : searchFailed ? 'navbar.searchError' : 'navbar.noResults') | translate }}
+                </p>
               }
-              @if (!peopleMode && !isSearching) {
-                <a class="all-hits" [routerLink]="['/solutions']" [queryParams]="{q:searchControl.value}" (click)="clearSearch()">{{ 'navbar.allMatches' | translate }} →</a>
+              @if (!peopleMode && (!isSearching || filteredItems.length)) {
+                <a class="all-hits" [attr.inert]="isSearching ? '' : null" [routerLink]="['/solutions']" [queryParams]="{q:searchControl.value}" (click)="clearSearch()">{{ 'navbar.allMatches' | translate }} →</a>
               }
             </div>
           }

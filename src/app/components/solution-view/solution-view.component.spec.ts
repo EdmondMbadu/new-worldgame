@@ -301,6 +301,20 @@ describe('SolutionViewComponent reader', () => {
     expect(component.comment).toBe('A useful question.');expect(component.busy).toBeFalse();expect(component.dialogMode).toBe('comment');expect(component.actionError).toContain('could not be saved');
     component.closeDialog();expect(document.body.style.overflow).not.toBe('hidden');
   });
+  it('does not show management to regular owners and rejects an old open dialog',async()=>{
+    authUser.next({uid:'owner', email:'owner@example.com'});
+    await emit('a',report());
+    component.publication = {i:1908,s:'report',t:'Report',names:['Author']} as any;
+    fixture.detectChanges();
+    expect(component.iscreatorOfThisSolution).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.reader-manage')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Manage publication');
+    expect(fixture.nativeElement.textContent).toContain('Suggest a correction');
+    component.dialogMode='delete';
+    await component.confirmAction();
+    expect(service.deleteSolution).not.toHaveBeenCalled();
+  });
+
   it('does not allow non-owners to delete a solution', async () => {
     await emit('a',report());component.dialogMode='delete';await component.confirmAction();expect(service.deleteSolution).not.toHaveBeenCalled();
   });

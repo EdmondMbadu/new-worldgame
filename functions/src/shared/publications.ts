@@ -10,6 +10,7 @@ export const archiveIds: Record<string,number> = {
 export type Fields = Record<string,string>;
 export interface Report {
   i:number|string; s:string; t:string; st:string; a:string; as:string[]; g:number[];
+  image?:string; thumbnail?:string; minutes?:number;
   names:string[]; au:string; h:string; version:string; credit?:string; summary?:string; body?:string; html?:string;
 }
 export interface Revision {version:string; changes:Fields; revision:number}

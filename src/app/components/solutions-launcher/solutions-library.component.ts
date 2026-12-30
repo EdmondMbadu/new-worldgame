@@ -10,19 +10,30 @@ import { SolutionsLauncherComponent } from './solutions-launcher.component';
 @Component({
   standalone: true,
   imports: [NavbarModule, SolutionsLauncherComponent],
+  host: {'[attr.data-library-pending]': "user() !== null && !ready && !failed ? '' : null"},
   template: `
     @if (user(); as member) {
       <app-navbar [sideBarSmall]="true" [sideBarBig]="false" [email]="member.email || ''"
         [firstName]="member.firstName || ''" [lastName]="member.lastName || ''"
         path="home" current="" />
-      <iframe #library data-gsl-library title="Solutions Library" src="/solutions/index.html"
-        (libraryFilters)="updateFilters($event)"></iframe>
+      @if (failed) {
+        <div class="unavailable" role="alert">
+          <p>The library couldn’t be loaded.</p>
+          <button type="button" (click)="failed=false">Try again</button>
+        </div>
+      } @else {
+        <iframe #library data-gsl-library title="Solutions Library" src="/solutions/index.html"
+          [attr.inert]="ready ? null : ''" (libraryReady)="ready=true"
+          (load)="checkFrame(library)" (libraryFilters)="updateFilters($event)"></iframe>
+      }
     } @else if (user() === null) {
       <app-solutions-launcher />
     }
   `,
   styles: `
     :host { display: block; background: var(--lab-paper); min-height: 100dvh; }
+    .unavailable { padding: 22vh 16px; text-align: center; color: var(--lab-ink); }
+    button { color: var(--lab-teal); text-decoration: underline; }
     iframe {
       position: fixed; inset: 78px 0 0 64px; width: calc(100% - 64px);
       height: calc(100dvh - 78px); border: 0; background: var(--lab-paper);
@@ -36,6 +47,15 @@ export class SolutionsLibraryComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly user = toSignal(inject(AuthService).user$);
+  ready = false;
+  failed = false;
+
+  // The ready event fires after the first filter pass, before cover images
+  // finish. A load without it indicates a missing or broken document.
+  checkFrame(frame: HTMLIFrameElement) {
+    if (!this.ready && frame.contentDocument?.URL !== 'about:blank') this.failed = true;
+  }
+
   @ViewChild('library') private library?: ElementRef<HTMLIFrameElement>;
 
   constructor() {

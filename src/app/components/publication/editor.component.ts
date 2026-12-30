@@ -4,6 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { firstValueFrom, take } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { isPlatformAdminUser } from '../../utils/solution-ownership';
 import { AuthService } from '../../services/auth.service';
 import { PublicationCatalog } from '../../services/publication-catalog';
 import { Fields, publicationPath, Revision } from '../../../../functions/src/shared/publications';
@@ -24,9 +26,15 @@ export class EditorComponent{
   private auth=inject(AuthService);
   private functions=inject(AngularFireFunctions);
   key=this.route.snapshot.paramMap.get('key')||'';
-  edit=this.route.snapshot.queryParamMap.has('edit');
+  private readonly requested=this.route.snapshot.queryParamMap.has('edit');
+  private readonly viewer=toSignal(this.auth.user$);
+  private editorUid='';
+  get edit(){
+    const user=this.viewer();
+    return !!this.desk && user?.uid===this.editorUid && isPlatformAdminUser(user);
+  }
   returnUrl=location.pathname+location.search;
-  signed=false;
+  get signed(){ return !!this.viewer()?.uid; }
   desk?:Desk;
   original:Fields={};
   draft:Fields={};
@@ -45,7 +53,7 @@ export class EditorComponent{
     document.title='Publication corrections · Global Solutions Lab';
     await this.run(async()=>{
       const user=await firstValueFrom(this.auth.user$.pipe(take(1)));
-      this.signed=!!user?.uid;
+
       if(this.key.startsWith('a')){
         const row=(await this.catalog.archive()).find(r=>'a'+r.i===this.key);
         if(row){this.title=row.t;this.url=publicationPath(row);}
@@ -54,7 +62,14 @@ export class EditorComponent{
         if(row){this.title=row.t;this.url=publicationPath(row);}
       }
       if(!this.title)throw Error('Publication unavailable.');
-      if(this.signed&&this.edit)await this.reload();
+      if (this.requested && user?.uid && isPlatformAdminUser(user)) {
+        this.editorUid=user.uid;
+        try {
+          await this.reload();
+        } catch (error:any) {
+          if (error?.code !== 'functions/permission-denied') throw error;
+        }
+      }
     });
   }
   private async call(action:string,extra:object={}){

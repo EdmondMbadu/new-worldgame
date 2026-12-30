@@ -1,0 +1,68 @@
+<nav aria-label="Library">
+  <div class="wrap">
+    <a class="brand" href="/home"><img src="/assets/img/gsl-logo.png" alt="" width="38" height="38">Global Solutions Lab</a>
+    <a href="/solutions/" class="back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      Solutions Library
+    </a>
+  </div>
+</nav>
+<main class="wrap" [class.compact]="authored.length < 3 && credits.length < 3">
+  @if (loading){ <span data-library-pending></span> }
+  @else if(error){ <p role="alert">The library could not be loaded. Please try again.</p> }
+  @else if(!authored.length&&!credits.length){<h1>No published work found</h1><a href="/solutions/">Search the library</a>}
+  @else {
+    <header>
+      <div>
+        <p class="eyebrow">Publication credits</p>
+        <h1>{{ name }}</h1>
+        <p class="count">{{ authored.length }} authored {{ authored.length===1?'solution':'solutions' }}@if(credits.length){ · {{ credits.length }} additional {{ credits.length===1?'contribution':'contributions' }} }</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" (click)="copy(link,'Portfolio link')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-5.7.7L7 12a4 4 0 0 0 5.7 5.7L15 15.4m0-1.1 2.4-2.4a4 4 0 0 0-5.7-5.7L9.3 8.6" /></svg>
+          Copy portfolio link
+        </button>
+        <a [href]="search" class="search">Search this name <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
+    </header>
+    <p role="status" [class.toast]="message">{{ message }}</p>
+    @for (group of groups; track group.title) {
+      @if (group.items.length) {
+        <section>
+          <h2>{{ group.title }}</h2>
+          <div class="grid" [class.pair]="group.items.length === 2">
+            @for (item of group.items; track item.i; let first=$first) {
+              <article>
+                <figure>
+                  <img [src]="cover(item)" [attr.srcset]="sources(item)"
+                       sizes="(max-width: 675px) 100vw, (max-width: 1040px) 50vw, 480px"
+                       width="960" height="640" alt="" decoding="async" [attr.loading]="first?'eager':'lazy'"
+                       (error)="fallback($event,item)">
+                  <span class="badge">{{item.s?'Historical Collection':'Community'}}</span>
+                </figure>
+                <div class="content">
+                  <p class="meta">{{item.a}} @if(item.minutes){<span>· &nbsp;{{item.minutes}} min read</span>}</p>
+                  <h3>
+                    <a [href]="url(item)">{{item.t}}</a>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+                  </h3>
+                  @if(item.st){<p class="subtitle">{{item.st}}</p>}
+                  @if(item.summary){<p class="excerpt">{{excerpt(item)}}</p>}
+                  <div class="byline">
+                    <p><span>By </span>{{item.names.join(', ')}}</p>
+                    <button type="button" [attr.aria-label]="'Copy citation for '+item.t" (click)="cite(item)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H5a2 2 0 0 0-2 2v10h2"/></svg>
+                      Copy citation
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    }
+    <footer>Credits are grouped by the name printed in each report. They do not verify a member account.</footer>
+  }
+</main>

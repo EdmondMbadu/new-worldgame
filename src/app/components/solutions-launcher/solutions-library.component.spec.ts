@@ -37,6 +37,40 @@ describe('Solutions library navigation', () => {
     expect(view.querySelector('app-navbar, iframe')).toBeNull();
   });
 
+  it('waits across authentication until the frame has rendered the filtered library', () => {
+    const fixture = TestBed.createComponent(SolutionsLibraryComponent);
+    const view = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    expect(view.hasAttribute('data-library-pending')).toBeTrue();
+    user$.next({email:'member@example.test'});
+    fixture.detectChanges();
+    const frame = view.querySelector('iframe')!;
+    expect(frame.inert).toBeTrue();
+    expect(view.hasAttribute('data-library-pending')).toBeTrue();
+    frame.dispatchEvent(new Event('libraryReady'));
+    fixture.detectChanges();
+    expect(frame.inert).toBeFalse();
+    expect(view.hasAttribute('data-library-pending')).toBeFalse();
+    frame.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(view.querySelector('iframe')).toBe(frame);
+  });
+
+  it('shows a retry option if a broken frame never signalled readiness', () => {
+    user$.next({email:'member@example.test'});
+    const fixture = TestBed.createComponent(SolutionsLibraryComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.checkFrame({contentDocument:null} as HTMLIFrameElement);
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    expect(view.hasAttribute('data-library-pending')).toBeFalse();
+    expect(view.querySelector('[role=alert]')).toBeTruthy();
+    view.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(view.querySelector('iframe')).toBeTruthy();
+    expect(view.hasAttribute('data-library-pending')).toBeTrue();
+  });
+
   it('preserves search, area and SDG in the address while typing replaces history', () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const fixture = TestBed.createComponent(SolutionsLibraryComponent);

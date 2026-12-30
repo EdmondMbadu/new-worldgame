@@ -129,6 +129,19 @@ describe('SolutionPreviewComponent reader', () => {
         fixture.detectChanges();
         expect(component.currentSolution.title).toBe('Report b');
     });
+    it('requires admin verification as well as contributor status to show management', async () => {
+        authUser.next({uid:'owner',email:'owner@example.com'});
+        await emit('a',[report()]);
+        expect(component.iscreatorOfThisSolution).toBeTrue();
+        expect(fixture.nativeElement.querySelector('.reader-manage')).toBeNull();
+        callable.and.returnValue(of({allowed:true}));
+        authUser.next({uid:'owner',email:'owner@example.com',role:'admin'});
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.reader-manage')).toBeTruthy();
+        authUser.next({uid:'owner',email:'owner@example.com'});
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.reader-manage')).toBeNull();
+    });
     it('cancels prior authenticated subscriptions and resets permissions on navigation', async () => {
         authUser.next({ uid: 'owner', email: 'owner@example.com' });
         await emit('a', [report()]);

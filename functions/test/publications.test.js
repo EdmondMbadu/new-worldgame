@@ -18,6 +18,13 @@ test('the archive has complete authorship, stable addresses, safe citation links
     assert.ok(r.names.length); assert.ok(html.includes('data-version="'+r.version+'"'));
     assert.equal(r.version,edition['a'+r.i].version);
     assert.ok(!html.includes('MsoNormal'));
+    assert.ok(!html.includes('Manage publication'));
+    assert.ok(!html.includes('?edit=1'));
+    assert.ok(html.includes('Suggest a correction'));
+    for (const path of [r.image,r.thumbnail]) {
+      assert.ok(path.startsWith('/solutions/s-'));
+      assert.ok(readFileSync(__dirname+'/../../solutions/dist/'+path.slice('/solutions/'.length)).length > 0);
+    }
     for(const [,url] of html.matchAll(/<a class="url" href="([^"]+)"/g)){
       assert.ok(!/https?:\/\/.*https?:\/\//i.test(url),url);
       assert.ok(new URL(url).hostname);

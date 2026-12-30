@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { catchError, combineLatest, from, map, of, shareReplay, startWith } from 'rxjs';
+import { catchError, combineLatest, filter, from, map, of, shareReplay, startWith } from 'rxjs';
 import { matchedAuthor, normalize, Report, reportIndex, searchSections, updateReport, Updates } from '../../../functions/src/shared/publications';
 import { publicationUpdates } from '../utils/publication';
 
@@ -44,23 +44,37 @@ export class PublicationCatalog {
     const text=this.texts??=index.then(l=>json<Texts>(l.text)).catch(e=>{this.texts=undefined;throw e});
     return combineLatest([
       from(index),
-      from(text).pipe(catchError(()=>of(null)),startWith(null)),
-      from(this.updates()).pipe(catchError(()=>of(null)),startWith(null)),
+      from(text).pipe(catchError(()=>of(null)),startWith(undefined)),
+      from(this.updates()).pipe(catchError(()=>of(null)),startWith(undefined)),
     ]).pipe(map(([library,texts,updates])=>{
       const archive=library.rows.map(r=>{
         const update=updates?.editions['a'+r.i];
         const sections=searchSections(texts?.[r.i]||[], update?.version===r.version?update.changes:{});
         return reportIndex({...updateReport(r,update),body:sections.flat().join(' ')});
       });
-      return [...archive,...(updates?.community||[]).map(reportIndex)];
+      return {
+        rows: [...archive, ...(updates?.community || []).map(reportIndex)],
+        pending: texts === undefined || updates === undefined,
+      };
     }),shareReplay({bufferSize:1,refCount:false}));
   }
   search(term:string,limit=8){
     if(Date.now()>=this.expires) this.invalidate();
     const query=normalize(term);
     const results=this.results??=this.load();
-    return results.pipe(map(rows=>rows.map(({row,score})=>({row,score:score(query)}))
-      .filter(hit=>hit.score>0).sort((a,b)=>b.score-a.score||a.row.t.localeCompare(b.row.t)).slice(0,limit)
-      .map(({row})=>({row,author:matchedAuthor(row,term)}))));
+    // Display early hits immediately. An empty partial index is not a
+    // definitive answer while the body text or community list is in flight.
+    return results.pipe(
+      map(({rows, pending}) => {
+        const hits = rows.map(({row,score}) => ({row,score:score(query)}))
+          .filter(hit => hit.score > 0)
+          .sort((a,b) => b.score-a.score || a.row.t.localeCompare(b.row.t))
+          .slice(0,limit)
+          .map(({row}) => ({row,author:matchedAuthor(row,term)}));
+        return {hits, pending};
+      }),
+      filter(({hits,pending}) => !pending || hits.length > 0),
+      map(({hits}) => hits),
+    );
   }
 }
