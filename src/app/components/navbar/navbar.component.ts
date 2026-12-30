@@ -30,9 +30,9 @@ import {
   takeUntil,
   Subject,
 } from 'rxjs';
-import { Solution } from 'src/app/models/solution';
+import { Report } from '../../../../functions/src/shared/publications';
 import { User } from 'src/app/models/user';
-import { SolutionService } from 'src/app/services/solution.service';
+import { PublicationCatalog } from '../../services/publication-catalog';
 import { DataService } from 'src/app/services/data.service';
 import { DiscussionNotificationsService } from 'src/app/services/discussion-notifications.service';
 import { SchoolService } from 'src/app/services/school.service';
@@ -48,6 +48,7 @@ interface NavbarSearchItem {
   subtitle: string;
   initials: string;
   route: any[];
+  match?: string;
 }
 
 @Component({
@@ -74,6 +75,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
   dark = false;
   activeIndex = -1;
   searchOpen = false;
+  peopleMode = false;
+  private readonly searchMode = new Subject<boolean>();
+  switchSearch(people:boolean) {
+    this.peopleMode=people;
+    this.searchMode.next(people);
+    this.searchInput?.nativeElement.focus();
+  }
   mobileSearchOpen = false;
   searchFailed = false;
   private readonly narrow = window.matchMedia('(max-width: 1023px)');
@@ -160,7 +168,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   constructor(
     private change: ChangeDetectorRef,
     public auth: AuthService,
-    private solution: SolutionService,
+    private catalog: PublicationCatalog,
     private data: DataService,
     private schoolService: SchoolService,
     private languageService: LanguageService,
@@ -231,34 +239,20 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.setThemeModeLogo();
 
     // Cancel immediately on every new term, including clear and Escape.
-    this.searchControl.valueChanges.pipe(
-      map(value => String(value || '').trim()),
-      distinctUntilChanged(),
-      switchMap(term => {
-        this.activeIndex = -1;
-        this.filteredItems = [];
-        this.searchFailed = false;
-        this.searchOpen = this.isSearching = term.length >= 2;
-        if (!this.searchOpen) return of([]);
-        const failed = () => {
-          this.searchFailed = true;
-          return of([]);
-        };
-        return combineLatest([
-          timer(180).pipe(
-            switchMap(() => this.solution.searchPublishedSolutions(term, 6)),
-            catchError(failed),
-            startWith(null),
-          ),
-          this.auth.searchUsers(term, 6).pipe(catchError(failed), startWith(null)),
-        ]).pipe(
-          // Show either source as soon as it has hits. Wait for both before declaring no results.
-          filter(([solutions, users]) => !!solutions?.length || !!users?.length || (!!solutions && !!users)),
-          map(([solutions, users]) => [
-            ...(solutions || []).filter(s => s.solutionId).map(s => this.toSolutionSearchItem(s)),
-            ...(users || []).filter(u => u.uid).map(u => this.toPersonSearchItem(u)),
-          ].slice(0, 8)),
-        );
+    combineLatest([
+      this.searchControl.valueChanges.pipe(map(value => String(value || '').trim()), distinctUntilChanged()),
+      this.searchMode.pipe(startWith(false)),
+    ]).pipe(
+      switchMap(([term,people]) => {
+        this.activeIndex=-1;
+        this.filteredItems=[];
+        this.searchFailed=false;
+        this.searchOpen=this.isSearching=term.length>=2;
+        if(!this.searchOpen) return of([] as NavbarSearchItem[]);
+        const lookup=people
+          ? timer(150).pipe(switchMap(()=>this.auth.searchUsers(term,8)),map(users=>users.filter(u=>u.uid).map(u=>this.toPersonSearchItem(u))))
+          : timer(45).pipe(switchMap(()=>this.catalog.search(term,8)),map(hits=>hits.map(({row,author})=>this.toSolutionSearchItem(row,author))));
+        return lookup.pipe(catchError(()=>{ this.searchFailed=true; return of([] as NavbarSearchItem[]); }));
       }),
       takeUntil(this.destroy$)
     ).subscribe(items => {
@@ -446,6 +440,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   }
 
   focusSearch(): void {
+    if(!this.peopleMode) this.catalog.warm();
     this.showDropDown = this.displayHamburgerHomeMenuClose = false;
     this.searchOpen = String(this.searchControl.value || '').trim().length >= 2;
   }
@@ -459,6 +454,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   clearSearch(): void {
     if (this.searchControl.value) this.searchControl.setValue('');
+    if(this.peopleMode){ this.peopleMode=false; this.searchMode.next(false); }
     this.searchOpen = this.mobileSearchOpen = false;
     this.activeIndex = -1;
   }
@@ -480,17 +476,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
   }
 
-  private toSolutionSearchItem(solution: Solution): NavbarSearchItem {
-    const author = solution.authorName || '';
-
-    return {
-      type: 'solution',
-      id: solution.solutionId || solution.title || '',
-      title: solution.title || 'Untitled solution',
-      subtitle: author,
-      initials: this.getInitialsFromText(solution.title || author || 'S'),
-      route: ['/solution-view', solution.solutionId],
-    };
+  private toSolutionSearchItem(row:Report,match?:string):NavbarSearchItem {
+    return {type:'solution',id:String(row.i),title:row.t,match,
+      subtitle:row.names.filter(name=>name!==match).join(', '),
+      initials:this.getInitialsFromText(row.t),
+      route:row.s?['/solutions',row.s]:['/solution-view',row.i]};
   }
 
   private toPersonSearchItem(user: User): NavbarSearchItem {

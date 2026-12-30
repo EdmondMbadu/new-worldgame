@@ -7,6 +7,7 @@
 // script. A small script then adds search, filters, contents and notes.
 // The Angular app never imports any of this; angular.json copies solutions/dist.
 // It uses the esbuild Angular already installs, and nothing else.
+import { prepareEdition } from './editions.mjs';
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -25,6 +26,7 @@ const FN = '\u2063';
 export function loadSolutions() {
   const library = JSON.parse(readFileSync(at('data/library.json'), 'utf8'));
   const editorial = JSON.parse(readFileSync(at('data/editorial.json'), 'utf8'));
+  const existingPaths = JSON.parse(readFileSync(at('data/published-paths.json'),'utf8'));
   const out = [];
   for (const s of library) {
     const e = editorial.solutions[String(s.id)] || {};
@@ -33,14 +35,15 @@ export function loadSolutions() {
     if (!AREAS[merged.area]) throw new Error(`Solution ${s.id} has no known area (${merged.area}). Fix data/editorial.json.`);
     merged.areas = (merged.areas || []).filter((a) => a !== merged.area);
     merged.sdgs = merged.sdgs || [];
-    out.push(merged);
+    out.push(prepareEdition(merged));
   }
   // Slugs come from titles (or editorial.json) and must be unique.
   const seen = new Map();
   for (const s of [...out].sort((a, b) => Number(Boolean(b.slug && editorial.solutions[String(b.id)]?.slug)) - Number(Boolean(a.slug && editorial.solutions[String(a.id)]?.slug)))) {
-    let slug = editorial.solutions[String(s.id)]?.slug || slugify(s.title) || `solution-${s.id}`;
+    let slug = existingPaths[s.id] || editorial.solutions[String(s.id)]?.slug || slugify(s.title) || `solution-${s.id}`;
     if (seen.has(slug)) slug = `${slug}-${slugify(s.subtitle || String(s.id)).split('-').slice(0, 3).join('-')}`;
     if (seen.has(slug)) slug = `${slug}-${s.id}`;
+    if(existingPaths[s.id] && slug!==existingPaths[s.id])throw new Error('Published URL changed for '+s.id);
     seen.set(slug, s.id);
     s.slug = slug;
   }
@@ -240,6 +243,17 @@ function guideCards(guides, { detailed = false } = {}) {
   }).join('');
 }
 
+function searchIndex(solutions, withExcerpts = false) {
+  return solutions.map((s) => ({
+    i: s.id, s: s.slug, t: s.title, st: s.subtitle || '', a: s.area, as: s.areas, g: s.sdgs,
+    ...(withExcerpts ? {summary:dek(s)} : {}),
+    names:s.authors.map(x=>x.name), credit:s.credit||'', version:s.edition.version,
+    au: s.authors.map((a) => a.name + (a.from ? ` (${a.from})` : '')).join(', '),
+    h: s.sections.map((x) => x.h).filter(Boolean).join(' · '),
+  }));
+
+}
+
 function libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets) {
   const guides = readingGuides(dd, e4c, gr, un);
   const byArea = Object.keys(AREAS).map((name) => ({ name, items: solutions.filter((s) => s.area === name) })).filter((g) => g.items.length);
@@ -249,11 +263,7 @@ function libraryPage(solutions, beyond, dd, e4c, gr, un, S, assets) {
   const sdgCount = (n) => solutions.filter((s) => s.sdgs.includes(n)).length;
   const areaCount = (name) => solutions.filter((s) => s.area === name || s.areas.includes(name)).length;
 
-  const index = solutions.map((s) => ({
-    i: s.id, s: s.slug, t: s.title, st: s.subtitle || '', a: s.area, as: s.areas, g: s.sdgs,
-    au: s.authors.map((a) => a.name + (a.from ? ` (${a.from})` : '')).join(', '),
-    h: s.sections.map((x) => x.h).filter(Boolean).join(' · '),
-  }));
+  const index = searchIndex(solutions);
 
   const spectrum = byArea.map((g) => `<a class="seg" href="${BASE}/?area=${areaSlug(g.name)}" data-area="${esc(g.name)}" style="--area:var(--${AREAS[g.name].hue});flex:${g.items.length}" title="${esc(g.name)} · ${g.items.length}"><span>${esc(g.name)}</span></a>`).join('');
 
@@ -309,9 +319,9 @@ ${bar()}
   <p class="eyebrow">Solutions Library</p>
   <h1>Strategies for a world that works for <em>100% of humanity</em>.</h1>
   <div class="hero-side">
-    <p class="lede">${total} solutions designed by Global Solutions Lab teams. Each one starts from the problem as it is today, pictures a preferred state, and sets out a strategy to get there. Search them, browse by area, and read every one here in full.</p>
+    <p class="lede">Explore ${total} historical reports by Global Solutions Lab teams<span id="community-count"></span>. Search by author, title or keyword, or browse by area and Sustainable Development Goal.</p>
     <div class="spectrum" aria-label="Solutions by area">${spectrum}</div>
-    <p class="stats"><span><b>${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
+    <p class="stats"><span><b id="publication-total">${total}</b> solutions</span><span><b>${byArea.length}</b> areas</span><span><b>${new Set(solutions.flatMap((s) => s.sdgs)).size}</b> SDGs</span><span><b>${Math.round(words / 1000)}k</b> words</span></p>
   </div>
   <nav class="hero-guides" aria-labelledby="guides-h">
     <div class="hero-guides-l">
@@ -398,7 +408,7 @@ function blocksHtml(blocks, ctx) {
         const enumerated = /^(\d{1,2}[.)]|[a-hA-H][.)]|\([a-h0-9]{1,2}\)|[ivx]{1,4}[.)])\s/.test(li.x);
         if (lvl > depth) { html += '<ul>'; depth = lvl; } else if (lvl < depth) { html += '</li></ul>'; depth = lvl; } else if (open) html += '</li>';
         const text = li.lead ? `<strong>${inline(li.x, ctx)}</strong>` : inline(li.x, ctx);
-        html += `<li${enumerated ? ' class="en"' : ''}>${text}`;
+        html += `<li${enumerated ? ' class="en"' : ''}><span data-field="${li.field}">${text}</span>`;
         open = true;
         i++;
       }
@@ -409,16 +419,16 @@ function blocksHtml(blocks, ctx) {
     }
     switch (b.t) {
       case 'p':
-        out += b.lead ? `<p class="lead-in"><strong>${inline(b.x, ctx)}</strong></p>` : `<p>${inline(b.x, ctx)}</p>`;
+        out += b.lead ? `<p class="lead-in" data-field="${b.field}"><strong>${inline(b.x, ctx)}</strong></p>` : `<p data-field="${b.field}">${inline(b.x, ctx)}</p>`;
         break;
       case 'h3':
-        out += `<h3>${inline(b.x, ctx)}</h3>`;
+        out += `<h3 data-field="${b.field}">${inline(b.x, ctx)}</h3>`;
         break;
       case 'h4':
-        out += `<h4>${inline(b.x, ctx)}</h4>`;
+        out += `<h4 data-field="${b.field}">${inline(b.x, ctx)}</h4>`;
         break;
       case 'quote':
-        out += `<blockquote><p>${inline(b.x, ctx)}</p>${b.cite ? `<cite>${inline(b.cite, ctx)}</cite>` : ''}</blockquote>`;
+        out += `<blockquote><p data-field="${b.field}">${inline(b.x, ctx)}</p>${b.cite ? `<cite>${inline(b.cite, ctx)}</cite>` : ''}</blockquote>`;
         break;
       case 'fig': {
         const kind = b.kind === 'table' ? 'Table' : 'Figure';
@@ -428,7 +438,7 @@ function blocksHtml(blocks, ctx) {
         break;
       }
       case 'table':
-        out += `<div class="tbl"><table>${b.rows.map((r, k) => `<tr>${r.map((c) => (k ? `<td>${inline(c, ctx)}</td>` : `<th>${inline(c, ctx)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
+        out += `<div class="tbl" role="region" tabindex="0" aria-label="Report table"><table>${b.rows.map((r, k) => `<tr>${r.map((c) => (k ? `<td>${inline(c, ctx)}</td>` : `<th>${inline(c, ctx)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
         break;
     }
     i++;
@@ -462,17 +472,18 @@ function readerPage(s, all, S, assets) {
 
   const toc = s.sections.filter((x) => x.h).map((x) => `<li><a href="#${x.id}">${esc(plain(x.h))}</a></li>`).join('');
   const tocCount = s.sections.filter((x) => x.h).length + (s.summary ? 1 : 0) + (s.notes.length ? 1 : 0);
+  const summaryHtml = s.summary ? s.summary.split(/\n\n+/).map(p=>`<p>${inline(p, ctx)}</p>`).join('') : '';
   const sectionsHtml = s.sections.map((x, k) => {
     const body = blocksHtml(x.blocks, ctx);
     if (!x.h) return `<section class="sec" id="${x.id}">${body}</section>`;
-    return `<section class="sec" id="${x.id}" data-kind="${x.kind}"><h2><a class="anchor" href="#${x.id}" aria-hidden="true" tabindex="-1">#</a>${inline(x.h, ctx)}</h2>${body}</section>`;
+    return `<section class="sec" id="${x.id}" data-kind="${x.kind}"><h2><a class="anchor" href="#${x.id}" aria-hidden="true" tabindex="-1">#</a><span data-field="heading${k}">${inline(x.h, ctx)}</span></h2>${body}</section>`;
   }).join('\n');
 
   const notes = s.notes.length
-    ? `<section class="notes" id="notes" aria-labelledby="notes-h"><h2 id="notes-h">Notes</h2><ol>${s.notes.map((n) => `<li id="note-${n.n}" value="${n.n}"><span>${inline(n.x)}</span>${ctx.refs[n.n] ? ` <a class="back-ref" href="#ref-${n.n}-1" aria-label="Back to the text">↩</a>` : ''}</li>`).join('')}</ol></section>`
+    ? `<section class="notes" id="notes" aria-labelledby="notes-h"><h2 id="notes-h">Notes</h2><ol>${s.notes.map((n) => `<li id="note-${n.n}" value="${n.n}"><span data-field="note${n.n}">${inline(n.x)}</span>${ctx.refs[n.n] ? ` <a class="back-ref" href="#ref-${n.n}-1" aria-label="Back to the text">↩</a>` : ''}</li>`).join('')}</ol></section>`
     : '';
   const refs = s.refs && s.refs.length
-    ? `<section class="notes" aria-labelledby="refs-h"><h2 id="refs-h">References</h2><ul>${s.refs.map((r) => `<li>${inline(r)}</li>`).join('')}</ul></section>`
+    ? `<section class="notes" aria-labelledby="refs-h"><h2 id="refs-h">References</h2><ul>${s.refs.map((r,i) => `<li data-field="reference${i}">${inline(r)}</li>`).join('')}</ul></section>`
     : '';
 
   const sameArea = all.filter((o) => o.area === s.area && o.id !== s.id);
@@ -483,10 +494,10 @@ function readerPage(s, all, S, assets) {
   const next = ring.length > 1 ? ring[(pos + 1) % ring.length] : null;
 
   const authorsHtml = s.authors.length
-    ? s.authors.map((x) => `<span class="au">${esc(x.name)}${x.from ? ` <span class="from">(${esc(x.from)})</span>` : ''}</span>`).join('')
+    ? s.authors.map((x) => `<span class="au"><a href="/report-author?name=${encodeURIComponent(x.name)}">${esc(x.name)}</a>${x.from ? ` <span class="from">(${esc(x.from)})</span>` : ''}</span>`).join('')
     : '<span class="au">Global Solutions Lab</span>';
   const many = s.authors.length > 6;
-  const citeAuthors = authorsText(s.authors, 3) || 'Global Solutions Lab';
+  const citeAuthors = authorsText(s.authors) || 'Global Solutions Lab';
   const citation = `${citeAuthors}. “${s.title}${s.subtitle ? `: ${s.subtitle}` : ''}.” Global Solutions Lab, Solutions Library. ${SITE}${BASE}/${s.slug}/`;
   const description = dek(s, 158);
 
@@ -503,13 +514,14 @@ function readerPage(s, all, S, assets) {
 <a class="skip" href="#text">Skip to the text</a>
 <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 ${bar({ back: true })}
-<article class="doc" data-id="${s.id}">
+<article class="doc" data-id="${s.id}" data-version="${s.edition.version}">
   <header class="doc-h">
-    <p class="crumbs"><a href="${BASE}/?area=${areaSlug(s.area)}" class="area"><i aria-hidden="true"></i>${esc(s.area)}</a>${s.areas.map((x) => `<a href="${BASE}/?area=${areaSlug(x)}" class="area also" style="--area:var(--${AREAS[x].hue})"><i aria-hidden="true"></i>${esc(x)}</a>`).join('')}<span class="kind">Global Solutions Lab report</span></p>
-    <h1>${esc(s.title)}</h1>
-    ${s.subtitle ? `<p class="subtitle">${esc(s.subtitle)}</p>` : ''}
+    <p class="crumbs"><a href="${BASE}/?area=${areaSlug(s.area)}" class="area"><i aria-hidden="true"></i>${esc(s.area)}</a>${s.areas.map((x) => `<a href="${BASE}/?area=${areaSlug(x)}" class="area also" style="--area:var(--${AREAS[x].hue})"><i aria-hidden="true"></i>${esc(x)}</a>`).join('')}<span class="kind">Global Solutions Lab · Historical Collection</span></p>
+    <h1 data-field="title">${esc(s.title)}</h1>
+    ${s.subtitle ? `<p class="subtitle" data-field="subtitle">${esc(s.subtitle)}</p>` : ''}
     <div class="byline${many ? ' many' : ''}" id="byline"><span class="by-l">By</span>${authorsHtml}${many ? `<button class="more" type="button" id="more-authors">Show all ${s.authors.length}</button>` : ''}</div>
-    ${s.credit ? `<p class="credit">${esc(s.credit)}</p>` : ''}
+    ${s.credit ? `<p class="credit" data-field="credit">${esc(s.credit)}</p>` : ''}
+    <p class="edition-tools"><a href="/publication/a${s.id}">Suggest a correction</a> · <a href="/publication/a${s.id}?edit=1">Manage publication</a></p>
     <p class="meta"><span>${s.minutes} min read</span><a href="${s.pdf}" target="_blank" rel="noopener">${s.pages}-page original (PDF)${ICON.out}</a><button class="gsl-share-text" type="button" aria-haspopup="dialog" data-share>${shareIcon}Share</button></p>
     ${s.sdgs.length ? `<ul class="goals" aria-label="Sustainable Development Goals">${s.sdgs.map((n) => `<li><a href="${BASE}/?sdg=${n}" style="--sdg:${SDGS[n][1]}"><b>${n}</b><span>${esc(SDGS[n][0])}</span></a></li>`).join('')}</ul>` : ''}
   </header>
@@ -522,15 +534,16 @@ ${bar({ back: true })}
     <aside class="toc${tocCount < 2 ? ' is-empty' : ''}" aria-label="Contents">
       <div class="toc-in">
         <p class="toc-l">Contents</p>
-        <ol id="toc">${s.summary ? '<li><a href="#in-brief">In brief</a></li>' : ''}${toc}${s.notes.length ? '<li><a href="#notes">Notes</a></li>' : ''}</ol>
+        <ol id="toc">${s.summary ? '<li><a href="#in-brief">In brief</a></li>' : ''}${toc}${s.notes.length ? '<li><a href="#notes">Notes</a></li>' : ''}${refs ? '<li><a href="#refs-h">References</a></li>' : ''}</ol>
         <a class="toc-build" href="#build">Build on this ${ICON.arrow}</a>
       </div>
     </aside>
     <div class="text" id="text">
       ${s.epigraph ? `<blockquote class="epigraph"><p>${inline(s.epigraph.x)}</p>${s.epigraph.cite ? `<cite>${esc(s.epigraph.cite)}</cite>` : ''}</blockquote>` : ''}
-      ${s.summary ? `<section class="brief" id="in-brief" aria-labelledby="brief-h"><h2 id="brief-h" class="brief-l">In brief</h2>${s.summary.split(/\n\n+/).map((p) => `<p>${inline(p, ctx)}</p>`).join('')}</section>` : ''}
+      ${s.summary ? `<section class="brief" id="in-brief" aria-labelledby="brief-h"><h2 id="brief-h" class="brief-l">In brief</h2><div data-field="summary">${summaryHtml}</div></section>` : ''}
       ${sectionsHtml}
 
+      ${notes}${refs}
       <section class="build" id="build" aria-labelledby="build-h">
         <p class="eyebrow">Your turn</p>
         <h2 id="build-h">Build on this solution.</h2>
@@ -538,7 +551,6 @@ ${bar({ back: true })}
         <p class="build-a"><a class="btn primary" id="build-btn" href="/start-a-solution">Start building ${ICON.arrow}</a><a class="btn" href="${s.pdf}" target="_blank" rel="noopener">Original PDF ${ICON.out}</a><button class="btn" type="button" id="cite-btn" data-cite="${esc(citation)}">Copy citation</button><button class="btn" type="button" aria-haspopup="dialog" data-share>Share</button></p>
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
       </section>
-      ${notes}${refs}
       <p class="provenance">This text was converted from the original report so it can be read here. The words are the authors’; figures and tables are in the <a href="${s.pdf}" target="_blank" rel="noopener">original PDF</a>.</p>
     </div>
   </div>
@@ -1464,9 +1476,11 @@ export async function buildSolutions({ quiet = false } = {}) {
   // Full text for search, loaded only when someone searches.
   const fulltext = {};
   for (const s of solutions) {
-    const brief = plain(s.summary || '').replace(/\s+/g, ' ');
-    fulltext[s.id] = [...(brief ? [['In brief', brief]] : []), ...s.sections.map((x) => [plain(x.h || ''), x.blocks.filter((b) => b.x).map((b) => plain(b.x)).join(' ')])].filter(([, t]) => t);
+    fulltext[s.id] = [...(s.summary ? [['In brief', '', 'summary',plain(s.summary)]] : []),
+      ...s.sections.map((x,i)=>[plain(x.h),'heading'+i,...x.blocks.filter(b=>b.x).flatMap(b=>[b.field||'',plain(b.x)])])];
   }
+  const editions=Object.fromEntries(solutions.map(s=>['a'+s.id,{...s.edition,slug:s.slug}]));
+  writeFileSync(at('../functions/data/editions.json.gz'),gzipSync(JSON.stringify(editions)));
   const fullJson = JSON.stringify(fulltext);
 
   // Static files under one content-hashed folder, cached forever.
@@ -1489,6 +1503,7 @@ export async function buildSolutions({ quiet = false } = {}) {
     if (!project?.sdgs.includes(number)) throw new Error(`Missing featured proposal for SDG ${number}`);
     return { number, color, url: `${BASE}/${project.slug}/`, image: `${S}/${project.artwork.thumbnail}` };
   });
+  writeFileSync(path.join(dist,'catalog.json'), JSON.stringify({rows:searchIndex(solutions,true),text:S+'/fulltext.json'}));
   writeFileSync(path.join(dist, 'goals.json'), JSON.stringify(goals));
   writeFileSync(path.join(sdir, 'fulltext.json'), fullJson);
   // The E4C products, so a library search can point into that guide; fetched on first search.

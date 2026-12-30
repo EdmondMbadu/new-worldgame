@@ -282,7 +282,7 @@ const publicComment = (
   };
 };
 
-const publicPreviewSolution = (
+export const publicPreviewSolution = (
   solutionId: string,
   solution: any,
   comments: Record<string, unknown>[],

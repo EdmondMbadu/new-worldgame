@@ -1,3 +1,5 @@
+import {archiveIds, climateOverview, COLLECTION, ARCHIVE_UID, normalize, publicationPath, Report} from '../../../../functions/src/shared/publications';
+import { PublicationCatalog } from '../../services/publication-catalog';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, ElementRef, Input, OnChanges, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -36,7 +38,7 @@ function details(user: User): Details {
   };
 }
 
-function cardFor(solution: Solution, uid: string) {
+function cardFor(solution: Solution, uid: string, report?:Report) {
   const members = Object.values<unknown>(solution.participants || {}).map(member => {
     const email = typeof member === 'string' ? member : (member as { name?: string })?.name;
     return email?.trim().toLowerCase();
@@ -45,10 +47,13 @@ function cardFor(solution: Solution, uid: string) {
   return {
     solution,
     score: average != null && average !== '' && Number.isFinite(Number(average)) ? Number(average) : null,
-    team: new Set(members.filter(Boolean)).size,
+    report,
+    excerpt:report?.summary?.replace(/\[\[\d+\]\]/g,'') || solution.description,
+    byline:report?.names.join(', ') || (solution.solutionId===climateOverview?COLLECTION:''),
+    team: report?.names.length ?? new Set(members.filter(Boolean)).size,
     liked: Array.isArray(solution.likes) && solution.likes.includes(uid),
     cover: communityCover(solution),
-    search: [solution.title, solution.description].join(' ').toLowerCase(),
+    search: normalize([solution.title, solution.description, report?.t,report?.au].join(' ')),
   };
 }
 
@@ -61,6 +66,10 @@ function cardFor(solution: Solution, uid: string) {
     NavbarModule, ChatbotModule, FooterComponent, ActivityHeatmapComponent, ProfileAchievementsComponent, ProfileCoverComponent],
 })
 export class ProfileComponent implements OnInit, OnChanges {
+  private readonly catalog=inject(PublicationCatalog);
+  private reports: Report[]=[];
+  get isArchive(){return this.user.uid===ARCHIVE_UID;}
+  readonly reportLink=publicationPath;
   private readonly auth = inject(AuthService);
   private readonly data = inject(DataService);
   private readonly solution = inject(SolutionService);
@@ -146,6 +155,7 @@ export class ProfileComponent implements OnInit, OnChanges {
     const first = user.firstName?.trim() || '';
     const last = user.lastName?.trim() || '';
     this.name = [first, last].filter(Boolean).join(' ') || user.email?.split('@')[0] || '';
+    if(this.isArchive)this.name=COLLECTION;
     this.initials = ((first[0] || '') + (last[0] || '') || this.name.slice(0, 2)).toUpperCase();
     const url = user.profilePicture?.downloadURL || '';
     this.picture = /duma|placeholder|no[-_ ]?photo/i.test(url) ? '' : url;
@@ -164,6 +174,14 @@ export class ProfileComponent implements OnInit, OnChanges {
       this.points = 0;
       this.query = '';
       this.loadSolutions();
+      if(this.isArchive){
+        void this.catalog.catalog().then(({rows})=>{
+          if(key!==this.portfolioKey)return;
+          this.reports=rows;
+          this.cards=this.cards.map(({solution})=>cardFor(solution,this.viewer?.uid||'',this.matchReport(solution)));
+          this.filterCards(this.query);
+        }).catch(()=>{});
+      }
     }
   }
 
@@ -243,6 +261,9 @@ export class ProfileComponent implements OnInit, OnChanges {
     }
   }
 
+  private matchReport(item:Solution){
+    return this.reports.find(r=>r.i===archiveIds[item.solutionId||'']);
+  }
   loadSolutions() {
     this.solutionsSubscription?.unsubscribe();
     this.loading = true;
@@ -259,7 +280,7 @@ export class ProfileComponent implements OnInit, OnChanges {
         next: solutions => {
           this.cards = solutions.filter(s => s.finished === 'true' &&
             (!this.member || (s.isPrivate === false && s.communityVisibility !== 'private')))
-            .map(s => cardFor(s, this.viewer?.uid || ''));
+            .map(s => cardFor(s, this.viewer?.uid || '',this.matchReport(s)));
           this.points = this.cards.reduce((sum, card) => sum + (card.score ?? 0), 0);
           this.filterCards(this.query);
           this.loading = false;
@@ -270,7 +291,7 @@ export class ProfileComponent implements OnInit, OnChanges {
 
   filterCards(query: string) {
     this.query = query;
-    const term = query.trim().toLowerCase();
+    const term = normalize(query);
     this.visibleCards = term ? this.cards.filter(card => card.search.includes(term)) : this.cards;
   }
 
@@ -295,7 +316,7 @@ export class ProfileComponent implements OnInit, OnChanges {
     if (!item.solutionId || item.isPrivate || item.communityVisibility === 'private') return;
     this.shareDialog = openSolutionShare({
       title: item.title || this.translate.instant('home.community.defaultSolutionTitle'),
-      url: communityShareUrl('/solution-view', item.solutionId),
+      url:this.matchReport(item)?location.origin+publicationPath(this.matchReport(item)!):communityShareUrl('/solution-view',item.solutionId),
       image: communityCover(item),
       french: this.translate.currentLang?.startsWith('fr'),
       onShare: () => void this.solution.addNumShare(item).catch(() => {}),

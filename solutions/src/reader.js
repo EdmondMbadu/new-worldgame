@@ -1,3 +1,4 @@
+import { applyRevision, publicationUpdates } from '../../src/app/utils/publication.ts';
 import './share.js';
 // A solution page: reading progress, contents, notes, citation, sharing and the
 // hand-over to the solution builder. The text itself needs none of this.
@@ -145,3 +146,6 @@ document.addEventListener('click', (e) => {
   history.replaceState(null, '', a.getAttribute('href'));
   if (el.matches('li[id^="note-"]')) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 });
+
+const reportId=document.querySelector('article.doc').dataset.id;
+publicationUpdates().then(result=>applyRevision(document,result.editions['a'+reportId])).catch(()=>{ /* The print edition is always available. */ });

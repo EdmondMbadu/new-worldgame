@@ -141,6 +141,7 @@
         <section class="solutions">
           <div class="toolbar">
             <h2>{{ p.solutions }}</h2>
+            @if(isArchive){<a class="text-link" href="/solutions/">Browse the full historical collection →</a>}
             @if (cards.length > 2 || query) {
               <label class="lab-search">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg>
@@ -165,14 +166,16 @@
                       <img loading="lazy" decoding="async" [src]="card.cover" alt="" (error)="card.cover = fallbackCover(item)">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
                     </div>
-                    <h3>{{ item.title || ('home.community.defaultSolutionTitle' | translate) }}</h3>
-                    @if (item.description) { <p>{{ item.description }}</p> }
+                    <h3>{{ card.report?.t || item.title || ('home.community.defaultSolutionTitle' | translate) }}</h3>
+                    @if(card.byline){<div class="edition-authors">{{card.byline}}</div>}
+                    @if (card.excerpt) { <p>{{ card.excerpt }}</p> }
                   </a>
                   <footer>
-                    <a [routerLink]="route" [title]="p.team" [attr.aria-label]="p.team + ' ' + card.team">
+                    <a [routerLink]="route" *ngIf="!isArchive && !card.report" [title]="p.team"  [attr.aria-label]="p.team + ' ' + card.team">
                       <svg aria-hidden="true"><use href="/assets/img/dashboard/icons.svg#team"/></svg>{{ card.team }}
                     </a>
-                    <button type="button" [title]="p.like" [attr.aria-pressed]="card.liked" [attr.aria-label]="p.like + ' ' + (item.numLike || 0)"
+                    @if(card.report){ <a class="text-link" [href]="reportLink(card.report)">Library ↗</a> }
+                    <button type="button" [title]="p.like"  [attr.aria-pressed]="card.liked" [attr.aria-label]="p.like + ' ' + (item.numLike || 0)"
                       [disabled]="!viewer?.uid || pendingLikes.has(item.solutionId || '')" (click)="toggleLike(item)">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C8 18 2 13 2 8a5.5 5.5 0 0 1 10-3A5.5 5.5 0 0 1 22 8c0 5-6 10-10 13Z"/></svg>{{ item.numLike || 0 }}
                     </button>

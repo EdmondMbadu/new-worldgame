@@ -4,7 +4,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { NavbarModule } from '../../shared/navbar.module';
 import { AuthService } from '../../services/auth.service';
-import { SolutionService } from '../../services/solution.service';
+import { PublicationCatalog } from '../../services/publication-catalog';
 import { SchoolService } from '../../services/school.service';
 import { DataService } from '../../services/data.service';
 import { LanguageService } from '../../services/language.service';
@@ -26,14 +26,14 @@ describe('Shared navigation', () => {
   beforeEach(async () => {
     users = new BehaviorSubject(member);
     invites = jasmine.createSpy().and.returnValue(of([{ id: 'school' }]));
-    solutions = jasmine.createSpy().and.returnValue(of([{ solutionId: 's', title: 'Garden' }]));
+    solutions = jasmine.createSpy().and.returnValue(of([{row:{i:'s',s:'garden',t:'Garden',names:['Jo']},author:'Jo'}]));
     people = jasmine.createSpy().and.returnValue(of([member]));
     await TestBed.configureTestingModule({
       imports: [NavbarModule, TranslateModule.forRoot()],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { currentUser: member, user$: users, searchUsers: people } },
-        { provide: SolutionService, useValue: { searchPublishedSolutions: solutions } },
+        { provide: PublicationCatalog, useValue: { search: solutions, warm:()=>{} } },
         { provide: SchoolService, useValue: { getPendingInvitesForEmail: invites } },
         { provide: DataService, useValue: {} },
         { provide: LanguageService, useValue: {
@@ -86,43 +86,34 @@ describe('Shared navigation', () => {
     expect(root.querySelector('.bell b')?.textContent).toBe('5');
   });
 
-  it('only looks up settled searches and cancels results immediately on clear', fakeAsync(() => {
-    const late = new Subject<any[]>();
-    people.and.returnValue(late);
-    nav.searchControl.setValue('g');
-    tick(250);
+  it('defaults to published reports, links to the canonical edition and cancels stale results', fakeAsync(()=>{
+    nav.searchControl.setValue('g'); tick(55);
     expect(solutions).not.toHaveBeenCalled();
-    nav.searchControl.setValue('ga');
-    tick(100);
-    nav.searchControl.setValue('garden');
-    tick(230);
-    expect(solutions).toHaveBeenCalledOnceWith('garden', 6);
-    expect(people.calls.mostRecent().args).toEqual(['garden', 6]);
-    nav.clearSearch();
-    late.next([member]);
-    expect(nav.filteredItems).toEqual([]);
-    expect(nav.searchOpen).toBeFalse();
+    nav.searchControl.setValue('ga');tick(10);nav.searchControl.setValue('garden');tick(60);
+    expect(solutions).toHaveBeenCalledOnceWith('garden',8);
+    expect(people).not.toHaveBeenCalled();
+    expect(nav.filteredItems[0].route).toEqual(['/solutions','garden']);
+    expect(nav.filteredItems[0].match).toBe('Jo');
+    const late=new Subject<any[]>(); solutions.and.returnValue(late);
+    nav.searchControl.setValue('gardens');tick(60);nav.clearSearch();
     expect(late.observed).toBeFalse();
+    expect(nav.filteredItems).toEqual([]);
   }));
 
-  it('shows people while solutions load and preserves the active person', fakeAsync(() => {
-    nav.searchControl.setValue('Jo');
+  it('requires a deliberate switch to people search and resets on close',fakeAsync(()=>{
+    nav.searchControl.setValue('Jo');tick(60);
+    nav.switchSearch(true);tick(155);
     expect(nav.filteredItems[0].route).toEqual(['/profile']);
-    nav.activeIndex = 0;
-    tick(200);
-    expect(nav.filteredItems.length).toBe(2);
-    expect(nav.filteredItems[nav.activeIndex].route).toEqual(['/profile']);
+    nav.clearSearch();
+    expect(nav.peopleMode).toBeFalse();
+    expect(nav.searchOpen).toBeFalse();
   }));
 
-  it('keeps people results usable when solution search fails', fakeAsync(() => {
-    solutions.and.returnValue(throwError(() => new Error('offline')));
-    nav.searchControl.setValue('Jo');
-    tick(230);
-    fixture.detectChanges();
-    nav.searchKey(new KeyboardEvent('keydown', {key: 'ArrowDown'}));
-    expect(nav.filteredItems[nav.activeIndex].route).toEqual(['/profile']);
-    nav.dismissOnEscape();
-    expect(nav.searchOpen).toBeFalse();
+  it('handles a catalog error without exposing people',fakeAsync(()=>{
+    solutions.and.returnValue(throwError(()=>new Error('offline')));
+    nav.searchControl.setValue('Jo');tick(70);
+    expect(nav.searchFailed).toBeTrue();
+    expect(people).not.toHaveBeenCalled();
   }));
 
   it('supports custom public section links without signed-in controls', () => {

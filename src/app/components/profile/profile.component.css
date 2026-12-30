@@ -182,3 +182,6 @@ form .error { padding: 0 0 12px; }
 
 .about.minimal dl { border: 0; margin: 0; padding: 0; }
 .columns.compact { display: block; }
+
+.edition-authors{color:var(--lab-teal);font-size:14px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.toolbar {flex-wrap:wrap}

@@ -1,3 +1,5 @@
+import { matchedAuthor, normalize, reportIndex, searchSections, updateReport, publicationPath } from '../../functions/src/shared/publications.ts';
+import { publicationUpdates } from '../../src/app/utils/publication.ts';
 import './share.js';
 // The library page: search, area and SDG filters, kept in the URL.
 // The page arrives complete; without this script every solution is still listed and linked.
@@ -60,63 +62,53 @@ setupGuideRail();
 const idx = JSON.parse($('#idx').textContent);
 const cards = new Map($$('#groups .card-shell').map((c) => [Number(c.dataset.id), c]));
 const areaBySlug = new Map([...new Set(idx.map((d) => d.a))].map((a) => [areaSlug(a), a]));
-for (const d of idx) {
-  d.f = {
-    t: fold(d.t), st: fold(d.st), au: fold(d.au), a: fold([d.a, ...d.as].join(' · ')),
-    g: fold(d.g.map((n) => `sdg ${n} ${SDGS[n][0]}`).join(' · ')), h: fold(d.h),
-  };
+const base = idx.slice();
+let revisions = {};
+let fullSource=null;
+function indexReport(d) {
+  const overlay = revisions['a'+d.i];
+  const changes = overlay?.version===d.version ? overlay?.changes : {};
+  const sections = d.s ? searchSections(fullSource?.[d.i]||[],changes) : [['Overview',d.body||'']];
+  d.search = reportIndex({...d,h:[d.h,...d.g.map(n=>SDGS[n]?.[0]||'')].join(' '),body:sections.flat().join(' ')});
+  if(full) full[d.i]=sections.map(([h,t])=>({h,t,f:fold(t)}));
 }
-
-// The Project Drawdown guide's solutions, so a search can point into it as well.
-const ddIdx = JSON.parse($('#dd-idx')?.textContent || '[]').map(([slug, name, parts]) => ({ slug, name, f: fold(`${name} ${parts}`) }));
-const DD = `${BASE}/drawdown/`;
-// Engineering for Change's products, fetched with the full text on first search.
-let e4c = null;
-let e4cLoading = null;
-function loadE4C() {
-  if (!e4cLoading) {
-    e4cLoading = fetch(__E4C_INDEX__)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((rows) => {
-        e4c = rows.map(([anchor, sector, name, extra]) => ({ anchor, sector, name, f: fold(name), x: extra }));
-        if (state.q) render();
-      })
-      .catch(() => { e4cLoading = null; });
+function communityCard(row){
+  const shell=document.createElement('div');
+  shell.className='card-shell';
+  shell.innerHTML=' <a class="card community-card"><span class="card-top"><span class="area">Community publication</span></span><h3 class="card-title"></h3><span class="card-sum"></span><span class="card-foot"><span class="by"></span></span></a>';
+  $('a',shell).href=publicationPath(row);
+  if(embedded) $('a',shell).target='_top';
+  return shell;
+}
+async function refresh(){
+  let update;
+  try{update=await publicationUpdates();}catch{update={editions:{},community:[]};}
+  revisions=update.editions;
+  idx.splice(0,idx.length,...base.map(r=>updateReport(r,revisions['a'+r.i])),...update.community);
+  $('#community-reports')?.remove();
+  const group=document.createElement('section');
+  group.id='community-reports'; group.className='group';
+  group.innerHTML='<header class="group-h"><h2>Published by the community</h2></header><div class="grid"></div>';
+  for(const d of idx){
+    indexReport(d);
+    const shell=d.s?cards.get(d.i):communityCard(d);
+    if(!d.s){
+      cards.set(d.i,shell);
+      $('.grid',group).append(shell);
+    }
+    $('.card-title',shell).textContent=d.t;
+    if(d.summary) $('.card-sum',shell).textContent=d.summary.replace(/\[\[\d+\]\]/g,'').slice(0,260);
+    $('.by',shell).textContent=d.names.length>2?d.names[0]+' and '+(d.names.length-1)+' others':d.names.join(' and ');
+    if($('.card-sub',shell)) $('.card-sub',shell).textContent=d.st;
   }
-  return e4cLoading;
+  if(update.community.length) ui.groups.append(group);
+  $('.chip[data-area=""] b').textContent=String(idx.length);
+  $('#publication-total').textContent=String(idx.length);
+  $('#community-count').textContent=update.community.length?' and '+plural(update.community.length,'published community solution','published community solutions'):'';
+  $('#reset').textContent='Show all '+idx.length+' solutions';
+  ui.q.placeholder='Search by title, author, keyword or SDG';
+  render();
 }
-// The Granary of Solutions guide's solutions and banks, likewise.
-let gr = null;
-let grLoading = null;
-function loadGranary() {
-  if (!grLoading) {
-    grLoading = fetch(__GR_INDEX__)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((rows) => {
-        gr = rows.map(([anchor, name, extra]) => ({ anchor, name, f: fold(name), x: extra }));
-        if (state.q) render();
-      })
-      .catch(() => { grLoading = null; });
-  }
-  return grLoading;
-}
-const GR = `${BASE}/granary/`;
-// The UNDP solutions-mapping guide's posts, likewise.
-let un = null;
-let unLoading = null;
-function loadUndp() {
-  if (!unLoading) {
-    unLoading = fetch(__UN_INDEX__)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((rows) => {
-        un = rows.map(([anchor, name, extra]) => ({ anchor, name, f: fold(name), x: extra }));
-        if (state.q) render();
-      })
-      .catch(() => { unLoading = null; });
-  }
-  return unLoading;
-}
-const UN = `${BASE}/undp/`;
 
 const ui = {
   q: $('#q'), form: $('#search-form'), clear: $('#clear'), status: $('#status'), flat: $('#flat'),
@@ -127,13 +119,14 @@ const state = { q: '', area: '', sdg: 0 };
 // ---------------------------------------------------------------- full text, fetched on first search
 let full = null;
 let fullLoading = null;
+idx.forEach(indexReport);
 function loadFull() {
   if (!fullLoading) {
     fullLoading = fetch(__FULLTEXT__)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((json) => {
         full = {};
-        for (const [id, secs] of Object.entries(json)) full[id] = secs.map(([h, t]) => ({ h, t, f: fold(t) }));
+        fullSource=json; idx.forEach(indexReport);
         if (state.q) render();
       })
       .catch(() => { fullLoading = null; });
@@ -156,31 +149,11 @@ function terms(q) {
   const kept = all.filter((t) => !STOP.has(t));
   return (kept.length ? kept : all).map((t) => ({ t, rx: new RegExp(`(^|[^a-z0-9])${escRx(stem(t))}`, 'g') }));
 }
-// Titles, authors, areas and headings are in the page; summaries and full text arrive on first search.
-const WEIGHTS = [['t', 12], ['st', 7], ['a', 6], ['au', 6], ['g', 4], ['h', 2]];
-const hits = (rx, s) => { rx.lastIndex = 0; return rx.test(s); };
-
-function score(d, ts, phrase) {
-  let total = 0;
-  const viaText = [];
-  for (const term of ts) {
-    let best = 0;
-    for (const [k, w] of WEIGHTS) if (w > best && hits(term.rx, d.f[k])) best = w;
-    if (best < 3 && full && full[d.i]) {
-      let n = 0;
-      let inBrief = false;
-      for (const sec of full[d.i]) {
-        term.rx.lastIndex = 0;
-        while (term.rx.exec(sec.f) && n < 20) { n++; if (sec.h === 'In brief') inBrief = true; }
-      }
-      if (n && !best) viaText.push(term);
-      if (n) best = Math.max(best, 1 + Math.min(n, 12) * 0.25 + (inBrief ? 1.5 : 0));
-    }
-    if (!best) return null;
-    total += best;
-  }
-  if (phrase.length > 3 && d.f.t.includes(phrase)) total += 12;
-  return { total, viaText };
+function score(d,ts,phrase){
+  const total=d.search.score(normalize(phrase));
+  if(!total)return null;
+  const viaText=ts.filter(({rx})=>{rx.lastIndex=0;return !rx.test(fold([d.t,d.st,d.au,d.a,d.h].join(' ')));});
+  return {total,viaText};
 }
 
 // ---------------------------------------------------------------- highlighting
@@ -232,6 +205,13 @@ function snippet(d, term, skipBrief) {
 function decorate(card, d, ts, result) {
   const c = card.cloneNode(true);
   if (ts.length) {
+    const match=matchedAuthor(d,state.q);
+    if(match) {
+      const by=$('.by',c), mark=document.createElement('mark');
+      mark.textContent=match;
+      by.replaceChildren(mark);
+      if(d.names.length>1) by.append(' + '+(d.names.length-1)+' more');
+    }
     const title = $('.card-title', c);
     const sum = $('.card-sum', c);
     const sub = $('.card-sub', c);
@@ -313,47 +293,8 @@ function render() {
       ? 'Searching the full text of every report…'
       : `No solution ${q.trim() ? `mentions “${q.trim()}”` : 'matches'}${where ? ` ${where}` : ''}. Try a broader word, or clear the filters.`;
   }
-  renderGuides(ts, q.trim());
-  if (ts.length && !full) loadFull();
-  if (ts.length && !e4c) loadE4C();
-  if (ts.length && !gr) loadGranary();
-  if (ts.length && !un) loadUndp();
-}
-
-// Matches in the reading guides (Project Drawdown, Engineering for Change), shown above the results.
-function guideLine(label, href, found, link, moreHref, ts) {
-  const shown = found.slice(0, 4).map((d) => `<a href="${link(d)}">${marked(d.name, ts) || escHtml(d.name)}</a>`).join(', ');
-  const more = found.length > 4 ? ` and <a href="${moreHref}">${found.length - 4} more</a>` : '';
-  return `<span class="dd-hits-row"><a class="dd-hits-k" href="${href}">${label}</a> ${shown}${more}.</span>`;
-}
-function renderGuides(ts, q) {
-  const rows = [];
-  if (ts.length) {
-    const dd = ddIdx.filter((d) => ts.every((term) => hits(term.rx, d.f)));
-    if (dd.length) rows.push(guideLine('Project Drawdown, in brief', DD, dd, (d) => `${DD}#dd-${d.slug}`, `${DD}?q=${encodeURIComponent(q)}`, ts));
-    if (e4c) {
-      // Names first; maker and category only when the name alone finds nothing.
-      let found = e4c.filter((d) => ts.every((term) => hits(term.rx, d.f)));
-      if (!found.length) found = e4c.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
-      if (found.length) {
-        const sectors = [...new Set(found.map((d) => d.sector))];
-        const more = sectors.length === 1 ? `${BASE}/e4c-${sectors[0]}/?q=${encodeURIComponent(q)}` : `${BASE}/e4c/`;
-        rows.push(guideLine('Engineering for Change, in brief', `${BASE}/e4c/`, found, (d) => `${BASE}/e4c-${d.sector}/#${d.anchor}`, more, ts));
-      }
-    }
-    if (gr) {
-      let found = gr.filter((d) => ts.every((term) => hits(term.rx, d.f)));
-      if (!found.length) found = gr.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
-      if (found.length) rows.push(guideLine('Granary of Solutions, in brief', GR, found, (d) => `${GR}#${d.anchor}`, `${GR}?q=${encodeURIComponent(q)}`, ts));
-    }
-    if (un) {
-      let found = un.filter((d) => ts.every((term) => hits(term.rx, d.f)));
-      if (!found.length) found = un.filter((d) => ts.every((term) => hits(term.rx, `${d.f} ${d.x}`)));
-      if (found.length) rows.push(guideLine('UNDP Solutions Mapping, in brief', UN, found, (d) => `${UN}#${d.anchor}`, `${UN}?q=${encodeURIComponent(q)}`, ts));
-    }
-  }
-  ui.ddHits.hidden = !rows.length;
-  ui.ddHits.innerHTML = rows.join('');
+  ui.ddHits.hidden=true;
+  if(ts.length&&!full) loadFull();
 }
 
 // ---------------------------------------------------------------- url state
@@ -397,7 +338,7 @@ ui.q.addEventListener('input', () => {
   render();
   typing = setTimeout(() => writeUrl(false), 300);
 });
-ui.q.addEventListener('focus', () => { loadFull(); loadE4C(); loadGranary(); loadUndp(); }, { once: true });
+ui.q.addEventListener('focus', () => { loadFull(); }, { once: true });
 ui.form.addEventListener('submit', (e) => {
   e.preventDefault();
   writeUrl(true);
@@ -475,5 +416,9 @@ if (embedded) {
 }
 readUrl();
 render();
+refresh();
+addEventListener('pageshow',e=>{if(e.persisted)refresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+setInterval(()=>{if(!document.hidden&&state.q)refresh();},60000);
 // Back from a solution with the browser's own back button lands where the visitor left.
 addEventListener('pageshow', (e) => { if (e.persisted) { readUrl(); render(); } });

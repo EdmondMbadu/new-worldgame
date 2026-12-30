@@ -141,3 +141,9 @@ dialog::backdrop {background:#081b1b78}
   .guest .tools>.tool {width:36px;min-width:36px}
   .guest .brand {font-size:20px}
 }
+
+.mode {color:var(--lab-teal);border:none;border-radius:16px;background:var(--lab-tint);font:600 12px var(--lab-sans);padding:6px 10px;cursor:pointer;margin-right:5px}
+.results mark {color:var(--lab-teal);background:var(--lab-tint);font-weight:700}
+.results .all-hits {min-height:42px;color:var(--lab-teal);font-weight:600;border-top:1px solid var(--lab-line)}
+.results .result-text strong {white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.results {max-height:min(70dvh,580px);overflow:auto}

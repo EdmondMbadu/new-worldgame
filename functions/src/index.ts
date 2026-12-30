@@ -1,3 +1,4 @@
+export { publicationCatalog, managePublication } from './publications';
 export { generateStarterBrief, manageStarterBrief, getStarterBrief, manageStarterTeam, serveStarterBrief } from './community-starter';
 export { createClassSpace, listAccessibleChallengeSpaces, resolveAccessibleChallengeSpace, checkChallengeSpaceSlug } from './class-spaces';
 export { playLeadCreated } from './play';

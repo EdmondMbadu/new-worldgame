@@ -133,7 +133,11 @@
     }
   },
   "navbar": {
-    "search": "Rechercher des solutions ou des personnes",
+    "search": "Rechercher des solutions publiées",
+    "peopleSearch": "Rechercher des personnes",
+    "solutionsOnly": "Solutions",
+    "peopleOnly": "Personnes",
+    "allMatches": "Voir toutes les solutions trouvées",
     "noResults": "Aucun résultat",
     "searchError": "Recherche indisponible. Réessayez.",
     "explore": "Explorer",

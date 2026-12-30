@@ -1,3 +1,5 @@
+import { archiveIds, climateOverview, COLLECTION, Report } from '../../../../functions/src/shared/publications';
+import { PublicationCatalog } from '../../services/publication-catalog';
 import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { communityCover, fallbackCover } from '../../../../functions/src/solution-cover';
 import { homeDesignerCount, solutionDesignerCount } from '../../../../functions/src/solution-designers';
@@ -163,11 +165,22 @@ export class HomeComponent implements OnInit, OnDestroy {
     private time: TimeService,
     private afs: AngularFirestore,
     private translate: TranslateService,
-    private zone: NgZone
+    private zone: NgZone,
+    private catalog?: PublicationCatalog
   ) {
     this.user = this.auth.currentUser || null;
   }
+  private published = new Map<string|number,Report>();
+  reportFor(item:Solution){
+    const id=item.solutionId||'';
+    return this.published.get(archiveIds[id]||id);
+  }
+  reportByline(item:Solution){
+    const id=item.solutionId||'';
+    return this.reportFor(item)?.names.join(', ') || (archiveIds[id]||id===climateOverview?COLLECTION:item.authorName);
+  }
   async ngOnInit() {
+    void this.catalog?.catalog().then(({rows})=>{this.published=new Map(rows.map(r=>[r.i,r]));}).catch(()=>{});
     document.getElementById('home-start')?.remove();
     this.languageSub = this.translate.onLangChange.subscribe(() => {
       if (this.challenges[this.activeCategory]) this.updateChallenges();
@@ -465,6 +478,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   communityDesignerCount(solution: Solution): number | null {
+    if(archiveIds[solution.solutionId||'']||solution.solutionId===climateOverview)return null;
     if (!Number.isFinite(Number(solution.publicDesignerCount))) return null;
     return Math.max(0, Number(solution.publicDesignerCount));
   }

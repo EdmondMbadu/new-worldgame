@@ -1,6 +1,9 @@
+import {archiveIds, authorPath, climateOverview, COLLECTION, publicationPath, Report, updateReport} from '../../../../functions/src/shared/publications';
+import {PublicationCatalog} from '../../services/publication-catalog';
+import {archivePage,historicalContent,overviewContent} from './historical-reader';
 import { communityShareUrl, openSolutionShare } from 'src/app/utils/solution-share';
 import { DOCUMENT } from '@angular/common';
-import { AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { inject, AfterViewChecked, Component, ElementRef, HostListener, Inject, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AngularFireFunctions } from '@angular/fire/compat/functions';
 import { ActivatedRoute, Router, UrlTree } from '@angular/router';
 import { combineLatest, defer, firstValueFrom, Observable, retry, Subject, Subscription, take, takeUntil, timeout, TimeoutError, timer } from 'rxjs';
@@ -39,6 +42,53 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
   solutionId = '';
   currentSolution: Solution = {};
   byline = readerByline({});
+  readonly authorPath=authorPath;
+  readonly catalog=inject(PublicationCatalog);
+  readonly publicationPath=publicationPath;
+  readonly overviewId=climateOverview;
+  publication?:Report;
+  get historical(){return !!archiveIds[this.solutionId]||this.solutionId===climateOverview;}
+  get correctionKey(){return this.publication?(this.publication.s?'a':'c')+this.publication.i:'';}
+  private async edition(id:string, raw:string, generation:number){
+    const current=()=>generation===this.generation && this.previousContent===raw &&
+      this.state!=='missing' && this.state!=='error';
+    try{
+      const updates=this.catalog.updates().catch(()=>null);
+      if(archiveIds[id]){
+        const row=(await this.catalog.archive()).find(r=>r.i===archiveIds[id]);
+        if(!row || !current()) return;
+        const page=await archivePage(row);
+        if(!current()) return;
+        // Show the typeset report as soon as the static files arrive.
+        this.setReading(historicalContent(page,raw));
+        this.publication=row;
+        this.document.title=row.t+' · Global Solutions Lab';
+        this.state='ready';
+        const revision=(await updates)?.editions['a'+row.i];
+        if(!current() || !revision || row.version!==revision.version)return;
+        this.publication=updateReport(row,revision);
+        this.setReading(historicalContent(page,raw,revision));
+      }else{
+        const row=(await updates)?.community.find(r=>r.i===id);
+        if(!row || !current())return;
+        this.publication=row;
+        if(row.html) this.setReading(row.html);
+      }
+      this.document.title=this.publication.t+' · Global Solutions Lab';
+    }catch{
+      // Preserve access to the original if the static edition is unavailable.
+    }finally{
+      if(archiveIds[id] && current() && this.state==='loading'){
+        this.setReading(raw);
+        this.state='ready';
+      }
+    }
+  }
+  private setReading(content:string){
+    this.reading=prepareReaderContent(content,this.document);
+    this.method=READER_METHOD.map(step=>({...step,target:this.reading.headings.find(h=>h.kind===step.kind)?.id}));
+    this.scheduleReader();
+  }
   currentUser: User = {};
   state: 'loading' | 'ready' | 'missing' | 'error' = 'loading';
   reading: ReaderContent = { html: '', headings: [], minutes: 1, hasContent: false };
@@ -180,6 +230,17 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     this.closeDialog(); this.resize?.disconnect();
     this.document.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
     if (!id) { this.state = 'missing'; return; }
+    this.publication=undefined;
+    if(archiveIds[id]&&!this.isLoggedIn){
+      const generation=this.generation;
+      void this.catalog.archive().then(rows=>{
+        if(generation!==this.generation)return;
+        const row=rows.find(r=>r.i===archiveIds[id]);
+        if(row)this.document.location.replace(publicationPath(row));
+        else this.state='missing';
+      }).catch(()=>{if(generation===this.generation)this.state='error';});
+      return;
+    }
     this.solutionSub = this.reportStream(id).pipe(takeUntil(this.destroy$)).subscribe({
       next: item => {
         if (!item) { this.state = 'missing'; this.previousContent = null; return; }
@@ -187,19 +248,19 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
         if (item.audioFile !== this.currentSolution.audioFile) this.audioFailed = false;
         this.currentSolution = { ...item, solutionId: id };
         this.byline = readerByline(item);
+        if(this.historical) this.byline.name=COLLECTION;
         this.timeElapsed = this.dateLabel(item.submissionDate || item.creationDate);
         const raw = typeof item.content === 'string' ? item.content : '';
         if (raw !== this.previousContent) {
           this.previousContent = raw;
-          this.reading = prepareReaderContent(raw, this.document);
-          this.method = READER_METHOD.map(step => ({ ...step, target: this.reading.headings.find(h => h.kind === step.kind)?.id }));
-          this.scheduleReader();
+          if(!archiveIds[id]) this.setReading(id===climateOverview?overviewContent(raw,this.document):raw);
+          if(archiveIds[id]||item.statusForPublication==='approved'||!this.isLoggedIn)void this.edition(id,raw,this.generation);
         }
         this.goals = this.readGoals(item.sdgs);
         if (this.isLoggedIn) { this.updatePermissions(); this.loadTeam(); }
         this.loadComments(item.comments);
-        this.document.title = `${item.title?.trim() || 'Community solution'} · Global Solutions Lab`;
-        this.state = 'ready';
+        this.document.title = `${this.publication?.t || item.title?.trim() || 'Community solution'} · Global Solutions Lab`;
+        if(!archiveIds[id] || this.publication) this.state = 'ready';
       },
       error: error => {
         this.state = ['functions/not-found', 'functions/permission-denied', 'permission-denied'].includes(error?.code)
@@ -418,7 +479,7 @@ export class SolutionViewComponent implements OnInit, OnDestroy, AfterViewChecke
     finally { if (id === this.solutionId) this.likePending = false; }
   }
   get readerUrl(): string { return `${this.document.location.origin}/solution-view/${encodeURIComponent(this.solutionId)}`; }
-  get shareUrl(): string { return communityShareUrl('/solution-view', this.solutionId); }
+  get shareUrl(): string { return this.publication?.s?this.document.location.origin+publicationPath(this.publication):communityShareUrl('/solution-view', this.solutionId); }
   private shareDialog?: HTMLDialogElement;
   get canShare(): boolean {
     const item = this.currentSolution;

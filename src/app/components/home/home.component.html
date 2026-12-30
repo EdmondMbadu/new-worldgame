@@ -119,7 +119,7 @@
                 @let route = communityRoute(item);
                 <a [routerLink]="[route, item.solutionId]" [queryParams]="{returnTo: returnUrl, from: route === '/solution-view' ? 'discover' : 'community'}"
                    (click)="rememberCommunityScroll()">
-                  {{ item.title || ('home.community.defaultSolutionTitle' | translate) }}
+                  {{ reportFor(item)?.t || item.title || ('home.community.defaultSolutionTitle' | translate) }}
                 </a>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
               </h2>
@@ -131,7 +131,7 @@
               <footer>
                 <span class="avatar" aria-hidden="true">{{ communityInitials(item) }}</span>
                 <div class="byline">
-                  <strong>{{ item.authorName || ('home.community.defaultTeamName' | translate) }}</strong>
+                  <strong>{{ reportByline(item) || ('home.community.defaultTeamName' | translate) }}</strong>
                   <small>
                     <ng-container *ngIf="communityDesignerCount(item) as designers">{{ designers }} {{ (designers === 1 ? 'home.community.designer' : 'home.community.designers') | translate }} · </ng-container>
                     {{ communityActivityLabel(item) }}

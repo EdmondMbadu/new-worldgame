@@ -77,7 +77,7 @@ const safeText = (value: unknown, maxLength: number): string =>
     .trim()
     .slice(0, maxLength);
 
-const isPlatformAdmin = async (uid: string): Promise<boolean> => {
+export const isPlatformAdmin = async (uid: string): Promise<boolean> => {
   if (!uid) return false;
   const user = await admin.firestore().doc(`users/${uid}`).get();
   const data = user.data() || {};
@@ -715,3 +715,13 @@ export const setSolutionPublicationStatus = functions.https.onCall(
     return { success: true, status };
   }
 );
+
+// Check the proposed public text before making an editorial overlay visible.
+// Existing review, evaluation and submission state remains unchanged.
+export async function assessCorrection(title:string, content:string) {
+  const result=await runAutomatedAssessment({title, content},await policyFromFirestore());
+  if(result.decision.status!=='approved') {
+    throw new functions.https.HttpsError('failed-precondition','Safety review requires further review. The published version has been kept.');
+  }
+  return result.policyVersion;
+}

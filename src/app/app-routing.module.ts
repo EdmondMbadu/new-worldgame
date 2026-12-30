@@ -8,6 +8,8 @@ import { dynamicCampaignCanMatch } from './campaign-public/campaign-public-can-m
 import { protectedPathsCanMatch } from './protected/protected-paths.can-match';
 
 const routes: Routes = [
+  { path:'publication/:key',loadComponent:()=>import('./components/publication/editor.component').then(m=>m.EditorComponent) },
+  { path:'report-author',loadComponent:()=>import('./components/publication/author.component').then(m=>m.AuthorComponent) },
   {
     path: 'blogs/instructions',
     title: 'How to use Global Solutions Lab',

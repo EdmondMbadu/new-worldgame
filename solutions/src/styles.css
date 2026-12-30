@@ -942,3 +942,14 @@ button.dd-seg:hover .dd-seg-l { color: var(--ink); }
   .text .un-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 5px; }
   .text .un-bar small { font-size: 10.5px; }
 }
+
+.byline .au a,.edition-tools a {color:var(--accent);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 32%,transparent);text-underline-offset:4px}
+.byline .au a:hover,.edition-tools a:hover {text-decoration-color:currentColor}
+.edition-tools {font:500 13px/1.8 var(--sans);color:var(--ink-3);margin:14px auto}
+.notes li,.notes .url,.text .url,.credit,.byline {overflow-wrap:anywhere;word-break:normal}
+.notes li {margin-block:.7em}
+.text p,.text li {text-wrap:pretty}
+.text h2,.text h3 {text-wrap:balance;break-after:avoid}
+.community-card {--area:var(--accent);min-height:205px}
+.card-foot .by mark {background:var(--accent);color:var(--paper);padding:.08em .25em;border-radius:4px}
+@media print {.edition-tools{display:none} .text p,.text li {orphans:3;widows:3}}

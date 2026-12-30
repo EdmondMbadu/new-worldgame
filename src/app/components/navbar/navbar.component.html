@@ -108,8 +108,9 @@
             <input #searchInput type="search" id="default-search" [formControl]="searchControl" autocomplete="off"
               role="combobox" aria-autocomplete="list" aria-controls="search-results"
               [attr.aria-expanded]="searchOpen" [attr.aria-activedescendant]="activeIndex < 0 ? null : 'nav-result-' + activeIndex"
-              [placeholder]="'navbar.search' | translate" [attr.aria-label]="'navbar.search' | translate"
+              [placeholder]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate" [attr.aria-label]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate"
               (focus)="focusSearch()">
+            <button type="button" class="mode" (click)="switchSearch(!peopleMode)" [attr.aria-label]="(peopleMode?'navbar.search':'navbar.peopleSearch') | translate">{{ (peopleMode?'navbar.solutionsOnly':'navbar.peopleOnly') | translate }}</button>
             @if (searchControl.value || mobileSearchOpen) {
               <button class="tool" (click)="clearSearch()" [attr.aria-label]="'navbar.close' | translate">
                 <svg aria-hidden="true"><use [attr.href]="icons + 'close'"/></svg>
@@ -117,16 +118,19 @@
             }
           </div>
           @if (searchOpen) {
-            <div class="popup results" id="search-results" role="listbox" [attr.aria-label]="'navbar.search' | translate">
+            <div class="popup results" id="search-results" role="listbox" [attr.aria-label]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate">
               @for (item of filteredItems; track item.type + item.id) {
                 <a [routerLink]="item.route" (click)="clearSearch()" role="option" [id]="'nav-result-' + $index"
                   [attr.aria-selected]="activeIndex === $index">
                   <span class="avatar">{{ item.initials }}</span>
-                  <span class="result-text"><strong>{{ item.title }}</strong><small>{{ item.subtitle }}</small></span>
+                  <span class="result-text"><strong>{{ item.title }}</strong><small>@if(item.match){<mark>{{ item.match }}</mark>{{ item.subtitle ? " · " : "" }} }{{ item.subtitle }}</small></span>
                   <small>{{ ('navbar.' + item.type) | translate }}</small>
                 </a>
               } @empty {
                 <p role="status">{{ (isSearching ? 'navbar.searching' : searchFailed ? 'navbar.searchError' : 'navbar.noResults') | translate }}</p>
+              }
+              @if (!peopleMode && !isSearching) {
+                <a class="all-hits" [routerLink]="['/solutions']" [queryParams]="{q:searchControl.value}" (click)="clearSearch()">{{ 'navbar.allMatches' | translate }} →</a>
               }
             </div>
           }
@@ -138,7 +142,7 @@
               <svg aria-hidden="true"><use [attr.href]="icons + 'menu'"/></svg>
             </button>
           }
-          <button class="tool compact-search" (click)="openMobileSearch()" [attr.aria-label]="'navbar.search' | translate">
+          <button class="tool compact-search" (click)="openMobileSearch()" [attr.aria-label]="(peopleMode ? 'navbar.peopleSearch' : 'navbar.search') | translate">
             <svg aria-hidden="true"><use [attr.href]="icons + 'search'"/></svg>
           </button>
           <ng-container *ngTemplateOutlet="language"/>

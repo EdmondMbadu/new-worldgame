@@ -1,0 +1,29 @@
+:host{display:block;min-height:100dvh;background:var(--lab-paper,#faf9f6);color:var(--lab-ink,#182624);font:400 16px/1.6 var(--lab-sans,system-ui);--teal:var(--lab-teal,#07665f);--line:var(--lab-line,#d8dfdc);--card:var(--lab-panel,#fff)}
+main{max-width:850px;margin:auto;padding:32px clamp(18px,5vw,54px) 110px;overflow-wrap:anywhere}
+h1,h2,h3{font:normal 36px/1.13 Georgia,serif;margin:.45em 0;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(36px,6vw,58px)}
+h2{font-size:31px;margin-top:36px}
+h3{font-size:25px}
+p{margin:.75em 0}
+header{padding:46px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow,small,footer{letter-spacing:.035em;font-size:13px;color:var(--lab-muted,#58706a)}
+.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:650;color:var(--teal)}
+article,section,details{padding:22px 24px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:16px 0}
+a,button,summary{cursor:pointer}
+a{color:var(--teal);text-underline-offset:4px}
+a:hover{text-decoration:underline}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;color:var(--lab-paper,#fff);background:var(--teal);font-weight:600;font-size:14px;border-radius:24px;border:1px solid var(--teal);padding:10px 18px}
+button:disabled{opacity:.55;cursor:default}
+.secondary{color:var(--teal);background:transparent;border-color:var(--line)}
+textarea,input[type=search]{display:block;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 16px/1.5 inherit;width:100%;resize:vertical;box-sizing:border-box;margin:7px 0 14px}
+textarea{font:normal 18px/1.55 Georgia,serif}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.tools{position:sticky;top:0;z-index:1;background:var(--lab-paper,#faf9f6);padding:10px 0;border-bottom:1px solid var(--line)}
+.tools .actions{margin:4px 0}
+[role=alert]{color:var(--lab-danger,#ae3a2b)}
+[role=status]{color:var(--teal)}
+.before,.after{white-space:pre-wrap;padding:12px;border-left:3px solid var(--line)}
+.after{border-color:var(--teal)}
+footer{margin:36px 0}
+@media(max-width:540px){article,section,details{padding:14px}button{font-size:13px;padding:9px 12px}header{padding:28px 0 12px}}

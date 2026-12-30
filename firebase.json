@@ -334,6 +334,7 @@
       }
     ],
     "rewrites": [
+      { "source": "/api/publications", "function": { "functionId": "publicationCatalog", "region": "us-central1" } },
       {
         "source": "/games/lost-in-orbit/",
         "destination": "/games/lost-in-orbit/index.html"

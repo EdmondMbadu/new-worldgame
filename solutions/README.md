@@ -2,7 +2,7 @@
 
 `/solutions` is a library of the Global Solutions Lab's solutions, readable in full on the site. Visitors can search them, browse by area and SDG, and open any one in the solution builder. It replaces `/blogs/solution-libraries`, which now redirects here.
 
-It is a standalone document, like `/unmet` and the games: the Angular app never imports it, so it adds nothing to the Angular bundle. `angular.json` copies `solutions/dist` into the site as static files.
+The library is a standalone document. It shares a search implementation, report catalog and edition updates with Angular. `angular.json` copies `solutions/dist` into the site as static files.
 
 Signed-in visitors see the same library inside the app navigation. Direct visits
 use a non-identifying login hint to enter Angular via /member-library. Angular
@@ -15,12 +15,22 @@ work. Report pages still open as standalone documents.
 - **`/solutions/`**: every solution grouped by area, with search across titles, authors, summaries and the full text. Area chips and the 17 SDGs filter the list. The state lives in the address (`?q=solar&area=energy&sdg=7`), so a search can be shared and the back button works. Press `/` to search.
 - **`/solutions/<slug>/`**: one solution as an article. It has a summary ("In brief"), the design science path (problem → preferred state → strategy → cost → implementation → impact), a contents rail, notes that open in place, a citation to copy, and the original PDF. **Build on this solution** opens `/start-a-solution` with the report's problem, preferred state and strategy filled in, through the same hand-off as `/everyone`.
 - "Beyond our library" lists the outside libraries the old blog page linked to, with duplicates and tracking parameters removed.
-- **`/solutions/drawdown/`**: *Project Drawdown, in brief*, a reading guide to every solution in Project Drawdown's [Drawdown Explorer](https://drawdown.org/explorer). Each solution gets a short summary in our own words, Drawdown's verdict and figures, and a link to its full assessment, grouped into seven chapters. Visitors can narrow it by verdict or by word (`?v=highly&q=methane`). The library links to it from "Beyond our library", from the foot of the Climate, Energy, Shelter, Transportation, Food and Environment groups, and from search results that name a Drawdown solution.
-- **`/solutions/e4c/`**: *Engineering for Change, in brief*, a reading guide to the [E4C Solutions Library](https://www.engineeringforchange.org/solutions-library/): an overview, then one page per sector at `/solutions/e4c-<sector>/` (water, sanitation, energy, agriculture, health, habitat, transport, ict). Every product gets a line in our own words, E4C's maker, price, regions, SDGs and status, and a link to its full report. Each sector page can be narrowed to open-source, still-available or discontinued products, or by word. Library areas link to the matching sectors, and a library search also lists matching E4C products (their names load with the full text, on first search).
-- **`/solutions/granary/`**: *Granary of Solutions, in brief*, a reading guide to the COP30 [Granary of Solutions](https://www.climatechampions.net/media/resources/granary-of-solutions/) run by the Climate High-Level Champions. One page, by the Action Agenda's six axes: each axis lists its priority solutions under their key objectives, linked to their pages on climatechampions.net, then its banks of solutions, linked straight to each outside collection. Every entry gets a summary in our own words. The page can be narrowed to priority solutions or one kind of bank (databases and maps, case studies, guides and reports, networks and programmes), or by word. Library areas link to the matching axis, and a library search also lists matching Granary entries.
-- **`/solutions/undp/`**: *UNDP Solutions Mapping, in brief*, a reading guide to everything UNDP lists under [solutions mapping](https://www.undp.org/tag/solutions-mapping): the Accelerator Labs' blogs, studies, stories and news about grassroots solutions. One page in ten themes, newest first; every post gets a line in our own words, its country, type and date, and a link to the original. The page can be narrowed by region or by word. Library areas link to the matching theme, and a library search also lists matching posts.
+- **`/solutions/drawdown/`**: *Project Drawdown, in brief*, a reading guide to every solution in Project Drawdown's [Drawdown Explorer](https://drawdown.org/explorer). Each solution gets a short summary in our own words, Drawdown's verdict and figures, and a link to its full assessment, grouped into seven chapters. Visitors can narrow it by verdict or by word (`?v=highly&q=methane`). The library links to it from "Beyond our library", from the foot of the Climate, Energy, Shelter, Transportation, Food and Environment groups.
+- **`/solutions/e4c/`**: *Engineering for Change, in brief*, a reading guide to the [E4C Solutions Library](https://www.engineeringforchange.org/solutions-library/): an overview, then one page per sector at `/solutions/e4c-<sector>/` (water, sanitation, energy, agriculture, health, habitat, transport, ict). Every product gets a line in our own words, E4C's maker, price, regions, SDGs and status, and a link to its full report. Each sector page can be narrowed to open-source, still-available or discontinued products, or by word. Library areas link to the matching sectors.
+- **`/solutions/granary/`**: *Granary of Solutions, in brief*, a reading guide to the COP30 [Granary of Solutions](https://www.climatechampions.net/media/resources/granary-of-solutions/) run by the Climate High-Level Champions. One page, by the Action Agenda's six axes: each axis lists its priority solutions under their key objectives, linked to their pages on climatechampions.net, then its banks of solutions, linked straight to each outside collection. Every entry gets a summary in our own words. The page can be narrowed to priority solutions or one kind of bank (databases and maps, case studies, guides and reports, networks and programmes), or by word. Library areas link to the matching axis.
+- **`/solutions/undp/`**: *UNDP Solutions Mapping, in brief*, a reading guide to everything UNDP lists under [solutions mapping](https://www.undp.org/tag/solutions-mapping): the Accelerator Labs' blogs, studies, stories and news about grassroots solutions. One page in ten themes, newest first; every post gets a line in our own words, its country, type and date, and a link to the original. The page can be narrowed by region or by word. Library areas link to the matching theme.
 
-Every page is finished HTML, so it reads with scripts off and search engines see the full text. `dist/sitemap.xml` lists every page.
+The base editions are readable without JavaScript. Community additions and approved corrections require JavaScript. `dist/sitemap.xml` lists every page.
+
+### Publication search and corrections
+
+The site search and library both use `functions/src/shared/publications.ts`. The browser loads the static archive index first and adds full text on demand. `/api/publications` adds corrections and community solutions that pass both current moderation and publication checks. The explicit `archiveIds` mapping merges verified duplicates. A mapped record never grants access to its private workspace. Keep external guides searchable on their own pages.
+
+Use the author links to open a portfolio of reports credited to the printed name. These pages do not associate anyone with an account. Use **Suggest a correction** to flag a passage. The archive account can edit library editions under **Manage publication**. Reviewers can also manage eligible community publications. Use **Check editorial inbox** for suggestions and pending changes, and **Revision history** to compare a previous edition before restoring it. Author changes, changes larger than 80 characters and edits marked as changing the meaning require review. Published corrections must pass moderation.
+
+The base fields are generated by `scripts/editions.mjs`. Preserve source files, stable addresses in `data/published-paths.json` and note markers such as `[[3]]`. New base content changes the edition hash. Check for existing corrections and reconcile them before releasing a changed base. Mismatched revisions cannot be applied. Versions, access lists and suggestions are stored in protected subcollections under `publicCommunitySolutions/_editorial`.
+
+From the repository root, run `npm run test:publications` with Java and the Firebase CLI installed, then `npm run test:solution-reader` and `npm run build`. Release the generated `functions/data/editions.json.gz` with both `publicationCatalog` and `managePublication`, followed by the matching Hosting build. The historical account migration is separate. `node functions/scripts/historical-collection.js` previews changes, `--apply` saves them after backing up the profile and `--rollback` previews restoring the original profile. Use `--rollback --apply` only for an intentional reversal.
 
 ### Reading guide cards
 
@@ -37,13 +47,13 @@ Add a card to `readingGuides()` in `scripts/build.mjs` to show it in both Readin
 
 | | gzip |
 | --- | --- |
-| Library page (HTML, every card, the search index) | ~31 KiB |
-| A solution page | 4–18 KiB |
-| CSS, shared by every page | ~7 KiB |
+| Library page (HTML, every card, the search index) | ~46 KiB |
+| A solution page | 5–19 KiB |
+| CSS, shared by every page | ~12 KiB |
 | Script | ~4 KiB library, ~2 KiB solution page |
-| Full text for search | ~260 KiB, fetched only when someone focuses the search box |
+| Full text for search | ~276 KiB, fetched only when someone focuses the search box |
 
-Fonts (Instrument Serif, DM Sans, Source Serif) are self-hosted. Everything except the HTML sits in content-hashed folders that are cached forever.
+Fonts (Instrument Serif, DM Sans, Source Serif) are self-hosted. Shared scripts, styles and full text are content-hashed. The catalog and HTML have stable addresses.
 
 ## Solution artwork
 

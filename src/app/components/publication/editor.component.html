@@ -1,0 +1,68 @@
+<main>
+  <a class="back" [href]="url">← Back to {{title?'the report':'the library'}}</a>
+  <header>
+    <p class="eyebrow">Global Solutions Lab · {{edit?'Manage publication':'Suggest a correction'}}</p>
+    <h1>{{title||'Publication corrections'}}</h1>
+  </header>
+  <div class="tools">
+    @if(busy){<p role="status">Working…</p>}
+    @if(error){<p role="alert">{{error}}</p>}
+    @if(status){<p role="status">{{status}}</p>}
+    @if(desk && edit && !desk.pending){
+      <div class="actions">
+        <button [disabled]="busy||(!preview&&!changed.length)" (click)="preview=!preview">{{preview?'Return to editor':'Preview changes ('+changed.length+')'}}</button>
+        @if(preview){<button [disabled]="busy||!changed.length" (click)="save('save')">Submit corrections</button>}
+      </div>
+    }
+  </div>
+  @if(!busy && !signed && title){
+    <p>Sign in to {{edit?'manage this publication':'send the editors a correction'}}.</p>
+    <a class="btn" [routerLink]="[signIn]" [queryParams]="{redirectTo:returnUrl}">Sign in</a>
+  } @else if(signed && title && !edit){
+    <label for="suggestion">Which passage needs a correction?</label>
+    <textarea id="suggestion" rows="7" maxlength="3000" [(ngModel)]="suggestion" placeholder="Include the section, current wording and proposed change."></textarea>
+    <button [disabled]="busy||suggestion.trim().length<5" (click)="suggest()">Send to editors</button>
+  } @else if(desk && edit){
+    <p>Published revision {{desk.current.revision}} · Changes preserve the original submission, evaluations and discussion.</p>
+    <div class="actions"><button class="secondary" [disabled]="busy" (click)="viewInbox()">Check editorial inbox</button></div>
+    @for (entry of inbox;track entry.key){<p><a [href]="'/publication/'+entry.key+'?edit=1'">{{entry.title}} ↗</a></p>}
+    <details [open]="desk.suggestions.length>0">
+      <summary>Suggestions ({{desk.suggestions.length}})</summary>
+      @for(item of desk.suggestions;track item.id){
+        <p>{{item.text}}</p><small>{{item.at|date:'medium'}}</small>
+        <button class="secondary" [disabled]="busy" (click)="resolve(item.id)">Mark resolved</button>
+      }
+    </details>
+    @if(!desk.pending){
+      <details>
+        <summary>Revision history</summary>
+        @for(item of desk.history;track item.revision){
+          <div class="actions">Revision {{item.revision}} · {{item.at|date:'medium'}}
+            <button class="secondary" [disabled]="busy||changed.length>0" (click)="restore(item.revision)">Preview restore</button>
+          </div>
+        } @empty {<p>Original edition. There are no published corrections yet.</p>}
+      </details>
+    }
+    @if(preview){
+      <h2>{{desk.pending?'Awaiting editorial review':'Review corrections'}}</h2>
+      @for(key of changed;track key){
+        <article><strong>{{label(key)}}</strong><small> · Before</small><p class="before">{{original[key]}}</p>
+        <small>After</small><p class="after">{{draft[key]}}</p></article>
+      }
+      @if(desk.pending && desk.reviewer){
+        <div class="actions"><button [disabled]="busy" (click)="save('approve')">Approve and run safety review</button><button class="secondary" [disabled]="busy" (click)="save('reject')">Decline proposal</button></div>
+      } @else if(!desk.pending){
+        <label><input type="checkbox" [(ngModel)]="substantial"> This changes the meaning. Request editorial review.</label>
+        <p>Author changes and substantial edits go to an administrator. All corrections must pass safety review before publication.</p>
+      }
+    } @else{
+      <p>Edit plain text and keep numbered note markers such as [[4]] in place.</p>
+      <label>Find a passage<input type="search" [(ngModel)]="query" placeholder="Search text, headings, notes and references"></label>
+      @for(key of visible;track key){
+        <label>{{label(key)}}<textarea spellcheck="true" [rows]="rows(key)" [disabled]="busy" [(ngModel)]="draft[key]"></textarea></label>
+      }
+    }
+  } @else if(!busy && edit && signed){
+    <a [href]="'/publication/'+key">Suggest a correction instead →</a>
+  }
+</main>

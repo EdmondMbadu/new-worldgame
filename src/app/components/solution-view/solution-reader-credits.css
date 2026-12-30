@@ -23,3 +23,11 @@
 .reader-single-participant{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:640px){.reader-brand{gap:10px}.reader-logo img{width:34px;height:34px}.reader-back{font-size:13px}.participant-panel ul{grid-template-columns:minmax(0,1fr)}.participant-panel{padding:16px}.reader-credits{gap:12px}}
 @media(max-width:360px){.reader-back{max-width:130px}.reader-bar-inner{gap:8px}}
+
+.edition-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin:16px auto;font:500 14px/1.6 var(--sans)}
+.edition-actions a,.edition-authors a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.edition-actions p{width:100%;max-width:780px;font-weight:400}
+.reader-byline.edition-authors{display:block;line-height:1.65}
+:host ::ng-deep .reader-prose .notes{font-size:.9em;overflow-wrap:anywhere}
+:host ::ng-deep .reader-prose .ph{padding:1em;background:var(--bg-2);border-radius:12px}
+:host ::ng-deep .reader-prose .ph-k{display:block}
