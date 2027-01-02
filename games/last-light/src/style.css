@@ -217,9 +217,6 @@ button:active:not(:disabled) {
 .primary:hover {
   background: #f6d794;
 }
-.start-button {
-  min-width: 252px;
-}
 .primary > span:last-child {
   font-size: 22px;
   font-weight: 400;
@@ -1912,9 +1909,6 @@ kbd {
 .language-switch button[aria-pressed="true"] { background:#efd08a; color:#12342d; }
 .language-switch button:focus-visible { outline:2px solid white; outline-offset:3px; }
 .settings-panel > .language-switch { margin:0 0 20px; }
-.entry-account-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; max-width:440px; margin:12px 0; }
-.entry-account-actions button { color:#f0d292; border:0; background:transparent; text-decoration:underline; text-underline-offset:4px; padding:5px 0; cursor:pointer; }
-.entry-account-actions p { flex-basis:100%; font-size:12px; line-height:1.5; color:#c3d0c5; margin:0; }
 .entry-contribute { display:block; max-width:430px; font-size:13px; line-height:1.7; margin:18px 0; color:#d8e4d8; text-decoration:none; }
 .entry-contribute strong { color:#f2d48e; white-space:nowrap; }
 .support-actions { max-width:450px; margin:20px 0; padding:16px; border:1px solid #e1c98470; border-radius:10px; color:#e8eddc; background:#16372ed9; }
@@ -1926,93 +1920,3 @@ kbd {
 .entry-verification { max-width:430px; font-size:12px; color:#d5e2d5; }
 .chapter.account-locked .chapter-detail { color:#dacb9b; }
 @media(max-width:640px) { .home-header .edition { display:none; } .header-actions { gap:8px; flex-wrap:wrap; justify-content:flex-end; } .language-switch button { padding:8px 10px; } }
-
-/* The way into racing, between the story and its chapters. */
-.race-entry {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  width: 100%;
-  min-height: 208px;
-  margin: 0 0 34px;
-  padding: 24px 28px;
-  overflow: hidden;
-  border-radius: 6px;
-  color: #fbf4e4;
-  text-align: left;
-  isolation: isolate;
-}
-.race-entry img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 46%;
-  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.race-entry::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #0a141ee6 0%, #0a141e85 42%, #0a141e00 74%);
-}
-.race-entry:hover img {
-  transform: scale(1.025);
-}
-.race-entry strong {
-  display: block;
-  font: 400 34px/1.1 Georgia, serif;
-  letter-spacing: -0.6px;
-}
-.race-entry small {
-  display: block;
-  max-width: 380px;
-  margin-top: 8px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: #e4e3d8;
-}
-.race-entry em {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  flex: none;
-  min-height: 48px;
-  padding: 0 20px;
-  border-radius: 2px;
-  background: var(--gold);
-  color: #1c3631;
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
-}
-.race-entry i {
-  font-size: 19px;
-  font-style: normal;
-  font-weight: 400;
-}
-@media (max-width: 620px) {
-  .race-entry {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-end;
-    min-height: 330px;
-    padding: 20px;
-    gap: 16px;
-  }
-  .race-entry img {
-    height: 78%;
-    object-position: 78% 50%;
-  }
-  .race-entry::after {
-    background: linear-gradient(0deg, #0a141e 26%, #0a141e00 78%);
-  }
-  .race-entry em {
-    justify-content: space-between;
-  }
-}

@@ -4,39 +4,78 @@
 .last-light[data-chapter="2"] { --light: #ffb69d; --wash: #302036; }
 .last-light[data-chapter="3"] { --light: #c8c6ff; --wash: #171932; }
 .last-light[data-chapter="4"] { --light: #ffcb82; --wash: #192237; }
-.at-home { --cover: clamp(550px, 73svh, 890px); background: var(--night); }
+.at-home { --cover: clamp(300px, 41svh, 510px); background: var(--night); }
 .at-home .home-header { height: clamp(66px, 9svh, 86px); }
-.at-home .key-art,.at-home .home-shade { height: calc(var(--cover) + 66px); }
+.at-home .key-art,.at-home .home-shade { height: calc(var(--cover) + 92px); }
 .at-home .key-art {
-  background-size:contain; background-position:right center; background-repeat:no-repeat;
-  mask-image:linear-gradient(to left,#000 calc((var(--cover) + 66px) * 1.42),transparent calc((var(--cover) + 66px) * 1.775));
+  background-size:max(72%, calc((var(--cover) + 92px) * 1.778)) auto; background-position:right top; background-repeat:no-repeat;
+  mask-image:linear-gradient(to left,#000 52%,transparent 72%);
 }
 .at-home .home-shade {
-  background: linear-gradient(0deg, var(--night) 0%, #081322d9 8%, transparent 30%),
+  background: linear-gradient(0deg, var(--night) 0%, #0813229c 14%, transparent 36%),
     linear-gradient(90deg,#06101ff7 0%, #06101f99 27%, transparent 61%),
-    linear-gradient(#020b199e,transparent 22%);
+    linear-gradient(#020b19d9,transparent 28%);
 }
 .at-home .header-actions { gap: 24px; }
 .at-home .language-switch { border: 1px solid #fff4; background: #081322a6; padding: 3px; }
 .at-home .language-switch button { font-size: 12px; padding: 7px 12px; }
 .at-home .hero {
   min-height: calc(var(--cover) - clamp(66px, 9svh, 86px));
-  padding: clamp(26px,4svh,55px) 0 24px; display: flex; flex-direction: column;
-  justify-content: center; align-items: flex-start; max-width: min(480px,45vw);
+  padding: 20px 0 30px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
 }
-.at-home .hero h1 { font-size: clamp(94px, min(10vw,15svh),164px); margin: 24px 0 16px; }
+.at-home .hero h1 { font-size: clamp(98px, min(10.5vw,16svh),164px); margin: 16px 0 0; }
 .at-home .title-prelude { margin-bottom: 0; font-size: .116em; letter-spacing: .44em; }
-.at-home .hero-tagline { font-size: clamp(16px,1.26vw,21px); line-height: 1.45; max-width: 23em; color: #f0f2ee; text-wrap: pretty; margin-bottom: 24px; }
-.at-home .hero > .eyebrow { font-size: 9px; }
+.at-home .hero > .eyebrow { font-size: 10px; }
 .at-home .live-dot { width: 7px; height: 7px; background: #ffe6aa; box-shadow: 0 0 0 4px #ffcb7126,0 0 12px #ffca63; }
 .last-light .primary { border-radius: 9px; background: linear-gradient(105deg,#ffe5ad,#f0bd69); color: #202536; box-shadow: inset 0 1px #fff6,0 4px 24px #100b0536; transition: filter .18s,transform .18s; }
 .last-light .primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
-.at-home .start-button { min-height: 52px; padding: 12px 22px; font-size: 15px; }
-.at-home .secondary.start-button { border: 0; background: none; color: #ffdb9a; text-align:left; margin: 2px 0; padding: 6px 0; font-size: 13px; min-height: 36px; }
-.at-home .secondary.start-button span+span { margin-left: 10px; }
-.at-home .journey-continue p { line-height: 1.42; margin-top: 9px; }
-.at-home .entry-account-actions { margin: 6px 0 0; font-size: 13px; gap: 4px 12px; max-width: 400px; }
-.at-home .entry-account-actions p { color:#ccd5df; }
+.game-modes {
+  display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:clamp(14px,1.5vw,30px);
+  margin-bottom:clamp(28px,4svh,48px);
+}
+.mode-card {
+  --accent:#ffda91;
+  position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start;
+  padding:clamp(22px,2vw,38px); border-radius:16px; background:#101e2d;
+  border:1px solid #ffd59061; box-shadow:0 8px 32px #04091644;
+}
+.mode-card.race-mode { --accent:#92ecdf; border-color:#8ce3e26b; }
+.mode-card > img, .mode-card::before { position:absolute; inset:0; width:100%; height:100%; z-index:-2; object-fit:cover; object-position:82% 48%; }
+.story-mode > img { object-position:90% top; }
+.mode-card::before {
+  content:""; z-index:-1;
+  background:linear-gradient(90deg,#0c1521fa 0%,#101a29da 35%,#0d19292b 78%),
+    linear-gradient(0deg,#081321ed,transparent 51%);
+}
+.race-mode::before {
+  background:linear-gradient(90deg,#081a24fa 0%,#0b2230e3 34%,#08192715 80%),
+    linear-gradient(0deg,#081827f7,transparent 58%);
+}
+.mode-label, .at-home .campaign-label .eyebrow {
+  display:flex; align-items:center; gap:10px; font-size:11px; line-height:1.4; font-weight:700; letter-spacing:1.8px; text-transform:uppercase;
+}
+.mode-label { color:var(--accent); }
+.mode-card h2 { font:400 clamp(32px,3vw,52px)/1.1 Georgia,serif; letter-spacing:-.035em; margin:12px 0 8px; }
+.mode-card > p, .mode-card .journey-continue {
+  color:#eff3f7; font-size:clamp(15px,1.1vw,18px); line-height:1.5; max-width:min(21em,69%); margin:0;
+  text-shadow:0 1px 6px #030914; text-wrap:pretty;
+}
+.mode-card .journey-continue p { margin:0; color:inherit; font-size:inherit; line-height:inherit; }
+.mode-card .journey-continue small { color:#e5e6e8; font-size:12px; }
+.mode-actions { margin-top:auto; padding-top:24px; display:flex; flex-wrap:wrap; align-items:center; gap:6px clamp(16px,1.5vw,30px); }
+.mode-actions .primary { font-size:15px; padding:12px 20px; min-height:48px; gap:24px; }
+.race-mode .primary { background:linear-gradient(105deg,#a1f1e1,#67dacc); color:#092733; }
+/* The artwork opens the race menu, with a separate target for invited drivers. */
+.race-entry::after { content:""; position:absolute; inset:0; }
+.race-mode .race-entry:is(:hover,:active):not(:disabled) { transform:none; filter:none; background:#a1f1e1; }
+.race-mode .mode-link { position:relative; }
+.mode-link, .entry-account-actions button {
+  padding:0; min-height:44px; font-size:14px; font-weight:600; background:none; color:#fff; text-shadow:0 1px 4px #050c16;
+}
+.mode-link, .entry-account-actions { display:flex; gap:8px; align-items:center; }
+.mode-link svg, .mode-link:hover, .entry-account-actions button:hover { color:var(--accent); }
+.entry-account-actions span { color:#ffffffaa; }
+.race-opening { display:grid; place-items:center; min-height:100dvh; background:#081322; }
 .at-home .campaign { padding-top: 4px; }
 .at-home .campaign-label { margin: 0 0 14px; }
 .at-home .campaign-label:after { content:""; height:1px; background:#fff2; flex:1; }
@@ -69,31 +108,71 @@
 .trip-plan .road-edition button[aria-pressed=true] { color:var(--light); border-color:var(--light); background:var(--wash); }
 .at-home > .support-actions { max-width:none; margin:0; border-width:1px 0; border-radius:0; background:none; }
 .at-home > .support-actions :is(p,small) { margin:0; }
-@media (max-aspect-ratio: 3/2), (max-width:1090px) {
-  .at-home .key-art { background-size:cover; background-position:65% center; }
+@media (max-width:1100px) {
+  .mode-actions .primary { font-size:14px; padding:12px 16px; gap:14px; }
+  .mode-link, .entry-account-actions button { font-size:13px; }
+  .mode-card > p, .mode-card .journey-continue { max-width:76%; }
+  .mode-card { padding:20px; }
+  .at-home .key-art { mask-image:linear-gradient(to left,#000 56%,transparent 94%); }
 }
 @media (max-width: 950px) {
   .at-home .chapters { grid-template-columns: repeat(5,minmax(168px,1fr)); overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -4vw; padding:6px 4vw 12px; scroll-padding:4vw; scrollbar-width:thin; }
   .at-home .chapter { scroll-snap-align:start; padding:12px; min-height:160px; }
   .at-home .chapter-art { width:100%; }
-  .at-home .hero { max-width:410px; }
   .at-home .header-actions { gap:8px; }
 }
+@media (max-width:800px) {
+  .game-modes { grid-template-columns:1fr; gap:14px; margin-bottom:24px; }
+  .at-home { --cover:clamp(238px,30svh,320px); }
+  .at-home .home-shade {
+    background:linear-gradient(0deg,var(--night) 2%, transparent 54%),linear-gradient(90deg,#071322bf,transparent 72%),linear-gradient(#071322cc,transparent 39%);
+  }
+  .at-home .key-art { background-size:cover; background-position:72% 36px; mask-image:linear-gradient(transparent 36px,#000 80px); }
+  .at-home .hero { padding:24px 0; }
+  .at-home .hero h1 { font-size:clamp(80px,17vw,108px); margin:12px 0 0; }
+  .at-home .hero > .eyebrow { font-size:8px; letter-spacing:1.6px; }
+  .mode-card { padding:18px; border-radius:13px; }
+  .mode-label { gap:7px; font-size:10px; letter-spacing:1.5px; }
+  .mode-card h2 { margin:7px 0 6px; font-size:30px; }
+  .mode-card > p, .mode-card .journey-continue { font-size:14px; max-width:min(23em,78%); line-height:1.4; }
+  .mode-actions { padding-top:14px; }
+  .mode-actions .primary { min-height:44px; }
+}
 @media (max-width: 700px) {
-  .at-home { --cover: 532px; }
-  .at-home .home-shade { background:linear-gradient(0deg,var(--night) 2%, #081322cf 30%,transparent 74%),linear-gradient(90deg,#071322cc,transparent 84%),linear-gradient(#071322ba,transparent 35%); }
-  .at-home .key-art { background-size:auto 496px; background-position:68% top; }
-  .at-home .hero { padding:92px 0 22px; max-width:100%; }
-  .at-home .hero h1 { font-size:90px; margin:15px 0; }
-  .at-home .hero-tagline { max-width:340px; margin-bottom:16px; text-shadow:0 1px 6px #000; }
   .at-home .header-actions { flex-wrap:nowrap; }
   .at-home .language-switch button { padding:6px; font-size:10px; }
   .at-home .brand { max-width:115px; }
-  .at-home .home-header .text-button { font-size:11px; }
-  .at-home .campaign-label { margin-bottom:6px; }
+  .at-home .home-header .text-button { font-size:11px; white-space:nowrap; }
+  .at-home .campaign-label { margin-bottom:0; }
+  .at-home .campaign-label .eyebrow { font-size:10px; }
+  .at-home .campaign-label span:last-child { font-size:9px; }
   .at-home .campaign-label:after { display:none; }
   .trip-plan { padding-top:12px; gap:14px; }
   .trip-plan .primary { width:100%; }
+}
+@media (max-width: 800px) and (max-height:720px) {
+  .at-home { --cover:clamp(185px,30svh,216px); }
+  .at-home .hero { padding:12px 0 18px; }
+  .at-home .hero h1 { font-size:72px; margin-top:8px; }
+  .mode-card { padding:14px 16px; }
+  .mode-card h2 { font-size:28px; margin-block:5px; }
+  .mode-actions { padding-top:10px; }
+}
+@media (max-width:420px) {
+  .mode-actions { gap:2px 12px; }
+  .mode-actions .primary { padding:10px 12px; gap:8px; font-size:13px; }
+  .mode-link, .entry-account-actions button { font-size:12px; }
+  .entry-account-actions { gap:6px; }
+}
+@media (max-width:359px) {
+  .at-home .brand { font-size:7px; letter-spacing:.7px; gap:5px; }
+  .at-home .hero > .eyebrow, .mode-label { letter-spacing:1px; }
+  .mode-card { padding-inline:13px; }
+  .mode-card h2 { font-size:26px; }
+  .mode-card > p { font-size:13px; max-width:74%; }
+  .story-mode > img { object-position:72% top; }
+  .mode-actions .primary { gap:6px; padding-inline:10px; }
+  .mode-actions .primary svg { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
   .at-home .chapter,.at-home .chapter-art,.last-light .primary { transition:none; }

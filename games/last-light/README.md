@@ -2,10 +2,10 @@
 
 ## Racing and online play (revision 8)
 
-**Race to the light** opens from the home page, or directly at `/games/last-light/?race`. It is a separate, lazily loaded part of the game: the five story deliveries, their scoring, saves and leaderboard are unchanged.
+On the home page, **Story mode** opens the five clinic deliveries. Under **Race mode**, select **Choose a race** for the full menu or **Join with code** to go straight to code entry. The race menu also opens at `/games/last-light/?race`. The game loads racing separately. Story scoring, saves and the leaderboard stay independent of races.
 
-- **Race online** joins whoever is lining up, or opens a road and starts in 14 seconds. Computer drivers fill the field to six.
-- **Race friends** opens a private room for up to eight, joined by a four-letter code or a link (`?race=CODE`). The host picks the road and the rivals.
+- **Quick match** joins whoever is lining up, or opens a road and starts in 14 seconds. Computer drivers fill the field to six.
+- **Create private room** opens a room for up to eight players. Use **Copy code** or **Copy invite link** to invite friends. They can enter the four letters under **Join with code** or open the link (`?race=CODE`). The host chooses the track, computer drivers and start time.
 - **Race rivals** is one player against five computer drivers (Easy, Quick, Fierce).
 - **Time trial** is one player against the clock, a ghost of their best run, and three medal times.
 

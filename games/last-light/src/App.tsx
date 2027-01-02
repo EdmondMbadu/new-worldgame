@@ -1,3 +1,4 @@
+import { MenuIcon } from './MenuIcon';
 import { ChapterArt } from './ChapterArt';
 import { t, getLocale, getLanguage, useLanguage, LanguageSwitch, campaignHref } from './locale';
 import { Leaderboard, LeaderboardDialog, PlayerControls, RealProjectCard, InviteFriends } from './CommunityPanel';
@@ -385,7 +386,7 @@ function RestartJourneyDialog({ onKeep, onRestart }: { onKeep: () => void; onRes
   </dialog>;
 }
 
-export default function App() {
+export default function App({ onRace }: { onRace: (joinByCode: boolean) => void }) {
   const language = useLanguage();
   useEffect(() => { document.documentElement.lang = language; sound.current?.changeLanguage(); }, [language]);
   const [checkpoint] = useState(() => readCheckpoint());
@@ -446,6 +447,10 @@ export default function App() {
   const e = engine.current;
   const savedJourney = readActive(community.player?.uid || null);
   const canContinue = savedJourney && ['driving','between'].includes(savedJourney.status);
+  const startLabel = canContinue
+    ? continuing ? 'Restoring journey…' : 'Continue journey'
+    : save.story.completed.includes(selected) ? 'Drive again'
+    : community.player ? 'Begin the journey' : 'Play as guest';
   const guestConflict = guestJourneyConflict();
   const conflictKey = guestConflict ? `${community.player?.uid}:${guestConflict.journeyId}` : '';
   const dismissedConflict = journeyChoiceDismissed === conflictKey || load<string>(`last-light.journey-choice.${community.player?.uid}`, '') === conflictKey;
@@ -1027,38 +1032,51 @@ export default function App() {
           </header>
           <section className="hero">
             <div className="eyebrow">
-              <span className="live-dot" />{t("5 CHAPTERS")} · {t("3D DRIVING ADVENTURE")}</div>
+              <span className="live-dot" />{t("3D DRIVING ADVENTURE")}</div>
             <h1 aria-label="Let There Be Light">
               <span className="title-prelude">LET THERE BE</span>
               <em>light</em><span className="title-period">.</span>
             </h1>
-            <p className="hero-tagline">{t("Drive through the dusk. Deliver solar power to five clinics before their lights go out.")}</p>
-            {canContinue && <div className="journey-continue">
-              <button className="primary start-button" disabled={continuing || community.status === 'loading'} onClick={() => void resumeSaved()}><span>{t(continuing ? 'Restoring journey…' : 'Continue journey')}</span><span>↗</span></button>
-              <p>{t("Clinic ")}{savedJourney.mission + 1} · {t(CLINICS[savedJourney.mission]?.shortName)}<br/>{t(savedJourney.snapshot ? `${time(savedJourney.snapshot.remaining)} reserve · ${Math.round(savedJourney.snapshot.integrity)}% kit · safe checkpoint` : 'Your next delivery is ready.')}</p>
-              <small>{t(savedJourney.dirty ? 'Latest save on this device' : community.player ? 'Saved to your account' : 'Saved on this device')} · {t(new Date(savedJourney.savedAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }))}</small>
-            </div>}
-            {guestConflict && dismissedConflict && <button className="text-button" onClick={() => { persist(`last-light.journey-choice.${community.player?.uid}`, ''); setJourneyChoiceDismissed(''); }}>{t('Choose which journey to continue')}</button>}
-            <button className={canContinue ? 'secondary start-button' : 'primary start-button'} disabled={continuing || community.status === 'loading'} onClick={() => start(canContinue ? 0 : selected)}>
-              <span>{t(canContinue ? 'Start new journey' : save.story.completed.includes(selected) ? 'Drive again' : community.player ? 'Begin the journey' : 'Play as guest')}</span><span>↗</span>
-            </button>
-            {!community.player && <div className="entry-account-actions">
-              <button onClick={() => authHandoff('signup')}>{t('Create an account')}</button>
-              <span aria-hidden="true">·</span><button onClick={() => authHandoff('login')}>{t('Log in')}</button>
-              <p>{t('Play the first delivery as a guest. Create a free account to save your score and continue to the other four clinics.')}</p>
-            </div>}
-            {community.status === 'unavailable' && <p className="entry-verification" role="status">{t(community.message)} <button className="text-button" onClick={() => location.reload()}>{t('Retry connection')}</button></p>}
-            {community.player && !community.player.verified && <p className="entry-verification" role="status">{t(verificationDelayed ? 'Your account is ready. Verification email is delayed. Keep playing, or resend it for leaderboard access.' : 'Keep playing. Verify your email to join the leaderboard.')} <button className="text-button" onClick={() => authHandoff('verify-email')}>{t('Verify email')}</button></p>}
-
           </section>
-          <button className="race-entry" onClick={() => window.dispatchEvent(new Event('last-light:race'))}>
-            <img src={`${base}race/hero.webp`} alt="" width={1920} height={1080} decoding="async" />
-            <span><strong>{t('Race to the light')}</strong><small>{t('Race online with friends or anyone on the road, take on five rivals, or chase your best time.')}</small></span>
-            <em>{t('Race')}<i aria-hidden="true">→</i></em>
-          </button>
+          <section className="game-modes" aria-label={t('Choose a game mode')}>
+            <section className="mode-card story-mode" aria-labelledby="story-mode-heading">
+              <img src={`${base}story/clinic-evening.webp`} alt="" decoding="async" />
+              <div className="mode-label"><MenuIcon name="route" />{t('Solo')} · {t('5 CHAPTERS')}</div>
+              <h2 id="story-mode-heading">{t('Story mode')}</h2>
+              {canContinue ? <div className="journey-continue">
+                <p>{t("Clinic ")}{savedJourney.mission + 1} · {t(CLINICS[savedJourney.mission]?.shortName)}<br/>{t(savedJourney.snapshot ? `${time(savedJourney.snapshot.remaining)} reserve · ${Math.round(savedJourney.snapshot.integrity)}% kit · safe checkpoint` : 'Your next delivery is ready.')}</p>
+                <small>{t(savedJourney.dirty ? 'Latest save on this device' : community.player ? 'Saved to your account' : 'Saved on this device')} · {t(new Date(savedJourney.savedAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }))}</small>
+              </div> : <p>{t(community.player ? 'Deliver solar power to five clinics before their lights go out.' : 'Deliver solar power to five clinics before dark. Guests play chapter one.')}</p>}
+              <div className="mode-actions">
+                <button className="primary start-button" disabled={continuing || community.status === 'loading'}
+                  onClick={() => canContinue ? void resumeSaved() : start(selected)}>
+                  {t(startLabel)}
+                  <MenuIcon name="arrow" />
+                </button>
+                {canContinue && <button className="mode-link" disabled={continuing || community.status === 'loading'} onClick={() => start(0)}>{t('Start new journey')}</button>}
+                {!community.player && <div className="entry-account-actions">
+                  <button onClick={() => authHandoff('signup')}>{t('Create account')}</button>
+                  <span aria-hidden="true">·</span><button onClick={() => authHandoff('login')}>{t('Log in')}</button>
+                </div>}
+              </div>
+              {guestConflict && dismissedConflict && <button className="text-button" onClick={() => { persist(`last-light.journey-choice.${community.player?.uid}`, ''); setJourneyChoiceDismissed(''); }}>{t('Choose which journey to continue')}</button>}
+            </section>
+            <section className="mode-card race-mode" aria-labelledby="race-mode-heading">
+              <img src={`${base}race/hero.webp`} alt="" decoding="async" />
+              <div className="mode-label"><MenuIcon name="flag" />{t('Online & solo')} · {t('3 tracks')}</div>
+              <h2 id="race-mode-heading">{t('Race mode')}</h2>
+              <p>{t('Race online, invite friends with a code, or take on rivals solo.')}</p>
+              <div className="mode-actions">
+                <button className="primary race-entry" onClick={() => onRace(false)}>{t('Choose a race')}<MenuIcon name="arrow" /></button>
+                <button className="mode-link" onClick={() => onRace(true)}><MenuIcon name="ticket" size={18} />{t('Join with code')}</button>
+              </div>
+            </section>
+          </section>
+          {community.status === 'unavailable' && <p className="entry-verification" role="status">{t(community.message)} <button className="text-button" onClick={() => location.reload()}>{t('Retry connection')}</button></p>}
+          {community.player && !community.player.verified && <p className="entry-verification" role="status">{t(verificationDelayed ? 'Your account is ready. Verification email is delayed. Keep playing, or resend it for leaderboard access.' : 'Keep playing. Verify your email to join the leaderboard.')} <button className="text-button" onClick={() => authHandoff('verify-email')}>{t('Verify email')}</button></p>}
           <section className="campaign" aria-label={t("Choose a chapter")}>
             <div className="campaign-label">
-              <span className="eyebrow">{t("A CHAIN OF LIGHT")}</span>
+              <span className="eyebrow">{t("Story chapters")}</span>
               <span>
                 {save.story.completed.length}{t("/5 CHAPTERS COMPLETE ")}</span>
             </div>

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointer } from 'react';
 import { formatText, LanguageSwitch, t, useLanguage } from '../locale';
+import { MenuIcon } from '../MenuIcon';
+import { menuPath } from '../menu-path';
 import { readSave, writeSave, type Settings } from '../save';
 import { CLINICS } from '../clinic-stories';
 import { COLORS, medal, MEDALS, readGarage, writeGarage, type Garage, type Ghost } from './garage';
@@ -39,14 +41,25 @@ function Touch({ session }: { session: RaceSession }) {
   return <div className="race-touch"><div className="race-wheel" onPointerDown={(e) => { pointer.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); session.wake(); steer(e); }} onPointerMove={(e) => { if (pointer.current === e.pointerId) steer(e); }} onPointerUp={end} onPointerCancel={end}><i>‹</i><span ref={knob} /><i>›</i></div><div className="race-pads">{hold('brake', 'Brake')}{hold('drift', 'Drift')}{hold('boost', 'Boost')}</div></div>;
 }
 
-export default function RaceApp({ code, onExit }: { code?: string; onExit: () => void }) {
-  const lang = useLanguage(), [garage, setGarage] = useState<Garage>(readGarage), [settings, setSettings] = useState<Settings>(() => readSave().settings), [screen, setScreen] = useState<Screen>('menu'), [mode, setMode] = useState<Mode>('rivals'), [joinCode, setJoinCode] = useState(normalCode(code || '')), [busy, setBusy] = useState(''), [error, setError] = useState(''), [view, setView] = useState<RoomView | null>(null), [hud, setHud] = useState<Hud | null>(null), [heat, setHeat] = useState(0), [paused, setPaused] = useState(false), [copied, setCopied] = useState(false), [record, setRecord] = useState<{ time: number; before: number | null } | null>(null), [, tick] = useState(0);
+export default function RaceApp({ code, joinByCode, onExit }: { code?: string; joinByCode?: boolean; onExit: () => void }) {
+  const lang = useLanguage(), [garage, setGarage] = useState<Garage>(readGarage), [settings, setSettings] = useState<Settings>(() => readSave().settings), [screen, setScreen] = useState<Screen>('menu'), [mode, setMode] = useState<Mode>('rivals'), [joinCode, setJoinCode] = useState(normalCode(code || '')), [busy, setBusy] = useState(''), [error, setError] = useState(''), [view, setView] = useState<RoomView | null>(null), [hud, setHud] = useState<Hud | null>(null), [heat, setHeat] = useState(0), [paused, setPaused] = useState(false), [record, setRecord] = useState<{ time: number; before: number | null } | null>(null), [, tick] = useState(0);
+  const joinInput = useRef<HTMLInputElement>(null);
+  const [joinFirst, setJoinFirst] = useState(Boolean(code || joinByCode));
+  const mounted = useRef(false);
   const room = useRef<Room | null>(null), session = useRef<RaceSession | null>(null), canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), store = useRef<Garage>(garage), touch = useMemo(() => matchMedia('(pointer:coarse)').matches, []);
   store.current = garage; const change = (g: Partial<Garage>) => setGarage((old) => { const next = { ...old, ...g }; writeGarage(next); return next; });
   const online_ = mode === 'online', track = trackById(online_ && view?.state ? view.state.track : garage.track), me = garage.me.pid, who = () => ({ name: cleanName(garage.name) || 'Driver', color: (online_ && room.current?.view.players[me]?.color) || garage.color });
   // While someone chooses, fetch what the race needs and compile nothing twice.
   useEffect(() => { const id = setTimeout(() => void import('./session').then((m) => m.loadRaceAssets()).catch(() => {}), 400); return () => clearTimeout(id); }, []);
-  useEffect(() => () => { void room.current?.leave(); session.current?.dispose(); }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void room.current?.leave();
+      session.current?.dispose();
+    };
+  }, []);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { const bye = () => void room.current?.leave(); addEventListener('pagehide', bye); return () => removeEventListener('pagehide', bye); }, []);
   useEffect(() => { scrollTo(0, 0); }, [screen]);
   useEffect(() => { if (screen !== 'lobby') return; const id = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(id); }, [screen]);
@@ -55,13 +68,32 @@ export default function RaceApp({ code, onExit }: { code?: string; onExit: () =>
     if (busy) return; setError(''); if (!nameAllowed(garage.name)) return setError(ERRORS.name); setBusy(what);
     try {
       const s = await online(), cfg = { track: garage.track, skill: garage.skill }, r = what === 'quick' ? await Room.quick(s, garage.me, who(), cfg) : what === 'create' ? await Room.create(s, garage.me, who(), cfg) : await Room.join(s, garage.me, who(), joinCode);
+      if (!mounted.current) { void r.leave(); return; }
       room.current = r; setMode('online'); let running = 0;
-      const seen = (v: RoomView) => { setView({ ...v }); if (v.players[me]?.left) { leave('removed'); return; } if (v.state?.phase === 'race' && v.state.heat !== running && r.gridOf(v.state).includes(me)) { running = v.state.heat; setRecord(null); setPaused(false); setHeat((h) => h + 1); setScreen('race'); } else if (v.state?.phase === 'lobby' && running) { running = 0; setScreen('lobby'); } };
-      r.onChange = seen; setScreen('lobby'); seen(r.view); history.replaceState(null, '', `${location.pathname}?race=${r.code}${location.search.includes('mock') ? '&mock' : ''}`);
+      const seen = (v: RoomView) => { if (room.current !== r) return; setView({ ...v }); if (v.players[me]?.left) { leave('removed'); return; } if (v.state?.phase === 'race' && v.state.heat !== running && r.gridOf(v.state).includes(me)) { running = v.state.heat; setRecord(null); setPaused(false); setHeat((h) => h + 1); setScreen('race'); } else if (v.state?.phase === 'lobby' && running) { running = 0; setScreen('lobby'); } };
+      r.onChange = seen; setScreen('lobby'); seen(r.view); history.replaceState(null, '', menuPath(r.code));
     } catch (e) { setError(ERRORS[e instanceof RoomError ? e.code : 'offline'] ?? ERRORS.offline); } finally { setBusy(''); }
   };
-  useEffect(() => { if (code && normalCode(code).length === 4 && garage.hinted) void connect('join'); }, []);
-  const leave = (why = '') => { const r = room.current; room.current = null; void r?.leave(); setView(null); setScreen('menu'); setPaused(false); setHud(null); setError(why ? ERRORS[why] : ''); history.replaceState(null, '', `${location.pathname}?race`); };
+  useEffect(() => {
+    if (code && joinCode.length === 4 && garage.hinted) void connect('join');
+    else if (joinFirst) {
+      joinInput.current?.focus({ preventScroll: true });
+      joinInput.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, []);
+  const leave = (why = '') => {
+    const r = room.current;
+    room.current = null;
+    void r?.leave();
+    setView(null);
+    setScreen('menu');
+    setPaused(false);
+    setHud(null);
+    setError(why ? ERRORS[why] : '');
+    setJoinFirst(false);
+    setJoinCode('');
+    history.replaceState(null, '', menuPath(''));
+  };
   const solo = (m: Mode, id = garage.track) => { setError(''); change({ track: id }); setMode(m); setRecord(null); setPaused(false); setHeat((h) => h + 1); setScreen('race'); };
   const again = () => { setRecord(null); setPaused(false); setHeat((h) => h + 1); };
 
@@ -79,10 +111,7 @@ export default function RaceApp({ code, onExit }: { code?: string; onExit: () =>
   }, [screen, heat]);
   useEffect(() => { session.current?.pause(paused); if (!paused) canvas.current?.focus({ preventScroll: true }); }, [paused]);
   const sound = () => { const next = { ...settings, sound: !settings.sound }; setSettings(next); writeSave({ ...readSave(), settings: next }); Object.assign(session.current?.controls?.settings ?? {}, next); };
-  const share = useCallback(async () => { const r = room.current, url = `${location.origin}${location.pathname}?race=${r?.code ?? ''}`, text = formatText('Race me to the light. Code {0}', r?.code ?? ''); if (touch && navigator.share) { try { await navigator.share({ text, url }); return; } catch { /* closed: copy instead */ } } try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* the code on screen still works */ } }, [touch]);
-
-  const swatches = <div className="race-colors" role="group" aria-label={t('Truck colour')}>{COLORS.map((c) => <button key={c} style={{ '--c': c } as CSSProperties} aria-pressed={(screen === 'lobby' ? view?.players[me]?.color ?? garage.color : garage.color) === c} aria-label={c} onClick={() => { change({ color: c }); void room.current?.paint(c); }} />)}</div>;
-  const tracks = (value: string, pick?: (id: string) => void) => <div className="race-tracks">{TRACKS.map((x) => { const b = garage.best[x.id]; const m = b ? medal(x.id, b.time) : -1; return <button key={x.id} className="race-track" aria-pressed={value === x.id} disabled={!pick} onClick={() => pick?.(x.id)}><img src={`${base}race/${x.id}.webp`} alt="" width={640} height={360} loading="lazy" /><span><strong>{x.name}</strong><small>{t(x.line)}</small><em>{b ? <>{clock(b.time)}{m >= 0 && <i className={`medal m${m}`}>{t(MEDAL[m])}</i>}</> : t('Not raced yet')}</em></span></button>; })}</div>;
+  const tracks = (value: string, pick?: (id: string) => void) => <div className="race-tracks">{TRACKS.map((x) => { const b = garage.best[x.id]; const m = b ? medal(x.id, b.time) : -1; return <button key={x.id} className="race-track" aria-pressed={value === x.id} disabled={!pick || !!busy} onClick={() => pick?.(x.id)}><img src={`${base}race/${x.id}.webp`} alt="" width={640} height={360} loading="lazy" /><span><strong>{x.name}</strong><small>{t(x.line)}</small><em>{b ? <>{clock(b.time)}{m >= 0 && <i className={`medal m${m}`}>{t(MEDAL[m])}</i>}</> : t('Not raced yet')}</em></span></button>; })}</div>;
 
   if (screen === 'race') {
     const h = hud, rows = h?.rows ?? [], finished = h?.stage === 'finished', count = h && h.stage === 'grid' ? Math.ceil(-h.clock) : 0, fact = CLINICS[track.mission.id]?.fact, better = record && (record.before === null || record.time < record.before), next = TRACKS[(TRACKS.findIndex((x) => x.id === track.id) + 1) % TRACKS.length];
@@ -117,38 +146,171 @@ export default function RaceApp({ code, onExit }: { code?: string; onExit: () =>
           </main>;
   }
 
+  const paint = <div className="race-paint">
+    <span>{t('Truck colour')}</span>
+    <div className="race-colors" role="group" aria-label={t('Truck colour')}>
+      {COLORS.map((color, index) => <button key={color} disabled={!!busy} style={{ '--c': color } as CSSProperties}
+        aria-pressed={(view?.players[me]?.color ?? garage.color) === color}
+        aria-label={t(['Sand', 'Red', 'Blue', 'Yellow', 'Green', 'White', 'Black', 'Purple'][index])}
+        onClick={() => { change({ color }); void room.current?.paint(color); }} />)}
+    </div>
+  </div>;
   if (screen === 'lobby' && view) {
     const r = room.current, here = r?.present ?? [], open = !!view.cfg?.open, host = !!r?.isHost, wait = view.state?.at && r ? Math.max(0, Math.ceil((view.state.at - r.store.now()) / 1000)) : 0, racing = view.state?.phase === 'race';
-    return <main className="race-home lobby"><div className="race-backdrop" style={{ backgroundImage: `url(${base}race/${track.id}.webp)` }} />
-      <header className="race-head"><button onClick={() => leave()}>← {t('Leave')}</button><LanguageSwitch /></header>
+    const currentTrack = view.cfg?.track ?? track.id;
+    return <main className="race-home lobby">
+      <div className="race-backdrop" style={{ backgroundImage: `url(${base}race/${currentTrack}.webp)` }} />
+      <header className="race-head"><button onClick={() => leave()}>← {t('Leave room')}</button><LanguageSwitch /></header>
       <section className="race-lobby">
         <div>
-          {open ? <><h1>{racing ? t('A race is under way') : wait > 0 ? formatText('Starting in {0}', wait) : t('Starting')}</h1><p>{t('Anyone can join until the lights come on. Computer drivers fill the empty places.')}</p></> : <><p className="race-label">{t('Race code')}</p><h1 className="race-code">{view.code}</h1><button className="race-primary" onClick={() => void share()}>{t(copied ? 'Link copied' : 'Invite friends')}</button><p>{t('Share the link, or have friends type the code.')}</p></>}
-          {swatches}
+          {open ? <>
+            <div className="mode-label"><MenuIcon name="globe" />{t('Quick match')}</div>
+            <h1>{racing ? t('A race is under way') : wait > 0 ? formatText('Starting in {0}', wait) : t('Starting')}</h1>
+            <p>{t('Anyone can join until the lights come on. Computer drivers fill the empty places.')}</p>
+          </> : <RaceInvite code={view.code} />}
+          {paint}
         </div>
-        <div>
-          <ol className="race-table">{here.map(([id, p], i) => <li key={id} className={id === me ? 'you' : ''}><b>{i + 1}</b><i style={{ background: p.color }} /><span>{p.name}{id === view.host && !open && <em>{t('Host')}</em>}</span><small>{p.wins ? formatText(p.wins === 1 ? '{0} win' : '{0} wins', p.wins) : ''}{host && !open && id !== me && <button onClick={() => void r?.remove(id)} aria-label={`${t('Remove')} ${p.name}`}>×</button>}</small></li>)}{view.cfg?.ai && here.length < FIELD && <li className="bots"><b>+</b><span>{formatText(FIELD - here.length === 1 ? '{0} computer driver' : '{0} computer drivers', FIELD - here.length)}</span></li>}</ol>
-          {!open && host && <><button className="race-primary wide" disabled={racing} onClick={() => void r?.start()}>{t('Start the race')}</button><div className="race-options"><label><input type="checkbox" checked={!!view.cfg?.ai} onChange={(e) => void r?.configure({ ai: e.target.checked })} />{t('Computer drivers')}</label><SkillPick value={view.cfg?.skill ?? 'normal'} pick={(skill) => void r?.configure({ skill })} /></div></>}
-          {!open && !host && <p>{t(racing ? 'A race is under way' : 'Waiting for the host to start.')}</p>}{!view.connected && <p className="race-error">{t('Reconnecting…')}</p>}
+        <div className="race-roster">
+          <h2 className="race-label" aria-live="polite">
+            {t('Players in room')} <span>{here.length} / {view.cfg?.max ?? MAX}</span>
+          </h2>
+          <ol className="race-table">{here.map(([id, p], i) => (
+            <li key={id} className={id === me ? 'you' : ''}>
+              <b>{i + 1}</b><i style={{ background: p.color }} />
+              <span>{p.name}{id === me && <em>({t('You')})</em>}</span>
+              {id === view.host && !open && <strong>{t('Host')}</strong>}
+              <small>{p.wins ? formatText(p.wins === 1 ? '{0} win' : '{0} wins', p.wins) : ''}
+                {host && !open && id !== me && <button onClick={() => void r?.remove(id)} aria-label={`${t('Remove')} ${p.name}`}>×</button>}
+              </small>
+            </li>
+          ))}
+          {view.cfg?.ai && here.length < FIELD && <li className="bots"><b>+</b><span>{formatText(FIELD - here.length === 1 ? '{0} computer driver' : '{0} computer drivers', FIELD - here.length)}</span></li>}</ol>
+          {!open && host && <>
+            <div className="race-options">
+              <label><input type="checkbox" checked={!!view.cfg?.ai} onChange={(e) => void r?.configure({ ai: e.target.checked })} />{t('Computer drivers')}</label>
+              {view.cfg?.ai && <SkillPick value={view.cfg.skill} pick={(skill) => void r?.configure({ skill })} />}
+            </div>
+            <button className="race-primary wide" disabled={racing || !view.connected} onClick={() => void r?.start()}>{t('Start the race')}<MenuIcon name="arrow" /></button>
+          </>}
+          {!open && !host && <p role="status">{t(racing ? 'A race is under way' : 'Waiting for the host to start.')}</p>}
+          {!view.connected && <p className="race-error" role="status">{t('Reconnecting…')}</p>}
         </div>
       </section>
-      {tracks(view.cfg?.track ?? track.id, host && !open ? (id) => void r?.configure({ track: id }) : undefined)}
+      <h2 className="race-label">{t(host && !open ? 'Choose a track' : 'Race track')}</h2>
+      {tracks(currentTrack, host && !open ? (id) => void r?.configure({ track: id }) : undefined)}
     </main>;
   }
-  return <main className="race-home"><div className="race-backdrop" style={{ backgroundImage: `url(${base}race/hero.webp)` }} />
-    <header className="race-head"><button onClick={onExit}>← {t('Deliveries')}</button><LanguageSwitch /></header>
-    <section className="race-intro"><h1>{t('Race to the light')}</h1><p>{t('Six trucks, one clinic. Slide the corners, catch the sun, get there first.')}</p>
-      <div className="race-you"><label>{t('Your name')}<input value={garage.name} maxLength={16} autoComplete="off" spellCheck={false} onChange={(e) => change({ name: e.target.value.slice(0, 16) })} /></label>{swatches}</div>
-      <div className="race-modes">
-        <button className="race-primary" disabled={!!busy} onClick={() => void connect('quick')}><strong>{t(busy === 'quick' ? 'Finding a race…' : 'Race online')}</strong><span>{t('Join whoever is on the road now')}</span></button>
-        <button disabled={!!busy} onClick={() => void connect('create')}><strong>{t(busy === 'create' ? 'Opening a room…' : 'Race friends')}</strong><span>{formatText('Private room, up to {0}', MAX)}</span></button>
-        <button disabled={!!busy} onClick={() => solo('rivals')}><strong>{t('Race rivals')}</strong><span>{t('Five computer drivers')}</span></button>
-        <button disabled={!!busy} onClick={() => solo('trial')}><strong>{t('Time trial')}</strong><span>{t('You against your best run')}</span></button>
+  const joinForm = (
+    <form className="race-join" onSubmit={e => {
+      e.preventDefault();
+      if (joinCode.length === 4) void connect('join');
+    }}>
+      <label htmlFor="race-code"><MenuIcon name="ticket" />{t('Join with code')}</label>
+      <input id="race-code" ref={joinInput} value={joinCode} placeholder="ABCD" maxLength={4} disabled={!!busy}
+        autoCapitalize="characters" autoComplete="off" spellCheck={false} enterKeyHint="go"
+        onPaste={e => {
+          const pasted = e.clipboardData.getData('text').trim();
+          const invite = pasted.match(/[?&]race=([a-z]{4})\b/i);
+          const value = normalCode(invite?.[1] ?? pasted);
+          if (value.length === 4) {
+            e.preventDefault();
+            setJoinCode(value);
+            setError('');
+          }
+        }}
+        onChange={e => { setError(''); setJoinCode(normalCode(e.target.value)); }} />
+      <button className="race-primary" disabled={joinCode.length !== 4 || !!busy}>{t(busy === 'join' ? 'Joining…' : 'Join')}</button>
+    </form>
+  );
+  return <main className="race-home">
+    <div className="race-backdrop" style={{ backgroundImage: `url(${base}race/hero.webp)` }} />
+    <header className="race-head"><button onClick={onExit}>← {t('Game modes')}</button><LanguageSwitch /></header>
+    <section className="race-intro">
+      <div className="mode-label"><MenuIcon name="flag" />{t('Race mode')}</div>
+      <h1>{t('Race to the light')}</h1>
+      <div className="race-you">
+        <label>{t('Your name')}<input value={garage.name} maxLength={16} disabled={!!busy} autoComplete="off" spellCheck={false}
+          onChange={(e) => { setError(''); change({ name: e.target.value.slice(0, 16) }); }} /></label>
+        {paint}
       </div>
-      <form className="race-join" onSubmit={(e) => { e.preventDefault(); void connect('join'); }}><label>{t('Have a code?')}<input value={joinCode} placeholder="ABCD" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setJoinCode(normalCode(e.target.value))} /></label><button disabled={joinCode.length !== 4 || !!busy}>{t(busy === 'join' ? 'Joining…' : 'Join')}</button><div className="race-pick"><span>{t('Rival skill')}</span><SkillPick value={garage.skill} pick={(skill) => change({ skill })} /></div></form>
+    </section>
+    <section aria-labelledby="race-online">
+      <h2 className="race-label" id="race-online">{t('Play online')}<span>{t('No account needed')}</span></h2>
+      <div className="race-modes">
+        {joinFirst && joinForm}
+        <button className={joinFirst ? undefined : 'race-primary'} disabled={!!busy} onClick={() => void connect('quick')}>
+          <MenuIcon name="globe" size={25} />
+          <span><strong>{t(busy === 'quick' ? 'Finding a race…' : 'Quick match')}</strong>{t('Join a public race')}</span>
+          <MenuIcon name="arrow" />
+        </button>
+        <button disabled={!!busy} onClick={() => void connect('create')}>
+          <MenuIcon name="group" size={25} />
+          <span><strong>{t(busy === 'create' ? 'Opening a room…' : 'Create private room')}</strong>{formatText('Get a code and link for up to {0} players', MAX)}</span>
+          <MenuIcon name="arrow" />
+        </button>
+        {!joinFirst && joinForm}
+      </div>
       {error && <p className="race-error" role="alert">{t(error)}</p>}
     </section>
+    <section aria-labelledby="race-solo">
+      <h2 className="race-label" id="race-solo">{t('Play solo')}</h2>
+      <div className="race-modes">
+        <button disabled={!!busy} onClick={() => solo('rivals')}>
+          <MenuIcon name="flag" size={25} />
+          <span><strong>{t('Race rivals')}</strong>{t('Five computer drivers')}</span>
+          <MenuIcon name="arrow" />
+        </button>
+        <button disabled={!!busy} onClick={() => solo('trial')}>
+          <MenuIcon name="clock" size={25} />
+          <span><strong>{t('Time trial')}</strong>{t('You against your best run')}</span>
+          <MenuIcon name="arrow" />
+        </button>
+        <div className="race-pick"><span>{t('Rival skill')}</span><SkillPick value={garage.skill} pick={(skill) => change({ skill })} /></div>
+      </div>
+    </section>
+    <h2 className="race-label">{t('Choose a track')}</h2>
     {tracks(garage.track, (id) => change({ track: id }))}
   </main>;
 }
+
+function RaceInvite({ code }: { code: string }) {
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  const [fallback, setFallback] = useState('');
+  const url = location.origin + menuPath(code);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(null), 2200);
+    return () => clearTimeout(id);
+  }, [copied]);
+  const copy = async (what: 'code' | 'link') => {
+    const value = what === 'code' ? code : url;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(what);
+      setFallback('');
+    } catch {
+      setCopied(null);
+      setFallback(value);
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ text: formatText('Race me to the light. Code {0}', code), url });
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) setFallback(url);
+    }
+  };
+  return <>
+    <div className="mode-label"><MenuIcon name="group" />{t('Private room')} · {t('Race code')}</div>
+    <h1 className="race-code">{code}</h1>
+    <p>{t('Send friends the link or ask them to enter this code under “Join with code”.')}</p>
+    <div className="race-invite" aria-live="polite">
+      <button className="race-primary" onClick={() => void copy('code')}><MenuIcon name="copy" size={17} />{t(copied === 'code' ? 'Code copied' : 'Copy code')}</button>
+      <button onClick={() => void copy('link')}><MenuIcon name="link" size={17} />{t(copied === 'link' ? 'Link copied' : 'Copy invite link')}</button>
+      {typeof navigator.share === 'function' && <button onClick={() => void share()}><MenuIcon name="share" size={17} />{t('Share…')}</button>}
+    </div>
+    {fallback && <label className="race-fallback">{t('Select and copy this invitation manually.')}<input readOnly value={fallback} onFocus={e => e.target.select()} /></label>}
+  </>;
+}
+
 function SkillPick({ value, pick }: { value: Skill; pick: (s: Skill) => void }) { return <div className="race-skill" role="group" aria-label={t('Rival skill')}>{(['easy', 'normal', 'hard'] as const).map((s) => <button type="button" key={s} aria-pressed={value === s} onClick={() => pick(s)}>{t({ easy: 'Easy', normal: 'Quick', hard: 'Fierce' }[s])}</button>)}</div>; }
